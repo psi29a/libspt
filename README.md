@@ -59,8 +59,22 @@ Python tools use [uv](https://docs.astral.sh/uv/):
 
 ```sh
 uv run tools/role_guard.py               # are the commits on the right side?
+uvx pre-commit install                   # format on every commit (CI enforces it)
 uv run --project re pytest               # research tooling tests
 ```
+
+## Formatting
+
+Enforced in CI, with versions pinned in `.pre-commit-config.yaml`:
+
+| Files | Formatter |
+|---|---|
+| Python | ruff (format and lint) |
+| `pyproject.toml` | pyproject-fmt |
+| C++ | clang-format, OpenMW's style |
+| CMake | gersemi |
+| Shell | shfmt |
+| Everything | trailing whitespace, final newline, LF line endings |
 
 ## Roadmap
 

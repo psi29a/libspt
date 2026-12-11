@@ -28,6 +28,20 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: uv run tools/role_guard.py "$BASE" "$HEAD"
 
+  format:
+    name: Formatting
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+      - run: uvx pre-commit run --all-files --show-diff-on-failure
+
   python:
     name: Python (research tools)
     runs-on: ubuntu-26.04
@@ -36,8 +50,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@v10.4.2
-      - run: uvx ruff check .
-      - run: uvx ruff format --check .
       - run: uv run --project re pytest -q re/tests
       - run: uv run --no-project --with pytest pytest -q tools
 
@@ -55,10 +67,7 @@ jobs:
       - name: Install the toolchain
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends cmake ninja-build clang clang-tidy clang-format g++ libgtest-dev
+          sudo apt-get install -y --no-install-recommends cmake ninja-build clang clang-tidy g++ libgtest-dev
       - run: cmake --preset ${{ matrix.preset }}
       - run: cmake --build --preset ${{ matrix.preset }}
       - run: ctest --preset ${{ matrix.preset }}
-      - name: clang-format
-        if: matrix.preset == 'dev'
-        run: git ls-files -z '*.cpp' '*.hpp' | xargs -0 --no-run-if-empty clang-format --dry-run -Werror

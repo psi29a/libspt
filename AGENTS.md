@@ -39,11 +39,14 @@ work that needs no knowledge of SpeedTree.
 
 ```sh
 cmake --preset dev && cmake --build --preset dev && ctest --preset dev
-uvx ruff check . && uvx ruff format --check .
+uvx pre-commit run --all-files           # every formatter and linter, pinned
 uv run --project re pytest               # research checkouts only
 uv run tools/role_guard.py
 ```
 
 The `dev` preset builds with clang-tidy, and its warnings are errors.
 C++20, formatted with `.clang-format` (OpenMW's style, so the code can move
-into OpenMW unchanged).
+into OpenMW unchanged). Formatting isn't a matter of taste here: every file
+type has one formatter, pinned in `.pre-commit-config.yaml`, and CI rejects
+anything it would change. Run `uvx pre-commit install` once and it formats
+on every commit.
