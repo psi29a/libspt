@@ -8,14 +8,15 @@
 
 How the games turn a tree's values into geometry. This version covers the
 random numbers, the curves, the first steps of growth, and the order in which
-a branch and its children are grown, down to each branch's cross-sections.
-Vertices, leaf placement, fronds and LOD follow in later versions.
+a branch and its children are grown, down to each branch's cross-sections
+and vertex positions. The other vertex arrays, leaf placement, fronds and LOD
+follow in later versions.
 
 ## Versions
 
 | Version | Change |
 | -- | -- |
-| 1 | Random numbers, curves, the order of growth, branch cross-sections |
+| 1 | Random numbers, curves, the order of growth, branch cross-sections, flares, branch vertex positions |
 
 ## Arithmetic
 
@@ -204,7 +205,8 @@ In order: [decompiled]
 2. Seed the generator with the tree's seed.
 3. The tree's size: a uniform draw between size − size variance and size +
    size variance (fields 2006 and 2007).
-4. Seed the generator with the tree's seed again.
+4. Seed the generator with the tree's seed again. Separately, seed the flare
+   source (*Flares*) with field 16013.
 5. Grow the trunk: the branch of level 0, at *x* = 0, with the tree's seed
    (see *Growth: a branch*).
 
@@ -226,8 +228,9 @@ In order:
 3. Readings of 6007, 6001, 6005 and 6002 at *x*.
 4. A reading of 6006 at 0, then two spreads of 6000 at 0.
 5. The cross-sections: *n* = field 6009 + 1 of them, *k* = 0 to *n* − 1, at
-   *xₖ* = rounded(rounded(*k* / (*n* − 1)) ^ *e*), where *e* is the level's
-   field 16002. At each: readings of 6006, 6003 and 6017 at *xₖ*; then, except
+   *x₀* = 0 and, from *k* = 1, *xₖ* = rounded(rounded(*k* / (*n* − 1)) ^ *e*),
+   where *e* is the level's field 16002 (with *e* = 0 every section from
+   *k* = 1 is at 1, but section 0 stays at 0). At each: readings of 6006, 6003 and 6017 at *xₖ*; then, except
    at *k* = 0, two spreads of 6000 at *xₖ*.
 6. The children (below).
 
@@ -328,6 +331,66 @@ frame *M*, the distance along the branch and the wind weight. Matches the
 game bit for bit for every branch of both traced trees.
 [decompiled] [oracle: spt-cross-sections]
 
+### Flares
+
+Flares widen a branch along a few directions around it, toward its base.
+Their random numbers don't come from the tree's generator but from a second
+source: the C library's `rand` of the games' compiler, seeded with the tree's
+field 16013 when growth starts. [decompiled] [oracle: spt-branches]
+
+- Step: *state* = (*state* · 214013 + 2531011) mod 2³²; the number is bits
+  16 to 30 of *state*, 0 to 32767.
+- A fraction: rounded(number / 32767).
+- A value between *lo* and *hi*: rounded(*lo* + fraction · rounded(*hi* − *lo*)).
+
+When a branch starts (before its first reading), with *c* = field 16003 of
+its level and nothing done when *c* = 0: [decompiled] [oracle: spt-branches]
+
+1. Phase: rounded(0 + fraction · 2π), with 2π as the float
+   6.2831854820251465; step *t* = rounded(2π / *c*).
+2. For each flare *i* = 0 to *c* − 1, in this order:
+   - angle: rounded(a value between rounded(*t* · 16004) and *t*, times *i*,
+     plus the phase); if above 2π, rounded(angle − 2π);
+   - width: rounded(a value between rounded(16005 − 16006) and
+     rounded(16006 + 16005), divided by *D*): degrees to radians;
+   - length: a value between rounded(16010 − 16011) and rounded(16011 + 16010);
+   - amplitude: a value between rounded(16008 − 16009) and
+     rounded(16009 + 16008).
+
+16007 and 16012 are kept as the flare's exponents across and along.
+
+A flare's effect at angle *θ* and position *x* along the branch: [decompiled]
+[oracle: spt-branches]
+
+1. If |rounded(*θ* − angle)| > π (the float nearest, in double): add 2π
+   (rounded) to the angle when angle ≤ *θ*, otherwise to *θ*.
+2. *δ* = |rounded(*θ* − angle)|; *h* = rounded(length − *x*).
+3. If not *δ* < width, or not *h* > 0: 0. Otherwise
+   rounded(rounded(rounded(*h* / length) ^ 16012) ·
+   (rounded(rounded(1 − *δ* / width) ^ 16007) · amplitude)).
+
+### Vertices
+
+Each cross-section, as it is made, gives a ring of *N* + 1 vertices, *N* the
+level's field 6008; the last repeats the first's angle. With *u* starting at 0
+and growing by rounded(1 / *N*) (rounded each time), for each vertex:
+[decompiled] [oracle: spt-branches]
+
+1. *θ* = rounded(*u* · 2π); *c* = rounded(cos *θ*), *s* = rounded(sin *θ*).
+2. Normal *n*: component *i* rounded(*s* · *M₂ᵢ* + *c* · *M₁ᵢ*), rows 1 and 2
+   of the section's frame.
+3. Scale: the effects of the branch's flares at *θ* and the section's *xₖ*,
+   summed in flare order as *S* = rounded(effect + *S*) from 0; then
+   rounded(*S* + 1).
+4. Position: when the scale is 1, rounded(*r* · *nᵢ* + *Pᵢ*); otherwise
+   rounded((*nᵢ* · *r*) · scale + *Pᵢ*), with *r* the section's radius and
+   *P* its position.
+
+Vertices are stored branch by branch in the order branches are grown, and
+section by section within a branch. The positions match the games' final
+branch geometry bit for bit for all 149 shipped trees.
+[oracle: spt-branches]
+
 ### Children
 
 The number of children is (field 6012 / size) · length, truncated, computed
@@ -420,13 +483,23 @@ takes further draws. Leaf positions therefore depend on the geometry.
 | A child placed past the last cross-section's distance | section 0 is used and the fraction exceeds 1 | [decompiled] |
 | Direction exactly along gravity | cross product 0: normalising divides by 0; decide whether to match | [decompiled] |
 | Dot product just outside −1…1 from rounding | clamped before arccos | [decompiled] |
+| Branch vertex positions of every shipped tree | bit-exact | [oracle: spt-branches] |
+| Level with 16002 = 0 | section 0 at 0, all others at 1 | [oracle: spt-branches] |
+| Level with 16003 = 0 | no flares, no `rand` draws | [decompiled] |
+| Flare whose angle is within π of 0 and *θ* near 2π | wrapped before comparing | [decompiled] |
+| A tree without 16013 | the flare seed the reader leaves: decide (see open questions) | [decompiled] |
 | Every shipped tree grown with its own seed | vertex and strip counts, bounds; bit-exact arrays by digest | [oracle: spt-branches] [oracle: spt-leaves] |
 
 ## Open questions
 
 - Fallout 3 and New Vegas: whether they choose seeds the same way.
-- The vertices built from the cross-sections (positions, normals, texture
-  coordinates, strips) and their LOD.
+- The other vertex arrays (normals, binormals, tangents, texture
+  coordinates), the strips, and LOD.
+- The flare seed of a tree without 16013, and flag 22000 of a tree without
+  it: the games keep a value from elsewhere.
+- The oracles run the C library's x87 code for cos, sin, arccos and pow; on
+  machines with SSE2 the games may use its SSE2 versions. Both are rounded to
+  float at once, so results should agree [hypothesis].
 - Leaf placement, fronds, LOD, wind and lighting data.
 - What growth does after the trunk is grown: the oracle shows more draws
   (ranges 0 to 0, 0 to 1, 0 to 10000).

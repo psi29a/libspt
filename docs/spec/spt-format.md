@@ -346,14 +346,18 @@ tags in this order, each with its value; anything else is an error:
 | 16004 to 16012 | float each |
 
 16002 is the exponent that spaces a branch's cross-sections along it; see
-*Growth: a branch* in [spt-growth.md](spt-growth.md). [decompiled]
-[oracle: spt-growth-trace]
+*Growth: a branch* in [spt-growth.md](spt-growth.md). 16003 to 16012 shape
+flares: 16003 their number, 16004 how evenly they are spread around, 16005
+and 16006 their width in degrees and its variation, 16007 and 16012 how fast
+they fade across and along the branch, 16008 and 16009 their amplitude and
+its variation, 16010 and 16011 their length and its variation (*Flares* in
+spt-growth.md). [decompiled] [oracle: spt-growth-trace] [oracle: spt-branches]
 
 ### Single values after the header
 
 | Tag | Value | Sources |
 | -- | -- | -- |
-| 16013 | int | [decompiled] |
+| 16013 | int: the seed of the flares' random numbers (spt-growth.md, *Flares*) | [decompiled] [oracle: spt-branches] |
 | 16014 | float | [decompiled] |
 | 21000 | float | [decompiled] |
 | 21001 | float | [decompiled] |

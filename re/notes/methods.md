@@ -150,3 +150,8 @@ establishes it. Don't infer layout from files alone.
   not the round number.
 - When a model is 1 ulp off, check its inputs before the arithmetic; the
   emulator honours the x87 precision control (53 bits, `0x027F`).
+- The games have two random sources in growth: the tree's generator and the
+  C library's `rand` (flares). When values drift, hook `srand` and `rand`
+  (search for their byte patterns) before suspecting the arithmetic.
+- A hook at a function's end fires in completion order: with recursion, the
+  first record is a leaf of the call tree, not the root.

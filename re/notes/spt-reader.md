@@ -207,6 +207,28 @@ Child start: lookup `0x0078f720` (first section with distance > λ, else 0),
 interpolation `0x793713`…, call `0x79390f`. Vertices: `0x0078feb0` per
 section (not read yet), `0x0079c490` on the other path.
 
+### Flares and vertex rings
+
+Flares: `0x00791e80` (per branch at its start, level +0x28 = 16003 count),
+stored as 6-float entries in the branch's vector at +0x30 (begin +0x34) via
+`0x007916d0`: angle, width (rad), 16007, length, 16012, amplitude. Draws use
+the CRT `rand` `0x009859dd` (MSVC LCG, per-thread state +0x14), seeded by
+`srand` `0x009859d0` at `0x007a47c4` with tree +0x54 = field 16013, and
+reseeded from `time` at `0x007a4925` when growth ends. Effect `0x0078f2c0`
+(angle, x); constants `0x00a3d5a8` 32767.0, `0x00a3d5b8` float π as double.
+
+Ring: `0x0078feb0` (this = branch, section, xₖ, position factor, segments,
+mesh, …). The flare sum's loop back edge at `0x790138` lands on the `fstp`
+at `0x79013b` that stores the running sum (easy to misread as dropped).
+Appenders on the mesh: position `0x00796260`, normal-ish `0x00796590`,
+cross `0x007965e0`, texcoord `0x00796320`, wind `0x00796230`. The final
+`GET_GEOMETRY` positions are exactly the appended ones, in order. Second
+cos/sin uses angle + `0x00b2b70c` (π/2): the binormal.
+
+Section 0 is made before the loop at x = 0 (fldz), never through pow: with
+16002 = 0, pow(0, 0) = 1 would be wrong. 12 shipped trees have 16002 = 0 on
+the trunk.
+
 Oracle `spt-cross-sections`: generator arguments at entry and records at
 `0x007939d2`. Model `GrowthOrder.sections` matches every branch of both
 traced trees from the seed alone (`test_cross_sections`).

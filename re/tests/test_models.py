@@ -213,3 +213,16 @@ def test_cross_sections(file: str):
         assert inputs == wanted, row["branch"]
         got = ";".join(",".join(float_bits(value) for value in section.values()) for section in sections)
         assert got == row["sections"], row["branch"]
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_branch_positions_of_every_shipped_tree():
+    mismatches = []
+    for row in _rows("spt-branches"):
+        tree = read_spt(_shipped(row["file"]))
+        order = GrowthOrder(tree, lambda _generator, _emit: None)
+        order.grow(tree.properties[2005])
+        positions = b"".join(struct.pack("<3f", *position) for position in order.positions)
+        if hashlib.sha256(positions).hexdigest()[:16] != row["positions_sha256"]:
+            mismatches.append(row["file"])
+    assert not mismatches

@@ -512,7 +512,7 @@ _BLOCKS: dict[int, Callable[[Stream, Tree], None]] = {
     13000: lambda stream, _tree: _fronds(stream),
     15000: _per_level_block(15001, (15002, 15003)),
     16000: _per_level_block(16001, (16002, 16003, *range(16004, 16013))),
-    16013: _value("int"),
+    16013: lambda stream, tree: tree.properties.__setitem__(16013, stream.value("int")),
     16014: _value("float"),
     18000: _field_block(18001, range(18002, 18006)),
     19000: lambda stream, _tree: _user_data(stream),
@@ -634,6 +634,97 @@ class BranchStart:
     position_factor: float = 0.0
 
 
+# Flares and the ring of vertices around each cross-section.
+
+TWO_PI = rounded(2.0 * math.pi)
+PI = rounded(math.pi)
+RAND_MAX = 32767.0
+
+
+class LibraryRandom:
+    """The C library's rand(), which the games seed with the tree's seed for flares."""
+
+    def __init__(self, seed: int) -> None:
+        self.state = seed & 0xFFFFFFFF
+
+    def next(self) -> int:
+        self.state = (self.state * 214013 + 2531011) & 0xFFFFFFFF
+        return (self.state >> 16) & 0x7FFF
+
+    def fraction(self) -> float:
+        return rounded(self.next() / RAND_MAX)
+
+    def between(self, low: float, high: float) -> float:
+        fraction = self.fraction()
+        return rounded(low + fraction * rounded(high - low))
+
+
+@dataclass
+class Flare:
+    angle: float
+    width: float
+    falloff: float  # 16007
+    length: float
+    length_falloff: float  # 16012
+    amplitude: float
+
+    def at(self, angle: float, x: float) -> float:
+        own = self.angle
+        if abs(rounded(angle - own)) > PI:
+            if own <= angle:
+                own = rounded(own + TWO_PI)
+            else:
+                angle = rounded(angle + TWO_PI)
+        distance = abs(rounded(angle - own))
+        left = rounded(self.length - x)
+        if not distance < self.width or not left > 0.0:
+            return 0.0
+        across = rounded(rounded(1.0 - distance / self.width) ** self.falloff) * self.amplitude
+        return rounded(rounded(rounded(left / self.length) ** self.length_falloff) * across)
+
+
+def make_flares(extras: dict[int, object], source: LibraryRandom) -> list[Flare]:
+    count = extras[16003]
+    if count == 0:
+        return []
+    phase = rounded(0.0 + source.fraction() * TWO_PI)
+    step = rounded(TWO_PI / count)
+    flares = []
+    for i in range(count):
+        low = rounded(step * extras[16004])
+        angle = rounded(source.between(low, step) * i + phase)
+        if angle > TWO_PI:
+            angle = rounded(angle - TWO_PI)
+        width = rounded(
+            source.between(rounded(extras[16005] - extras[16006]), rounded(extras[16006] + extras[16005])) / DEGREES
+        )
+        length = source.between(rounded(extras[16010] - extras[16011]), rounded(extras[16011] + extras[16010]))
+        amplitude = source.between(rounded(extras[16008] - extras[16009]), rounded(extras[16009] + extras[16008]))
+        flares.append(Flare(angle, width, extras[16007], length, extras[16012], amplitude))
+    return flares
+
+
+def ring_positions(section: CrossSection, segments: int, x: float, flares: list[Flare]) -> list[Vector]:
+    step = rounded(1.0 / segments)
+    u = 0.0
+    positions = []
+    frame, r = section.frame, section.radius
+    for _ in range(segments + 1):
+        angle = rounded(u * TWO_PI)
+        c, s = rounded(math.cos(angle)), rounded(math.sin(angle))
+        normal = tuple(rounded(s * frame[6 + i] + c * frame[3 + i]) for i in range(3))
+        total = 0.0
+        for flare in flares:
+            total = rounded(flare.at(angle, x) + total)
+        scale = rounded(total + 1.0)
+        if scale == 1.0:
+            positions.append(tuple(rounded(r * normal[i] + section.position[i]) for i in range(3)))
+        else:
+            positions.append(tuple(rounded((normal[i] * r) * scale + section.position[i]) for i in range(3)))
+        u = rounded(step + u)
+    return positions
+
+
 # Growth order: the readings, spreads and direct uniform draws, as spt-growth-trace records them.
 
 TraceRow = tuple[str, str, str, str, str]  # kind, level, tag, x or low, high: as in the oracle
@@ -658,6 +749,8 @@ class GrowthOrder:
         self.rows: list[TraceRow] = []
         self.sections: list[list[CrossSection]] = []
         self.starts: list[BranchStart] = []
+        self.branch_levels: list[int] = []
+        self.positions: list[Vector] = []
         self.branch_start: Callable[[int, int], BranchStart | None] = lambda level, index: None
 
     def emit(self, row: TraceRow) -> None:
@@ -680,6 +773,7 @@ class GrowthOrder:
         self.generator = Generator(seed)
         size = self.uniform(rounded(properties[2006] - properties[2007]), rounded(properties[2006] + properties[2007]))
         self.generator = Generator(seed)
+        self.library_random = LibraryRandom(self.tree.properties.get(16013, 0))
         self.branch(0, seed, 0.0, size)
         return self.rows
 
@@ -687,6 +781,8 @@ class GrowthOrder:
         start = start or BranchStart()
         start = self.branch_start(level, len(self.sections)) or start
         self.starts.append(start)
+        self.branch_levels.append(level)
+        flares = make_flares(self.tree.level_extras[level], self.library_random)
         values = self.tree.levels[level]
         length = rounded(self.read(level, 6004, x) * size)
         rotation = self.uniform(-180.0, 180.0)
@@ -707,7 +803,7 @@ class GrowthOrder:
         made: list[CrossSection] = []
         distance = 0.0
         for k in range(sections):
-            at = rounded(rounded(k / (sections - 1)) ** exponent)
+            at = rounded(rounded(k / (sections - 1)) ** exponent) if k > 0 else 0.0
             step = rounded(at * length - distance)
             section_radius = rounded(self.read(level, 6006, at) * radius)
             flex = rounded(self.read(level, 6003, at) * flexibility)
@@ -730,6 +826,7 @@ class GrowthOrder:
             else:
                 weight = 0.0
             made.append(CrossSection(direction(frame), position, section_radius, frame, distance, weight))
+            self.positions += ring_positions(made[-1], values[6008], at, flares)
         self.sections.append(made)
         self.children(level, seed, size, length, made=made, start=start)
 
