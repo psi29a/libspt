@@ -704,25 +704,59 @@ def make_flares(extras: dict[int, object], source: LibraryRandom) -> list[Flare]
     return flares
 
 
-def ring_positions(section: CrossSection, segments: int, x: float, flares: list[Flare]) -> list[Vector]:
+HALF_PI = rounded(math.pi / 2.0)
+
+
+@dataclass
+class TextureMapping:
+    around: float
+    along: float
+    twist: float
+    offset: float
+
+
+@dataclass
+class Vertex:
+    position: Vector
+    tangent: Vector
+    binormal: Vector
+    texture: tuple[float, float]
+
+
+def _around(frame: Matrix, angle: float) -> Vector:
+    c, s = rounded(math.cos(angle)), rounded(math.sin(angle))
+    return tuple(rounded(s * frame[6 + i] + c * frame[3 + i]) for i in range(3))
+
+
+def ring(section: CrossSection, segments: int, x: float, flares: list[Flare], texture: TextureMapping) -> list[Vertex]:
     step = rounded(1.0 / segments)
     u = 0.0
-    positions = []
+    vertices = []
     frame, r = section.frame, section.radius
     for _ in range(segments + 1):
         angle = rounded(u * TWO_PI)
-        c, s = rounded(math.cos(angle)), rounded(math.sin(angle))
-        normal = tuple(rounded(s * frame[6 + i] + c * frame[3 + i]) for i in range(3))
+        coordinates = (
+            rounded(x * texture.twist + rounded(u * texture.around)),
+            rounded(texture.along * (x + texture.offset)),
+        )
+        normal = _around(frame, angle)
+        tangent = _around(frame, rounded(HALF_PI + angle))
+        binormal = (
+            rounded(tangent[1] * normal[2] - tangent[2] * normal[1]),
+            rounded(tangent[2] * normal[0] - tangent[0] * normal[2]),
+            rounded(tangent[0] * normal[1] - tangent[1] * normal[0]),
+        )
         total = 0.0
         for flare in flares:
             total = rounded(flare.at(angle, x) + total)
         scale = rounded(total + 1.0)
         if scale == 1.0:
-            positions.append(tuple(rounded(r * normal[i] + section.position[i]) for i in range(3)))
+            position = tuple(rounded(r * normal[i] + section.position[i]) for i in range(3))
         else:
-            positions.append(tuple(rounded((normal[i] * r) * scale + section.position[i]) for i in range(3)))
+            position = tuple(rounded((normal[i] * r) * scale + section.position[i]) for i in range(3))
+        vertices.append(Vertex(position, tangent, binormal, coordinates))
         u = rounded(step + u)
-    return positions
+    return vertices
 
 
 # Growth order: the readings, spreads and direct uniform draws, as spt-growth-trace records them.
@@ -750,7 +784,7 @@ class GrowthOrder:
         self.sections: list[list[CrossSection]] = []
         self.starts: list[BranchStart] = []
         self.branch_levels: list[int] = []
-        self.positions: list[Vector] = []
+        self.vertices: list[Vertex] = []
         self.branch_start: Callable[[int, int], BranchStart | None] = lambda level, index: None
 
     def emit(self, row: TraceRow) -> None:
@@ -789,6 +823,13 @@ class GrowthOrder:
         start_angle = self.read(level, 6007, x)
         gravity = self.read(level, 6001, x)
         radius = rounded(self.read(level, 6005, x) * size)
+        extras = self.tree.level_extras[level]
+        texture = TextureMapping(
+            values[6013] if values[6015] else rounded(values[6013] * radius * TWO_PI),
+            values[6014] if values[6016] else rounded(length / size * values[6014]),
+            -extras[15003] if seed & 1 else extras[15003],
+            rounded(rotation + 0.5 + x) if extras[15002] else 0.0,
+        )
         flexibility = self.read(level, 6002, x)
         base = rounded(self.read(level, 6006, 0.0) * radius)
         limit = start.parent_radius * BASE_RADIUS_LIMIT
@@ -826,7 +867,7 @@ class GrowthOrder:
             else:
                 weight = 0.0
             made.append(CrossSection(direction(frame), position, section_radius, frame, distance, weight))
-            self.positions += ring_positions(made[-1], values[6008], at, flares)
+            self.vertices += ring(made[-1], values[6008], at, flares, texture)
         self.sections.append(made)
         self.children(level, seed, size, length, made=made, start=start)
 

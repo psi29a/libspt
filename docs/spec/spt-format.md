@@ -330,8 +330,10 @@ until tag 14001. [decompiled] [file]
 
 Exactly one entry per level, in level order, then 15001. An entry is tag 15002
 with a flag, then tag 15003 with a float. Any other tag, or a different number
-of entries, is an error. [decompiled] Meaning: random texture offset along the
-branch, and twist [hypothesis].
+of entries, is an error. [decompiled] 15002 turns on a random texture offset
+along each branch of the level, and 15003 is the texture's twist around it
+(*Vertices* in [spt-growth.md](spt-growth.md)). [decompiled]
+[oracle: spt-branches]
 
 ### 16000: flares, ends with 16001
 
