@@ -345,6 +345,10 @@ tags in this order, each with its value; anything else is an error:
 | 16003 | int |
 | 16004 to 16012 | float each |
 
+16002 is the exponent that spaces a branch's cross-sections along it; see
+*Growth: a branch* in [spt-growth.md](spt-growth.md). [decompiled]
+[oracle: spt-growth-trace]
+
 ### Single values after the header
 
 | Tag | Value | Sources |

@@ -97,6 +97,15 @@ has said enough. Rounding is where models go wrong: read the x87 code
 (`spt-inspect disasm`) for every `fstp dword` (a rounding to float) and
 reproduce exactly those.
 
+When the model can't do a part yet (leaf placement, which depends on
+geometry), let the test replay that part's draws from the trace and check
+everything around it: see `test_growth_order`. The generator stays in step,
+so the rest is still checked bit for bit; say in the spec which part was
+replayed.
+
+Read model inputs from the file (`read_spt`), never retype them: a value
+shown as 0.2 may be one ulp away from the float nearest 0.2.
+
 ## Checking a layout against the files
 
 `spt-layout --shapes notes/spt-shapes.json <dirs>` reads all files under a
@@ -136,3 +145,8 @@ establishes it. Don't infer layout from files alone.
   program is saved on close: don't start your own or call `save`.
 - Steam builds of New Vegas and Skyrim have encrypted code: never decrypt;
   use Oblivion or Fallout 3 (CLEANROOM.md).
+- A `qword` constant can hold a float value widened to double (0.85 as
+  0.8500000238418579): use the value `spt-inspect value` prints as double,
+  not the round number.
+- When a model is 1 ulp off, check its inputs before the arithmetic; the
+  emulator honours the x87 precision control (53 bits, `0x027F`).

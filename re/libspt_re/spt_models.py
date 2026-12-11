@@ -9,6 +9,7 @@ They show the specification's formulas are enough to get the game's numbers bit 
 
 import math
 import struct
+from collections.abc import Callable
 from dataclasses import dataclass
 
 MODULUS = 2**31 - 1
@@ -162,3 +163,453 @@ def parse_curve(text: str) -> Curve:
         table.append((x, rounded(x87(y0 + rounded(_divide(x - x0, x1 - x0)) * (y1 - y0)))))
     table.append(points[-1][0])
     return Curve(minimum, maximum, variance, table)
+
+
+# The file format, as docs/spec/spt-format.md describes it.
+
+VECTOR = "vector"
+FIELD_TYPES = {
+    # tree properties
+    2000: "string",
+    2001: "float",
+    2002: "byte",
+    2003: "float",
+    2004: "int",
+    2005: "int",
+    2006: "float",
+    2007: "float",
+    # level
+    **{tag: "string" for tag in (*range(6000, 6008), 6017)},
+    6008: "int",
+    6009: "int",
+    **{tag: "float" for tag in range(6010, 6015)},
+    6015: "byte",
+    6016: "byte",
+    # leaf data and maps
+    3000: "float",
+    3001: "int",
+    3002: "float",
+    3003: "byte",
+    3004: "float",
+    3005: "float",
+    3006: "byte",
+    3007: "float",
+    3008: "int",
+    3009: "byte",
+    3010: "float",
+    4000: "byte",
+    4001: VECTOR,
+    4002: "float",
+    4003: "string",
+    4004: VECTOR,
+    4005: VECTOR,
+    4006: VECTOR,
+    4007: "float",
+    # general wind
+    **{tag: VECTOR for tag in range(5000, 5005)},
+    5005: "float",
+    5006: "byte",
+    # leaf LOD cards
+    7006: "8 bytes",
+    7007: "byte",
+    7008: "byte",
+    7010: VECTOR,
+    7011: "byte",
+    7012: "byte",
+    7013: "int",
+    7015: VECTOR,
+    7016: "float",
+    # lighting
+    8002: "int",
+    8003: "13 floats",
+    8004: "int",
+    8005: "13 floats",
+    8006: "float",
+    8007: "int",
+    8008: "int",
+    8009: "13 floats",
+    # LOD
+    9002: "int",
+    9003: "float",
+    9004: "float",
+    9009: "float",
+    9007: "int",
+    9008: "float",
+    9010: "float",
+    9011: "int",
+    9012: "float",
+    9013: "float",
+    9014: "float",
+    # composite map
+    10002: "quads",
+    10003: "quads",
+    10004: "quads",
+    10005: "string",
+    10006: "byte",
+    10007: "byte",
+    11002: "int",
+    # fronds
+    13002: "int",
+    13003: "int",
+    13004: "int",
+    13005: "string",
+    13006: "int",
+    13007: "byte",
+    13009: "int",
+    13010: "float",
+    13011: "float",
+    13012: "float",
+    13013: "float",
+    14007: "int",
+    14008: "int",
+    14002: "string",
+    14003: "float",
+    14004: "float",
+    14005: "float",
+    14006: "float",
+    # texture controls and flares, per level
+    15002: "byte",
+    15003: "float",
+    16002: "float",
+    16003: "int",
+    **{tag: "float" for tag in range(16004, 16013)},
+    # shadow, user data, global composite map
+    18002: VECTOR,
+    18003: VECTOR,
+    18004: VECTOR,
+    18005: "string",
+    19002: "string",
+    20002: "string",
+    20003: "byte",
+    20004: "byte",
+    20005: "8 floats",
+}
+
+
+class SptError(ValueError):
+    pass
+
+
+class Stream:
+    def __init__(self, data: bytes) -> None:
+        self.data = data
+        self.position = 0
+
+    def take(self, size: int) -> bytes:
+        if self.position + size > len(self.data):
+            raise SptError("data ends early")
+        chunk = self.data[self.position : self.position + size]
+        self.position += size
+        return chunk
+
+    def int(self) -> int:
+        return struct.unpack("<i", self.take(4))[0]
+
+    def float(self) -> float:
+        return struct.unpack("<f", self.take(4))[0]
+
+    def at_end(self) -> bool:
+        return self.position >= len(self.data)
+
+    def value(self, kind: str) -> object:
+        simple = {"int": "<i", "float": "<f", "byte": "<B", VECTOR: "<3f", "8 floats": "<8f", "13 floats": "<13f"}
+        if kind in simple:
+            values = struct.unpack(simple[kind], self.take(struct.calcsize(simple[kind])))
+            return values[0] if len(values) == 1 else values
+        if kind == "string":
+            length = self.int()
+            return self.take(length).decode("latin-1") if length > 0 else ""
+        if kind == "8 bytes":
+            return self.take(8)
+        if kind == "quads":
+            return [struct.unpack("<8f", self.take(32)) for _ in range(max(self.int(), 0))]
+        raise AssertionError(kind)
+
+    def fields(self, end: int, allowed: range | tuple[int, ...] | None = None) -> dict[int, object]:
+        """Tag and value pairs until `end`. A block's first tag must be a field."""
+        values: dict[int, object] = {}
+        tag = self.int()
+        while True:
+            if tag not in FIELD_TYPES or (allowed is not None and tag not in allowed):
+                raise SptError(f"unknown tag {tag}")
+            values[tag] = self.value(FIELD_TYPES[tag])
+            tag = self.int()
+            if tag == end:
+                return values
+
+
+@dataclass
+class Tree:
+    properties: dict[int, object]
+    levels: list[dict[int, object]]
+    blocks: list[tuple[int, int, int]]  # tag, start, end: as the spt-blocks oracle has them
+    level_extras: list[dict[int, object]]
+
+
+def _levels(stream: Stream) -> list[dict[int, object]]:
+    levels = []
+    for _ in range(stream.int()):
+        if stream.int() != 1016:
+            raise SptError("level does not start with 1016")
+        levels.append(stream.fields(1017, (*range(6000, 6018),)))
+    if stream.int() != 1015:
+        raise SptError("malformed branch data")
+    return levels
+
+
+def _tree_properties(stream: Stream, tree: Tree) -> None:
+    tag = stream.int()
+    while tag != 1003:
+        if tag == 1014:
+            tree.levels = _levels(stream)
+        elif tag in range(2000, 2008):
+            tree.properties[tag] = stream.value(FIELD_TYPES[tag])
+        else:
+            raise SptError(f"malformed general tree information: {tag}")
+        tag = stream.int()
+
+
+def _leaf_data(stream: Stream) -> None:
+    tag = stream.int()
+    while tag != 1005:
+        if tag == 1009:
+            stream.take(4)
+            for _ in range(stream.int()):
+                stream.take(4)
+                stream.fields(1008, range(4000, 4008))
+            stream.take(4)
+        elif tag in range(3000, 3011):
+            stream.value(FIELD_TYPES[tag])
+        else:
+            raise SptError(f"unknown leaf tag {tag}")
+        tag = stream.int()
+
+
+def _leaf_lod(stream: Stream) -> None:
+    count = stream.int()
+    levels = 0
+    tag = stream.int()
+    while tag != 7001:
+        if tag != 7002 or levels >= count:
+            raise SptError("malformed leaf lod data")
+        levels += 1
+        tag = stream.int()
+        while tag != 7003:
+            if tag != 7004:
+                raise SptError("malformed billboard leaf")
+            stream.fields(7005, range(7006, 7017))
+            tag = stream.int()
+        tag = stream.int()
+
+
+def read_spt(data: bytes) -> Tree:
+    stream = Stream(data)
+    tree = Tree({}, [], [], [])
+    if stream.int() != 1000:
+        raise SptError("missing begin_file token")
+    if stream.value("string") != "__IdvSpt_02_":
+        raise SptError("not a valid SpeedTree SPT file")
+    tag = stream.int()
+    while tag != 1001:
+        if tag == 1002:
+            _tree_properties(stream, tree)
+        elif tag == 1004:
+            _leaf_data(stream)
+        elif tag == 1011:
+            stream.fields(1012, range(5000, 5007))
+        else:
+            raise SptError("malformed SpeedTree SPT file")
+        tag = stream.int()
+    if not stream.at_end() and struct.unpack_from("<i", data, stream.position)[0] == 7000:
+        stream.int()
+        _leaf_lod(stream)
+    tree.blocks.append((1000, 0, stream.position))
+    tree.level_extras = [{} for _ in tree.levels]
+    while not stream.at_end():
+        start = stream.position
+        tag = stream.int()
+        composite_seen = any(block[0] == 10000 for block in tree.blocks)
+        if tag not in _BLOCKS or (tag == 20000 and not composite_seen):
+            break
+        _BLOCKS[tag](stream, tree)
+        tree.blocks.append((tag, start, stream.position))
+    return tree
+
+
+def _per_level_block(end: int, entry: tuple[int, ...]) -> Callable[[Stream, Tree], None]:
+    def read(stream: Stream, tree: Tree) -> None:
+        for extra in tree.level_extras:
+            for expected in entry:
+                if stream.int() != expected:
+                    raise SptError(f"expected {expected}")
+                extra[expected] = stream.value(FIELD_TYPES[expected])
+        if stream.int() != end:
+            raise SptError(f"expected {end}")
+
+    return read
+
+
+def _field_block(end: int, allowed: range | tuple[int, ...]) -> Callable[[Stream, Tree], None]:
+    return lambda stream, _tree: stream.fields(end, allowed)
+
+
+def _value(kind: str) -> Callable[[Stream, Tree], None]:
+    return lambda stream, _tree: stream.value(kind)
+
+
+def _lod(stream: Stream) -> None:
+    tag = stream.int()
+    while tag != 9001:
+        if tag == 9005:
+            stream.fields(9006, (9007, *range(9008, 9015)))
+        elif tag in (9002, 9003, 9004, 9009):
+            stream.value(FIELD_TYPES[tag])
+        else:
+            raise SptError("malformed lod info")
+        tag = stream.int()
+
+
+def _collision(stream: Stream) -> None:
+    sizes = {12002: 1, 12003: 2, 12004: 3}
+    tag = stream.int()
+    while tag != 12001:
+        if tag not in sizes:
+            raise SptError("malformed collision object info")
+        stream.take(12 + 4 * sizes[tag])
+        tag = stream.int()
+
+
+def _fronds(stream: Stream) -> None:
+    tag = stream.int()
+    while tag != 13001:
+        if tag == 13008:
+            for _ in range(stream.int()):
+                stream.take(4)
+                stream.fields(14001, range(14002, 14007))
+        elif tag in FIELD_TYPES and 13002 <= tag <= 14008:
+            stream.value(FIELD_TYPES[tag])
+        else:
+            raise SptError(f"unknown frond tag {tag}")
+        tag = stream.int()
+
+
+def _user_data(stream: Stream) -> None:
+    tag = stream.int()
+    while True:
+        if tag == 19002:
+            stream.value("string")
+        tag = stream.int()
+        if tag == 19001:
+            return
+
+
+_BLOCKS: dict[int, Callable[[Stream, Tree], None]] = {
+    8000: _field_block(8001, range(8002, 8010)),
+    9000: lambda stream, _tree: _lod(stream),
+    10000: _field_block(10001, range(10002, 10008)),
+    11000: _field_block(11001, (11002,)),
+    12000: lambda stream, _tree: _collision(stream),
+    13000: lambda stream, _tree: _fronds(stream),
+    15000: _per_level_block(15001, (15002, 15003)),
+    16000: _per_level_block(16001, (16002, 16003, *range(16004, 16013))),
+    16013: _value("int"),
+    16014: _value("float"),
+    18000: _field_block(18001, range(18002, 18006)),
+    19000: lambda stream, _tree: _user_data(stream),
+    20000: _field_block(20001, range(20002, 20006)),
+    21000: _value("float"),
+    21001: _value("float"),
+    22000: _value("byte"),
+}
+
+
+# Growth order: the readings, spreads and direct uniform draws, as spt-growth-trace records them.
+
+TraceRow = tuple[str, str, str, str, str]  # kind, level, tag, x or low, high: as in the oracle
+LeafDraws = Callable[[Generator, Callable[[TraceRow], None]], None]
+
+FIRST_CHILD_LOW = rounded(0.85)  # float values, stored as doubles
+FIRST_CHILD_HIGH = rounded(0.95)
+
+
+def _uniform_row(low: float, high: float) -> TraceRow:
+    return ("uniform", "", "", float_bits(low), float_bits(high))
+
+
+class GrowthOrder:
+    """Leaf placement isn't modelled yet: `leaf_draws` makes each leaf's draws after its first three."""
+
+    def __init__(self, tree: Tree, leaf_draws: LeafDraws) -> None:
+        self.tree = tree
+        self.leaf_draws = leaf_draws
+        self.curves = [{tag: parse_curve(level[tag]) for tag in (*range(6000, 6008), 6017)} for level in tree.levels]
+        self.rows: list[TraceRow] = []
+
+    def emit(self, row: TraceRow) -> None:
+        self.rows.append(row)
+
+    def uniform(self, low: float, high: float) -> float:
+        self.emit(_uniform_row(low, high))
+        return self.generator.uniform(low, high)
+
+    def read(self, level: int, tag: int, x: float) -> float:
+        self.emit(("reading", str(level), str(tag), float_bits(x), ""))
+        return self.curves[level][tag].read(x, self.generator)
+
+    def spread(self, level: int, tag: int, x: float) -> float:
+        self.emit(("spread", str(level), str(tag), float_bits(x), ""))
+        return self.curves[level][tag].spread(x, self.generator)
+
+    def grow(self, seed: int) -> list[TraceRow]:
+        properties = self.tree.properties
+        self.generator = Generator(seed)
+        size = self.uniform(rounded(properties[2006] - properties[2007]), rounded(properties[2006] + properties[2007]))
+        self.generator = Generator(seed)
+        self.branch(0, seed, 0.0, size)
+        return self.rows
+
+    def branch(self, level: int, seed: int, x: float, size: float) -> None:
+        values = self.tree.levels[level]
+        length = rounded(self.read(level, 6004, x) * size)
+        self.uniform(-180.0, 180.0)
+        for tag in (6007, 6001, 6005, 6002):
+            self.read(level, tag, x)
+        self.read(level, 6006, 0.0)
+        self.spread(level, 6000, 0.0)
+        self.spread(level, 6000, 0.0)
+        sections = values[6009] + 1
+        exponent = self.tree.level_extras[level][16002]
+        for k in range(sections):
+            at = rounded(rounded(k / (sections - 1)) ** exponent)
+            for tag in (6006, 6003, 6017):
+                self.read(level, tag, at)
+            if k > 0:
+                self.spread(level, 6000, at)
+                self.spread(level, 6000, at)
+        self.children(level, seed, size, length)
+
+    def children(self, level: int, seed: int, size: float, length: float) -> None:
+        values = self.tree.levels[level]
+        first, last = values[6010], values[6011]
+        count = int(values[6012] / size * length)
+        leaves = level + 1 >= len(self.tree.levels) - 1
+        for child in range(count):
+            if leaves:
+                low, high = first, last
+            else:
+                seed += 3
+                self.generator = Generator(seed)
+                low, high = first, last
+                if child == 0:
+                    low = rounded((last - first) * FIRST_CHILD_LOW + first)
+                    high = rounded((last - first) * FIRST_CHILD_HIGH + first)
+            position = self.uniform(low, high)
+            x = 1.0 if first == last else rounded((position - first) / (last - first))
+            if leaves:
+                self.read(level + 1, 6004, x)
+                self.uniform(-180.0, 180.0)
+                self.leaf_draws(self.generator, self.emit)
+            else:
+                self.generator = Generator(seed)
+                self.uniform(0.0, 100.0)
+                self.branch(level + 1, seed, x, size)

@@ -7,14 +7,15 @@
 | Games | Oblivion, Shivering Isles, Fallout 3, Fallout: New Vegas |
 
 How the games turn a tree's values into geometry. This version covers the
-random numbers, the curves, and the first steps of growth. Branches, fronds,
-leaves and LOD follow in later versions.
+random numbers, the curves, the first steps of growth, and the order in which
+a branch and its children are grown. Branch geometry, leaf placement, fronds
+and LOD follow in later versions.
 
 ## Versions
 
 | Version | Change |
 | -- | -- |
-| 1 | Random numbers, curves, the order of the first growth steps |
+| 1 | Random numbers, curves, the order of growth for branches and their children |
 
 ## Arithmetic
 
@@ -204,11 +205,65 @@ In order: [decompiled]
 3. The tree's size: a uniform draw between size − size variance and size +
    size variance (fields 2006 and 2007).
 4. Seed the generator with the tree's seed again.
-5. Grow the branches from the trunk, level by level (next version of this
-   document).
+5. Grow the trunk: the branch of level 0, at *x* = 0, with the tree's seed
+   (see *Growth: a branch*).
 
 Results of the whole growth, for every shipped file grown with its own seed:
 [oracle: spt-branches] [oracle: spt-leaves].
+
+## Growth: a branch
+
+A branch is grown from its level, its seed, its position *x* along its parent
+(0 for the trunk) and the tree's size from step 3. Its curves (fields 6000 to
+6007 and 6017) are read with *Reading a curve at x* and *The spread of a curve
+at x*, so every reading and every spread takes one draw.
+[decompiled] [oracle: spt-growth-trace]
+
+In order:
+
+1. The length: rounded(reading of 6004 at *x* · size).
+2. A uniform draw between −180 and 180 (a rotation [hypothesis]).
+3. Readings of 6007, 6001, 6005 and 6002 at *x*.
+4. A reading of 6006 at 0, then two spreads of 6000 at 0.
+5. The cross-sections: *n* = field 6009 + 1 of them, *k* = 0 to *n* − 1, at
+   *xₖ* = rounded(rounded(*k* / (*n* − 1)) ^ *e*), where *e* is the level's
+   field 16002. At each: readings of 6006, 6003 and 6017 at *xₖ*; then, except
+   at *k* = 0, two spreads of 6000 at *xₖ*.
+6. The children (below).
+
+[decompiled] [oracle: spt-growth-trace]
+
+### Children
+
+The number of children is (field 6012 / size) · length, truncated, computed
+in double. Children are branches of the next level, except when the next
+level is the last one: then they are leaves. [decompiled]
+[oracle: spt-growth-trace]
+
+With *a* and *b* the fields 6010 and 6011 of the branch's own level, each
+child in turn:
+
+| Step | Branch child | Leaf |
+| -- | -- | -- |
+| 1 | the seed goes up by 3, and the generator is seeded with it | no seeding |
+| 2 | position *p*: a uniform draw between *a* and *b*; for the first child between rounded((*b* − *a*) · *c₁* + *a*) and rounded((*b* − *a*) · *c₂* + *a*) | position *p*: a uniform draw between *a* and *b* |
+| 3 | *x* = rounded((*p* − *a*) / (*b* − *a*)), or 1 when *a* = *b* | the same |
+| 4 | the generator is seeded with the same seed again, and one uniform draw between 0 and 100 is thrown away | a reading of the leaf level's 6004 at *x*, then a uniform draw between −180 and 180 |
+| 5 | the child is grown as a branch with that seed, at *x* | leaf placement (below) |
+
+*c₁* and *c₂* are the floats nearest 0.85 and 0.95 (0.8500000238418579 and
+0.949999988079071), used in double. The seed in step 1 is the branch's own:
+the first child gets the branch's seed + 3, the second + 6, and so on, so
+each child's draws are independent of what its siblings drew.
+[decompiled] [oracle: spt-growth-trace]
+
+### Leaf placement
+
+Not yet specified. It picks a leaf map with a uniform draw between 0 and
+1000000 when there are two or more, then tests the leaf against the leaves
+already placed (fields 3007 and 3008), and may reject it; an accepted leaf
+takes further draws. Leaf positions therefore depend on the geometry.
+[decompiled]
 
 ## Test cases
 
@@ -240,11 +295,22 @@ Results of the whole growth, for every shipped file grown with its own seed:
 | Oblivion: record with no seeds | seed 0: picked, not reproducible | [decompiled] |
 | Every distinct curve in the shipped files (870 of 5378) | bit-exact tables, readings and spreads; directions that aren't round numbers test the length's rounding | [oracle: spt-file-curves] |
 | Order of curve readings, spreads and direct uniform draws while growing two small trees | the same sequence of (kind, level, tag, *x*) and draw ranges | [oracle: spt-growth-trace] |
+| Branch growth order of two small trees, with leaf placement draws replayed from the oracle | every reading, spread and direct draw in the same order, with bit-exact *x* and ranges | [oracle: spt-growth-trace] |
+| Trunk children of two trees | each child's *x* bit-exact, from the seed + 3 per child rule | [oracle: spt-growth-trace] |
+| Level with 6010 = 6011 | every child at *x* = 1, no division | [decompiled] |
+| Level 16002 = 1 and = 3 | cross-sections evenly spaced, and spaced as *k*³ | [oracle: spt-growth-trace] |
+| Child count with (6012 / size) · length just below a whole number | truncated, not rounded | [decompiled] |
+| First child of a level other than the trunk | the narrow 0.85 to 0.95 range applies there too | [decompiled] |
+| Next level is the last | children are leaves: no seeding, no narrow range for the first | [decompiled] [oracle: spt-growth-trace] |
 | Every shipped tree grown with its own seed | vertex and strip counts, bounds; bit-exact arrays by digest | [oracle: spt-branches] [oracle: spt-leaves] |
 
 ## Open questions
 
 - Fallout 3 and New Vegas: whether they choose seeds the same way.
-- Branch, frond and leaf generation, LOD, wind and lighting data.
+- Branch geometry: the cross-sections' frames and radii, from the readings
+  above.
+- Leaf placement, fronds, LOD, wind and lighting data.
+- What growth does after the trunk is grown: the oracle shows more draws
+  (ranges 0 to 0, 0 to 1, 0 to 10000).
 - What the generator does after seeding from the clock beyond picking the
   seed: irrelevant for reproducible trees.

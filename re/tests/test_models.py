@@ -12,7 +12,16 @@ from pathlib import Path
 import pytest
 
 from libspt_re.oracle import read_cases
-from libspt_re.spt_models import MODULUS, CurveError, Generator, float_bits, parse_curve, rounded
+from libspt_re.spt_models import (
+    MODULUS,
+    CurveError,
+    Generator,
+    GrowthOrder,
+    float_bits,
+    parse_curve,
+    read_spt,
+    rounded,
+)
 
 ORACLES = Path(__file__).resolve().parents[2] / "tests" / "oracles"
 CURVE_READ_POINTS = tuple(rounded(x) for x in (0.0, 0.1, 0.25, 0.333, 0.5, 0.77, 0.999, 1.0))
@@ -90,3 +99,88 @@ def test_every_shipped_curve():
         if (_table_digest(curve.table), readings, spreads) != expected:
             mismatches.append((row["file"], offset))
     assert not mismatches
+
+
+def _shipped(file: str) -> bytes:
+    game, name = file.split("/")
+    return (Path(SPT_DIR) / game / "trees" / name).read_bytes()
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_every_shipped_file_reads():
+    expected: dict[str, list[tuple[int, int, int]]] = {}
+    for row in _rows("spt-blocks"):
+        expected.setdefault(row["file"], []).append((int(row["tag"]), int(row["start"]), int(row["end"])))
+    properties = {row["file"]: row for row in _rows("spt-tree-properties")}
+    mismatches = []
+    for file, blocks in expected.items():
+        tree = read_spt(_shipped(file))
+        row = properties[file]
+        values = (tree.properties[2001], tree.properties[2003], tree.properties[2005], tree.properties[2006])
+        wanted = (
+            rounded(float(row["far_lod"])),
+            rounded(float(row["near_lod"])),
+            int(row["seed"]),
+            rounded(float(row["size"])),
+        )
+        if tree.blocks != blocks or values != wanted or tree.properties[2007] != rounded(float(row["size_variance"])):
+            mismatches.append(file)
+    assert not mismatches
+
+
+def _trace_value(bits: str) -> float:
+    return struct.unpack(">f", bytes.fromhex(bits))[0]
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+@pytest.mark.parametrize("file", ["obl/shrubms14boxwood.spt", "fo3/pine01.spt"])
+def test_trunk_children_positions(file: str):
+    tree = read_spt(_shipped(file))
+    trunk = tree.levels[0]
+    first, last = trunk[6010], trunk[6011]
+    seed = tree.properties[2005]
+    traced = [
+        row["x_or_low"]
+        for row in _rows("spt-growth-trace")
+        if row["file"] == file and row["kind"] == "reading" and row["level"] == "1" and row["tag"] == "6004"
+    ]
+    modelled = []
+    for child in range(len(traced)):
+        generator = Generator(seed + 3 * (child + 1))
+        low, high = first, last
+        if child == 0:
+            low = rounded((last - first) * rounded(0.85) + first)
+            high = rounded((last - first) * rounded(0.95) + first)
+        position = generator.uniform(low, high)
+        x = 1.0 if first == last else rounded((position - first) / (last - first))
+        modelled.append(float_bits(x).lower())
+    assert modelled == [bits.lower() for bits in traced]
+
+
+LEAF_PLACEMENT_RANGES = {1000000.0, 10000.0}
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+@pytest.mark.parametrize("file", ["obl/shrubms14boxwood.spt", "fo3/pine01.spt"])
+def test_growth_order(file: str):
+    traced = [
+        (row["kind"], row["level"], row["tag"], row["x_or_low"].lower(), row["high"].lower())
+        for row in _rows("spt-growth-trace")
+        if row["file"] == file
+    ]
+    tree = read_spt(_shipped(file))
+
+    def leaf_draws(generator: Generator, emit) -> None:
+        """Replays the draws of leaf placement, which isn't modelled yet."""
+        while len(order.rows) < len(traced):
+            kind, _, _, low, high = traced[len(order.rows)]
+            low_value, high_value = _trace_value(low), _trace_value(high or low)
+            if kind != "uniform" or not (high_value in LEAF_PLACEMENT_RANGES or (low_value == -high_value != 0)):
+                return
+            emit(traced[len(order.rows)])
+            generator.uniform(low_value, high_value)
+
+    order = GrowthOrder(tree, leaf_draws)
+    rows = order.grow(tree.properties[2005])[: len(traced)]
+    first_difference = next((i for i, (a, b) in enumerate(zip(rows, traced, strict=False)) if a != b), None)
+    assert first_difference is None, (first_difference, rows[first_difference], traced[first_difference])

@@ -129,7 +129,7 @@ reader. Not yet checked: running its reader through the oracles too.
   `0x0078bbf0(0, 1, 1)`, SetLocalMatrices(0, 4), +0x18 = 1, wind methods 0,
   lighting methods 0, `0x007871d0` (two INI products), then Compute.
 
-## Growth (started)
+## Growth
 
 Entry: Compute `0x0078cca0` (thiscall: transform or 0, seed rule, composite
 flag). It applies the seed rule (`0x007a24f0`), then `0x007a45f0` grows:
@@ -149,7 +149,46 @@ Curves: object +0 min, +4 max, +8 variance, +0x10 points, +0x20 directions,
 i/499 (constant `0x00a8b9f8` = 1/499). Bit-exact model: `spt-curves`.
 
 Level object (from `0x007a7900`): +0 6008, +4 6009, +8…+0x18 6010–6014,
-+0x1c 6015, +0x1d 6016, +0x50…+0x6c curves 6000–6007, +0x70 6017. +0x20
-comes from elsewhere (likely 15000). Branch generator curve order at its
-start: 6004 (× parent scale), uniform draw, 6007, 6001, 6005 (× parent
-scale), 6002, then 6006 per cross-section; 6003 and 6017 later.
++0x1c 6015, +0x1d 6016, +0x50…+0x6c curves 6000–6007, +0x70 6017.
+15000 (`0x007a2a40`): +0x1e 15002, +0x20 15003. 16000 (`0x007a2c60`): +0x24
+16002, +0x28 16003, +0x2c…+0x4c 16004–16012. Levels list `0x00b429e0`.
+
+### Branch generator `0x007925b0`
+
+thiscall, ecx = branch object; 13 stack arguments. After the prologue (3
+pushes for SEH, `sub esp, 0xe0`, 5 pushes) argument *n* is at
+`[esp + 0x100 + 4n]`:
+
+| Arg | Offset | Value |
+| -- | -- | -- |
+| 1 | 0x104 | seed; overwritten with seed + 3 for each child |
+| 2 | 0x108 | tree size (from the size draw) |
+| 3 | 0x10c | level index |
+| 4 | 0x110 | parent frame (pointer) |
+| 5 | 0x114 | *x* on the parent |
+| 6 | 0x118 | position factor: parent's + (1 − parent's) · *x*, squared for level ≤ 1 |
+| 7–10 | 0x11c–0x128 | frame and matrix pointers, not read yet |
+| 11 | 0x12c | float, not read yet (0.70…0.84 in the boxwood) |
+| 12 | 0x130 | the tree seed |
+| 13 | 0x134 | parent radius at *x*; the base radius is clamped to 0.85 of it |
+
+Locals: `[esp+0x68]` length = rounded(6004(*x*) · size), `[esp+0x6c]`
+radius = 6005(*x*) · size, `[esp+0x60]` = 6006(0) · radius. Cross-sections:
+loop `0x792f20`, *x* = pow(k / (6009), 16002) through `0x00985b70` (CRT
+pow). Child count `0x793559`: ftol(6012 / size · length). Child loop
+`0x7935c3`: seed + 3, SEED, first child range with doubles `0x00a563d8`
+and `0x00a77838` (float 0.85 and 0.95 stored as doubles), uniform, position
+lookup `0x0078f720(out, pos · length)`, SEED again, uniform(0, 100) at
+`0x7936e6`, recursive call `0x79390f`. Leaves when level + 1 ≥ count − 1
+and byte `0x00b2b704` is set: `0x007920a0` (reads 6004, uniform(−180, 180),
+then `0x007919d0`).
+
+Leaf creation `0x007919d0`: leaf map pick uniform(0, 1e6 at `0x00a8c690`)
+from list `0x00b429d0` when it has ≥ 2 entries, or uniform(0, 1e5 at
+`0x00a3f3d8`) from `0x00b429f0`; placement test `0x0078f600` and collision
+`0x0078fd30` (mode at `[0x00b429b8]+0xc`); allocation draws uniform(0, 1e4
+at `0x00a5a04c`); last, uniform(−v, v) with v = leaf type +0x10.
+
+Model: `GrowthOrder` in `libspt_re/spt_models.py` reproduces
+`spt-growth-trace` for both traced trees with the leaf-placement draws
+replayed from the trace (`test_growth_order`).
