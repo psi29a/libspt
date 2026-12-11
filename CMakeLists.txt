@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The libspt contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 cmake_minimum_required(VERSION 3.25)
 
 project(libspt VERSION 0.1.0 DESCRIPTION "Read SpeedTree 4 .spt files and grow trees from them" LANGUAGES CXX)

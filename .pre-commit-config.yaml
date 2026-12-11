@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The libspt contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Every formatter is pinned here and nowhere else, so a local run and CI give the same result.
 #   uvx pre-commit install                 format on every commit
 #   uvx pre-commit run --all-files         what CI runs
@@ -65,3 +69,8 @@ repos:
     rev: v0.9.3
     hooks:
       - id: taplo-format
+
+  - repo: https://github.com/fsfe/reuse-tool
+    rev: v6.3.0
+    hooks:
+      - id: reuse

@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The libspt contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Call single functions of a 32-bit x86 Windows executable under Unicorn.
 
 The oracle side of research: run the original function on inputs we choose and

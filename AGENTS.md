@@ -50,3 +50,13 @@ into OpenMW unchanged). Formatting isn't a matter of taste here: every file
 type has one formatter, pinned in `.pre-commit-config.yaml`, and CI rejects
 anything it would change. Run `uvx pre-commit install` once and it formats
 on every commit.
+
+Every file carries its licence, following [REUSE](https://reuse.software). A
+new file that takes comments starts with an SPDX header:
+
+```sh
+uvx reuse annotate --copyright="The libspt contributors" --license=GPL-3.0-or-later --year=2026 <file>
+```
+
+Markdown, JSON, `re/uv.lock` and `tests/oracles/` are covered by `REUSE.toml`
+instead. `reuse lint` runs with the other hooks.

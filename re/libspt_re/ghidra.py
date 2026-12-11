@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The libspt contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Ghidra, headless through PyGhidra: import the executable, decompile and cross-reference.
 
 Everything it writes goes to re/work/, which git ignores: the Ghidra project

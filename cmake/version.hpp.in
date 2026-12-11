@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 The libspt contributors
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #ifndef LIBSPT_VERSION_HPP
 #define LIBSPT_VERSION_HPP
 

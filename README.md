@@ -3,7 +3,7 @@
 A libre library for the tree data of Bethesda's games: it reads SpeedTree 4
 `.spt` files and grows the trees they describe, and reads the files the games
 draw distant trees from. Written as a documented clean room so that GPL
-engines such as [OpenMW](https://openmw.org) can use it. GPL-3.0-or-later.
+engines such as [OpenMW](https://openmw.org) can use it. GPL-3.0-or-later; every file says so ([REUSE](https://reuse.software)).
 
 **Status:** the framework is in place: process, research tools and CI. No
 library code yet: that comes from the specification, once research has
@@ -78,7 +78,7 @@ Enforced in CI, with versions pinned in `.pre-commit-config.yaml`:
 | YAML | yamlfmt |
 | JSON | pretty-format-json |
 | TOML (except `pyproject.toml`) | taplo |
-| Everything | trailing whitespace, final newline, LF line endings |
+| Everything | trailing whitespace, final newline, LF line endings; SPDX licence and copyright ([REUSE](https://reuse.software)) |
 
 ## Roadmap
 

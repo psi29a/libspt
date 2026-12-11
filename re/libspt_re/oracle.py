@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The libspt contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Oracle case files: what the original returned for inputs we chose.
 
 They cross to the clean side (CLEANROOM.md), so they hold numbers only: one

@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The libspt contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Find the game's executable on this machine and say what it is.
 
 The executable is read from the person's own installation and never copied,
