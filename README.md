@@ -8,6 +8,18 @@ describe, written as a documented clean room so that GPL engines such as
 library code yet: that comes from the specification, once research has
 written it.
 
+## Games
+
+| Game | Trees | libspt |
+|---|---|---|
+| Oblivion, Shivering Isles | 139 `.spt` files | yes |
+| Fallout 3 | 10 `.spt` files | yes |
+| Fallout: New Vegas | Fallout 3's 10 `.spt` files | yes |
+| Skyrim, Skyrim SE | NIF meshes, `.btt`/`.lst` distant trees, no `.spt` | not `.spt`; see the roadmap |
+| Fallout 4 | to be checked | to be checked |
+
+All `.spt` files these games ship are the same version (`__IdvSpt_02_`).
+
 ## How it's made
 
 - [CLEANROOM.md](CLEANROOM.md): research and implementation are separate

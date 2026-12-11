@@ -3,8 +3,24 @@
 | Game | Build | SHA-256 | Image base | Notes |
 |---|---|---|---|---|
 | Oblivion GOTY | Steam | `a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6` | `0x00400000` | SteamStub wrapper (`.bind`, holds the entry point); `.text` not encrypted |
+| Fallout 3 GOTY | Steam | `c3f97c2255fa041a851c17cf372d69aaadd8694e2dc4230ba556001bbfbd2f3e` | `0x00400000` | No copy protection; `.text` readable |
+| Fallout: New Vegas | Steam | - | - | SteamStub with `.text` encrypted: **not studied** (CLEANROOM.md, "Executables") |
+| Skyrim, Skyrim SE | Steam | - | - | `.text` encrypted; also no `.spt` files: not a target |
 
-## Sections of the Steam build
+## Which games ship `.spt` files
+
+Counted in each game's mesh archives on 2026-12-11:
+
+| Game | `.spt` files | Version string | 4.1+ blocks (23000 and up) |
+|---|---|---|---|
+| Oblivion | 113 | `__IdvSpt_02_` | none |
+| Shivering Isles | 26 | `__IdvSpt_02_` | none |
+| Fallout 3 | 10 | `__IdvSpt_02_` | none |
+| Fallout: New Vegas | 10, byte-identical to Fallout 3's | `__IdvSpt_02_` | none |
+| Skyrim, Skyrim SE | 0: trees are NIF meshes; distant trees are `.btt` and `.lst` files and a `<worldspace>treelod.dds` atlas | | |
+| Fallout 4 | not checked: not installed on the machine the count was made on | | |
+
+## Sections of the Steam build of Oblivion
 
 | Section | Address | Size | |
 |---|---|---|---|

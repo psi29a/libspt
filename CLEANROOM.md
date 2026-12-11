@@ -74,9 +74,14 @@ Each session is listed in `provenance/sessions.tsv`. A row records:
   into the emulator and call single functions. They never run its entry
   point, its loader or a DRM wrapper, and they never write a changed
   executable.
+- **Never decrypt.** An executable whose code is encrypted is not studied at
+  all: reading it would mean removing the protection. The Steam builds of
+  Fallout: New Vegas and Skyrim are like that. Use a build without copy
+  protection, or another game with the same runtime.
 - **The Steam build of Oblivion** carries a SteamStub wrapper around its
-  entry point; its code sections are not encrypted. Prefer a build without
-  copy protection, such as the GOG one, when you have it.
+  entry point; its code sections are not encrypted. The Steam build of
+  Fallout 3 has no copy protection at all. Prefer builds without copy
+  protection, such as GOG's, when you have them.
 
 ## Facts and sources
 
