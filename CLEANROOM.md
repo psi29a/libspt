@@ -83,6 +83,10 @@ Each session is listed in `provenance/sessions.tsv`. A row records:
   entry point; its code sections are not encrypted. The Steam build of
   Fallout 3 has no copy protection at all. Prefer builds without copy
   protection, such as GOG's, when you have them.
+- **Text only.** Nothing binary enters the repository: no game files, no
+  executables, no extracted data, no images of it. Oracles are text; a
+  large result is kept as digests, counts and bounds. A pre-commit hook,
+  run in CI, rejects binary files and any file over 512 KB.
 
 ## Facts and sources
 
