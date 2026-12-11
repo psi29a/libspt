@@ -72,6 +72,8 @@ GetGeometry `0x0078c6f0(out, parts, branch LOD, frond LOD, leaf LOD)`. It takes
 - One function in `spt_oracles.py` per oracle, registered in `ORACLES`
   (per file) or `SINGLE_ORACLES` (once). `uv run spt-oracles <dirs>` rewrites
   all of `tests/oracles/`.
+- Oracles are text (TSV) only: binary files are forbidden in the repository.
+  Large outputs become digests, counts and bounds, never dumps.
 - Keep files small enough for git: for big outputs (geometry) store counts,
   bounds and a SHA-256 of each array's exact bytes. An implementation that
   matches the digest is bit-exact; bounds tell it how far off it is when not.
