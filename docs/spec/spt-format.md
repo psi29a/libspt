@@ -50,18 +50,18 @@ Tags as in [README.md](README.md). In this document:
 1. Tag 1000, then the version string. Anything other than tag 1000 first, or a
    version other than `__IdvSpt_02_`, means the file isn't one this section
    describes. [decompiled]
-1. The **header**: a sequence of blocks 1002, 1004 and 1011, in any order,
+2. The **header**: a sequence of blocks 1002, 1004 and 1011, in any order,
    ended by tag 1001. Any other tag here is an error. [decompiled]
-1. Optionally, if data remains and the next tag is 7000: the **leaf LOD
+3. Optionally, if data remains and the next tag is 7000: the **leaf LOD
    block**. [decompiled]
-1. The **blocks after the header**, read until the data ends. An unknown tag
+4. The **blocks after the header**, read until the data ends. An unknown tag
    here stops reading without an error; what follows it is ignored.
    [decompiled]
 
-The files the games ship have this order after the header, with 12000 only in
-some (10 of 149) and 21000 to 22000 missing from two: 8000, 9000, 11000, 10000,
-12000, 13000, 15000, 16000, 16013, 16014, 18000, 19000, 20000, 21000, 21001,
-22000\. No shipped file has a 7000 block. [oracle: spt-blocks]
+The files the games ship have the blocks after the header in this order: 8000,
+9000, 11000, 10000, 12000, 13000, 15000, 16000, 16013, 16014, 18000, 19000,
+20000, 21000, 21001 and 22000. Only 10 of the 149 files have 12000, two end
+after 20000, and none has a 7000 block. [oracle: spt-blocks]
 
 Inside a block, fields may come in any order and may be missing, unless the
 block's section says otherwise. An unknown tag inside a block is an error.
@@ -127,10 +127,10 @@ form feed). [decompiled] [file]
 
 1. The word `BezierSpline`. If the first token is anything else, the rest is
    ignored and the curve keeps its defaults. [decompiled]
-1. Three numbers: minimum, maximum, variance. [decompiled]
-1. The token `{`. If it's missing, the curve has no points. [decompiled]
-1. An integer, the number of points. [decompiled]
-1. For each point, five numbers: x, y, tangent x, tangent y, tangent length.
+2. Three numbers: minimum, maximum, variance. [decompiled]
+3. The token `{`. If it's missing, the curve has no points. [decompiled]
+4. An integer, the number of points. [decompiled]
+5. For each point, five numbers: x, y, tangent x, tangent y, tangent length.
    [decompiled]
 
 Numbers are read as C's `atof` and `atol` read them in the "C" locale: a token
