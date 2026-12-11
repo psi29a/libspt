@@ -1,37 +1,55 @@
 {
-  "version": 6,
-  "configurePresets": [
-    {
-      "name": "dev",
-      "displayName": "Clang, Debug, clang-tidy, warnings as errors",
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/dev",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "CMAKE_CXX_COMPILER": "clang++",
-        "LIBSPT_CLANG_TIDY": "ON",
-        "LIBSPT_WERROR": "ON"
-      }
-    },
-    {
-      "name": "gcc",
-      "displayName": "GCC, Debug, sanitizers, warnings as errors",
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/gcc",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "CMAKE_CXX_COMPILER": "g++",
-        "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-omit-frame-pointer",
-        "LIBSPT_WERROR": "ON"
-      }
-    }
-  ],
-  "buildPresets": [
-    { "name": "dev", "configurePreset": "dev" },
-    { "name": "gcc", "configurePreset": "gcc" }
-  ],
-  "testPresets": [
-    { "name": "dev", "configurePreset": "dev", "output": { "outputOnFailure": true } },
-    { "name": "gcc", "configurePreset": "gcc", "output": { "outputOnFailure": true } }
-  ]
+    "version": 6,
+    "configurePresets": [
+        {
+            "name": "dev",
+            "displayName": "Clang, Debug, clang-tidy, warnings as errors",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/dev",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_CXX_COMPILER": "clang++",
+                "LIBSPT_CLANG_TIDY": "ON",
+                "LIBSPT_WERROR": "ON"
+            }
+        },
+        {
+            "name": "gcc",
+            "displayName": "GCC, Debug, sanitizers, warnings as errors",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/gcc",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_CXX_COMPILER": "g++",
+                "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-omit-frame-pointer",
+                "LIBSPT_WERROR": "ON"
+            }
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "dev",
+            "configurePreset": "dev"
+        },
+        {
+            "name": "gcc",
+            "configurePreset": "gcc"
+        }
+    ],
+    "testPresets": [
+        {
+            "name": "dev",
+            "configurePreset": "dev",
+            "output": {
+                "outputOnFailure": true
+            }
+        },
+        {
+            "name": "gcc",
+            "configurePreset": "gcc",
+            "output": {
+                "outputOnFailure": true
+            }
+        }
+    ]
 }

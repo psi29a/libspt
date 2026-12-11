@@ -12,7 +12,7 @@
 
 <!-- Steps in order, as prose and formulas. Say which steps consume random draws. -->
 
-1. ... [oracle: tests/oracles/<name>.tsv]
+1. ... \[oracle: tests/oracles/<name>.tsv\]
 
 ## Open questions
 

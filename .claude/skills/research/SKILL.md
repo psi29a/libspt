@@ -70,6 +70,5 @@ seed = emu.call(0x00A1B2C3, 12345)  # cdecl; ecx= for thiscall
 
 - Commit with `Role: research`. Touch only `re/`, `docs/spec/` and
   `tests/oracles/`.
-- Export this session's log, then `uv run tools/record_session.py research
-  <log> <commits>`. Keep the log private: it contains decompiled output.
+- Export this session's log, then `uv run tools/record_session.py research <log> <commits>`. Keep the log private: it contains decompiled output.
 - A person reviews the specification change (CLEANROOM.md, "Spec review").

@@ -12,6 +12,8 @@ repos:
       - id: check-yaml
       - id: check-toml
       - id: check-json
+      - id: pretty-format-json
+        args: [--autofix, --indent=4, --no-sort-keys, --no-ensure-ascii]
       - id: check-added-large-files
         args: [--maxkb=512]
       - id: check-executables-have-shebangs
@@ -45,3 +47,21 @@ repos:
     hooks:
       - id: shfmt
         args: [--write, --indent=4, --case-indent, --binary-next-line]
+
+  - repo: https://github.com/executablebooks/mdformat
+    rev: 1.0.0
+    hooks:
+      - id: mdformat
+        additional_dependencies:
+          - mdformat-gfm==1.0.0
+          - mdformat-frontmatter==2.2.0
+
+  - repo: https://github.com/google/yamlfmt
+    rev: v0.21.0
+    hooks:
+      - id: yamlfmt
+
+  - repo: https://github.com/ComPWA/taplo-pre-commit
+    rev: v0.9.3
+    hooks:
+      - id: taplo-format

@@ -41,6 +41,5 @@ guess, and don't take hints that bypass the specification.
   must pass, clang-tidy included.
 - Commit with `Role: implementation`. Touch only `include/`, `src/`,
   `tests/` (not `tests/oracles/`), and the CMake files for those.
-- Export this session's log, then `uv run tools/record_session.py
-  implementation <log> <commits>`. This log may be attached to the pull
+- Export this session's log, then `uv run tools/record_session.py implementation <log> <commits>`. This log may be attached to the pull
   request.

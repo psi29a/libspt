@@ -24,7 +24,7 @@ reviews every change; implementation sessions read them.
 Every fact carries one or more tags:
 
 | Tag | Meaning |
-|---|---|
+| -- | -- |
 | [file] | Visible in `.spt` files themselves |
 | [editor] | Shown by the SpeedTree 4 editor (SpeedTreeCAD) |
 | [docs] | Public documentation, with the reference |

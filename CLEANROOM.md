@@ -4,8 +4,8 @@ libspt's code must be independently created: written by someone who never saw
 the original code. The project is split in two, and every change belongs to
 exactly one side.
 
-| | Research (the dirty side) | Implementation (the clean side) |
-|---|---|---|
+|  | Research (the dirty side) | Implementation (the clean side) |
+| -- | -- | -- |
 | Reads | the game's executable (Ghidra, Unicorn), `.spt` files, the SpeedTree 4 editor and public documentation, `re/`, `docs/spec/`, `tests/oracles/` | `docs/spec/`, `tests/oracles/`, `include/`, `src/`, `tests/`, and `.spt` files and the game's data, not its executable |
 | Writes | `re/`, `docs/spec/`, `tests/oracles/` | `include/`, `src/`, `tests/` (not `tests/oracles/`) |
 | Never | writes library code | reads `re/`, the executable, decompiled output, a research session's log or memory |
@@ -47,6 +47,7 @@ implementation session. Don't copy memory across.
 ## Records
 
 Each session is listed in `provenance/sessions.tsv`. A row records:
+
 - the date;
 - the role;
 - the agent and its model;

@@ -20,8 +20,8 @@ call in re/ and the inputs, so a reviewer can run it on their own copy. -->
 <!-- One row per agent session, as in provenance/sessions.tsv. Say if one person ran both sides. -->
 
 | Role | Agent | Model | Log SHA-256 |
-|---|---|---|---|
-| | | | |
+| -- | -- | -- | -- |
+|  |  |  |  |
 
 ## Checklist
 

@@ -1,0 +1,6 @@
+# pyproject.toml belongs to pyproject-fmt; uv.lock is generated.
+exclude = ["**/pyproject.toml", "**/uv.lock"]
+
+[formatting]
+indent_string = "    "
+array_auto_collapse = false

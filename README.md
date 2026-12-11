@@ -12,7 +12,7 @@ written it.
 ## Games
 
 | Game | Trees | Distant trees |
-|---|---|---|
+| -- | -- | -- |
 | Oblivion, Shivering Isles | 139 `.spt` files | no tree-LOD files; built at run time from billboard images [hypothesis] |
 | Fallout 3 | 10 `.spt` files, NIF meshes | `.dtl` per LOD block, `.lst` per worldspace |
 | Fallout: New Vegas | Fallout 3's 10 `.spt` files, NIF meshes | none in its archives |
@@ -36,7 +36,7 @@ written it.
 ## Layout
 
 | Path | Side | What |
-|---|---|---|
+| -- | -- | -- |
 | `docs/spec/` | crosses | The specification the library is written from |
 | `tests/oracles/` | crosses | What the original returned for chosen inputs |
 | `re/` | research | Ghidra and Unicorn tooling (uv), research notes |
@@ -68,12 +68,16 @@ uv run --project re pytest               # research tooling tests
 Enforced in CI, with versions pinned in `.pre-commit-config.yaml`:
 
 | Files | Formatter |
-|---|---|
+| -- | -- |
 | Python | ruff (format and lint) |
 | `pyproject.toml` | pyproject-fmt |
 | C++ | clang-format, OpenMW's style |
 | CMake | gersemi |
 | Shell | shfmt |
+| Markdown | mdformat, GitHub flavour, wrapping left as written |
+| YAML | yamlfmt |
+| JSON | pretty-format-json |
+| TOML (except `pyproject.toml`) | taplo |
 | Everything | trailing whitespace, final newline, LF line endings |
 
 ## Roadmap

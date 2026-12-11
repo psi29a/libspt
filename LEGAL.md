@@ -36,13 +36,16 @@ Directive 2009/24/EC on the legal protection of computer programs:
    confirmed that a program's functionality and the format of its data files
    are not protected expression. A file format such as `.spt`, and what a
    program does with it, may be reimplemented in new code.
-2. **Article 5(3): observing, studying and testing.** A person with the right
+
+1. **Article 5(3): observing, studying and testing.** A person with the right
    to use a program may observe, study and test it while running it, to find
    the ideas and principles behind it. Running the game, and running its
    functions under the emulator, is this.
-3. **Article 6: decompilation for interoperability.** A lawful user may
+
+1. **Article 6: decompilation for interoperability.** A lawful user may
    decompile a program when that is needed to get the information for an
    independently created program to interoperate, if:
+
    - the person has the right to use the program;
    - the information was not already readily available to them;
    - the work is limited to the parts needed for interoperability.
@@ -50,7 +53,8 @@ Directive 2009/24/EC on the legal protection of computer programs:
    The information may not be used for other goals, given to others except
    when needed for interoperability, or used for a program substantially
    similar in its expression.
-4. **Article 8: a license can't take this away.** Contract terms that forbid
+
+1. **Article 8: a license can't take this away.** Contract terms that forbid
    what Articles 5(3) and 6 allow are void.
 
 ## How libspt stays inside those lines
@@ -102,7 +106,7 @@ Oblivion came out in March 2006, Fallout 3 in October 2008.
 - **Copyright: no change.** The code of the executable and of the SpeedTree
   runtime stays protected for 70 years: in the EU from the author's death,
   or from publication for works without a named author. That runs to around
-  2076. The clean room exists for copyright, so age doesn't let us relax it.
+  2076\. The clean room exists for copyright, so age doesn't let us relax it.
 - **Ideas: never protected.** Copyright never covered the algorithm, the file
   format or the functionality (Art. 1(2), SAS Institute). With patents gone,
   nothing restricts reimplementing the behaviour; what remains is not copying
@@ -113,8 +117,6 @@ Oblivion came out in March 2006, Fallout 3 in October 2008.
   contract terms against Art. 5(3) and Art. 6. Twenty years of public
   release also weakens any claim to secrecy.
 - **Copy protection and trademarks: no change.** Neither expires with age.
-
-
 
 SpeedTree is a trademark of Unity Technologies (formerly Interactive Data
 Visualization, Inc.). The Elder Scrolls, Oblivion, Skyrim and Fallout are
