@@ -96,3 +96,28 @@ def test_local_only_files_rejected(repo):
 def test_addresses_stay_out_of_spec(repo):
     commit(repo, {"docs/spec/curves.md": "see FUN_00a1b2c3\n"}, "research")
     assert "adds an address" in guard(repo).stdout
+
+
+def merge(repo: Path, branch_files: dict[str, str], role: str, *, resolve: dict[str, str] | None = None) -> None:
+    run(repo, "git", "switch", "-q", "-c", "topic")
+    commit(repo, branch_files, role)
+    run(repo, "git", "switch", "-q", "trunk")
+    commit(repo, {"tools/other.py": "x\n"}, "maintenance")
+    run(repo, "git", "merge", "-q", "--no-ff", "--no-commit", "topic")
+    for name, text in (resolve or {}).items():
+        (repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / name).write_text(text)
+        run(repo, "git", "add", name)
+    run(repo, "git", "commit", "-q", "-m", "Merge topic")
+
+
+def test_plain_merge_needs_no_role(repo):
+    merge(repo, {"docs/spec/format.md": "facts\n"}, "research")
+    assert guard(repo).returncode == 0
+
+
+def test_merge_with_its_own_changes_is_checked(repo):
+    merge(repo, {"docs/spec/format.md": "facts\n"}, "research", resolve={"src/reader.cpp": "code\n"})
+    result = guard(repo)
+    assert result.returncode == 1
+    assert "Merge topic" in result.stdout

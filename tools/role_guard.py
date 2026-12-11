@@ -70,7 +70,19 @@ def git(*args: str) -> str:
     return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
 
 
+def changed_paths(commit: str) -> list[str] | None:
+    """Name-status lines; for a merge, only what it changed itself (None when that's nothing)."""
+    is_merge = len(git("rev-list", "--parents", "-n", "1", commit).split()) > 2
+    if not is_merge:
+        return git("diff-tree", "--no-commit-id", "--root", "-r", "--name-status", commit).splitlines()
+    resolved = git("diff-tree", "--no-commit-id", "--cc", "--name-only", commit).splitlines()
+    return [f"M\t{path}" for path in resolved if path] or None
+
+
 def check_commit(commit: str) -> list[str]:
+    changes = changed_paths(commit)
+    if changes is None:
+        return []
     subject = git("log", "-1", "--format=%s", commit).strip()
     where = f"{commit[:10]} {subject}"
     roles = [
@@ -82,7 +94,6 @@ def check_commit(commit: str) -> list[str]:
         return [f"{where}: needs exactly one `Role:` trailer ({', '.join(RULES)}), has {roles or 'none'}"]
     role = roles[0]
     problems = []
-    changes = git("diff-tree", "--no-commit-id", "--root", "-r", "--name-status", commit).splitlines()
     for change in changes:
         status, _, path = change.partition("\t")
         path = path.split("\t")[-1]
