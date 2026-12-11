@@ -11,11 +11,15 @@ says what each function is.
 """
 
 import argparse
+import hashlib
 import struct
 from collections.abc import Callable
 from pathlib import Path
 
-from libspt_re.emu import Emu
+from unicorn import UC_HOOK_CODE
+from unicorn.x86_const import UC_X86_REG_ECX, UC_X86_REG_ESP
+
+from libspt_re.emu import Emu, StoppedAtError
 from libspt_re.exe import GameExe
 from libspt_re.oracle import write_cases
 
@@ -29,6 +33,20 @@ INIT_THREAD_DATA = 0x0098BFBE  # C runtime: fill in a new thread's data
 THREAD_DATA_SIZE = 0x214
 RUNTIME_LOCK = 0x0098C9D3  # C runtime: take one of its global locks
 RUNTIME_UNLOCK = 0x0098C8FB
+OUT_OF_RANGE = 0x00984D5E  # C++ library: invalid index or iterator; the game would stop
+DECODE_POINTER = 0x0098BEEB  # C runtime: undo pointer encoding; none is set up, so it returns its argument
+
+SEED_RANDOM = 0x0078EA30  # seed the generator; -1 seeds it from the clock
+NEXT_RANDOM = 0x007A6FD0  # next number from the shuffle table, in [0, 1)
+TREE_CONSTRUCTOR = 0x0078D6A0
+TREE_OBJECT_SIZE = 0xA0
+LOAD_TREE = 0x0078DF90  # thiscall (buffer, size)
+COMPUTE = 0x0078CCA0  # thiscall (transform or 0, seed rule as 2005, composite flag)
+GET_GEOMETRY = 0x0078C6F0  # thiscall (out, parts, branch LOD, frond LOD, leaf LOD)
+GEOMETRY_BRANCHES, GEOMETRY_LEAVES = 1, 4
+GEOMETRY_OUT_SIZE = 0x200
+# 1 January 2019, as a Windows FILETIME: the constructor seeds the C library's rand() from the clock.
+FIXED_CLOCK = 132_000_000_000_000_000
 
 READ_FILE_START = 0x007A4DF0  # version and header, then the 7000 block if one follows
 
@@ -67,6 +85,7 @@ class GameReaders:
         self.emu.replace_function(FREE, lambda _emu: (0, 0))
         self.emu.replace_function(REGISTER_AT_EXIT, lambda _emu: (0, 0))
         self._stub_windows()
+        self.emu.stop_at(OUT_OF_RANGE, "out of range")
         self.emu.call(INIT_CURVE_CACHE)
         thread_data = self.zeroed(THREAD_DATA_SIZE)
         self.emu.call(INIT_THREAD_DATA, thread_data, 0)
@@ -83,10 +102,17 @@ class GameReaders:
 
         self.emu.replace_function(RUNTIME_LOCK, lambda _emu: (0, 0))
         self.emu.replace_function(RUNTIME_UNLOCK, lambda _emu: (0, 0))
+        self.emu.replace_function(DECODE_POINTER, lambda emu: (emu.stack_arg(0), 0))
         self.emu.hook_import("KERNEL32.dll!GetModuleHandleA", lambda _emu: (0, 1))
         self.emu.hook_import("KERNEL32.dll!InterlockedIncrement", interlocked_increment)
         self.emu.hook_import("KERNEL32.dll!EnterCriticalSection", lambda _emu: (0, 1))
         self.emu.hook_import("KERNEL32.dll!LeaveCriticalSection", lambda _emu: (0, 1))
+
+        def fixed_clock(emu: Emu) -> tuple[int, int]:
+            emu.write(emu.stack_arg(0), struct.pack("<Q", FIXED_CLOCK))
+            return 0, 1
+
+        self.emu.hook_import("KERNEL32.dll!GetSystemTimeAsFileTime", fixed_clock)
 
     def _allocate(self, emu: Emu) -> tuple[int, int]:
         address = emu.alloc(max(emu.stack_arg(0), 1))
@@ -159,25 +185,341 @@ def blocks(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
     return rows
 
 
+MAKE_CURVE = 0x00786D60  # thiscall (std::string text): parse, build the 500-entry table, cache it
+EVALUATE_CURVE = 0x00784210  # thiscall (float x): table value scaled to [min, max], plus random variance
+SPREAD_CURVE = 0x00784370  # thiscall (float x): uniform draw within +- variance * nearest table y
+CURVE_OBJECT_SIZE = 0x60
+CURVE_TABLE = 0x3C  # vector of 500 entries of 0x18 bytes, x and y first
+CURVE_EVALUATION_SEED = 12345
+CURVE_EVALUATION_POINTS = (0.0, 0.1, 0.25, 0.333, 0.5, 0.77, 0.999, 1.0)
+
+
+def _std_string(readers: GameReaders, text: bytes) -> int:
+    """An MSVC 2005 std::string: 4 bytes, a 16-byte buffer or a pointer, size, capacity."""
+    emu = readers.emu
+    string = readers.zeroed(0x1C)
+    if len(text) < 16:
+        emu.write(string + 4, text + b"\0")
+        capacity = 15
+    else:
+        characters = readers.zeroed(len(text) + 1)
+        emu.write(characters, text)
+        emu.w32(string + 4, characters)
+        capacity = len(text)
+    emu.w32(string + 0x14, len(text))
+    emu.w32(string + 0x18, capacity)
+    return string
+
+
+def curve_row(readers: GameReaders, text: bytes) -> list[object]:
+    emu = readers.emu
+    curve = readers.zeroed(CURVE_OBJECT_SIZE)
+    try:
+        emu.call(MAKE_CURVE, _std_string(readers, text), ecx=curve)
+    except StoppedAtError as error:
+        return [hashlib.sha256(text).hexdigest()[:16], f"error: {error.name}", "", "", "", "", "", "", ""]
+    begin, end = emu.r32(curve + CURVE_TABLE + 4), emu.r32(curve + CURVE_TABLE + 8)
+    table = emu.read(begin, end - begin)
+    pairs = b"".join(table[i : i + 8] for i in range(0, len(table), 0x18))
+    emu.call(SEED_RANDOM, CURVE_EVALUATION_SEED)
+    values = []
+    for x in CURVE_EVALUATION_POINTS:
+        emu.call(EVALUATE_CURVE, x, ecx=curve)
+        values.append(struct.pack(">f", emu.st0()).hex())
+    spreads = []
+    for x in CURVE_EVALUATION_POINTS:
+        emu.call(SPREAD_CURVE, x, ecx=curve)
+        spreads.append(struct.pack(">f", emu.st0()).hex())
+    head = struct.unpack("<3f", emu.read(curve, 12))
+    return [
+        hashlib.sha256(text).hexdigest()[:16],
+        (end - begin) // 0x18,
+        *(struct.pack(">f", value).hex() for value in head),
+        _digest(pairs),
+        ",".join(struct.pack(">f", v).hex() for v in struct.unpack(f"<{len(pairs) // 4}f", pairs)[1::2][::50]),
+        ",".join(values),
+        ",".join(spreads),
+    ]
+
+
+def synthetic_curves() -> list[bytes]:
+    """Curves of our own making, so the oracle can carry their text: edge cases first."""
+    texts = [
+        "BezierSpline 0 1 0 { 2 0 0 1 1 0.3 1 1 1 1 0.3 }",
+        "BezierSpline 0 1 0 { 2 0 0.5 1 0 0.2 1 0.5 1 0 0.2 }",
+        "BezierSpline -3 7 0.25 { 3 0 1 1 0 0.1 0.4 0.2 1 -1 0.3 1 0.9 1 0 0.1 }",
+        "BezierSpline 10 20 2 { 4 0 0 0 1 0.25 0.3 1 1 0 0.1 0.6 0.2 1 0 0.1 1 1 0 1 0.25 }",
+        "BezierSpline 0 1 0 { 1 0.5 0.5 1 0 0.1 }",
+        "BezierSpline 0 1 0 { 0 }",
+        "BezierSpline 0 1 0",
+        "NotASpline 0 1 0 { 2 0 0 1 1 0.3 1 1 1 1 0.3 }",
+        "BezierSpline\t0.5\n2.5 0 {\r\n2 0 0 1 0 0 1 1 1 0 0 }",
+        "BezierSpline 0 1 0 { 2 0 0 0 0 0.3 1 1 0 0 0.3 }",
+        "BezierSpline 0 1 0 { 3 0 0 1 0 0.2 0.5 1 1 0 0.2 1 0 1 0 0.2 } trailing",
+        "BezierSpline 0 1 0 { 2.9 0 0 1 1 0.3 1 1 1 1 0.3 }",
+        "BezierSpline 0 1 0 { 2 0 0 1 1 2.0 1 1 1 1 2.0 }",
+    ]
+    return [text.encode() for text in texts]
+
+
+def curves(readers: GameReaders, _name: str, _data: bytes) -> list[list[object]]:
+    """Our own curves, text included, through the game's curve code."""
+    return [[text.decode().encode("unicode_escape").decode(), *curve_row(readers, text)] for text in synthetic_curves()]
+
+
+def file_curves(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
+    """Every curve in a game file, by the SHA-256 of its text: the text itself stays in the file."""
+    rows = []
+    offset = data.find(b"BezierSpline")
+    while offset >= 4:
+        length = struct.unpack_from("<i", data, offset - 4)[0]
+        rows.append([name, offset - 4, *curve_row(readers, data[offset : offset + length])])
+        offset = data.find(b"BezierSpline", offset + length)
+    return rows
+
+
+UNIFORM_RANDOM = 0x0078EA00  # (float low, float high)
+CURVE_CODE = (0x00784210, 0x00784490)  # the two curve readers: draws made inside them are part of a reading
+LEVELS = 0x00B429E0  # growth's list of level objects: begin, end
+LEVEL_CURVES = {0x50 + 4 * index: 6000 + index for index in range(8)} | {0x70: 6017}
+TRACED_FILES = ("obl/shrubms14boxwood.spt", "fo3/pine01.spt")
+TRACE_LIMIT = 3000  # the start of the sequence: enough to follow the order, small enough for git
+
+
+def growth_trace(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
+    """Every curve reading during growth, in order, for a few small trees."""
+    if name not in TRACED_FILES:
+        return []
+    emu = readers.emu
+    events: list[tuple[str, int, float, float | str]] = []
+
+    def as_float(word: int) -> float:
+        return struct.unpack("<f", struct.pack("<I", word))[0]
+
+    def on_curve(kind: str) -> Callable[..., None]:
+        def hook(_uc: object, _address: int, _size: int, _data: object) -> None:
+            events.append((kind, emu.uc.reg_read(UC_X86_REG_ECX), as_float(emu.stack_arg(0)), ""))
+
+        return hook
+
+    def on_uniform(_uc: object, _address: int, _size: int, _data: object) -> None:
+        caller = emu.r32(emu.uc.reg_read(UC_X86_REG_ESP))
+        if not CURVE_CODE[0] <= caller < CURVE_CODE[1]:
+            events.append(("uniform", 0, as_float(emu.stack_arg(0)), as_float(emu.stack_arg(1))))
+
+    emu.uc.hook_add(UC_HOOK_CODE, on_curve("reading"), begin=EVALUATE_CURVE, end=EVALUATE_CURVE)
+    emu.uc.hook_add(UC_HOOK_CODE, on_curve("spread"), begin=SPREAD_CURVE, end=SPREAD_CURVE)
+    emu.uc.hook_add(UC_HOOK_CODE, on_uniform, begin=UNIFORM_RANDOM, end=UNIFORM_RANDOM)
+    grow(readers, data)
+    begin, end = emu.r32(LEVELS), emu.r32(LEVELS + 4)
+    curves = {}
+    for level in range((end - begin) // 4):
+        level_object = emu.r32(begin + 4 * level)
+        for offset, tag in LEVEL_CURVES.items():
+            curves.setdefault(emu.r32(level_object + offset), (level, tag))
+    rows: list[list[object]] = []
+    for index, (kind, curve, x, high) in enumerate(events[:TRACE_LIMIT]):
+        level, tag = curves.get(curve, ("", "other")) if kind != "uniform" else ("", "")
+        high_bits = struct.pack(">f", high).hex() if isinstance(high, float) else ""
+        rows.append([name, index, kind, level, tag, struct.pack(">f", x).hex(), high_bits])
+    return rows
+
+
+RANDOM_SEEDS = (2, 3, 7, 1000, 12345, 999_999, 2_147_483_646)
+RANDOM_COUNT = 40
+RANDOM_STATE = 0x00B42C90  # the generator's x, a double, right after its 128-entry table
+MODULUS = 2**31 - 1
+# States whose next step gives x >= 2147483520, which rounds to 1.0: the draw index becomes 128.
+EDGE_STEPS = (2_147_483_520, 2_147_483_646)
+
+
+def random_numbers(readers: GameReaders, _name: str, _data: bytes) -> list[list[object]]:
+    """The first numbers the tree generator's random source gives for a few seeds."""
+    rows: list[list[object]] = []
+    for seed in RANDOM_SEEDS:
+        readers.emu.call(SEED_RANDOM, seed)
+        for index in range(RANDOM_COUNT):
+            readers.emu.call(NEXT_RANDOM)
+            value = struct.unpack("<f", struct.pack("<f", readers.emu.st0()))[0]
+            rows.append([seed, index, struct.pack(">f", value).hex(), repr(value)])
+    for step_result in EDGE_STEPS:
+        readers.emu.call(SEED_RANDOM, 12345)
+        state = step_result * pow(16807, -1, MODULUS) % MODULUS
+        readers.emu.write(RANDOM_STATE, struct.pack("<d", float(state)))
+        for index in range(8):
+            readers.emu.call(NEXT_RANDOM)
+            value = struct.unpack("<f", struct.pack("<f", readers.emu.st0()))[0]
+            rows.append([f"12345, then x={state}", index, struct.pack(">f", value).hex(), repr(value)])
+    return rows
+
+
+def _digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()[:16]
+
+
+def grow(readers: GameReaders, data: bytes) -> int:
+    """Load and grow the tree with the file's own seed, as the game does; return the tree object."""
+    emu = readers.emu
+    tree = readers.zeroed(TREE_OBJECT_SIZE)
+    emu.call(TREE_CONSTRUCTOR, ecx=tree)
+    buffer = emu.alloc(len(data))
+    emu.write(buffer, data)
+    if not emu.call(LOAD_TREE, buffer, len(data), ecx=tree) & 0xFF:
+        raise ValueError("the game's reader refused the file")
+    if not emu.call(COMPUTE, 0, 1, 1, ecx=tree, instruction_limit=4_000_000_000) & 0xFF:
+        raise ValueError("the game's growth failed")
+    return tree
+
+
+def _vectors(emu: Emu, address: int, count: int) -> bytes:
+    return emu.read(address, 12 * count) if address and count else b""
+
+
+def branches(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
+    """The highest-detail branch geometry: sizes, bounds, and a digest of each array's exact bytes."""
+    emu = readers.emu
+    tree = grow(readers, data)
+    out = readers.zeroed(GEOMETRY_OUT_SIZE)
+    emu.call(GET_GEOMETRY, out, GEOMETRY_BRANCHES, 0, -1, -1, ecx=tree)
+    words = struct.unpack("<16I", emu.read(out, 64))
+    vertices = struct.unpack("<H", emu.read(out + 0x10, 2))[0]
+    strips = struct.unpack("<H", emu.read(out + 4, 2))[0]
+    lengths = struct.unpack(f"<{strips}H", emu.read(words[2], 2 * strips)) if strips else ()
+    indices = b"".join(emu.read(emu.r32(words[3] + 4 * i), 2 * length) for i, length in enumerate(lengths))
+    positions = _vectors(emu, words[9], vertices)
+    coordinates = struct.unpack(f"<{3 * vertices}f", positions)
+    bounds = [min(coordinates[axis::3], default=0.0) for axis in range(3)]
+    bounds += [max(coordinates[axis::3], default=0.0) for axis in range(3)]
+    return [
+        [
+            name,
+            vertices,
+            strips,
+            len(indices) // 2,
+            *(f"{value:.6g}" for value in bounds),
+            _digest(indices),
+            _digest(positions),
+            _digest(_vectors(emu, words[6], vertices)),
+            _digest(_vectors(emu, words[7], vertices)),
+            _digest(_vectors(emu, words[8], vertices)),
+            _digest(emu.read(words[10], 8 * vertices) if vertices else b""),
+        ]
+    ]
+
+
+def leaves(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
+    """The highest-detail leaves: how many, where their centres are, and digests of the tables."""
+    emu = readers.emu
+    tree = grow(readers, data)
+    out = readers.zeroed(GEOMETRY_OUT_SIZE)
+    emu.call(GET_GEOMETRY, out, GEOMETRY_LEAVES, -1, -1, 0, ecx=tree)
+    table = struct.unpack("<17I", emu.read(out + 0x78, 0x44))
+    count = table[3] if table[0] & 0xFF else 0
+    centres = _vectors(emu, table[6], count)
+    coordinates = struct.unpack(f"<{3 * count}f", centres)
+    bounds = [min(coordinates[axis::3], default=0.0) for axis in range(3)]
+    bounds += [max(coordinates[axis::3], default=0.0) for axis in range(3)]
+    return [[name, count, *(f"{value:.6g}" for value in bounds), _digest(centres)]]
+
+
 ORACLES: dict[str, tuple[list[str], Callable[[GameReaders, str, bytes], list[list[object]]]]] = {
     "spt-tree-properties": (
         ["file", "end_position", "far_lod", "near_lod", "seed", "size", "size_variance"],
         lambda readers, name, data: [tree_properties(readers, name, data)],
     ),
     "spt-blocks": (["file", "tag", "start", "end"], blocks),
+    "spt-file-curves": (
+        [
+            "file",
+            "offset",
+            "text_sha256",
+            "table_size",
+            "min",
+            "max",
+            "variance",
+            "table_sha256",
+            "every_50th_y",
+            "evaluations",
+            "spreads",
+        ],
+        file_curves,
+    ),
+    "spt-growth-trace": (["file", "index", "kind", "level", "tag", "x_or_low", "high"], growth_trace),
+    "spt-branches": (
+        [
+            "file",
+            "vertices",
+            "strips",
+            "indices",
+            "min_x",
+            "min_y",
+            "min_z",
+            "max_x",
+            "max_y",
+            "max_z",
+            "indices_sha256",
+            "positions_sha256",
+            "normals_sha256",
+            "binormals_sha256",
+            "tangents_sha256",
+            "texcoords_sha256",
+        ],
+        branches,
+    ),
+    "spt-leaves": (
+        ["file", "leaves", "min_x", "min_y", "min_z", "max_x", "max_y", "max_z", "centres_sha256"],
+        leaves,
+    ),
+}
+# Not per file: run once.
+SINGLE_ORACLES = {
+    "spt-random": (["seed", "index", "bits", "value"], random_numbers),
+    "spt-curves": (
+        [
+            "text",
+            "text_sha256",
+            "table_size",
+            "min",
+            "max",
+            "variance",
+            "table_sha256",
+            "every_50th_y",
+            "evaluations",
+            "spreads",
+        ],
+        curves,
+    ),
 }
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("directories", nargs="+", type=Path)
+    parser.add_argument(
+        "--only", action="append", choices=[*SINGLE_ORACLES, *ORACLES], help="write only this oracle (repeatable)"
+    )
     arguments = parser.parse_args()
+    wanted = set(arguments.only or [*SINGLE_ORACLES, *ORACLES])
     exe = GameExe.locate()
     files = sorted(
         (path for directory in arguments.directories for path in directory.rglob("*") if path.suffix.lower() == ".spt"),
         key=lambda path: (path.parent.parent.name, path.name),
     )
+    for oracle_name, (columns, run) in SINGLE_ORACLES.items():
+        if oracle_name not in wanted:
+            continue
+        rows = run(GameReaders(exe), "", b"")
+        written = write_cases(
+            oracle_name,
+            generator=f"re/libspt_re/spt_oracles.py ({oracle_name})",
+            exe_sha256=exe.sha256,
+            columns=columns,
+            rows=rows,
+        )
+        print(f"{written}: {len(rows)} cases")
     for oracle_name, (columns, run) in ORACLES.items():
+        if oracle_name not in wanted:
+            continue
         rows = []
         for path in files:
             readers = GameReaders(exe)

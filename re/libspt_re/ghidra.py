@@ -58,6 +58,32 @@ def _import(exe: GameExe) -> None:
         print(f"imported {exe.path.name}: {program.getFunctionManager().getFunctionCount()} functions")
 
 
+def _function_start(exe: GameExe, address: int) -> int:
+    """Where the code around `address` starts: a 16-byte boundary after padding or a return."""
+    section = next(s for s in exe.sections if s.virtual_address <= address < s.virtual_address + len(s.data))
+    candidate = address & ~0xF
+    while candidate > section.virtual_address:
+        before = section.data[candidate - section.virtual_address - 1]
+        here = section.data[candidate - section.virtual_address]
+        if before in (0xCC, 0xC3) and here != 0xCC:
+            return candidate
+        candidate -= 0x10
+    return address
+
+
+def _define(exe: GameExe, flat_api: Any, address: int) -> Any:
+    """Define the function holding `address`, which the analysis left as undefined bytes.
+
+    PyGhidra keeps a transaction open and saves the program when it closes it.
+    """
+    start = flat_api.toAddr(_function_start(exe, address))
+    wrong = flat_api.getFunctionContaining(flat_api.toAddr(address))
+    if wrong is not None and wrong.getEntryPoint() != start:
+        flat_api.removeFunction(wrong)
+    flat_api.disassemble(start)
+    return flat_api.createFunction(start, None)
+
+
 def _decompile(exe: GameExe, addresses: list[int]) -> None:
     with _program(exe, analyze=False) as flat_api:
         from ghidra.app.decompiler import DecompInterface  # noqa: PLC0415 - exists only once the JVM runs
@@ -67,6 +93,8 @@ def _decompile(exe: GameExe, addresses: list[int]) -> None:
         decompiler.openProgram(program)
         for address in addresses:
             function = flat_api.getFunctionContaining(flat_api.toAddr(address))
+            if function is None or function.getEntryPoint().getOffset() & 0xF:
+                function = _define(exe, flat_api, address)
             if function is None:
                 print(f"0x{address:08x}: no function")
                 continue

@@ -11,6 +11,7 @@ loader and any copy-protection wrapper are never executed (CLEANROOM.md).
 
 from __future__ import annotations
 
+import math
 import struct
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -25,6 +26,7 @@ from unicorn.x86_const import (
     UC_X86_REG_ES,
     UC_X86_REG_ESP,
     UC_X86_REG_FP0,
+    UC_X86_REG_FPCW,
     UC_X86_REG_FPSW,
     UC_X86_REG_FS,
     UC_X86_REG_GDTR,
@@ -41,6 +43,8 @@ GDT, GDT_SIZE = 0x7EFF0000, 0x1000
 TEB, TEB_SIZE = 0x7EF00000, 0x1000
 HEAP, HEAP_SIZE = 0x20000000, 0x10000000
 DEFAULT_INSTRUCTION_LIMIT = 50_000_000
+# What a Windows process starts with: all exceptions masked, rounding to nearest, 53-bit precision.
+WINDOWS_FPU_CONTROL = 0x027F
 
 # An import handler returns (eax, the number of stack arguments it pops: 0 for cdecl).
 ImportHandler = Callable[["Emu"], tuple[int, int]]
@@ -48,6 +52,15 @@ ImportHandler = Callable[["Emu"], tuple[int, int]]
 
 class EmuError(RuntimeError):
     pass
+
+
+class StoppedAtError(EmuError):
+    """The code reached a function marked with `stop_at`: the game would have failed there."""
+
+    def __init__(self, name: str, return_address: int):
+        super().__init__(f"{name}, called from 0x{return_address:08x}")
+        self.name = name
+        self.return_address = return_address
 
 
 class ImportCalledError(EmuError):
@@ -186,6 +199,15 @@ class Emu:
 
         self.uc.hook_add(UC_HOOK_CODE, on_entry, begin=address, end=address)
 
+    def stop_at(self, address: int, name: str) -> None:
+        """Stop with StoppedAtError when the code reaches `address`, such as the game's error handler."""
+
+        def on_entry(uc: Uc, _address: int, _size: int, _data: object) -> None:
+            self._pending_error = StoppedAtError(name, self.r32(uc.reg_read(UC_X86_REG_ESP)))
+            uc.emu_stop()
+
+        self.uc.hook_add(UC_HOOK_CODE, on_entry, begin=address, end=address)
+
     def stack_arg(self, index: int) -> int:
         """Argument `index` of a function just entered (before it pushes anything)."""
         return self.r32(self.uc.reg_read(UC_X86_REG_ESP) + 4 + 4 * index)
@@ -217,6 +239,7 @@ class Emu:
         esp -= 4
         self.w32(esp, RETURN_ADDRESS)
         self.uc.reg_write(UC_X86_REG_ESP, esp)
+        self.uc.reg_write(UC_X86_REG_FPCW, WINDOWS_FPU_CONTROL)
         if ecx is not None:
             self.uc.reg_write(UC_X86_REG_ECX, ecx & 0xFFFFFFFF)
         if edx is not None:
@@ -243,6 +266,8 @@ class Emu:
         exponent = exponent_and_sign & 0x7FFF
         if exponent == 0 and mantissa == 0:
             return 0.0 * sign
+        if exponent == 0x7FFF:
+            return sign * math.inf if mantissa == 1 << 63 else math.nan
         return sign * mantissa / (1 << 63) * 2.0 ** (exponent - 16383)
 
     # Memory

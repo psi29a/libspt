@@ -16,7 +16,10 @@ uv run --project re --group ghidra spt-ghidra import
 | `libspt_re/exe.py` | Finds your executable (`LIBSPT_GAME_EXE`, else the Steam path), its SHA-256, sections and imports |
 | `libspt_re/emu.py` | Unicorn: maps the sections and calls one function. Never runs the entry point or a DRM wrapper |
 | `libspt_re/oracle.py` | Writes and reads `tests/oracles/*.tsv` |
+| `libspt_re/inspect_exe.py` | `spt-inspect`: strings, raw references, disassembly, constants, without Ghidra |
+| `libspt_re/spt_oracles.py` | `spt-oracles`: runs the game's SpeedTree code in Unicorn and writes `tests/oracles/` |
 | `libspt_re/ghidra.py` | Headless Ghidra through PyGhidra: import, decompile, cross-references, into `work/` |
+| `notes/methods.md` | How we do research here: start with this |
 | `notes/` | Research notes with addresses: which function does what, and how we know |
 | `work/` | Git-ignored: the Ghidra project and decompiled output. Never leaves this machine |
 

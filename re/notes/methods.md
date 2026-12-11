@@ -1,0 +1,136 @@
+# How we do research here
+
+Recipes that worked, so a research session doesn't rediscover them. Addresses
+are in the Steam Oblivion.exe (`targets.md`); the same steps apply to
+Fallout3.exe. Commands run from `re/`.
+
+## Find the code for a feature
+
+1. **Start from a string.** SpeedTree keeps its error texts and API names
+   (`CSpeedTreeRT::Compute`, "malformed flare info", `__IdvSpt_02_`):
+   `uv run spt-inspect strings '<regex>'`.
+2. **Find who uses it.** `uv run --group ghidra spt-ghidra xrefs <address>`.
+   If Ghidra lists nothing, its analysis never reached that code: use
+   `uv run spt-inspect refs <address>`, which finds the 4-byte value in `.text`.
+3. **Decompile.** `spt-ghidra decompile <address>` takes any address inside the
+   function. Where Ghidra has no function, or one at a wrong start, it defines
+   one at the 16-byte boundary after the previous function's padding or `ret`,
+   and saves that in the project. Output lands in `work/<entry>.c`.
+4. **Walk down.** Read the callees one level at a time. Library code outside
+   SpeedTree (`0x0040xxxx` allocator, `0x0098xxxx`–`0x0099xxxx` C runtime) is
+   not worth decompiling: name it and move on.
+5. **Check what the decompiler guessed.** For x87 code, argument order and
+   `this`, read the disassembly (`spt-inspect disasm`): Ghidra often drops
+   `ecx` or misplaces stack arguments. Constants: `spt-inspect value`.
+
+Known library functions: `0x00401f00` allocate, `0x00401f20` free,
+`0x009828c0` float to int (truncates), `0x00984d5e` out of range error,
+`0x00414500` std::string assign.
+
+## Run the game's code in Unicorn
+
+`libspt_re.spt_oracles.GameReaders` sets up an emulator where the game's
+SpeedTree code runs unchanged. What it needed, and why:
+
+| Replaced | With | Why |
+|---|---|---|
+| allocate, free | the emulator's heap, zeroed; free does nothing | the game's heap needs the whole engine |
+| atexit `0x00981fb4` | nothing | the program never exits |
+| C runtime thread data `0x0098c072` | one block, filled by the runtime's own `0x0098bfbe` | it lives in thread-local storage |
+| C runtime locks `0x0098c9d3`, `0x0098c8fb` | nothing | one thread; the real ones call Windows |
+| GetModuleHandleA, InterlockedIncrement, Enter/LeaveCriticalSection | trivial stand-ins | |
+| GetSystemTimeAsFileTime | a fixed time | the tree constructor seeds rand() from the clock |
+| C runtime `_decode_pointer` `0x0098beeb` | returns its argument | nothing is encoded; the real one asks Windows |
+| out-of-range check `0x00984d5e` | `emu.stop_at`: raises StoppedAtError | where the game would fail; record it as a result |
+
+Also: run the static initializer of the curve cache (`0x00a10c00`) once.
+`Emu.call` sets the x87 control word to Windows' `0x027f` (53-bit precision);
+Unicorn's default of 64 bits would give different numbers.
+
+When a run stops:
+
+- "unstubbed import X": stub X in `GameReaders._stub_windows`, after reading
+  why the code calls it.
+- an unmapped read: usually a global that a static initializer fills. Find
+  the initializer (cross-references to the global) and call it.
+- a C runtime fatal error path (`GetModuleFileNameA`, `_lock`): something
+  in the runtime wants Windows; replace the smallest function that leads there.
+
+Calling conventions: SpeedTree methods are thiscall (`ecx` = object, arguments
+on the stack, callee pops); use `emu.call(address, *args, ecx=object)`.
+`emu.replace_function(address, handler)` takes a handler returning
+`(eax, number of stack arguments to pop)`; `emu.stack_arg(i)` reads them.
+Floats come back in `emu.st0()`.
+
+The whole pipeline as the game runs it: constructor `0x0078d6a0` on 0xa0
+bytes, load `0x0078df90(buffer, size)`, Compute `0x0078cca0(0, seed, 1)`,
+GetGeometry `0x0078c6f0(out, parts, branch LOD, frond LOD, leaf LOD)`. It takes
+0.3 to 2 seconds per tree.
+
+## Turn a finding into an oracle
+
+- One function in `spt_oracles.py` per oracle, registered in `ORACLES`
+  (per file) or `SINGLE_ORACLES` (once). `uv run spt-oracles <dirs>` rewrites
+  all of `tests/oracles/`.
+- Keep files small enough for git: for big outputs (geometry) store counts,
+  bounds and a SHA-256 of each array's exact bytes. An implementation that
+  matches the digest is bit-exact; bounds tell it how far off it is when not.
+- Run it on every shipped file. If the game's reader refuses a file or stops
+  early, that's a finding too.
+- Add synthetic inputs of our own (as `spt-curves` does): their text can go
+  in the oracle, and they reach edge cases the shipped files never do. To
+  force a rare state, write it into the game's globals (as `spt-random` does
+  for the out-of-table draw).
+- `LIBSPT_SPT_DIR=<folder with <game>/trees/*.spt> uv run pytest` also checks
+  the models against every shipped file (skipped without it).
+- `spt-oracles --only <name>` regenerates one oracle. Growth takes minutes:
+  run several `--only` processes in parallel.
+
+## Check the spec with a model
+
+`libspt_re/spt_models.py` re-implements what the spec says in plain Python,
+and `tests/test_models.py` checks it against the oracles. Write the model from
+the spec text where you can: when it matches the oracle bit for bit, the spec
+has said enough. Rounding is where models go wrong: read the x87 code
+(`spt-inspect disasm`) for every `fstp dword` (a rounding to float) and
+reproduce exactly those.
+
+## Checking a layout against the files
+
+`spt-layout --shapes notes/spt-shapes.json <dirs>` reads all files under a
+tag-to-shape table and says, per tag, whether the files force that shape.
+They forced only 62 of 165: files confirm a layout, the game's reader
+establishes it. Don't infer layout from files alone.
+
+## Writing it down
+
+- `re/notes/*.md`: addresses, function names (ours), how we know. Facts for
+  the implementation go to `docs/spec/` without addresses or code, each tagged
+  [decompiled], [oracle: …], [file] or [hypothesis] (`docs/spec/README.md`).
+- Every spec document ends with **Test cases**: one row per behaviour worth a
+  test (normal input, edges, error paths, quirks of the game), with the
+  expected result and the oracle that settles it. Add rows as you find them,
+  not at the end: the implementation's tests and coverage are planned from
+  these tables. When a case has only [decompiled], consider an oracle row
+  that forces it (as `spt-random` does for the out-of-table draw).
+- Decompiled output stays in `work/` (git-ignored).
+
+## Committing
+
+- Every commit has a `Role:` trailer. A research session's commits are
+  `Role: research`; a change to shared tooling config (`.mdformat.toml`,
+  `REUSE.toml`) is `Role: maintenance` and must be its own commit, since a
+  maintenance commit may not touch `docs/spec/` or `re/`. Run
+  `uv run tools/role_guard.py origin/trunk HEAD` before pushing.
+- Run `uvx pre-commit run --all-files` twice: the first run reformats.
+- New files in `re/` that can't carry a header (JSON) get a `.license` sidecar;
+  research commits don't edit `REUSE.toml`.
+
+## Pitfalls we hit
+
+- Don't name a scratch script `dis.py`, `inspect.py` or another stdlib module
+  name: capstone imports `inspect`, which imports `dis`.
+- Inside a PyGhidra `open_program`, a transaction is already open and the
+  program is saved on close: don't start your own or call `save`.
+- Steam builds of New Vegas and Skyrim have encrypted code: never decrypt;
+  use Oblivion or Fallout 3 (CLEANROOM.md).
