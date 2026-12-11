@@ -18,11 +18,23 @@ Confirm each fact in `re/notes/openmw-hypotheses.md` and write it into `docs/spe
 - [ ] Leaves: placement, map choice, collision [oracle]
 - [ ] What's still missing for identical trees: flares, fronds, blossoms, LODs, wind
 
+## 2b. Research: distant trees
+
+Mostly [file] facts: these are the games' own data formats, and the Steam
+executables of Skyrim and New Vegas can't be studied (CLEANROOM.md).
+
+- [ ] Fallout 3: `.dtl` (one per LOD block) and `.lst` (one per worldspace)
+- [ ] Skyrim, Skyrim SE: `.btt` (one per LOD block), `.lst`, and how the `treelod.dds` atlas is laid out
+- [ ] Oblivion: confirm that distant trees come from billboard images and references, with no files
+- [ ] Fallout 4: what it ships for trees (not installed on the first survey machine)
+- [ ] Whether any tree data inside NIF meshes needs libspt (wind, LOD), or stays with the NIF reader
+
 ## 3. Implementation
 
 - [ ] `.spt` reader that survives broken input, with a fuzzer (libFuzzer)
 - [ ] A writer for synthetic `.spt` test files, since game files can't be test data
 - [ ] Tree growth: geometry out (positions, normals, texture coordinates, indices, leaf cards), no renderer dependency
+- [ ] Readers for the distant-tree files, the same way: never trust counts or sizes from the file
 - [ ] Tests against every oracle file
 
 ## 4. OpenMW

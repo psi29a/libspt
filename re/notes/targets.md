@@ -20,6 +20,20 @@ Counted in each game's mesh archives on 2026-12-11:
 | Skyrim, Skyrim SE | 0: trees are NIF meshes; distant trees are `.btt` and `.lst` files and a `<worldspace>treelod.dds` atlas | | |
 | Fallout 4 | not checked: not installed on the machine the count was made on | | |
 
+## Distant-tree files
+
+Tree-related files other than `.spt`, `.nif` and `.dds`, in each game's archives (2026-12-11):
+
+| Game | Files | Example path |
+|---|---|---|
+| Oblivion | none | |
+| Fallout 3 | 75 `.dtl`, 4 `.lst` | `meshes\landscape\lod\wasteland\trees\wasteland.level8.x-8.y0.dtl` |
+| Fallout: New Vegas | none in `Fallout - Meshes.bsa` | |
+| Skyrim | 353 `.btt`, 4 `.lst` | `meshes\terrain\tamriel\trees\tamriel.4.52.-28.btt`, `meshes\terrain\tamriel\trees\tamriel.lst` |
+| Skyrim SE | 386 `.btt`, 9 `.lst` | as Skyrim |
+
+Skyrim's atlas: `textures\terrain\<worldspace>\trees\<worldspace>treelod.dds`.
+
 ## Sections of the Steam build of Oblivion
 
 | Section | Address | Size | |

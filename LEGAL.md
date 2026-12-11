@@ -1,8 +1,9 @@
 # Legal notes
 
-libspt reads SpeedTree 4 `.spt` tree files and grows trees from them, so that
-free engines such as OpenMW can show the trees in games their players own,
-for example *The Elder Scrolls IV: Oblivion*. It is a non-profit project and
+libspt reads the tree data of Bethesda's games: SpeedTree 4 `.spt` files, from
+which it grows the trees, and the files the games draw distant trees from. Free
+engines such as OpenMW can then show the trees in games their players own,
+such as *The Elder Scrolls IV: Oblivion*, *Fallout 3* and *Skyrim*. It is a non-profit project and
 licensed under the GPL-3.0-or-later.
 
 This page explains why the project is built the way it is, and which parts of
@@ -89,8 +90,8 @@ Directive 2009/24/EC on the legal protection of computer programs:
 ## Trademarks
 
 SpeedTree is a trademark of Unity Technologies (formerly Interactive Data
-Visualization, Inc.). The Elder Scrolls and Oblivion are trademarks of ZeniMax
-Media. They are used only to say which files libspt reads. libspt is not
+Visualization, Inc.). The Elder Scrolls, Oblivion, Skyrim and Fallout are
+trademarks of ZeniMax Media. They are used only to say which files libspt reads. libspt is not
 affiliated with or endorsed by either.
 
 ## Contact

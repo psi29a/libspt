@@ -1,8 +1,9 @@
 # libspt
 
-A libre library that reads SpeedTree 4 `.spt` files and grows the trees they
-describe, written as a documented clean room so that GPL engines such as
-[OpenMW](https://openmw.org) can use it. GPL-3.0-or-later.
+A libre library for the tree data of Bethesda's games: it reads SpeedTree 4
+`.spt` files and grows the trees they describe, and reads the files the games
+draw distant trees from. Written as a documented clean room so that GPL
+engines such as [OpenMW](https://openmw.org) can use it. GPL-3.0-or-later.
 
 **Status:** the framework is in place: process, research tools and CI. No
 library code yet: that comes from the specification, once research has
@@ -10,15 +11,18 @@ written it.
 
 ## Games
 
-| Game | Trees | libspt |
+| Game | Trees | Distant trees |
 |---|---|---|
-| Oblivion, Shivering Isles | 139 `.spt` files | yes |
-| Fallout 3 | 10 `.spt` files | yes |
-| Fallout: New Vegas | Fallout 3's 10 `.spt` files | yes |
-| Skyrim, Skyrim SE | NIF meshes, `.btt`/`.lst` distant trees, no `.spt` | not `.spt`; see the roadmap |
+| Oblivion, Shivering Isles | 139 `.spt` files | no tree-LOD files; built at run time from billboard images [hypothesis] |
+| Fallout 3 | 10 `.spt` files, NIF meshes | `.dtl` per LOD block, `.lst` per worldspace |
+| Fallout: New Vegas | Fallout 3's 10 `.spt` files, NIF meshes | none in its archives |
+| Skyrim, Skyrim SE | NIF meshes, no `.spt` | `.btt` per LOD block, `.lst` per worldspace, `<worldspace>treelod.dds` atlas |
 | Fallout 4 | to be checked | to be checked |
 
-All `.spt` files these games ship are the same version (`__IdvSpt_02_`).
+- All `.spt` files these games ship are the same version (`__IdvSpt_02_`).
+- Tree NIF meshes are left to the engine's NIF reader. libspt covers what is
+  specific to trees.
+- Counts and paths: `re/notes/targets.md`.
 
 ## How it's made
 
