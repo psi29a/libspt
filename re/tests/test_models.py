@@ -184,3 +184,32 @@ def test_growth_order(file: str):
     rows = order.grow(tree.properties[2005])[: len(traced)]
     first_difference = next((i for i, (a, b) in enumerate(zip(rows, traced, strict=False)) if a != b), None)
     assert first_difference is None, (first_difference, rows[first_difference], traced[first_difference])
+
+
+def _floats(bits: str) -> tuple[float, ...]:
+    return tuple(_trace_value(word) for word in bits.split(","))
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+@pytest.mark.parametrize("file", ["obl/shrubms14boxwood.spt", "fo3/pine01.spt"])
+def test_cross_sections(file: str):
+    tree = read_spt(_shipped(file))
+    order = GrowthOrder(tree, lambda _generator, _emit: None)
+    order.grow(tree.properties[2005])
+    expected = [row for row in _rows("spt-cross-sections") if row["file"] == file]
+    assert len(order.sections) == len(expected)
+    for row, start, sections in zip(expected, order.starts, order.sections, strict=True):
+        inputs = (
+            float_bits(start.position_factor),
+            float_bits(start.wind_weight),
+            float_bits(start.parent_radius),
+            ",".join(map(float_bits, start.position)),
+            ",".join(map(float_bits, start.frame)),
+            ",".join(map(float_bits, start.axis)),
+        )
+        wanted = tuple(
+            row[name] for name in ("position_factor", "wind_weight", "parent_radius", "start", "parent_frame", "axis")
+        )
+        assert inputs == wanted, row["branch"]
+        got = ";".join(",".join(float_bits(value) for value in section.values()) for section in sections)
+        assert got == row["sections"], row["branch"]

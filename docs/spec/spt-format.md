@@ -357,7 +357,7 @@ tags in this order, each with its value; anything else is an error:
 | 16014 | float | [decompiled] |
 | 21000 | float | [decompiled] |
 | 21001 | float | [decompiled] |
-| 22000 | flag; the game keeps it as a setting for all trees | [decompiled] |
+| 22000 | flag; the game keeps it as a setting for all trees. Off: branches other than the trunk get wind weight 0 (spt-growth.md, *Branch geometry*) | [decompiled] [oracle: spt-cross-sections] |
 
 ### 18000: shadow, ends with 18001
 

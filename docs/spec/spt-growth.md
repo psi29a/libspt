@@ -8,14 +8,14 @@
 
 How the games turn a tree's values into geometry. This version covers the
 random numbers, the curves, the first steps of growth, and the order in which
-a branch and its children are grown. Branch geometry, leaf placement, fronds
-and LOD follow in later versions.
+a branch and its children are grown, down to each branch's cross-sections.
+Vertices, leaf placement, fronds and LOD follow in later versions.
 
 ## Versions
 
 | Version | Change |
 | -- | -- |
-| 1 | Random numbers, curves, the order of growth for branches and their children |
+| 1 | Random numbers, curves, the order of growth, branch cross-sections |
 
 ## Arithmetic
 
@@ -233,6 +233,101 @@ In order:
 
 [decompiled] [oracle: spt-growth-trace]
 
+### Vectors, matrices and rotations
+
+Vectors have three floats and matrices nine, stored by rows. Products of two
+floats are exact in double, so the rounding points below are all there is:
+[decompiled] [oracle: spt-cross-sections]
+
+- *A* · *B* (matrix product): entry (*i*, *j*) is
+  rounded((*Aᵢ₀B₀ⱼ* + *Aᵢ₁B₁ⱼ*) + *Aᵢ₂B₂ⱼ*).
+- *M* applied to *v*: component *i* is rounded((*Mᵢ₀v₀* + *Mᵢ₁v₁*) + *Mᵢ₂v₂*).
+- The direction of *M*: the up axis *u* = (1, 0, 0) as a row vector times *M*,
+  component *j* = rounded((*M₀ⱼu₀* + *M₁ⱼu₁*) + *M₂ⱼu₂*); that is, row 0.
+- Dot product: rounded((*v₀w₀* + *v₁w₁*) + *v₂w₂*). Cross product *v* × *w*:
+  each component rounded once, (*v₁w₂* − *v₂w₁*, *v₂w₀* − *v₀w₂*,
+  *v₀w₁* − *v₁w₀*).
+- Normalising *v*: *l* = rounded(√rounded((*v₀²* + *v₁²*) + *v₂²*)),
+  *i* = rounded(1 / *l*), then each component rounded(*vₖ* · *i*).
+
+Angles are in degrees. An angle *a* becomes radians as rounded(*a* / *D*),
+where *D* = 57.295780181884766 is the float nearest 180/π, used in double;
+then *c* = rounded(cos) and *s* = rounded(sin) of that. [decompiled]
+
+**Rotation about an axis** (*x*, *y*, *z*) by *a*: with *t* = rounded(1 − *c*),
+and every entry rounded once:
+
+|  |  |  |
+| -- | -- | -- |
+| *tx*·*x* + *c* | *zs* + *tx*·*y* | *tx*·*z* − *ys* |
+| *tx*·*y* − *zs* | *ty*·*y* + *c* | *ty*·*z* + *xs* |
+| *tx*·*z* + *ys* | *ty*·*z* − *xs* | *tz*·*z* + *c* |
+
+where *tx* = *t* · *x* and so on, each an exact product, multiplied again in
+double. [decompiled] [oracle: spt-cross-sections]
+
+**Turn** by two angles *a₁*, *a₂* (*c₁*, *s₁* from *a₁*; *c₂*, *s₂* from *a₂*):
+
+|  |  |  |
+| -- | -- | -- |
+| rounded(*c₁c₂*) | rounded(*c₁s₂*) | −*s₁* |
+| −*s₂* | *c₂* | 0 |
+| rounded(*s₁c₂*) | rounded(*s₁s₂*) | *c₁* |
+
+[decompiled] [oracle: spt-cross-sections]
+
+**Bending toward gravity** with gravity value *g* and profile value *q*, for
+a frame *M* with direction *d* and the gravity axis *G* = (0, 0, −1):
+[decompiled] [oracle: spt-cross-sections]
+
+1. *δ* = rounded(rounded(arccos(*d* · *G*, clamped to −1…1)) · *D*): the angle
+   to straight down, in degrees.
+2. *h* = rounded(1 − rounded(|rounded(90 − *δ*)|) · *k*), *k* the float
+   nearest 1/90 (0.011111111380159855): 1 when the branch is horizontal,
+   0 when it points straight up or down.
+3. *θ* = rounded(((rounded(−2 · (*q* − 0.5)) · *g*) · *δ*) · *h*).
+4. *M* becomes *M* · (rotation about normalised(*d* × *G*) by *θ*).
+
+The games take cos, sin and arccos from the C library through the x87 unit;
+results are rounded to float right away, so a correctly rounded double
+function gives the same floats except in the rarest ties. [decompiled]
+
+### Branch geometry
+
+A branch's start comes from its parent: a position *P*, a frame *F*, an axis
+*A* (a vector in *F*'s terms), a wind weight *w* and the parent's radius *ρ*
+there. The trunk starts at (0, 0, 0) with *F* the identity, *A* = (0, 0, 1),
+*w* = 1 and *ρ* = −1. [decompiled] [oracle: spt-cross-sections]
+
+With the values from the steps above (length *L*, rotation *r*, start angle
+*α* = 6007(*x*), gravity *g* = 6001(*x*), flexibility *φ* = 6002(*x*)):
+
+1. The radius: *R* = rounded(6005(*x*) · size). The base check: if *ρ* > 0
+   and rounded(6006(0) · *R*) > *ρ* · *m* (in double), *R* becomes
+   rounded(*ρ* · *m*), *m* = 0.8500000238418579, the float nearest 0.85: a
+   child's base is never thicker than 0.85 of its parent there.
+2. The two spreads of 6000 at 0 are *s₁*, *s₂*. The frame:
+   *M* = (rotation about *F* applied to *A* by *r*) · *F*, then
+   *M* = (turn by rounded(*s₂* + *α*), *s₁*) · *M*.
+3. Each cross-section *k* in turn, at *xₖ* as in step 5 above:
+   - its step along the branch: *σ* = rounded(*xₖ* · *L* − distance so far);
+   - radius: rounded(6006(*xₖ*) · *R*);
+   - *f* = rounded(6003(*xₖ*) · *φ*);
+   - *M* is bent toward gravity with *g* and *q* = 6017(*xₖ*);
+   - from *k* = 1: two spreads of 6000 at *xₖ*, *s₁* then *s₂*, and
+     *M* = (turn by *s₂*, *s₁*) · *M*; the position is the previous
+     section's position plus rounded(previous direction · *σ*), component by
+     component, rounded; the distance grows by *σ*, rounded;
+   - section 0 is at *P*, distance 0;
+   - the wind weight: on the trunk rounded(1 − *f* · *xₖ*); on other levels,
+     when the tree's flag 22000 is set, rounded(*w* + (0 − *w*) · *f*), and
+     0 when it isn't.
+
+A cross-section holds its direction (row 0 of *M*), position, radius, the
+frame *M*, the distance along the branch and the wind weight. Matches the
+game bit for bit for every branch of both traced trees.
+[decompiled] [oracle: spt-cross-sections]
+
 ### Children
 
 The number of children is (field 6012 / size) · length, truncated, computed
@@ -250,6 +345,23 @@ child in turn:
 | 3 | *x* = rounded((*p* − *a*) / (*b* − *a*)), or 1 when *a* = *b* | the same |
 | 4 | the generator is seeded with the same seed again, and one uniform draw between 0 and 100 is thrown away | a reading of the leaf level's 6004 at *x*, then a uniform draw between −180 and 180 |
 | 5 | the child is grown as a branch with that seed, at *x* | leaf placement (below) |
+
+**Where a child branch starts.** Its parent's cross-sections *i* and *i* + 1
+around *λ* = rounded(*p* · *L*): *i* + 1 is the first section whose
+distance is greater than *λ*; when none is, *i* is 0 (and the fraction below
+is then larger than 1). The fraction *t* = rounded((*λ* − distanceᵢ) /
+(distanceᵢ₊₁ − distanceᵢ)). Then:
+
+- position: rounded(rounded(rounded(*Pᵢ₊₁* − *Pᵢ*) · *t*) + *Pᵢ*), per component;
+- frame and axis: section *i*'s frame and direction;
+- parent radius: rounded(*rᵢ* + (*rᵢ₊₁* − *rᵢ*) · *t*);
+- wind weight: interpolated the same way from the sections' weights when the
+  parent is the trunk or flag 22000 is set; otherwise the parent's own *w*;
+- a position factor rounded(*v* + (1 − *v*) · *x*), *v* the parent's (0 for
+  the trunk), squared (and rounded) for children of the trunk. Not used by
+  the cross-sections; it is passed on for the geometry built from them.
+
+[decompiled] [oracle: spt-cross-sections]
 
 *c₁* and *c₂* are the floats nearest 0.85 and 0.95 (0.8500000238418579 and
 0.949999988079071), used in double. The seed in step 1 is the branch's own:
@@ -302,13 +414,19 @@ takes further draws. Leaf positions therefore depend on the geometry.
 | Child count with (6012 / size) · length just below a whole number | truncated, not rounded | [decompiled] |
 | First child of a level other than the trunk | the narrow 0.85 to 0.95 range applies there too | [decompiled] |
 | Next level is the last | children are leaves: no seeding, no narrow range for the first | [decompiled] [oracle: spt-growth-trace] |
+| Cross-sections of every branch of two trees, from the tree's seed alone | direction, position, radius, frame, distance and wind weight bit-exact; children's start values bit-exact | [oracle: spt-cross-sections] |
+| Flag 22000 off | wind weight 0 on every branch but the trunk | [oracle: spt-cross-sections] |
+| Child base wider than 0.85 of the parent's radius there | base radius clamped | [decompiled] |
+| A child placed past the last cross-section's distance | section 0 is used and the fraction exceeds 1 | [decompiled] |
+| Direction exactly along gravity | cross product 0: normalising divides by 0; decide whether to match | [decompiled] |
+| Dot product just outside −1…1 from rounding | clamped before arccos | [decompiled] |
 | Every shipped tree grown with its own seed | vertex and strip counts, bounds; bit-exact arrays by digest | [oracle: spt-branches] [oracle: spt-leaves] |
 
 ## Open questions
 
 - Fallout 3 and New Vegas: whether they choose seeds the same way.
-- Branch geometry: the cross-sections' frames and radii, from the readings
-  above.
+- The vertices built from the cross-sections (positions, normals, texture
+  coordinates, strips) and their LOD.
 - Leaf placement, fronds, LOD, wind and lighting data.
 - What growth does after the trunk is grown: the oracle shows more draws
   (ranges 0 to 0, 0 to 1, 0 to 10000).

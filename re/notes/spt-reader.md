@@ -189,6 +189,28 @@ from list `0x00b429d0` when it has ≥ 2 entries, or uniform(0, 1e5 at
 `0x0078fd30` (mode at `[0x00b429b8]+0xc`); allocation draws uniform(0, 1e4
 at `0x00a5a04c`); last, uniform(−v, v) with v = leaf type +0x10.
 
+### Cross-sections
+
+Record (0x48 bytes, array at branch +0x18, count +0x1c): +0 direction, +0xc
+position, +0x18 radius, +0x1c frame (3×3, rows), +0x40 distance, +0x44 wind
+weight. Section 0 is built at `0x7929b0`…`0x792ef1`, the loop at
+`0x792f20`…`0x79350f`. Helpers: product `0x0078edd0` (this · arg), rotation
+about an axis `0x0078f050` (left-multiplies this) and `0x0078f160` (into
+this), turn `0x0078ef60`, rotation about y `0x0078eec0` (leaves), angle
+between vectors `0x0078fcc0` (acos of clamped dot), cos `0x00986000`, sin
+`0x00986300`, acos `0x00986130`, sqrt `0x00982c30`. Globals: up axis
+`0x00b2b718` = (1, 0, 0), gravity axis `0x00b2b724` = (0, 0, −1), 2π
+`0x00b2b714`, π/4 `0x00b2b710`, `0x00b2b708` = 0 (the trunk level),
+`0x00b429c8` = flag 22000, set by the reader at `0x0078e19f`. Constants:
+`0x00a8ba48` 57.295780181884766, `0x00a65a18` 90, `0x00a8c698` float 1/90.
+Child start: lookup `0x0078f720` (first section with distance > λ, else 0),
+interpolation `0x793713`…, call `0x79390f`. Vertices: `0x0078feb0` per
+section (not read yet), `0x0079c490` on the other path.
+
+Oracle `spt-cross-sections`: generator arguments at entry and records at
+`0x007939d2`. Model `GrowthOrder.sections` matches every branch of both
+traced trees from the seed alone (`test_cross_sections`).
+
 Model: `GrowthOrder` in `libspt_re/spt_models.py` reproduces
 `spt-growth-trace` for both traced trees with the leaf-placement draws
 replayed from the trace (`test_growth_order`).

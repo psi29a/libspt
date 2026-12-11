@@ -17,7 +17,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from unicorn import UC_HOOK_CODE
-from unicorn.x86_const import UC_X86_REG_ECX, UC_X86_REG_ESP
+from unicorn.x86_const import UC_X86_REG_EBP, UC_X86_REG_ECX, UC_X86_REG_ESP
 
 from libspt_re.emu import Emu, StoppedAtError
 from libspt_re.exe import GameExe
@@ -331,6 +331,56 @@ def growth_trace(readers: GameReaders, name: str, data: bytes) -> list[list[obje
     return rows
 
 
+BRANCH_GENERATOR = 0x007925B0
+BRANCH_GENERATED = 0x007939D2  # ebp = the branch, its cross-sections complete
+CROSS_SECTION_SIZE = 0x48
+
+
+def _bits(emu: Emu, address: int, count: int) -> str:
+    return ",".join(emu.read(address + 4 * i, 4)[::-1].hex() for i in range(count))
+
+
+def cross_sections(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
+    """Each branch's inputs and the cross-sections the branch generator makes, for the traced trees."""
+    if name not in TRACED_FILES:
+        return []
+    emu = readers.emu
+    inputs: dict[int, list[object]] = {}
+    order: list[int] = []
+    outputs: dict[int, str] = {}
+
+    def on_entry(_uc: object, _address: int, _size: int, _data: object) -> None:
+        branch = emu.uc.reg_read(UC_X86_REG_ECX)
+        argument = emu.stack_arg
+        order.append(branch)
+        inputs[branch] = [
+            argument(2),  # level
+            argument(0),  # seed
+            _bits_of(argument(4)),  # x
+            _bits_of(argument(1)),  # size
+            _bits_of(argument(5)),  # position factor
+            _bits_of(argument(10)),  # wind weight
+            _bits_of(argument(12)),  # parent radius
+            _bits(emu, argument(3), 3),  # start point
+            _bits(emu, argument(6), 9),  # parent frame
+            _bits(emu, argument(7), 3),  # rotation axis, in the parent frame
+        ]
+
+    def on_done(_uc: object, _address: int, _size: int, _data: object) -> None:
+        branch = emu.uc.reg_read(UC_X86_REG_EBP)
+        array, count = emu.r32(branch + 0x18), emu.r32(branch + 0x1C)
+        outputs[branch] = ";".join(_bits(emu, array + CROSS_SECTION_SIZE * i, 18) for i in range(count))
+
+    emu.uc.hook_add(UC_HOOK_CODE, on_entry, begin=BRANCH_GENERATOR, end=BRANCH_GENERATOR)
+    emu.uc.hook_add(UC_HOOK_CODE, on_done, begin=BRANCH_GENERATED, end=BRANCH_GENERATED)
+    grow(readers, data)
+    return [[name, index, *inputs[branch], outputs.get(branch, "")] for index, branch in enumerate(order)]
+
+
+def _bits_of(word: int) -> str:
+    return f"{word:08x}"
+
+
 RANDOM_SEEDS = (2, 3, 7, 1000, 12345, 999_999, 2_147_483_646)
 RANDOM_COUNT = 40
 RANDOM_STATE = 0x00B42C90  # the generator's x, a double, right after its 128-entry table
@@ -434,6 +484,24 @@ ORACLES: dict[str, tuple[list[str], Callable[[GameReaders, str, bytes], list[lis
         lambda readers, name, data: [tree_properties(readers, name, data)],
     ),
     "spt-blocks": (["file", "tag", "start", "end"], blocks),
+    "spt-cross-sections": (
+        [
+            "file",
+            "branch",
+            "level",
+            "seed",
+            "x",
+            "size",
+            "position_factor",
+            "wind_weight",
+            "parent_radius",
+            "start",
+            "parent_frame",
+            "axis",
+            "sections",
+        ],
+        cross_sections,
+    ),
     "spt-file-curves": (
         [
             "file",

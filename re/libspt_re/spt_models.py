@@ -519,8 +519,119 @@ _BLOCKS: dict[int, Callable[[Stream, Tree], None]] = {
     20000: _field_block(20001, range(20002, 20006)),
     21000: _value("float"),
     21001: _value("float"),
-    22000: _value("byte"),
+    22000: lambda stream, tree: tree.properties.__setitem__(22000, stream.value("byte")),
 }
+
+
+# Geometry. Vectors are tuples of 3 floats, matrices tuples of 9 (rows).
+
+DEGREES = rounded(180.0 / math.pi)  # 57.295780181884766, used in double
+UP = (1.0, 0.0, 0.0)
+GRAVITY = (0.0, 0.0, -1.0)
+ONE_OVER_90 = rounded(1.0 / 90.0)
+IDENTITY = (1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)
+
+Vector = tuple[float, float, float]
+Matrix = tuple[float, ...]
+
+
+def multiply(a: Matrix, b: Matrix) -> Matrix:
+    return tuple(
+        rounded((a[3 * i] * b[j] + a[3 * i + 1] * b[3 + j]) + a[3 * i + 2] * b[6 + j])
+        for i in range(3)
+        for j in range(3)
+    )
+
+
+def transform(m: Matrix, v: Vector) -> Vector:
+    """Each row of `m` dotted with `v`."""
+    return tuple(rounded((m[3 * i] * v[0] + m[3 * i + 1] * v[1]) + m[3 * i + 2] * v[2]) for i in range(3))
+
+
+def direction(m: Matrix) -> Vector:
+    """The up axis carried by `m`: UP as a row vector times `m`."""
+    return tuple(rounded((m[j] * UP[0] + m[3 + j] * UP[1]) + m[6 + j] * UP[2]) for j in range(3))
+
+
+def _cos_sin(angle: float) -> tuple[float, float]:
+    radians = rounded(angle / DEGREES)
+    return rounded(math.cos(radians)), rounded(math.sin(radians))
+
+
+def axis_rotation(angle: float, axis: Vector) -> Matrix:
+    c, s = _cos_sin(angle)
+    t = rounded(1.0 - c)
+    x, y, z = axis
+    tx, ty, tz = t * x, t * y, t * z
+    txy, txz, tyz = tx * y, tx * z, ty * z
+    return (
+        rounded(tx * x + c), rounded(z * s + txy), rounded(txz - y * s),
+        rounded(txy - z * s), rounded(ty * y + c), rounded(tyz + x * s),
+        rounded(txz + y * s), rounded(tyz - x * s), rounded(tz * z + c),
+    )  # fmt: skip
+
+
+def turn(first: float, second: float) -> Matrix:
+    c1, s1 = _cos_sin(first)
+    c2, s2 = _cos_sin(second)
+    return (
+        rounded(c1 * c2), rounded(c1 * s2), -s1,
+        -s2, c2, 0.0,
+        rounded(s1 * c2), rounded(s1 * s2), c1,
+    )  # fmt: skip
+
+
+def _angle_to(v: Vector, w: Vector) -> float:
+    dot = rounded((v[0] * w[0] + v[1] * w[1]) + v[2] * w[2])
+    return rounded(math.acos(min(max(dot, -1.0), 1.0)))
+
+
+def _cross(v: Vector, w: Vector) -> Vector:
+    return (
+        rounded(v[1] * w[2] - v[2] * w[1]),
+        rounded(v[2] * w[0] - v[0] * w[2]),
+        rounded(v[0] * w[1] - v[1] * w[0]),
+    )
+
+
+def _normalized(v: Vector) -> Vector:
+    inverse = rounded(1.0 / rounded(math.sqrt(rounded((v[0] * v[0] + v[1] * v[1]) + v[2] * v[2]))))
+    return (rounded(v[0] * inverse), rounded(v[1] * inverse), rounded(inverse * v[2]))
+
+
+def bend_toward_gravity(frame: Matrix, gravity: float, profile: float) -> Matrix:
+    """`gravity`: the level's 6001 at the branch's x; `profile`: its 6017 at the cross-section."""
+    d = direction(frame)
+    degrees = rounded(_angle_to(d, GRAVITY) * DEGREES)
+    upright = rounded(1.0 - rounded(abs(rounded(90.0 - degrees))) * ONE_OVER_90)
+    pull = rounded((profile - 0.5) * 2.0 * -1.0)
+    angle = rounded(pull * gravity * degrees * upright)
+    return multiply(frame, axis_rotation(angle, _normalized(_cross(d, GRAVITY))))
+
+
+@dataclass
+class CrossSection:
+    direction: Vector
+    position: Vector
+    radius: float
+    frame: Matrix
+    distance: float
+    wind_weight: float
+
+    def values(self) -> tuple[float, ...]:
+        return (*self.direction, *self.position, self.radius, *self.frame, self.distance, self.wind_weight)
+
+
+@dataclass
+class BranchStart:
+    """Where a branch starts, as its parent hands it over."""
+
+    position: Vector = (0.0, 0.0, 0.0)
+    frame: Matrix = IDENTITY
+    axis: Vector = (0.0, 0.0, 1.0)
+    wind_weight: float = 1.0
+    parent_radius: float = -1.0
+    position_factor: float = 0.0
 
 
 # Growth order: the readings, spreads and direct uniform draws, as spt-growth-trace records them.
@@ -530,6 +641,7 @@ LeafDraws = Callable[[Generator, Callable[[TraceRow], None]], None]
 
 FIRST_CHILD_LOW = rounded(0.85)  # float values, stored as doubles
 FIRST_CHILD_HIGH = rounded(0.95)
+BASE_RADIUS_LIMIT = rounded(0.85)
 
 
 def _uniform_row(low: float, high: float) -> TraceRow:
@@ -544,6 +656,9 @@ class GrowthOrder:
         self.leaf_draws = leaf_draws
         self.curves = [{tag: parse_curve(level[tag]) for tag in (*range(6000, 6008), 6017)} for level in tree.levels]
         self.rows: list[TraceRow] = []
+        self.sections: list[list[CrossSection]] = []
+        self.starts: list[BranchStart] = []
+        self.branch_start: Callable[[int, int], BranchStart | None] = lambda level, index: None
 
     def emit(self, row: TraceRow) -> None:
         self.rows.append(row)
@@ -568,27 +683,82 @@ class GrowthOrder:
         self.branch(0, seed, 0.0, size)
         return self.rows
 
-    def branch(self, level: int, seed: int, x: float, size: float) -> None:
+    def branch(self, level: int, seed: int, x: float, size: float, start: BranchStart | None = None) -> None:
+        start = start or BranchStart()
+        start = self.branch_start(level, len(self.sections)) or start
+        self.starts.append(start)
         values = self.tree.levels[level]
         length = rounded(self.read(level, 6004, x) * size)
-        self.uniform(-180.0, 180.0)
-        for tag in (6007, 6001, 6005, 6002):
-            self.read(level, tag, x)
-        self.read(level, 6006, 0.0)
-        self.spread(level, 6000, 0.0)
-        self.spread(level, 6000, 0.0)
+        rotation = self.uniform(-180.0, 180.0)
+        start_angle = self.read(level, 6007, x)
+        gravity = self.read(level, 6001, x)
+        radius = rounded(self.read(level, 6005, x) * size)
+        flexibility = self.read(level, 6002, x)
+        base = rounded(self.read(level, 6006, 0.0) * radius)
+        limit = start.parent_radius * BASE_RADIUS_LIMIT
+        if start.parent_radius > 0.0 and base > limit:
+            radius = rounded(limit)
+        first_spread = self.spread(level, 6000, 0.0)
+        second_spread = self.spread(level, 6000, 0.0)
+        frame = multiply(axis_rotation(rotation, transform(start.frame, start.axis)), start.frame)
+        frame = multiply(turn(rounded(second_spread + start_angle), first_spread), frame)
         sections = values[6009] + 1
         exponent = self.tree.level_extras[level][16002]
+        made: list[CrossSection] = []
+        distance = 0.0
         for k in range(sections):
             at = rounded(rounded(k / (sections - 1)) ** exponent)
-            for tag in (6006, 6003, 6017):
-                self.read(level, tag, at)
+            step = rounded(at * length - distance)
+            section_radius = rounded(self.read(level, 6006, at) * radius)
+            flex = rounded(self.read(level, 6003, at) * flexibility)
+            frame = bend_toward_gravity(frame, gravity, self.read(level, 6017, at))
             if k > 0:
-                self.spread(level, 6000, at)
-                self.spread(level, 6000, at)
-        self.children(level, seed, size, length)
+                first_spread = self.spread(level, 6000, at)
+                second_spread = self.spread(level, 6000, at)
+                frame = multiply(turn(second_spread, first_spread), frame)
+                previous = made[-1]
+                position = tuple(
+                    rounded(previous.position[i] + rounded(previous.direction[i] * step)) for i in range(3)
+                )
+                distance = rounded(distance + step)
+            else:
+                position = start.position
+            if level == 0:
+                weight = rounded(1.0 - flex * at)
+            elif self.tree.properties.get(22000):
+                weight = rounded(start.wind_weight + (0.0 - start.wind_weight) * flex)
+            else:
+                weight = 0.0
+            made.append(CrossSection(direction(frame), position, section_radius, frame, distance, weight))
+        self.sections.append(made)
+        self.children(level, seed, size, length, made=made, start=start)
 
-    def children(self, level: int, seed: int, size: float, length: float) -> None:
+    def child_start(
+        self, level: int, made: list[CrossSection], start: BranchStart, along: float, x: float
+    ) -> BranchStart:
+        index = 0
+        for j in range(1, len(made)):
+            if made[j].distance > along:
+                index = j - 1
+                break
+        here, there = made[index], made[index + 1]
+        fraction = rounded((along - here.distance) / (there.distance - here.distance))
+        position = tuple(
+            rounded(rounded(rounded(there.position[i] - here.position[i]) * fraction) + here.position[i])
+            for i in range(3)
+        )
+        wind_weight = start.wind_weight
+        if level == 0 or self.tree.properties.get(22000):
+            wind_weight = rounded(here.wind_weight + (there.wind_weight - here.wind_weight) * fraction)
+        radius = rounded(here.radius + (there.radius - here.radius) * fraction)
+        factor = rounded(start.position_factor + (1.0 - start.position_factor) * x)
+        if level + 1 <= 1:
+            factor = rounded(factor * factor)
+        return BranchStart(position, here.frame, here.direction, wind_weight, radius, factor)
+
+    def children(
+        self, level: int, seed: int, size: float, length: float, *, made: list[CrossSection], start: BranchStart
+    ) -> None:
         values = self.tree.levels[level]
         first, last = values[6010], values[6011]
         count = int(values[6012] / size * length)
@@ -612,4 +782,6 @@ class GrowthOrder:
             else:
                 self.generator = Generator(seed)
                 self.uniform(0.0, 100.0)
-                self.branch(level + 1, seed, x, size)
+                self.branch(
+                    level + 1, seed, x, size, self.child_start(level, made, start, rounded(position * length), x)
+                )
