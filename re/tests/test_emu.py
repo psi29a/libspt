@@ -83,3 +83,18 @@ def test_float_memory_round_trip():
     address = emu.alloc(4)
     emu.wf32(address, 0.25)
     assert emu.rf32(address) == 0.25
+
+
+def test_replace_function():
+    # main: push 5; call helper; add esp, 4; ret     helper: mov eax, 1; ret
+    code = bytes.fromhex("6a05e80400000083c404c3b801000000c3")
+    emu, base = Emu.from_code(code)
+    seen = []
+
+    def helper(emu: Emu) -> tuple[int, int]:
+        seen.append(emu.stack_arg(0))
+        return 42, 0
+
+    emu.replace_function(base + 11, helper)
+    assert emu.call(base) == 42
+    assert seen == [5]

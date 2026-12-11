@@ -26,7 +26,18 @@ PRINTABLE = set(range(0x20, 0x7F)) | {0x09, 0x0A, 0x0D}
 
 # Value shapes tried for a tag, by name. A fixed shape is its size in bytes; a
 # counted shape is a u32 count followed by count items of the given size.
-FIXED = {"none": 0, "byte": 1, "word": 4, "vec2": 8, "vec3": 12, "vec4": 16, "floats5": 20, "floats6": 24, "floats8": 32, "floats13": 52}
+FIXED = {
+    "none": 0,
+    "byte": 1,
+    "word": 4,
+    "vec2": 8,
+    "vec3": 12,
+    "vec4": 16,
+    "floats5": 20,
+    "floats6": 24,
+    "floats8": 32,
+    "floats13": 52,
+}
 COUNTED = {"string": 1, "list4": 4, "list8": 8, "list12": 12, "list32": 32}
 
 
@@ -83,9 +94,7 @@ def readings(
     return count, choices
 
 
-def shapes_on_paths(
-    data: bytes, allowed: dict[int, set[str]], *, closed: bool = False
-) -> dict[int, set[str]] | None:
+def shapes_on_paths(data: bytes, allowed: dict[int, set[str]], *, closed: bool = False) -> dict[int, set[str]] | None:
     """Every shape each tag takes on some complete reading of the file, or None if there is none."""
     count, choices = readings(data, allowed, closed=closed)
     if count[0] == 0:
@@ -191,7 +200,9 @@ def survey(files: dict[Path, bytes], allowed: dict[int, set[str]]) -> tuple[dict
             entry = stats.setdefault(tag, TagStats(shape))
             seen_here[tag] += 1
             size = value_size(data, offset + 4, shape)
-            entry.values.append(data[offset + 4 : offset + 4 + size][4:] if shape == "string" else data[offset + 4 : offset + 4 + size])
+            entry.values.append(
+                data[offset + 4 : offset + 4 + size][4:] if shape == "string" else data[offset + 4 : offset + 4 + size]
+            )
         for tag, n in seen_here.items():
             stats[tag].files += 1
             stats[tag].per_file[n] += 1

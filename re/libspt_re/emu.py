@@ -173,6 +173,23 @@ class Emu:
         uc.reg_write(UC_X86_REG_ESP, esp + 4 + 4 * popped_args)
         uc.reg_write(UC_X86_REG_EIP, return_address)
 
+    def replace_function(self, address: int, handler: ImportHandler) -> None:
+        """Run `handler` instead of the function at `address`; it returns (eax, stack arguments to pop)."""
+
+        def on_entry(uc: Uc, _address: int, _size: int, _data: object) -> None:
+            esp = uc.reg_read(UC_X86_REG_ESP)
+            return_address = self.r32(esp)
+            eax, popped_args = handler(self)
+            uc.reg_write(UC_X86_REG_EAX, eax & 0xFFFFFFFF)
+            uc.reg_write(UC_X86_REG_ESP, esp + 4 + 4 * popped_args)
+            uc.reg_write(UC_X86_REG_EIP, return_address)
+
+        self.uc.hook_add(UC_HOOK_CODE, on_entry, begin=address, end=address)
+
+    def stack_arg(self, index: int) -> int:
+        """Argument `index` of a function just entered (before it pushes anything)."""
+        return self.r32(self.uc.reg_read(UC_X86_REG_ESP) + 4 + 4 * index)
+
     # Calls
 
     def call(

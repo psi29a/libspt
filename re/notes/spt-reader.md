@@ -1,55 +1,105 @@
 # The game's .spt reader (Oblivion.exe)
 
-Research notes: addresses are in the Steam build
-(`a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6`, see
-`targets.md`). Function names are ours. Decompiled output stays in `re/work/`.
+Research notes behind `docs/spec/spt-format.md`. Addresses are in the Steam
+build (`a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6`, see
+`targets.md`). Function names are ours. Decompiled output stays in `re/work/`;
+regenerate it with `spt-ghidra decompile <address>`.
 
 ## How it was found
 
-`__IdvSpt_02_` is at `0x00a8c824` in `.rdata`. A pointer to it at
-`0x00b2ba10` and one function reference it: `0x007a4df0`, the top-level reader.
+`__IdvSpt_02_` is at `0x00a8c824` in `.rdata`. One function references it,
+`0x007a4df0`, the start of the reader. Its only caller, `0x0078df90`, reads
+the rest of the file. Every function that calls the read-int primitive is
+listed below; that is the whole reader.
 
-## Stream primitives [decompiled]
+## Stream primitives
 
-The stream is a buffer with a read position (position, unused, begin, end).
-Reading past the end calls an error routine at `0x00984d5e`.
+The stream is 16 bytes: read position, unused, start and end of the buffer.
+Reading at or past the end calls `0x00984d5e` (an error).
 
 | Address | Ours | What it does |
-|---|---|---|
-| `0x0078eb40` | read_tag | Reads 4 bytes little-endian at the position, advances 4 |
-| `0x0078ebf0` | peek_tag | Reads 4 bytes at the position without advancing |
-| `0x0078ec20` | read_string | Reads a signed 32-bit length; if it is greater than 0, appends that many bytes one by one. Zero or negative gives an empty string |
+| -- | -- | -- |
+| `0x0078eb40` | read_int | 4 bytes little-endian; also reads tags |
+| `0x0078eb10` | read_float | 4 bytes |
+| `0x0078eba0` | read_vector | three floats |
+| `0x0078eb70` | read_8 | advances 8 bytes, returns the first 4 (7006 only) |
+| `0x0078ec20` | read_string | signed 32-bit length; appends that many bytes if > 0 |
+| `0x0078ebf0` | peek_int | 4 bytes without advancing |
+| `0x00787810` | at_end | position at or past the end |
+| `0x007877e0` | read_flag | one byte, != 0 |
 
-## Top-level reader: `0x007a4df0` [decompiled]
+Single bytes are otherwise read inline.
 
-1. read_tag; anything but 1000 fails: "missing begin_file token".
-2. read_string, compared with `__IdvSpt_02_`; a mismatch fails: "not a valid SpeedTree SPT file".
-3. Loop on read_tag until 1001:
-   - 1002: `0x007a4950` (tree properties)
-   - 1004: `0x007a6020` (leaf data)
-   - 1011: `0x007a84a0`
-   - anything else fails: "malformed SpeedTree SPT file".
-4. If data remains and peek_tag is 7000: read_tag, then `0x007a42d0` (leaf LOD cards).
-5. Then `0x007a34f0` and `0x007a4c60` on members of the tree object; not readers of the
-   stream, to be checked.
+## Readers
 
-Not yet found: where blocks 8000 and later are read; the top-level reader
-stops after 7000, so they are read by another caller.
+| Address | Reads | Ends at | Error text (for finding it again) |
+| -- | -- | -- | -- |
+| `0x0078df90` | everything after the header; unknown tag ends the loop | end of data |  |
+| `0x007a4df0` | 1000, version, header loop, optional 7000 | 1001 | "missing begin_file token", "not a valid SpeedTree SPT file", "malformed SpeedTree SPT file" |
+| `0x007a4950` | 1002 tree properties | 1003 | "malformed general tree information" |
+| `0x007a24f0` | 2005 seed: 0 picks one (`0x009828c0`), 1 keeps the current one |  |  |
+| `0x007a4190` | 1014 level count and entries | 1015 | "malformed branch data" |
+| `0x007a7900` | one level, 1016 | 1017 | "malformed general branch information" |
+| `0x007909d0` | a curve: read_string, then `0x00786d60` |  |  |
+| `0x00786d60` | curve cache lookup (`0x00786c60`), parse `0x00786af0`, sample `0x00786350` with 500 |  |  |
+| `0x00786af0` | curve text; tokenizer `0x00783e20` (isspace, then sscanf "%s"); atof/atol |  |  |
+| `0x007a6020` | 1004 leaf data, leaf maps | 1005 |  |
+| `0x007a84a0` | 1011 general wind | 1012 | "malformed general wind information" |
+| `0x007a42d0` | 7000 leaf LOD levels | 7001 | "too many leaf lod levels", "malformed leaf lod data" |
+| `0x007a8250` | one 7004 card | 7005 | "malformed billboard leaf" |
+| `0x00794340` | 8000 lighting | 8001 | "malformed lighting information" |
+| `0x00789610` | 9000 LOD | 9001 | "malformed lod info" |
+| `0x007a28e0` | 9005 | 9006 | "malformed engine lod data" |
+| `0x007898d0` | 10000 composite map | 10001 |  |
+| `0x007897b0` | 11000 wind | 11001 | "malformed new wind info" |
+| `0x0078dd10` | 12000 collision objects | 12001 | "malformed collision object info" |
+| `0x0079f1e0` | 13000 fronds, 13008 textures | 13001 |  |
+| `0x007a2a40` | 15000 texture controls, one per level | 15001 | "malformed texture controls" |
+| `0x007a2c60` | 16000 flares, one per level, fixed order | 16001 | "malformed flare info" |
+| `0x007a2540` | 16013 |  |  |
+| `0x00787400` | 18000 shadow, through `0x007a5530` | 18001 |  |
+| `0x00788da0` | 19000 user data | 19001 |  |
+| `0x0078ab60` | 20000 global composite map; skipped without a 10000 block | 20001 |  |
+
+Constants: 9010's replacement for 0 is `0x00a2faac` (0.1); leaf map defaults
+`0x00a524b0` (0.8), `0x00a3d9a4` (0.2), `0x00a3d65c` (0.5), `0x00a8c958`
+(0.12), `0x00a31c80` (10); 7012's divisor `0x00a3ddd8` (255.0, a double).
+
+## Oracles
+
+`uv run --project re spt-oracles <dirs>` runs the readers above in Unicorn on
+the game's files and writes `tests/oracles/`:
+
+- `spt-tree-properties.tsv`: `0x007a4950` on each file's 1002 block.
+- `spt-blocks.tsv`: `0x007a4df0` on the file, then the block readers in the
+  order of the outer loop, with the stream position after each. All 149 files
+  are consumed to their last byte.
+
+What the harness replaces, so that only the reader runs:
+
+- `0x00401f00` (allocate) and `0x00401f20` (free): the emulator's heap.
+- `0x00981fb4` (atexit): nothing; the program never exits.
+- The curve cache is a global map at `0x00b4296c`; its static initializer
+  `0x00a10c00` is run once.
+- C runtime thread data: `0x0098c072` returns one block, filled in once by the
+  runtime's own `0x0098bfbe`. Its locks `0x0098c9d3`, `0x0098c8fb` do nothing
+  (one thread). Windows: GetModuleHandleA returns 0,
+  InterlockedIncrement increments, Enter/LeaveCriticalSection do nothing.
 
 ## File cross-check
 
-`uv run --project re spt-layout --shapes notes/spt-shapes-openmw.json <dirs>`
-checks a tag-to-shape table against the game files. With the table OpenMW's
-reader implies (`spt-shapes-openmw.json`), all 149 files (Oblivion, Shivering
-Isles, Fallout 3) read to their last byte in exactly one way. For 99 of the 161
-tags the files alone would also allow another shape, so the files confirm a
-layout but can't establish it: the reader above is the source.
+`uv run --project re spt-layout --shapes notes/spt-shapes.json <dirs>`
+checks a tag-to-shape table against the game files. `spt-shapes.json` matches
+the readers above. All 149 files (Oblivion, Shivering Isles, Fallout 3; New
+Vegas ships Fallout 3's) read to their last byte in exactly one way. For 103
+of the 165 tags the files use, the files alone would also allow another shape:
+the files confirm the layout, the reader establishes it.
+
+OpenMW's reader disagreed with the game on 2006, which it read as a vector;
+that swallowed 2007, and the files alone couldn't show it.
 
 ## Next
 
-- Decompile the block readers listed above and record, per tag, which
-  primitive reads it and into what.
-- Find the readers for 8000 and later (callers of `0x007a4df0`, or the
-  rest of the loader).
-- Unicorn: run read_tag, read_string and one block reader on real file bytes,
-  and keep what they return as oracle cases.
+- Growth: curve evaluation (`0x00786350` sampling, and where the table is
+  read), the random generator, the branch and leaf generation.
+- 7006's 8 bytes: one 64-bit value or two 32-bit ones (no file to test with).
