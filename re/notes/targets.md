@@ -6,6 +6,7 @@
 | Fallout 3 GOTY | Steam | `c3f97c2255fa041a851c17cf372d69aaadd8694e2dc4230ba556001bbfbd2f3e` | `0x00400000` | No copy protection; `.text` readable |
 | Fallout: New Vegas | Steam | - | - | SteamStub with `.text` encrypted: **not studied** (CLEANROOM.md, "Executables") |
 | Skyrim, Skyrim SE | Steam | - | - | `.text` encrypted; also no `.spt` files: not a target |
+| Fallout 4 | Steam | `fdcef37ac1230af6d0b0050eb2142b139ef3a867b37b9211fb6edfcc646072f8` | x86-64 | SteamStub wrapper (`.bind`); `.text` and `.interpr` not encrypted |
 
 ## Which games ship `.spt` files
 
@@ -18,7 +19,7 @@ Counted in each game's mesh archives on 2026-12-11:
 | Fallout 3 | 10 | `__IdvSpt_02_` | none |
 | Fallout: New Vegas | 10, byte-identical to Fallout 3's | `__IdvSpt_02_` | none |
 | Skyrim, Skyrim SE | 0: trees are NIF meshes; distant trees are `.btt` and `.lst` files and a `<worldspace>treelod.dds` atlas | | |
-| Fallout 4 | not checked: not installed on the machine the count was made on | | |
+| Fallout 4 | 0: trees are NIF meshes | | |
 
 ## Distant-tree files
 
@@ -31,6 +32,9 @@ Tree-related files other than `.spt`, `.nif` and `.dds`, in each game's archives
 | Fallout: New Vegas | none in `Fallout - Meshes.bsa` | |
 | Skyrim | 353 `.btt`, 4 `.lst` | `meshes\terrain\tamriel\trees\tamriel.4.52.-28.btt`, `meshes\terrain\tamriel\trees\tamriel.lst` |
 | Skyrim SE | 386 `.btt`, 9 `.lst` | as Skyrim |
+| Fallout 4 | 2 `.lst`, no `.btt`; 497 `.bto` object-LOD blocks | `Meshes\Terrain\DiamondCity\Trees\DiamondCity.LST`, `Meshes\Terrain\Commonwealth\Objects\Commonwealth.16.-16.-32.BTO` |
+
+Fallout 4 also ships tree LOD meshes as NIFs (`Meshes\LOD\Landscape\Trees\*_LOD.nif`, `*_LOD_FLAT.nif`); whether its distant trees are drawn from those through the `.bto` object LOD rather than a tree atlas is a [hypothesis].
 
 Skyrim's atlas: `textures\terrain\<worldspace>\trees\<worldspace>treelod.dds`.
 

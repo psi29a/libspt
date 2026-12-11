@@ -26,7 +26,8 @@ executables of Skyrim and New Vegas can't be studied (CLEANROOM.md).
 - [ ] Fallout 3: `.dtl` (one per LOD block) and `.lst` (one per worldspace)
 - [ ] Skyrim, Skyrim SE: `.btt` (one per LOD block), `.lst`, and how the `treelod.dds` atlas is laid out
 - [ ] Oblivion: confirm that distant trees come from billboard images and references, with no files
-- [ ] Fallout 4: what it ships for trees (not installed on the first survey machine)
+- [x] Fallout 4: what it ships for trees (no `.spt`, NIF trees, 2 `.lst`, `.bto` object LOD)
+- [ ] Fallout 4: confirm how distant trees are drawn, and whether `.bto` belongs here or with the NIF reader
 - [ ] Whether any tree data inside NIF meshes needs libspt (wind, LOD), or stays with the NIF reader
 
 ## 3. Implementation

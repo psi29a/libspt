@@ -17,7 +17,7 @@ written it.
 | Fallout 3 | 10 `.spt` files, NIF meshes | `.dtl` per LOD block, `.lst` per worldspace |
 | Fallout: New Vegas | Fallout 3's 10 `.spt` files, NIF meshes | none in its archives |
 | Skyrim, Skyrim SE | NIF meshes, no `.spt` | `.btt` per LOD block, `.lst` per worldspace, `<worldspace>treelod.dds` atlas |
-| Fallout 4 | to be checked | to be checked |
+| Fallout 4 | NIF meshes, no `.spt` | `.lst` for two small worldspaces; otherwise LOD NIFs through `.bto` object LOD [hypothesis] |
 
 - All `.spt` files these games ship are the same version (`__IdvSpt_02_`).
 - Tree NIF meshes are left to the engine's NIF reader. libspt covers what is
