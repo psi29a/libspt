@@ -267,13 +267,19 @@ def curves(readers: GameReaders, _name: str, _data: bytes) -> list[list[object]]
     return [[text.decode().encode("unicode_escape").decode(), *curve_row(readers, text)] for text in synthetic_curves()]
 
 
+_seen_curve_texts: set[bytes] = set()
+
+
 def file_curves(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
-    """Every curve in a game file, by the SHA-256 of its text: the text itself stays in the file."""
+    """Each distinct curve in the game files, where it first appears: the text itself stays in the file."""
     rows = []
     offset = data.find(b"BezierSpline")
     while offset >= 4:
         length = struct.unpack_from("<i", data, offset - 4)[0]
-        rows.append([name, offset - 4, *curve_row(readers, data[offset : offset + length])])
+        text = data[offset : offset + length]
+        if text not in _seen_curve_texts:
+            _seen_curve_texts.add(text)
+            rows.append([name, offset - 4, *curve_row(readers, text)])
         offset = data.find(b"BezierSpline", offset + length)
     return rows
 

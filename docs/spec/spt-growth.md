@@ -1,0 +1,250 @@
+# Growing a tree
+
+| | |
+|---|---|
+| Specification version | 1 (in progress) |
+| Applies to | trees read from `__IdvSpt_02_` files ([spt-format.md](spt-format.md)) |
+| Games | Oblivion, Shivering Isles, Fallout 3, Fallout: New Vegas |
+
+How the games turn a tree's values into geometry. This version covers the
+random numbers, the curves, and the first steps of growth. Branches, fronds,
+leaves and LOD follow in later versions.
+
+## Versions
+
+| Version | Change |
+|---|---|
+| 1 | Random numbers, curves, the order of the first growth steps |
+
+## Arithmetic
+
+The games compute in double precision and round to single precision (IEEE
+`float`, round to nearest even) whenever a result is stored. This document
+says *rounded* where that happens; elsewhere a value stays in double. Getting
+these points right is what makes results identical to the bit; every formula
+below that says so is checked bit for bit against the game.
+[oracle: spt-random] [oracle: spt-curves]
+
+Converting a number to an integer truncates toward zero. [decompiled]
+
+## Random numbers
+
+All randomness in growth comes from one generator. [decompiled]
+
+### State
+
+- *x*, a whole number from 1 to 2³¹ − 2, kept as a double.
+- A table of 128 floats.
+
+### Step
+
+Each **step** truncates *x* to an integer, replaces *x* with
+(16807 · *x*) mod (2³¹ − 1), and returns *r* = rounded(rounded(*x*) · 2⁻³¹).
+The first rounding turns *x* into a float; the second rounds the product.
+[decompiled] [oracle: spt-random]
+
+*r* is in (0, 1], not (0, 1): when *x* is above 2147483584, rounding it to a
+float gives 2³¹, and *r* is exactly 1. [oracle: spt-random]
+
+### Seeding
+
+Seeding with an integer *s*:
+
+1. *x* = *s*, but at least 1.
+2. Fill the table: 128 steps, in order, the *k*-th result into entry *k*.
+
+[decompiled] [oracle: spt-random]
+
+Seeding with the special value −1 seeds from the clock instead; only the
+"random seed" rule of the file's seed uses it (below). [decompiled]
+
+### Drawing a number
+
+A **draw** takes one step, multiplies its result by 128 and truncates that to
+an index *i*. The result is table entry *i*; then one more step refills entry
+*i*. So each draw takes two steps. [decompiled] [oracle: spt-random]
+
+When the first step's *r* is 1, *i* is 128, one past the table. The games
+then use the state itself as entry 128: [oracle: spt-random]
+
+- the result is the low four bytes of *x*'s double, read as a float (for
+  most *x* a huge or infinite value; −∞ for *x* = 2147483646);
+- the refill step sets *x* as usual, and its float result is then written
+  over the low four bytes of *x*'s double, so *x* becomes a slightly different
+  number. The next step truncates it as usual.
+
+An implementation that wants identical trees keeps the state as a double and
+does the same; it happens for 62 of the 2³¹ − 2 states, about once in 35 million draws.
+
+A **uniform draw** between *a* and *b* is rounded(draw · (*b* − *a*) + *a*).
+[decompiled] [oracle: spt-curves]
+
+This is the "minimal standard" generator of Park and Miller with the shuffle
+table of Bays and Durham, as in the Newran library, whose error messages the
+games contain. [decompiled]
+
+### The tree's seed
+
+Field 2005 of the tree properties ([spt-format.md](spt-format.md)) and the
+seed given to growth follow the same rule: 0 picks a seed, 1 keeps the seed
+there is, anything else is the seed. [decompiled]
+
+Picking a seed: seed the generator from the clock, take a uniform draw between
+2 and 1000000, and truncate it. [decompiled] Growth with a picked seed can't
+be reproduced, so it has no oracle.
+
+Oblivion chooses the seed it gives to growth from its own data:
+[decompiled]
+
+- A tree grown without a placed reference: 1, so the file's seed.
+- A placed tree: the tree record has a list of seeds, and the reference may
+  carry one byte, *b*.
+  - If the reference has *b* and the list isn't empty: the list's entry
+    number *b* mod (length of the list).
+  - If the reference has no *b*: a random entry of the list, from the game's
+    own random numbers (not the tree generator's).
+  - If the list is empty: 0, so a seed is picked (above).
+
+The record and reference fields are SNAM (the list, 32-bit seeds) and XSED
+(the byte), as community documentation of the game's data names them. [game]
+[hypothesis] Trees made from one file with different seeds are kept apart.
+[decompiled]
+
+## Curves
+
+Many tree values are curves: they vary along a branch or along the tree. A
+curve has a minimum, a maximum, a variance and a list of points, read from
+its text ([spt-format.md](spt-format.md), *Curves*). The minimum, maximum,
+variance and every number of a point are rounded when read. [decompiled]
+
+### Points and control points
+
+Each point has a position (*x*, *y*), a direction (*dx*, *dy*) and a length
+*l*. The direction is divided by its length, each component rounded; a
+direction of length 0 is left as it is. Its length is
+rounded(√*q*) with *q* = rounded(rounded(*dx*²) + *dy*²): the sum of squares
+is kept as a float after each term. [decompiled] [oracle: spt-file-curves]
+
+The curve through *n* points is made of *n* − 1 cubic Bézier segments. Segment
+*k* runs from point *k* to point *k* + 1 with control points:
+
+- point *k*'s position, plus its direction times its length, and
+- point *k* + 1's position, minus its direction times its length.
+
+Each product and each sum is rounded. A point uses the same length on both
+sides. [decompiled] [oracle: spt-curves]
+
+### Evaluating the Bézier curve at *t*
+
+1. Clamp *t* to [0, 1].
+2. *s* = rounded((*n* − 1) · *t*). Let *k* be *s* truncated.
+3. If *k* is *n* − 1 or more, the result is the last point's position.
+4. Otherwise *u* = rounded(*s* − *k*), and the result is de Casteljau's
+   construction on segment *k* with parameter *u*: three steps of linear
+   interpolation, *p* + *u* · (*q* − *p*), each result rounded, for *x* and *y*
+   separately.
+
+[decompiled] [oracle: spt-curves]
+
+### The curve table
+
+Before use, a curve becomes a table of 500 entries, each an *x* and a *y*.
+[decompiled] [oracle: spt-curves]
+
+1. Sample the Bézier curve at *t* = rounded(*j* / 500) for *j* = 0 … 499.
+2. Entry 0 is the first point's position.
+3. Entries *j* = 1 … 498: *x* = rounded(*j* / 500). Find the sample *m* with
+   sample *m*'s *x* ≤ *x* < sample *m* + 1's *x*. The search starts at the
+   sample found for the previous entry (0 for entry 1) and goes up to sample
+   498; if no sample fits, the previous one is used again. Then
+   *f* = rounded((*x* − *x*ₘ) / (*x*ₘ₊₁ − *x*ₘ)), and
+   *y* = rounded(*y*ₘ + *f* · (*y*ₘ₊₁ − *y*ₘ)).
+4. Entry 499 is the last point's position.
+
+The table's *x* values are spaced 1/500 apart, but reading it (next section)
+spaces them 1/499 apart. That is what the games do: keep it.
+[decompiled] [oracle: spt-curves]
+
+Equal curve texts give equal tables; the games keep one table per text.
+[decompiled]
+
+### Reading a curve at *x*
+
+1. *i* = *x* · 499, truncated.
+2. If *i* is 499, *y* is entry 499's *y*. Otherwise
+   *f* = rounded((*x* − *i* · *h*) / *h*) with *h* = rounded(1/499), the float
+   nearest 1/499 (0.0020040080416947603), used in double precision,
+   and *y* = rounded(*yᵢ* + *f* · (*yᵢ₊₁* − *yᵢ*)).
+3. *v* = rounded((maximum − minimum) · *y* + minimum).
+4. The result is rounded(*v* + a uniform draw between −variance and
+   +variance).
+
+Step 4 draws a number even when the variance is 0. A curve without a table
+(see *Test cases*) returns 0 and draws nothing. [decompiled]
+[oracle: spt-curves]
+
+### The spread of a curve at *x*
+
+Some values use only a curve's variance, shaped by the curve:
+
+1. *i* = *x* · 499 + 0.5, truncated: the nearest entry.
+2. *y* = entry *i*'s *y*, as stored in the table (not scaled to minimum and
+   maximum).
+3. The result is a uniform draw between rounded(−variance · *y*) and
+   rounded(*y* · variance).
+
+[decompiled] [oracle: spt-curves]
+
+## Growth: the first steps
+
+In order: [decompiled]
+
+1. Apply the seed rule to the seed given to growth.
+2. Seed the generator with the tree's seed.
+3. The tree's size: a uniform draw between size − size variance and size +
+   size variance (fields 2006 and 2007).
+4. Seed the generator with the tree's seed again.
+5. Grow the branches from the trunk, level by level (next version of this
+   document).
+
+Results of the whole growth, for every shipped file grown with its own seed:
+[oracle: spt-branches] [oracle: spt-leaves].
+
+## Test cases
+
+| Case | Expected | Source |
+|---|---|---|
+| Generator seeded with 2, 3, 7, 1000, 12345, 999999, 2³¹ − 2: first 40 draws each | bit-exact values | [oracle: spt-random] |
+| Seed 0 or a negative seed other than −1 | treated as 1 | [decompiled] |
+| Seed 2³¹ − 2, the largest | no overflow in the step | [oracle: spt-random] |
+| State whose next step gives *x* = 2147483520 | *r* just below 1, index 127, normal draw | [oracle: spt-random] |
+| State whose next step gives *x* = 2147483646 | index 128: −∞, then the state's low half is overwritten; next 7 draws bit-exact | [oracle: spt-random] |
+| Tree seed 0 | a seed between 2 and 1000000 is picked; result not reproducible | [decompiled] |
+| Tree seed 1 | the seed there is stays | [decompiled] |
+| Straight-line curve (two points, directions along the line) | table *y* = table *x*; bit-exact table | [oracle: spt-curves] |
+| Flat curve (*y* constant) | every entry the same *y* | [oracle: spt-curves] |
+| Three or four points, mixed directions | bit-exact table and readings | [oracle: spt-curves] |
+| Minimum above maximum, negative values, variance > 0 | readings follow the formula; variance draws consume the generator | [oracle: spt-curves] |
+| Direction of length 0 | left as it is; control points fall on the points | [oracle: spt-curves] |
+| Long tangent lengths (2.0) | segments may loop back in *x*; table search falls back to the previous sample | [oracle: spt-curves] |
+| Tabs, line feeds, carriage returns between tokens | same as spaces | [oracle: spt-curves] |
+| Point count written as `2.9` | read as 2 | [oracle: spt-curves] |
+| Text after the last point (`}` or anything) | ignored | [oracle: spt-curves] |
+| Exactly one point | the games' table is all NaN: decide whether to match or reject | [oracle: spt-curves] |
+| No points, no `{`, or a first word other than `BezierSpline` | the games fail on an out-of-range check: an implementation reports an error | [oracle: spt-curves] |
+| Reading at *x* = 0, *x* = 1, *x* = 0.999 | first entry, entry 499, interpolation in the last interval | [oracle: spt-curves] |
+| Reading with variance 0 | still takes one draw | [oracle: spt-curves] |
+| Spread at *x* = 0, 0.999, 1 and between entries | nearest entry, not interpolated; one draw | [oracle: spt-curves] |
+| Oblivion: reference byte 7, record list of 3 seeds | entry 1 (7 mod 3) | [decompiled] |
+| Oblivion: reference byte smaller than the list length | entry *b* | [decompiled] |
+| Oblivion: record with no seeds | seed 0: picked, not reproducible | [decompiled] |
+| Every distinct curve in the shipped files (870 of 5378) | bit-exact tables, readings and spreads; directions that aren't round numbers test the length's rounding | [oracle: spt-file-curves] |
+| Order of curve readings, spreads and direct uniform draws while growing two small trees | the same sequence of (kind, level, tag, *x*) and draw ranges | [oracle: spt-growth-trace] |
+| Every shipped tree grown with its own seed | vertex and strip counts, bounds; bit-exact arrays by digest | [oracle: spt-branches] [oracle: spt-leaves] |
+
+## Open questions
+
+- Fallout 3 and New Vegas: whether they choose seeds the same way.
+- Branch, frond and leaf generation, LOD, wind and lighting data.
+- What the generator does after seeding from the clock beyond picking the
+  seed: irrelevant for reproducible trees.

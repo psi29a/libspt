@@ -391,6 +391,40 @@ nothing here, and the tags that follow end reading as unknown tags.
 
 Running out of data inside this block is an error. [decompiled]
 
+## Test cases
+
+| Case | Expected | Source |
+| -- | -- | -- |
+| Every shipped file | each block starts and ends where the oracle says; the whole file is consumed | [oracle: spt-blocks] |
+| Tree properties of every shipped file | the values in the oracle, bit for bit | [oracle: spt-tree-properties] |
+| First tag not 1000 | error: not an `.spt` file | [decompiled] |
+| Version other than `__IdvSpt_02_` | error | [decompiled] |
+| Unknown tag in the header | error | [decompiled] |
+| Unknown tag after the header | reading stops without an error; the tree is what was read so far | [decompiled] |
+| Unknown tag inside a block | error | [decompiled] |
+| A block with no fields (end tag right after the opening tag) | error, except 19000 | [decompiled] |
+| Empty 19000 block | not an error; reading continues to the next 19001 | [decompiled] |
+| Data ends inside a block | error | [decompiled] |
+| Data ends right after the header | a valid tree with no blocks after the header | [decompiled] |
+| String length 0 or negative | empty string, no bytes consumed | [decompiled] |
+| String length past the end of the data | error | [decompiled] |
+| Seed 0, 1, other | pick, keep, use (see spt-growth.md) | [decompiled] |
+| Level count 0 | no levels; 1015 must follow | [decompiled] |
+| Tag after the last level not 1015 | error | [decompiled] |
+| 15000 or 16000 with fewer or more entries than levels | error | [decompiled] |
+| 16000 entry tags out of order | error | [decompiled] |
+| Fields 1006, 1007, 1010 holding another number | skipped all the same | [decompiled] |
+| Leaf map without 4001 to 4006 | the defaults | [decompiled] |
+| Frond texture without 14003 to 14006 | the defaults | [decompiled] |
+| 9010 = 0 | read as 0.1 | [decompiled] |
+| 10003 quads with the flip setting on and off | every second number negated when on | [decompiled] |
+| Quad count 0 or negative | no quads | [decompiled] |
+| 20000 without a 10000 block before it | not read; reading stops at it | [decompiled] |
+| 12000 with sphere, capsule and box | 1, 2 and 3 sizes after the position | [decompiled] |
+| A 7000 block (none shipped) | read as described; more levels than its count is an error | [decompiled] |
+| 22000 in one file | the setting applies to all trees read afterwards | [decompiled] |
+| 2006 followed by 2007 | two separate floats, not one vector | [oracle: spt-tree-properties] |
+
 ## Open questions
 
 - What most fields mean, where the tables say nothing or [hypothesis]. They

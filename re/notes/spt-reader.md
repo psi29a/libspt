@@ -111,3 +111,45 @@ version string, `BezierSpline` and the reader's error texts ("malformed
 general tree information", "malformed flare info", "malformed billboard leaf",
 "premature end of file reached parsing new lod info"): the same SpeedTree
 reader. Not yet checked: running its reader through the oracles too.
+
+## Seeds in Oblivion
+
+- `0x0055f800` sets up a placed tree: seed 1 without a reference, else
+  `0x004d7820(reference)`: only for base form type 0x1e (TREE), it calls the
+  form's vtable slot 0x128 (`0x004ba060`) with the reference's extra data 0x38
+  byte (`0x0041e990`, 0xff if absent).
+- `0x004ba060`: TREE form `+0x4c` seed array, `+0x52` count. Byte 0xff or no
+  seeds: slot 0x130 (`0x004ba2a0`): count 0 gives 0, else entry
+  `0x0047df80(0) % count` (the game's random numbers). Otherwise entry
+  `byte % count`.
+- TESObjectTREE vtable `0x00a44fb4` (from RTTI, `.?AVTESObjectTREE@@`).
+- `0x00560600` grows it: constructor, load, setters, Compute(0, seed, 1).
+  Setters, in order: leaf rocking groups 2 (3 leaf maps or fewer) else 1, a flag
+  at settings+0x14 = 1, SetTreeSize(global `0x00b39e18` × size, × variance),
+  `0x0078bbf0(0, 1, 1)`, SetLocalMatrices(0, 4), +0x18 = 1, wind methods 0,
+  lighting methods 0, `0x007871d0` (two INI products), then Compute.
+
+## Growth (started)
+
+Entry: Compute `0x0078cca0` (thiscall: transform or 0, seed rule, composite
+flag). It applies the seed rule (`0x007a24f0`), then `0x007a45f0` grows:
+seed, size draw (uniform size ± variance), reseed, then the branch generator
+`0x007925b0` from the trunk; `0x007a3c80` and `0x007a3940` follow.
+
+Random generator (Newran-style, all globals): table `0x00b42a90` (128 floats),
+state `0x00b42c90` (double, right after the table). Seed `0x0078ea30` (-1:
+clock), table fill `0x007a6d30`, step `0x007a6cd0`, draw `0x007a6fd0`, uniform
+`0x0078ea00`. Bit-exact model: `spt-random` oracle; index 128 case included.
+
+Curves: object +0 min, +4 max, +8 variance, +0x10 points, +0x20 directions,
++0x30 lengths, control points through `0x00784000`, table at +0x3c (500 ×
+0x18 bytes). Parse `0x00786af0`, add point `0x007860d0` (normalizes with
+`0x0078e6a0`), Bézier `0x007844a0` with de Casteljau `0x00783e70`, table
+`0x00786350(500)`, evaluate `0x00784210`. Table x at j/500 but read at
+i/499 (constant `0x00a8b9f8` = 1/499). Bit-exact model: `spt-curves`.
+
+Level object (from `0x007a7900`): +0 6008, +4 6009, +8…+0x18 6010–6014,
++0x1c 6015, +0x1d 6016, +0x50…+0x6c curves 6000–6007, +0x70 6017. +0x20
+comes from elsewhere (likely 15000). Branch generator curve order at its
+start: 6004 (× parent scale), uniform draw, 6007, 6001, 6005 (× parent
+scale), 6002, then 6006 per cross-section; 6003 and 6017 later.
