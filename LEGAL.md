@@ -87,7 +87,34 @@ Directive 2009/24/EC on the legal protection of computer programs:
   § 1201(f) and fair-use cases such as *Sega v. Accolade* (1992) cover similar
   ground, but license terms can carry more weight there.
 
-## Trademarks
+## Age: what it changes and what it doesn't
+
+Oblivion came out in March 2006, Fallout 3 in October 2008.
+
+- **Patents: helps.** A patent lasts at most 20 years from filing. European
+  patents need filing before the invention is made public, so any European
+  patent on what Oblivion shipped had expired by March 2026. In the United
+  States an inventor may file up to a year after making the invention public,
+  and patent-term adjustments can add time, so a US patent covering Oblivion's
+  trees could in theory run into 2027. Fallout 3's ran later still. We found
+  no patent assigned to Interactive Data Visualization for SpeedTree in
+  searches on 2026-12-11. That isn't a formal search.
+- **Copyright: no change.** The code of the executable and of the SpeedTree
+  runtime stays protected for 70 years: in the EU from the author's death,
+  or from publication for works without a named author. That runs to around
+  2076. The clean room exists for copyright, so age doesn't let us relax it.
+- **Ideas: never protected.** Copyright never covered the algorithm, the file
+  format or the functionality (Art. 1(2), SAS Institute). With patents gone,
+  nothing restricts reimplementing the behaviour; what remains is not copying
+  the code's expression, which the clean room handles.
+- **Trade secrets: weak.** Under Directive (EU) 2016/943, Art. 3(1)(b),
+  studying a product lawfully acquired is a lawful way to learn a secret,
+  unless a contract validly forbids it. Software Directive Art. 8 voids
+  contract terms against Art. 5(3) and Art. 6. Twenty years of public
+  release also weakens any claim to secrecy.
+- **Copy protection and trademarks: no change.** Neither expires with age.
+
+
 
 SpeedTree is a trademark of Unity Technologies (formerly Interactive Data
 Visualization, Inc.). The Elder Scrolls, Oblivion, Skyrim and Fallout are
