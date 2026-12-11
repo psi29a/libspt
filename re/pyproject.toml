@@ -26,6 +26,7 @@ dependencies = [
 ]
 scripts.spt-exe = "libspt_re.exe:main"
 scripts.spt-ghidra = "libspt_re.ghidra:main"
+scripts.spt-layout = "libspt_re.spt_layout:main"
 
 [dependency-groups]
 dev = [
