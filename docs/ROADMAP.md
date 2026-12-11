@@ -5,7 +5,7 @@
 - [x] Clean-room process, legal notes, agent rules, role guard in CI
 - [x] Research tooling: executable inspector, Unicorn harness, oracle files, PyGhidra wrapper
 - [x] C++20 build with clang-tidy, GCC with sanitizers, GoogleTest, Linux CI
-- [ ] Try `spt-ghidra` against a real Ghidra 12 install
+- [x] `spt-ghidra` against Ghidra 12.2 (snap): import, decompile, xrefs
 - [ ] A Unicorn oracle that runs one real function of the executable end to end
 
 ## 2. Research: the specification

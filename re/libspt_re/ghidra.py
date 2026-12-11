@@ -24,6 +24,7 @@ from libspt_re.exe import ExeNotFoundError, GameExe
 WORK = Path(__file__).resolve().parents[1] / "work"
 PROJECT_DIR = WORK / "ghidra"
 PROJECT_NAME = "libspt"
+DEFAULT_INSTALL_DIRS = (Path("/snap/ghidra/current/ghidra"),)
 
 
 def _parse_address(text: str) -> int:
@@ -33,7 +34,10 @@ def _parse_address(text: str) -> int:
 @contextmanager
 def _program(exe: GameExe, analyze: bool) -> Iterator[Any]:
     if not os.environ.get("GHIDRA_INSTALL_DIR"):
-        sys.exit("set GHIDRA_INSTALL_DIR to your Ghidra 12 installation")
+        found = next((path for path in DEFAULT_INSTALL_DIRS if (path / "support/analyzeHeadless").exists()), None)
+        if found is None:
+            sys.exit("set GHIDRA_INSTALL_DIR to your Ghidra 12 installation")
+        os.environ["GHIDRA_INSTALL_DIR"] = str(found)
     import pyghidra  # noqa: PLC0415 - starting the JVM is slow, only when asked
 
     pyghidra.start()
@@ -51,9 +55,9 @@ def _import(exe: GameExe) -> None:
 
 
 def _decompile(exe: GameExe, addresses: list[int]) -> None:
-    from ghidra.app.decompiler import DecompInterface  # noqa: PLC0415 - exists only once the JVM runs
-
     with _program(exe, analyze=False) as flat_api:
+        from ghidra.app.decompiler import DecompInterface  # noqa: PLC0415 - exists only once the JVM runs
+
         program = flat_api.getCurrentProgram()
         decompiler = DecompInterface()
         decompiler.openProgram(program)

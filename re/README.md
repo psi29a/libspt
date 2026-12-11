@@ -20,4 +20,6 @@ uv run --project re --group ghidra spt-ghidra import
 | `notes/` | Research notes with addresses: which function does what, and how we know |
 | `work/` | Git-ignored: the Ghidra project and decompiled output. Never leaves this machine |
 
-Ghidra 12 needs `GHIDRA_INSTALL_DIR` and a JDK 21 or later.
+Ghidra 12 needs a JDK 21 or later. `spt-ghidra` uses `GHIDRA_INSTALL_DIR`, else the snap
+(`snap install ghidra`). Importing Oblivion.exe takes about 2.5 minutes. PyGhidra prints
+"Java slot is null" tracebacks when the JVM shuts down; they are harmless.

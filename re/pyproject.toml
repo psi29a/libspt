@@ -20,7 +20,7 @@ dev = [
     "ruff>=0.14",
 ]
 ghidra = [
-    "pyghidra>=2.2",
+    "pyghidra>=3.2",
 ]
 
 [build-system]

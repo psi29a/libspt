@@ -109,7 +109,7 @@ dev = [
     { name = "pytest", specifier = ">=8.4" },
     { name = "ruff", specifier = ">=0.14" },
 ]
-ghidra = [{ name = "pyghidra", specifier = ">=2.2" }]
+ghidra = [{ name = "pyghidra", specifier = ">=3.2" }]
 
 [[package]]
 name = "packaging"
