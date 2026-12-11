@@ -1,7 +1,7 @@
 # Growing a tree
 
-| | |
-|---|---|
+|  |  |
+| -- | -- |
 | Specification version | 1 (in progress) |
 | Applies to | trees read from `__IdvSpt_02_` files ([spt-format.md](spt-format.md)) |
 | Games | Oblivion, Shivering Isles, Fallout 3, Fallout: New Vegas |
@@ -13,7 +13,7 @@ leaves and LOD follow in later versions.
 ## Versions
 
 | Version | Change |
-|---|---|
+| -- | -- |
 | 1 | Random numbers, curves, the order of the first growth steps |
 
 ## Arithmetic
@@ -43,7 +43,7 @@ Each **step** truncates *x* to an integer, replaces *x* with
 The first rounding turns *x* into a float; the second rounds the product.
 [decompiled] [oracle: spt-random]
 
-*r* is in (0, 1], not (0, 1): when *x* is above 2147483584, rounding it to a
+*r* is in (0, 1\], not (0, 1): when *x* is above 2147483584, rounding it to a
 float gives 2³¹, and *r* is exactly 1. [oracle: spt-random]
 
 ### Seeding
@@ -213,7 +213,7 @@ Results of the whole growth, for every shipped file grown with its own seed:
 ## Test cases
 
 | Case | Expected | Source |
-|---|---|---|
+| -- | -- | -- |
 | Generator seeded with 2, 3, 7, 1000, 12345, 999999, 2³¹ − 2: first 40 draws each | bit-exact values | [oracle: spt-random] |
 | Seed 0 or a negative seed other than −1 | treated as 1 | [decompiled] |
 | Seed 2³¹ − 2, the largest | no overflow in the step | [oracle: spt-random] |

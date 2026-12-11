@@ -33,12 +33,12 @@ Known library functions: `0x00401f00` allocate, `0x00401f20` free,
 SpeedTree code runs unchanged. What it needed, and why:
 
 | Replaced | With | Why |
-|---|---|---|
+| -- | -- | -- |
 | allocate, free | the emulator's heap, zeroed; free does nothing | the game's heap needs the whole engine |
 | atexit `0x00981fb4` | nothing | the program never exits |
 | C runtime thread data `0x0098c072` | one block, filled by the runtime's own `0x0098bfbe` | it lives in thread-local storage |
 | C runtime locks `0x0098c9d3`, `0x0098c8fb` | nothing | one thread; the real ones call Windows |
-| GetModuleHandleA, InterlockedIncrement, Enter/LeaveCriticalSection | trivial stand-ins | |
+| GetModuleHandleA, InterlockedIncrement, Enter/LeaveCriticalSection | trivial stand-ins |  |
 | GetSystemTimeAsFileTime | a fixed time | the tree constructor seeds rand() from the clock |
 | C runtime `_decode_pointer` `0x0098beeb` | returns its argument | nothing is encoded; the real one asks Windows |
 | out-of-range check `0x00984d5e` | `emu.stop_at`: raises StoppedAtError | where the game would fail; record it as a result |
