@@ -10,7 +10,7 @@ repos:
     rev: v6.0.0
     hooks:
       - id: trailing-whitespace
-        exclude: ^tests/oracles/.*\.tsv$  # a trailing tab is an empty last field
+        exclude: ^tests/oracles/.*\.tsv$ # a trailing tab is an empty last field
       - id: end-of-file-fixer
       - id: mixed-line-ending
         args: [--fix=lf]
