@@ -1,7 +1,7 @@
 # The `.spt` file format
 
-| | |
-|---|---|
+|  |  |
+| -- | -- |
 | Specification version | 1 |
 | File version covered | `__IdvSpt_02_` |
 | Games | Oblivion, Shivering Isles, Fallout 3, Fallout: New Vegas |
@@ -9,7 +9,7 @@
 ## Versions
 
 | Version | Change |
-|---|---|
+| -- | -- |
 | 1 | First version: the whole layout of `__IdvSpt_02_` files |
 
 A change to this document that changes what a reader must do gets a new
@@ -50,18 +50,18 @@ Tags as in [README.md](README.md). In this document:
 1. Tag 1000, then the version string. Anything other than tag 1000 first, or a
    version other than `__IdvSpt_02_`, means the file isn't one this section
    describes. [decompiled]
-2. The **header**: a sequence of blocks 1002, 1004 and 1011, in any order,
+1. The **header**: a sequence of blocks 1002, 1004 and 1011, in any order,
    ended by tag 1001. Any other tag here is an error. [decompiled]
-3. Optionally, if data remains and the next tag is 7000: the **leaf LOD
+1. Optionally, if data remains and the next tag is 7000: the **leaf LOD
    block**. [decompiled]
-4. The **blocks after the header**, read until the data ends. An unknown tag
+1. The **blocks after the header**, read until the data ends. An unknown tag
    here stops reading without an error; what follows it is ignored.
    [decompiled]
 
 The files the games ship have this order after the header, with 12000 only in
 some (10 of 149) and 21000 to 22000 missing from two: 8000, 9000, 11000, 10000,
 12000, 13000, 15000, 16000, 16013, 16014, 18000, 19000, 20000, 21000, 21001,
-22000. No shipped file has a 7000 block. [oracle: spt-blocks]
+22000\. No shipped file has a 7000 block. [oracle: spt-blocks]
 
 Inside a block, fields may come in any order and may be missing, unless the
 block's section says otherwise. An unknown tag inside a block is an error.
@@ -73,7 +73,7 @@ end tag straight after its opening tag) is an error too. [decompiled]
 ### 1002: tree properties, ends with 1003
 
 | Tag | Value | Meaning | Sources |
-|---|---|---|---|
+| -- | -- | -- | -- |
 | 2000 | string | branch texture file name | [decompiled] [file] |
 | 2001 | float | far LOD distance [hypothesis] | [decompiled] [oracle: spt-tree-properties] |
 | 2002 | byte | not used by the game | [decompiled] |
@@ -97,7 +97,7 @@ error. The first level is the trunk [hypothesis]. [decompiled] [oracle: spt-bloc
 A level entry starts with tag 1016 and ends with 1017:
 
 | Tag | Value | Meaning | Sources |
-|---|---|---|---|
+| -- | -- | -- | -- |
 | 6000 | curve | disturbance [hypothesis] | [decompiled] |
 | 6001 | curve | gravity [hypothesis] | [decompiled] |
 | 6002 | curve | flexibility [hypothesis] | [decompiled] |
@@ -127,10 +127,10 @@ form feed). [decompiled] [file]
 
 1. The word `BezierSpline`. If the first token is anything else, the rest is
    ignored and the curve keeps its defaults. [decompiled]
-2. Three numbers: minimum, maximum, variance. [decompiled]
-3. The token `{`. If it's missing, the curve has no points. [decompiled]
-4. An integer, the number of points. [decompiled]
-5. For each point, five numbers: x, y, tangent x, tangent y, tangent length.
+1. Three numbers: minimum, maximum, variance. [decompiled]
+1. The token `{`. If it's missing, the curve has no points. [decompiled]
+1. An integer, the number of points. [decompiled]
+1. For each point, five numbers: x, y, tangent x, tangent y, tangent length.
    [decompiled]
 
 Numbers are read as C's `atof` and `atol` read them in the "C" locale: a token
@@ -143,18 +143,18 @@ How a curve is evaluated belongs to the growth specification.
 ### 1004: leaf data, ends with 1005
 
 | Tag | Value | Meaning | Sources |
-|---|---|---|---|
-| 3000 | float | | [decompiled] |
-| 3001 | int | | [decompiled] |
-| 3002 | float | | [decompiled] |
+| -- | -- | -- | -- |
+| 3000 | float |  | [decompiled] |
+| 3001 | int |  | [decompiled] |
+| 3002 | float |  | [decompiled] |
 | 3003 | byte | not used by the game | [decompiled] |
 | 3004 | float | not used by the game | [decompiled] |
 | 3005 | float | not used by the game | [decompiled] |
 | 3006 | byte | not used by the game | [decompiled] |
 | 3007 | float | leaf placement tolerance [hypothesis] | [decompiled] |
 | 3008 | int | leaf placement collision mode [hypothesis] | [decompiled] |
-| 3009 | flag | | [decompiled] |
-| 3010 | float | | [decompiled] |
+| 3009 | flag |  | [decompiled] |
+| 3010 | float |  | [decompiled] |
 | 1009 | leaf map list | see below | [decompiled] |
 
 **Leaf map list.** After tag 1009: a 4-byte value the game skips without
@@ -164,15 +164,15 @@ the map's fields until tag 1008. After the last map, one more skipped 4-byte
 value (tag 1010 in the files). [decompiled] [file]
 
 | Tag | Value | Default | Meaning | Sources |
-|---|---|---|---|---|
+| -- | -- | -- | -- | -- |
 | 4000 | flag | false | blossom [hypothesis] | [decompiled] |
 | 4001 | vector | 0.8, 0.8, 0.8 | colour [hypothesis] | [decompiled] |
 | 4002 | float | 0.2 | orientation variance [hypothesis] | [decompiled] |
-| 4003 | string | | texture file name | [decompiled] [file] |
+| 4003 | string |  | texture file name | [decompiled] [file] |
 | 4004 | vector | x 0.5, y 1 | origin [hypothesis] | [decompiled] |
 | 4005 | vector | x 0.12, y 0.12 | size [hypothesis] | [decompiled] |
-| 4006 | vector | x 10, y 10 | | [decompiled] |
-| 4007 | float | | not used by the game | [decompiled] |
+| 4006 | vector | x 10, y 10 |  | [decompiled] |
+| 4007 | float |  | not used by the game | [decompiled] |
 
 Defaults apply to a map that doesn't give the field. The z of 4004 to 4006
 has no default. [decompiled]
@@ -180,13 +180,13 @@ has no default. [decompiled]
 ### 1011: general wind, ends with 1012
 
 | Tag | Value | Meaning | Sources |
-|---|---|---|---|
+| -- | -- | -- | -- |
 | 5000 | vector | not used by the game | [decompiled] |
 | 5001 | vector | not used by the game | [decompiled] |
-| 5002 | vector | | [decompiled] |
+| 5002 | vector |  | [decompiled] |
 | 5003 | vector | not used by the game | [decompiled] |
-| 5004 | vector | | [decompiled] |
-| 5005 | float | | [decompiled] |
+| 5004 | vector |  | [decompiled] |
+| 5005 | float |  | [decompiled] |
 | 5006 | byte | not used by the game | [decompiled] |
 
 ## 7000: leaf LOD
@@ -194,11 +194,11 @@ has no default. [decompiled]
 Not used by any shipped file; this section has no oracle. [decompiled]
 
 Tag 7000, then an int: the number of LOD levels. Then LOD levels until tag
-7001. More levels than the number is an error. A LOD level is tag 7002, then
+7001\. More levels than the number is an error. A LOD level is tag 7002, then
 cards until tag 7003. A card is tag 7004, then fields until tag 7005:
 
 | Tag | Value | Sources |
-|---|---|---|
+| -- | -- | -- |
 | 7006 | 8 bytes; the game keeps the first 4 | [decompiled] |
 | 7007 | byte | [decompiled] |
 | 7008 | byte | [decompiled] |
@@ -218,23 +218,23 @@ for 12004, which no shipped file uses.
 
 A material is 13 floats: three colours of three floats each, a fourth colour
 of three floats, and one more float. [decompiled] Which colour is which is a
-[hypothesis]: diffuse, ambient, specular, emissive, shininess.
+\[hypothesis\]: diffuse, ambient, specular, emissive, shininess.
 
 | Tag | Value | Meaning | Sources |
-|---|---|---|---|
+| -- | -- | -- | -- |
 | 8002 | int, used as a float | branch lighting style [hypothesis] | [decompiled] |
 | 8003 | material | branch material [hypothesis] | [decompiled] |
-| 8004 | int, used as a float | | [decompiled] |
+| 8004 | int, used as a float |  | [decompiled] |
 | 8005 | material | leaf material [hypothesis] | [decompiled] |
-| 8006 | float | | [decompiled] |
-| 8007 | int, used as a float | | [decompiled] |
-| 8008 | int, used as a float | | [decompiled] |
+| 8006 | float |  | [decompiled] |
+| 8007 | int, used as a float |  | [decompiled] |
+| 8008 | int, used as a float |  | [decompiled] |
 | 8009 | material | frond material [hypothesis] | [decompiled] |
 
 ### 9000: LOD, ends with 9001
 
 | Tag | Value | Sources |
-|---|---|---|
+| -- | -- | -- |
 | 9002 | int | [decompiled] |
 | 9003 | float | [decompiled] |
 | 9004 | float | [decompiled] |
@@ -246,7 +246,7 @@ Running out of data inside this block is an error. [decompiled]
 Inside 9005:
 
 | Tag | Value | Sources |
-|---|---|---|
+| -- | -- | -- |
 | 9007 | int | [decompiled] |
 | 9008 | float | [decompiled] |
 | 9010 | float; 0 means 0.1 | [decompiled] |
@@ -262,13 +262,13 @@ int, the number of quads, then 8 floats per quad: four corners of two
 coordinates. A count of zero or less has no quads. [decompiled]
 
 | Tag | Value | Meaning | Sources |
-|---|---|---|---|
+| -- | -- | -- | -- |
 | 10002 | quad list | leaf maps, in the order of the leaf map list [hypothesis] | [decompiled] |
 | 10003 | quad list | billboards [hypothesis] | [decompiled] |
 | 10004 | quad list | fronds [hypothesis] | [decompiled] |
-| 10005 | string | | [decompiled] |
-| 10006 | flag | | [decompiled] |
-| 10007 | flag | | [decompiled] |
+| 10005 | string |  | [decompiled] |
+| 10006 | flag |  | [decompiled] |
+| 10007 | flag |  | [decompiled] |
 
 The game negates every second number of 10003's quads (the second coordinate
 of each corner) when one of its own settings is on. [decompiled] Running out
@@ -277,7 +277,7 @@ of data inside this block is an error. [decompiled]
 ### 11000: wind, ends with 11001
 
 | Tag | Value | Sources |
-|---|---|---|
+| -- | -- | -- |
 | 11002 | int | [decompiled] |
 
 Any other tag is an error; so is running out of data. [decompiled]
@@ -288,7 +288,7 @@ A sequence of objects. Each starts with its type's tag and has a position
 (vector) and then its sizes: [decompiled]
 
 | Tag | Object | After the position | Sources |
-|---|---|---|---|
+| -- | -- | -- | -- |
 | 12002 | sphere | 1 float: radius [hypothesis] | [decompiled] |
 | 12003 | capsule | 2 floats: radius, length [hypothesis] | [decompiled] |
 | 12004 | box | 3 floats | [decompiled] |
@@ -298,7 +298,7 @@ Running out of data inside this block is an error. [decompiled]
 ### 13000: fronds, ends with 13001
 
 | Tag | Value | Sources |
-|---|---|---|
+| -- | -- | -- |
 | 13002 | int | [decompiled] |
 | 13003 | int | [decompiled] |
 | 13004 | int | [decompiled] |
@@ -319,8 +319,8 @@ each: a 4-byte value the game skips (tag 14000 in the files), then fields
 until tag 14001. [decompiled] [file]
 
 | Tag | Value | Default | Sources |
-|---|---|---|---|
-| 14002 | string: texture file name | | [decompiled] |
+| -- | -- | -- | -- |
+| 14002 | string: texture file name |  | [decompiled] |
 | 14003 | float | 0.5 | [decompiled] |
 | 14004 | float | 1 | [decompiled] |
 | 14005 | float | 0 | [decompiled] |
@@ -340,7 +340,7 @@ tags in this order, each with its value; anything else is an error:
 [decompiled]
 
 | Tag | Value |
-|---|---|
+| -- | -- |
 | 16002 | float |
 | 16003 | int |
 | 16004 to 16012 | float each |
@@ -348,7 +348,7 @@ tags in this order, each with its value; anything else is an error:
 ### Single values after the header
 
 | Tag | Value | Sources |
-|---|---|---|
+| -- | -- | -- |
 | 16013 | int | [decompiled] |
 | 16014 | float | [decompiled] |
 | 21000 | float | [decompiled] |
@@ -358,7 +358,7 @@ tags in this order, each with its value; anything else is an error:
 ### 18000: shadow, ends with 18001
 
 | Tag | Value | Sources |
-|---|---|---|
+| -- | -- | -- |
 | 18002 | vector | [decompiled] |
 | 18003 | vector | [decompiled] |
 | 18004 | vector | [decompiled] |
@@ -367,14 +367,14 @@ tags in this order, each with its value; anything else is an error:
 ### 19000: user data, ends with 19001
 
 | Tag | Value | Sources |
-|---|---|---|
+| -- | -- | -- |
 | 19002 | string | [decompiled] |
 
 The game reads no value for any other tag in this block. A reader that wants
 to read every file the game reads does the same; no shipped file has another
 tag here. Unlike the other blocks, an empty 19000 block isn't an error: the
 end tag is skipped as an unknown field and the block then ends at the next
-19001. [decompiled] [oracle: spt-blocks]
+19001\. [decompiled] [oracle: spt-blocks]
 
 ### 20000: global composite map, ends with 20001
 
@@ -383,7 +383,7 @@ nothing here, and the tags that follow end reading as unknown tags.
 [decompiled]
 
 | Tag | Value | Sources |
-|---|---|---|
+| -- | -- | -- |
 | 20002 | string | [decompiled] |
 | 20003 | flag | [decompiled] |
 | 20004 | flag | [decompiled] |

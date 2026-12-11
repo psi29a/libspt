@@ -183,7 +183,10 @@ def main() -> None:
             readers = GameReaders(exe)
             rows += run(readers, f"{path.parent.parent.name}/{path.name}", path.read_bytes())
         written = write_cases(
-            oracle_name, generator=f"re/libspt_re/spt_oracles.py ({oracle_name})", exe_sha256=exe.sha256,
-            columns=columns, rows=rows,
+            oracle_name,
+            generator=f"re/libspt_re/spt_oracles.py ({oracle_name})",
+            exe_sha256=exe.sha256,
+            columns=columns,
+            rows=rows,
         )
         print(f"{written}: {len(rows)} cases")

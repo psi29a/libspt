@@ -103,3 +103,11 @@ that swallowed 2007, and the files alone couldn't show it.
 - Growth: curve evaluation (`0x00786350` sampling, and where the table is
   read), the random generator, the branch and leaf generation.
 - 7006's 8 bytes: one 64-bit value or two 32-bit ones (no file to test with).
+
+## Fallout 3
+
+`Fallout3.exe` (Steam, no copy protection; `targets.md`) holds the same
+version string, `BezierSpline` and the reader's error texts ("malformed
+general tree information", "malformed flare info", "malformed billboard leaf",
+"premature end of file reached parsing new lod info"): the same SpeedTree
+reader. Not yet checked: running its reader through the oracles too.
