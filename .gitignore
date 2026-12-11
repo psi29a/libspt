@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 The libspt contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Build
+build/
+cmake-build-*/
+compile_commands.json
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# Research output that never leaves this machine (LEGAL.md): the Ghidra
+# project holds the executable's bytes, decompiled C is the original's expression.
+re/work/
+*.gpr
+*.rep/
+*.lock~
+
+# Game files, never committed
+*.exe
+*.dll
+*.spt
+*.bsa
+
+# Editors
+.idea/
+.vscode/
+.DS_Store

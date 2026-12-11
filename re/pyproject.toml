@@ -1,0 +1,46 @@
+# SPDX-FileCopyrightText: 2026 The libspt contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[build-system]
+build-backend = "hatchling.build"
+requires = [ "hatchling>=1.27" ]
+
+[project]
+name = "libspt-re"
+version = "0.1.0"
+description = "Research tools for libspt: study a game's SpeedTree runtime with Ghidra and Unicorn"
+license = "GPL-3.0-or-later"
+requires-python = ">=3.12"
+classifiers = [
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+]
+dependencies = [
+  "capstone>=5.0.6",
+  "pefile>=2024.8.26",
+  "unicorn>=2.1.4",
+]
+scripts.spt-exe = "libspt_re.exe:main"
+scripts.spt-ghidra = "libspt_re.ghidra:main"
+
+[dependency-groups]
+dev = [
+  "pytest>=8.4",
+  "ruff>=0.14",
+]
+ghidra = [
+  "pyghidra>=3.2",
+]
+
+[tool.hatch]
+build.targets.wheel.packages = [ "libspt_re" ]
+
+[tool.uv]
+default-groups = [ "dev" ]
+
+[tool.pytest]
+ini_options.testpaths = [ "tests" ]

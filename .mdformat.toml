@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 The libspt contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+wrap = "keep"
+end_of_line = "lf"
+
+[plugin.tables]
+compact_tables = true

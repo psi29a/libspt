@@ -1,0 +1,8 @@
+# Files that can't carry a comment header, and the documentation, which stays free of one.
+version = 1
+
+[[annotations]]
+path = ["**/*.md", "CMakePresets.json", "re/uv.lock", "tests/oracles/**"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 The libspt contributors"
+SPDX-License-Identifier = "GPL-3.0-or-later"

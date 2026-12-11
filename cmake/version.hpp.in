@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: 2026 The libspt contributors
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#ifndef LIBSPT_VERSION_HPP
+#define LIBSPT_VERSION_HPP
+
+#include <string_view>
+
+namespace Spt
+{
+    inline constexpr int sVersionMajor = @PROJECT_VERSION_MAJOR@;
+    inline constexpr int sVersionMinor = @PROJECT_VERSION_MINOR@;
+    inline constexpr int sVersionPatch = @PROJECT_VERSION_PATCH@;
+    inline constexpr std::string_view sVersion = "@PROJECT_VERSION@";
+}
+
+#endif

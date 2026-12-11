@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 The libspt contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+line-length = 120
+target-version = "py312"
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "PL", "RUF"]
+ignore = ["PLR2004", "PLR0913"]
+
+[lint.per-file-ignores]
+"**/test_*.py" = ["PLR2004"]
+
+[lint.isort]
+known-first-party = ["libspt_re"]
