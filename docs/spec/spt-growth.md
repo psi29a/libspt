@@ -428,6 +428,52 @@ Normals are stored in the same order as the vertices. Matches the games bit
 for bit for all 149 shipped trees, NaNs included. [oracle: spt-branches]
 [oracle: spt-branches]
 
+### Branch strips and branch LOD
+
+**A branch's strip.** With *b* the index of the branch's first vertex, *N*
+its level's field 6008 and *n* its number of sections: for each row
+*q* = 0 to *n* − 2, with *v* = *b* + *q*(*N* + 1), the pairs
+(*v* + *j* + *N* + 1, *v* + *j*) for *j* = 0 to *N*, then *v* + *N* + 1 twice.
+[decompiled] [oracle: spt-branch-lods]
+
+**Weight.** Each branch's weight is a sum over its segments, from 0, in
+section order: *W* = rounded((*rₖ* + *rₖ₊₁*) · √̃*s* + *W*), where *s* is
+rounded((*dy²* + *dx²*) + *dz²*) for the difference *d* between the two
+sections' positions (in double), and √̃ is the games' approximate square
+root: the float's 32 bits as a signed integer, shifted right by one, plus
+532676608 (127 · 2²²), read back as a float. [decompiled] [oracle: spt-branch-lods]
+
+**Which branches each LOD keeps.** After the whole tree is grown, with the
+branches in the order they were grown (each followed by its children) and
+the 9000 block's 9005 values: [decompiled] [oracle: spt-branch-lods]
+
+1. Total: the weights summed in that order, each sum rounded; the largest
+   weight *w*max.
+2. Branches with *w* > rounded(1 − 9014) · *w*max (in double) are *big*. Each
+   other branch, in order, gets a key: *u* a uniform draw between 0 and 9013
+   from the tree's generator, key rounded(rounded(1 − *u*) · *w* + *u* ·
+   *w*max), 0 if not above 0. With 9013 = 0 the key is the weight.
+3. The order: the big branches, last first, then the others by key, highest
+   first.
+4. For each LOD *i* of the 9007: with fewer than two LODs the share is 1;
+   otherwise rounded((9008 − 9012) · rounded(*i* / (9007 − 1)) + 9012). The
+   target is rounded(share · total). Branches are taken in order while the
+   target is greater than the sum of the weights taken so far (each sum
+   rounded).
+5. The LOD's strip joins the taken branches' strips in that order; between
+   two strips go the last index of the first and the first index of the
+   second.
+
+The geometry the games hand out for a branch LOD is that joined strip, with
+all the tree's vertices. [oracle: spt-branch-lods]
+
+Before drawing the keys, the games seed the tree's generator from the clock
+unless a setting of theirs says otherwise, so with 9013 above 0 the choice
+isn't reproducible; two shipped trees have that. When keys tie, the order is whatever the games' C++ library sort gives.
+Keeping equal keys in their order matches every shipped tree except four,
+which have more than 32 branches and ties that matter at LOD 0; the library's
+sort switches method above some size [hypothesis]. [decompiled] [oracle: spt-branch-lods]
+
 ### Children
 
 The number of children is (field 6012 / size) · length, truncated, computed
@@ -526,13 +572,19 @@ takes further draws. Leaf positions therefore depend on the geometry.
 | Level with 16003 = 0 | no flares, no `rand` draws | [decompiled] |
 | Flare whose angle is within π of 0 and *θ* near 2π | wrapped before comparing | [decompiled] |
 | A tree without 16013 | the flare seed the reader leaves: decide (see open questions) | [decompiled] |
+| Every branch LOD of every shipped tree | joined strips bit-exact, except the cases below | [oracle: spt-branch-lods] |
+| 9013 > 0 (2 shipped trees) | keys depend on the clock: not reproducible; decide what to do | [decompiled] |
+| Equal keys among more than 32 branches (4 shipped trees, LOD 0) | the games' library sort order; not specified | [oracle: spt-branch-lods] |
+| LOD share 0 | no branches: 0 strips, 0 indices | [oracle: spt-branch-lods] |
 | Every shipped tree grown with its own seed | vertex and strip counts, bounds; bit-exact arrays by digest | [oracle: spt-branches] [oracle: spt-leaves] |
 
 ## Open questions
 
 - Fallout 3 and New Vegas: whether they choose seeds the same way.
-- The strips: the games make more strips than branches, and the final
-  geometry returns one joined strip per LOD; this belongs with LOD.
+- The order of equal LOD keys among more than 32 branches (the games' C++
+  library sort), and what to do about LOD keys drawn after seeding from the
+  clock.
+- Leaf LOD, and how the games pick a LOD from the distance.
 - The flare seed of a tree without 16013, and flag 22000 of a tree without
   it: the games keep a value from elsewhere.
 - The oracles run the C library's x87 code for cos, sin, arccos and pow; on

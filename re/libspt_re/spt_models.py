@@ -7,10 +7,11 @@
 They show the specification's formulas are enough to get the game's numbers bit for bit.
 """
 
+import itertools
 import math
 import struct
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 MODULUS = 2**31 - 1
 MULTIPLIER = 16807
@@ -344,6 +345,7 @@ class Tree:
     levels: list[dict[int, object]]
     blocks: list[tuple[int, int, int]]  # tag, start, end: as the spt-blocks oracle has them
     level_extras: list[dict[int, object]]
+    lod: dict[int, object] = field(default_factory=dict)
 
 
 def _levels(stream: Stream) -> list[dict[int, object]]:
@@ -457,13 +459,13 @@ def _value(kind: str) -> Callable[[Stream, Tree], None]:
     return lambda stream, _tree: stream.value(kind)
 
 
-def _lod(stream: Stream) -> None:
+def _lod(stream: Stream, tree: Tree) -> None:
     tag = stream.int()
     while tag != 9001:
         if tag == 9005:
-            stream.fields(9006, (9007, *range(9008, 9015)))
+            tree.lod.update(stream.fields(9006, (9007, *range(9008, 9015))))
         elif tag in (9002, 9003, 9004, 9009):
-            stream.value(FIELD_TYPES[tag])
+            tree.lod[tag] = stream.value(FIELD_TYPES[tag])
         else:
             raise SptError("malformed lod info")
         tag = stream.int()
@@ -505,7 +507,7 @@ def _user_data(stream: Stream) -> None:
 
 _BLOCKS: dict[int, Callable[[Stream, Tree], None]] = {
     8000: _field_block(8001, range(8002, 8010)),
-    9000: lambda stream, _tree: _lod(stream),
+    9000: _lod,
     10000: _field_block(10001, range(10002, 10008)),
     11000: _field_block(11001, (11002,)),
     12000: lambda stream, _tree: _collision(stream),
@@ -773,6 +775,63 @@ def ring_normals(rings: list[list[Vertex]]) -> list[Vector]:
             along = _normalized(tuple(rounded(above[i] - below[i]) for i in range(3)))
             normals.append(_cross(around, along))
     return normals
+
+
+# Branch LOD: which branches' strips each LOD keeps.
+
+
+def approximate_root(value: float) -> float:
+    """The games' bit-trick square root: the float's bits halved, plus 0x1fc00000."""
+    bits = struct.unpack("<i", struct.pack("<f", value))[0]
+    return struct.unpack("<f", struct.pack("<i", ((bits >> 1) + 0x1FC00000) & 0xFFFFFFFF))[0]
+
+
+def branch_weight(sections: list[CrossSection]) -> float:
+    weight = 0.0
+    for here, there in itertools.pairwise(sections):
+        d = [there.position[i] - here.position[i] for i in range(3)]
+        root = approximate_root(rounded((d[1] * d[1] + d[0] * d[0]) + d[2] * d[2]))
+        weight = rounded((here.radius + there.radius) * root + weight)
+    return weight
+
+
+def branch_strip(first_vertex: int, segments: int, sections: int) -> list[int]:
+    strip = []
+    for row in range(sections - 1):
+        start = first_vertex + row * (segments + 1)
+        for j in range(segments + 1):
+            strip += [start + j + segments + 1, start + j]
+        strip += [start + segments + 1, start + segments + 1]
+    return strip
+
+
+def lod_branches(weights: list[float], lod: dict[int, object], keys: list[float]) -> list[list[int]]:
+    """Branch indices whose strips each LOD keeps, in strip order. `keys`: the key of each branch."""
+    total, largest = 0.0, 0.0
+    for weight in weights:
+        total = rounded(weight + total)
+        largest = max(largest, weight)
+    cut = rounded(1.0 - lod[9014])
+    big = [i for i, weight in enumerate(weights) if cut * largest < weight]
+    rest = sorted((i for i in range(len(weights)) if i not in big), key=lambda i: -keys[i])
+    order = list(reversed(big)) + rest
+    count = lod[9007]
+    chosen = []
+    for level in range(count):
+        if count < 2:
+            fraction = 1.0
+        else:
+            share = rounded(level / (count - 1))
+            fraction = rounded((lod[9008] - lod[9012]) * share + lod[9012])
+        target = rounded(fraction * total)
+        kept, reached = [], 0.0
+        for i in order:
+            if not target > reached:
+                break
+            kept.append(i)
+            reached = rounded(weights[i] + reached)
+        chosen.append(kept)
+    return chosen
 
 
 # Growth order: the readings, spreads and direct uniform draws, as spt-growth-trace records them.

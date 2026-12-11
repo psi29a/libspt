@@ -247,13 +247,15 @@ Inside 9005:
 
 | Tag | Value | Sources |
 | -- | -- | -- |
-| 9007 | int | [decompiled] |
-| 9008 | float | [decompiled] |
+| 9007 | int: number of branch LODs | [decompiled] [oracle: spt-branch-lods] |
+| 9008 | float: share of branch weight the last branch LOD keeps | [decompiled] [oracle: spt-branch-lods] |
 | 9010 | float; 0 means 0.1 | [decompiled] |
-| 9011 | int | [decompiled] |
-| 9012 | float | [decompiled] |
-| 9013 | float | [decompiled] |
-| 9014 | float | [decompiled] |
+| 9011 | int: number of leaf LODs [hypothesis] | [decompiled] |
+| 9012 | float: share of branch weight the first branch LOD keeps | [decompiled] [oracle: spt-branch-lods] |
+| 9013 | float: randomness in which branches a LOD keeps | [decompiled] |
+| 9014 | float: branches heavier than (1 − 9014) of the heaviest come first | [decompiled] [oracle: spt-branch-lods] |
+
+See *Branch LOD* in [spt-growth.md](spt-growth.md).
 
 ### 10000: composite map, ends with 10001
 

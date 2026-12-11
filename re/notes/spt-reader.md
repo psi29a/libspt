@@ -233,6 +233,21 @@ renormalised. Strips: one per branch from the loop at `0x7928ec` through
 and `GET_GEOMETRY` returns one joined strip of 304 indices starting at vertex
 148: LOD (9000 block, `0x0079a000`, `0x007a3940`) decides.
 
+### Branch LOD
+
+9000 reader `0x00789610`, 9005 sub-block `0x007a28e0` into the inner tree
+object (wrapper +0): 9007 +0x70, 9008 +0xdc, 9010 +0xe4, 9011 +0xc0, 9012
++0xe0, 9013 +0xe8, 9014 +0xec. Branch weight at branch +0x28 by `0x0078f690`
+(end of each generator call; bit-trick sqrt), key at +0x2c. Selection
+`0x007a3c80`: list `0x007917e0` (pre-order), clock seeding `0x0078eaf0`
+unless byte `0x00b42994`, keys uniform(0, 9013), sorts `0x00791410` →
+`0x00790c10` (introsort; compare +0x2c in `0x00790930`/`0x007905d0`), big
+ones inserted at the front `0x007a3620`, per-LOD counts, strips rebuilt by
+`0x0078f420` (same indices as the generator's), joined during `0x007a3940`.
+Strips per LOD at mesh +0x4c (lengths +0x3c), counter +0x26; getter
+`0x00789fe0` → `0x007886c0`/`0x00788720`/`0x007945b0`. Oracle
+`spt-branch-lods` (inner +0x70 LODs per tree).
+
 Section 0 is made before the loop at x = 0 (fldz), never through pow: with
 16002 = 0, pow(0, 0) = 1 would be wrong. 12 shipped trees have 16002 = 0 on
 the trunk.

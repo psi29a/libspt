@@ -17,7 +17,10 @@ from libspt_re.spt_models import (
     CurveError,
     Generator,
     GrowthOrder,
+    branch_strip,
+    branch_weight,
     float_bits,
+    lod_branches,
     parse_curve,
     read_spt,
     rounded,
@@ -237,4 +240,43 @@ def test_branch_vertices_of_every_shipped_tree():
         normals = b"".join(struct.pack("<3f", *normal) for normal in order.normals)
         if hashlib.sha256(normals).hexdigest()[:16] != row["normals_sha256"]:
             mismatches.append((row["file"], "normal"))
+    assert not mismatches
+
+
+# The games seed their LOD keys from the clock when 9013 isn't 0, and order equal keys
+# as their C++ library's sort leaves them: not modelled (spt-growth.md, open questions).
+RANDOM_LOD_KEYS = {"fo3/whiteoak01.spt", "obl/treeenglishoakfreesu.spt"}
+TIED_LOD_KEYS = {
+    "obl/treeblacklocust.spt",
+    "obl/treecpsnowgum.spt",
+    "obl/treesnowgumfree.spt",
+    "obl/treeswampcypressforestfg08.spt",
+}
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_branch_lods_of_every_shipped_tree():
+    rows = _rows("spt-branch-lods")
+    mismatches = []
+    for file in sorted({row["file"] for row in rows} - RANDOM_LOD_KEYS):
+        tree = read_spt(_shipped(file))
+        order = GrowthOrder(tree, lambda _generator, _emit: None)
+        order.grow(tree.properties[2005])
+        weights = [branch_weight(sections) for sections in order.sections]
+        first_vertices, count = [], 0
+        for level, sections in zip(order.branch_levels, order.sections, strict=True):
+            first_vertices.append(count)
+            count += len(sections) * (tree.levels[level][6008] + 1)
+        chosen = lod_branches(weights, tree.lod, weights)
+        for row in (row for row in rows if row["file"] == file):
+            joined: list[int] = []
+            for i in chosen[int(row["lod"])]:
+                strip = branch_strip(
+                    first_vertices[i], tree.levels[order.branch_levels[i]][6008], len(order.sections[i])
+                )
+                joined += [joined[-1], strip[0]] if joined else []
+                joined += strip
+            digest = hashlib.sha256(struct.pack(f"<{len(joined)}H", *joined)).hexdigest()[:16]
+            if digest != row["indices_sha256"] and not (file in TIED_LOD_KEYS and row["lod"] == "0"):
+                mismatches.append((file, row["lod"]))
     assert not mismatches

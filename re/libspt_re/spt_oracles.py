@@ -463,6 +463,25 @@ def branches(readers: GameReaders, name: str, data: bytes) -> list[list[object]]
     ]
 
 
+BRANCH_LOD_COUNT = 0x70  # field 9007, in the object the tree points to first
+
+
+def branch_lods(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
+    """For every branch LOD: how many strips and indices, and a digest of the indices."""
+    emu = readers.emu
+    tree = grow(readers, data)
+    rows: list[list[object]] = []
+    for lod in range(emu.r32(emu.r32(tree) + BRANCH_LOD_COUNT)):
+        out = readers.zeroed(GEOMETRY_OUT_SIZE)
+        emu.call(GET_GEOMETRY, out, GEOMETRY_BRANCHES, lod, -1, -1, ecx=tree)
+        words = struct.unpack("<16I", emu.read(out, 64))
+        strips = struct.unpack("<H", emu.read(out + 4, 2))[0]
+        lengths = struct.unpack(f"<{strips}H", emu.read(words[2], 2 * strips)) if strips else ()
+        indices = b"".join(emu.read(emu.r32(words[3] + 4 * i), 2 * length) for i, length in enumerate(lengths))
+        rows.append([name, lod, strips, len(indices) // 2, _digest(indices)])
+    return rows
+
+
 def leaves(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
     """The highest-detail leaves: how many, where their centres are, and digests of the tables."""
     emu = readers.emu
@@ -484,6 +503,7 @@ ORACLES: dict[str, tuple[list[str], Callable[[GameReaders, str, bytes], list[lis
         lambda readers, name, data: [tree_properties(readers, name, data)],
     ),
     "spt-blocks": (["file", "tag", "start", "end"], blocks),
+    "spt-branch-lods": (["file", "lod", "strips", "indices", "indices_sha256"], branch_lods),
     "spt-cross-sections": (
         [
             "file",
