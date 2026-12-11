@@ -217,7 +217,7 @@ def test_cross_sections(file: str):
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
 def test_branch_vertices_of_every_shipped_tree():
-    """Positions, tangents, binormals and texture coordinates; normals come from a later pass."""
+    """Positions, normals, tangents, binormals and texture coordinates."""
     arrays = {
         "positions_sha256": "position",
         "tangents_sha256": "tangent",
@@ -234,4 +234,7 @@ def test_branch_vertices_of_every_shipped_tree():
             data = b"".join(struct.pack(f"<{len(value)}f", *value) for value in values)
             if hashlib.sha256(data).hexdigest()[:16] != row[column]:
                 mismatches.append((row["file"], field))
+        normals = b"".join(struct.pack("<3f", *normal) for normal in order.normals)
+        if hashlib.sha256(normals).hexdigest()[:16] != row["normals_sha256"]:
+            mismatches.append((row["file"], "normal"))
     assert not mismatches

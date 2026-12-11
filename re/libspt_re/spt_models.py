@@ -588,15 +588,15 @@ def _angle_to(v: Vector, w: Vector) -> float:
 
 def _cross(v: Vector, w: Vector) -> Vector:
     return (
-        rounded(v[1] * w[2] - v[2] * w[1]),
-        rounded(v[2] * w[0] - v[0] * w[2]),
-        rounded(v[0] * w[1] - v[1] * w[0]),
+        x87(rounded(v[1] * w[2] - v[2] * w[1])),
+        x87(rounded(v[2] * w[0] - v[0] * w[2])),
+        x87(rounded(v[0] * w[1] - v[1] * w[0])),
     )
 
 
 def _normalized(v: Vector) -> Vector:
-    inverse = rounded(1.0 / rounded(math.sqrt(rounded((v[0] * v[0] + v[1] * v[1]) + v[2] * v[2]))))
-    return (rounded(v[0] * inverse), rounded(v[1] * inverse), rounded(inverse * v[2]))
+    inverse = rounded(_divide(1.0, rounded(math.sqrt(rounded((v[0] * v[0] + v[1] * v[1]) + v[2] * v[2])))))
+    return (x87(rounded(v[0] * inverse)), x87(rounded(v[1] * inverse)), x87(rounded(inverse * v[2])))
 
 
 def bend_toward_gravity(frame: Matrix, gravity: float, profile: float) -> Matrix:
@@ -759,6 +759,22 @@ def ring(section: CrossSection, segments: int, x: float, flares: list[Flare], te
     return vertices
 
 
+def ring_normals(rings: list[list[Vertex]]) -> list[Vector]:
+    """Normals of one branch's vertices, from their neighbours around and along the branch."""
+    normals = []
+    last_section, segments = len(rings) - 1, len(rings[0]) - 1
+    for k, vertices in enumerate(rings):
+        for j in range(segments + 1):
+            before = vertices[segments - 1 if j == 0 else j - 1].position
+            after = vertices[1 if j == segments else j + 1].position
+            around = _normalized(tuple(rounded(after[i] - before[i]) for i in range(3)))
+            below = rings[k - 1 if k > 0 else k][j].position
+            above = rings[k + 1 if k < last_section else k][j].position
+            along = _normalized(tuple(rounded(above[i] - below[i]) for i in range(3)))
+            normals.append(_cross(around, along))
+    return normals
+
+
 # Growth order: the readings, spreads and direct uniform draws, as spt-growth-trace records them.
 
 TraceRow = tuple[str, str, str, str, str]  # kind, level, tag, x or low, high: as in the oracle
@@ -785,6 +801,7 @@ class GrowthOrder:
         self.starts: list[BranchStart] = []
         self.branch_levels: list[int] = []
         self.vertices: list[Vertex] = []
+        self.normals: list[Vector] = []
         self.branch_start: Callable[[int, int], BranchStart | None] = lambda level, index: None
 
     def emit(self, row: TraceRow) -> None:
@@ -823,13 +840,7 @@ class GrowthOrder:
         start_angle = self.read(level, 6007, x)
         gravity = self.read(level, 6001, x)
         radius = rounded(self.read(level, 6005, x) * size)
-        extras = self.tree.level_extras[level]
-        texture = TextureMapping(
-            values[6013] if values[6015] else rounded(values[6013] * radius * TWO_PI),
-            values[6014] if values[6016] else rounded(length / size * values[6014]),
-            -extras[15003] if seed & 1 else extras[15003],
-            rounded(rotation + 0.5 + x) if extras[15002] else 0.0,
-        )
+        texture = self.texture_mapping(level, seed, x, size, length=length, radius=radius, rotation=rotation)
         flexibility = self.read(level, 6002, x)
         base = rounded(self.read(level, 6006, 0.0) * radius)
         limit = start.parent_radius * BASE_RADIUS_LIMIT
@@ -842,6 +853,7 @@ class GrowthOrder:
         sections = values[6009] + 1
         exponent = self.tree.level_extras[level][16002]
         made: list[CrossSection] = []
+        rings: list[list[Vertex]] = []
         distance = 0.0
         for k in range(sections):
             at = rounded(rounded(k / (sections - 1)) ** exponent) if k > 0 else 0.0
@@ -860,16 +872,31 @@ class GrowthOrder:
                 distance = rounded(distance + step)
             else:
                 position = start.position
-            if level == 0:
-                weight = rounded(1.0 - flex * at)
-            elif self.tree.properties.get(22000):
-                weight = rounded(start.wind_weight + (0.0 - start.wind_weight) * flex)
-            else:
-                weight = 0.0
+            weight = self.wind_weight(level, start, flex, at)
             made.append(CrossSection(direction(frame), position, section_radius, frame, distance, weight))
-            self.vertices += ring(made[-1], values[6008], at, flares, texture)
+            rings.append(ring(made[-1], values[6008], at, flares, texture))
+            self.vertices += rings[-1]
         self.sections.append(made)
+        self.normals += ring_normals(rings)
         self.children(level, seed, size, length, made=made, start=start)
+
+    def wind_weight(self, level: int, start: BranchStart, flex: float, at: float) -> float:
+        if level == 0:
+            return rounded(1.0 - flex * at)
+        if self.tree.properties.get(22000):
+            return rounded(start.wind_weight + (0.0 - start.wind_weight) * flex)
+        return 0.0
+
+    def texture_mapping(
+        self, level: int, seed: int, x: float, size: float, *, length: float, radius: float, rotation: float
+    ) -> TextureMapping:
+        values, extras = self.tree.levels[level], self.tree.level_extras[level]
+        return TextureMapping(
+            values[6013] if values[6015] else rounded(values[6013] * radius * TWO_PI),
+            values[6014] if values[6016] else rounded(length / size * values[6014]),
+            -extras[15003] if seed & 1 else extras[15003],
+            rounded(rotation + 0.5 + x) if extras[15002] else 0.0,
+        )
 
     def child_start(
         self, level: int, made: list[CrossSection], start: BranchStart, along: float, x: float

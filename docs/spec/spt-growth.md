@@ -406,7 +406,26 @@ The branch's texture values, fixed when it starts: [decompiled]
 Vertices are stored branch by branch in the order branches are grown, and
 section by section within a branch. Positions, tangents, binormals and
 texture coordinates match the games' final branch geometry bit for bit for
-all 149 shipped trees. The final normals are made later (open questions).
+all 149 shipped trees.
+
+**Normals.** Once all of a branch's rings exist, each vertex *j* of ring *k*
+gets its normal from its neighbours, using the final positions *P*:
+[decompiled] [oracle: spt-branches]
+
+1. Around: normalised(*P*\[*k*\]\[*j*′\] − *P*\[*k*\]\[*j*″\]), each difference
+   component rounded, where *j*′ = *j* + 1 (1 for the last vertex) and
+   *j*″ = *j* − 1 (*N* − 1 for the first): the last vertex repeats the first.
+2. Along: normalised(*P*\[*k*′\]\[*j*\] − *P*\[*k*″\]\[*j*\]), *k*′ = *k* + 1 and
+   *k*″ = *k* − 1, each clamped to the branch's sections.
+3. Normal: around × along, each component rounded once; not normalised again.
+
+A difference of length 0 (a ring of radius 0, or a branch of length 0)
+divides by 0 as IEEE does: the inverse length is infinite, 0 · ∞ gives NaN,
+and the games store NaN normals for those vertices. The x87's NaN is the
+negative quiet NaN (bits ffc00000). [decompiled] [oracle: spt-branches]
+
+Normals are stored in the same order as the vertices. Matches the games bit
+for bit for all 149 shipped trees, NaNs included. [oracle: spt-branches]
 [oracle: spt-branches]
 
 ### Children
@@ -501,7 +520,8 @@ takes further draws. Leaf positions therefore depend on the geometry.
 | A child placed past the last cross-section's distance | section 0 is used and the fraction exceeds 1 | [decompiled] |
 | Direction exactly along gravity | cross product 0: normalising divides by 0; decide whether to match | [decompiled] |
 | Dot product just outside −1…1 from rounding | clamped before arccos | [decompiled] |
-| Branch vertex positions, tangents, binormals and texture coordinates of every shipped tree | bit-exact | [oracle: spt-branches] |
+| Branch vertex positions, normals, tangents, binormals and texture coordinates of every shipped tree | bit-exact | [oracle: spt-branches] |
+| Ring of radius 0 | NaN normals (bits ffc00000) where a difference has length 0 | [oracle: spt-branches] |
 | Level with 16002 = 0 | section 0 at 0, all others at 1 | [oracle: spt-branches] |
 | Level with 16003 = 0 | no flares, no `rand` draws | [decompiled] |
 | Flare whose angle is within π of 0 and *θ* near 2π | wrapped before comparing | [decompiled] |
@@ -511,7 +531,8 @@ takes further draws. Leaf positions therefore depend on the geometry.
 ## Open questions
 
 - Fallout 3 and New Vegas: whether they choose seeds the same way.
-- The final normals (not the ring normal above) and the strips; LOD.
+- The strips: the games make more strips than branches, and the final
+  geometry returns one joined strip per LOD; this belongs with LOD.
 - The flare seed of a tree without 16013, and flag 22000 of a tree without
   it: the games keep a value from elsewhere.
 - The oracles run the C library's x87 code for cos, sin, arccos and pow; on

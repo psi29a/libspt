@@ -225,6 +225,14 @@ cross `0x007965e0`, texcoord `0x00796320`, wind `0x00796230`. The final
 `GET_GEOMETRY` positions are exactly the appended ones, in order. Second
 cos/sin uses angle + `0x00b2b70c` (π/2): the binormal.
 
+Normals: `0x0078f7a0` (this = branch, mesh, segments), called once per
+branch at `0x793550` before its children; appends through `0x007962f0`
+(mesh +0x88). Neighbours around and along, normalised, crossed, not
+renormalised. Strips: one per branch from the loop at `0x7928ec` through
+`0x00796100`, but 39 appends for 31 branches in the boxwood (2 × 80, 37 × 30)
+and `GET_GEOMETRY` returns one joined strip of 304 indices starting at vertex
+148: LOD (9000 block, `0x0079a000`, `0x007a3940`) decides.
+
 Section 0 is made before the loop at x = 0 (fldz), never through pow: with
 16002 = 0, pow(0, 0) = 1 would be wrong. 12 shipped trees have 16002 = 0 on
 the trunk.
