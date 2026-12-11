@@ -1,0 +1,23 @@
+# Research tools (the dirty side)
+
+Only research sessions use this directory, and implementation sessions never
+see it: it's left out of their worktrees (CLEANROOM.md). It's a uv project.
+
+```sh
+uv sync --project re                      # Unicorn, Capstone, pefile, the tests
+uv run --project re spt-exe               # which executable, its hash and sections
+uv run --project re pytest                # the harness's own tests
+uv sync --project re --group ghidra       # PyGhidra, for spt-ghidra
+uv run --project re --group ghidra spt-ghidra import
+```
+
+| Path | What |
+|---|---|
+| `libspt_re/exe.py` | Finds your executable (`LIBSPT_GAME_EXE`, else the Steam path), its SHA-256, sections and imports |
+| `libspt_re/emu.py` | Unicorn: maps the sections and calls one function. Never runs the entry point or a DRM wrapper |
+| `libspt_re/oracle.py` | Writes and reads `tests/oracles/*.tsv` |
+| `libspt_re/ghidra.py` | Headless Ghidra through PyGhidra: import, decompile, cross-references, into `work/` |
+| `notes/` | Research notes with addresses: which function does what, and how we know |
+| `work/` | Git-ignored: the Ghidra project and decompiled output. Never leaves this machine |
+
+Ghidra 12 needs `GHIDRA_INSTALL_DIR` and a JDK 21 or later.

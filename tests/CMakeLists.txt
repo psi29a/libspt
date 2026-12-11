@@ -1,0 +1,18 @@
+find_package(GTest 1.14 CONFIG QUIET)
+if(NOT GTest_FOUND)
+    include(FetchContent)
+    FetchContent_Declare(googletest
+        URL https://github.com/google/googletest/archive/refs/tags/v1.17.0.tar.gz
+        URL_HASH SHA256=65fab701d9829d38cb77c14acdc431d2108bfdbf8979e40eb8ae567edf10b27c
+        DOWNLOAD_EXTRACT_TIMESTAMP ON
+        SYSTEM)
+    set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
+    FetchContent_MakeAvailable(googletest)
+endif()
+include(GoogleTest)
+
+add_executable(spt-tests
+    test_version.cpp)
+target_link_libraries(spt-tests PRIVATE libspt::spt GTest::gtest_main)
+libspt_target_checks(spt-tests)
+gtest_discover_tests(spt-tests)

@@ -1,0 +1,47 @@
+cmake_minimum_required(VERSION 3.25)
+
+project(libspt
+    VERSION 0.1.0
+    DESCRIPTION "Read SpeedTree 4 .spt files and grow trees from them"
+    LANGUAGES CXX)
+
+option(LIBSPT_BUILD_TESTS "Build libspt's tests" ${PROJECT_IS_TOP_LEVEL})
+option(LIBSPT_CLANG_TIDY "Run clang-tidy on every source while building" OFF)
+option(LIBSPT_WERROR "Treat compiler warnings as errors" OFF)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+if(LIBSPT_CLANG_TIDY)
+    find_program(LIBSPT_CLANG_TIDY_EXE NAMES clang-tidy REQUIRED)
+endif()
+
+# clang-tidy runs on libspt's own targets only, not on fetched dependencies
+function(libspt_target_checks target)
+    target_link_libraries(${target} PRIVATE libspt_warnings)
+    if(LIBSPT_CLANG_TIDY)
+        set_target_properties(${target} PROPERTIES CXX_CLANG_TIDY ${LIBSPT_CLANG_TIDY_EXE})
+    endif()
+endfunction()
+
+add_library(libspt_warnings INTERFACE)
+target_compile_options(libspt_warnings INTERFACE
+    $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow>
+    $<$<AND:$<BOOL:${LIBSPT_WERROR}>,$<CXX_COMPILER_ID:GNU,Clang,AppleClang>>:-Werror>)
+
+configure_file(cmake/version.hpp.in ${PROJECT_BINARY_DIR}/include/spt/version.hpp @ONLY)
+
+# Header-only until the first implementation adds sources (CLEANROOM.md)
+add_library(spt INTERFACE)
+add_library(libspt::spt ALIAS spt)
+target_include_directories(spt INTERFACE
+    $<BUILD_INTERFACE:${PROJECT_BINARY_DIR}/include>
+    $<INSTALL_INTERFACE:include>)
+target_compile_features(spt INTERFACE cxx_std_20)
+
+if(LIBSPT_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()

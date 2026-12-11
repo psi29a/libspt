@@ -1,0 +1,4 @@
+# actionlint knows runner labels only up to its release; ubuntu-26.04 is a GitHub-hosted runner.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04
