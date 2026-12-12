@@ -838,44 +838,55 @@ the branch's generator: [decompiled] [oracle: spt-fronds]
 The draws come between the leaf LOD merges and the leaf groups' wind
 phases. [decompiled]
 
-**Frond geometry** (blades for 13003 = 0, an extrusion of the profile curve
-13005 with 13006 points for 13003 = 1) is not specified yet: the oracle
-records the games' vertex arrays and strips for each variant.
-[oracle: spt-fronds]
+**Frond geometry** is made after the frond LOD keys, for the guides of
+frond LOD 0 in their order; every LOD uses those vertices with its own
+strips. Colours are white (all bytes 255). Blades (13003 = 0) are not
+specified yet. [decompiled] [oracle: spt-fronds]
 
-### Bounds
+**Extrusion** (13003 = 1). Per guide, with size *z* and *n* = 13006:
+[decompiled] [oracle: spt-fronds]
 
-After growth and the LODs, the games keep a box and a radius:
-[decompiled] [oracle: spt-bounds]
+1. Profile: *b* = rounded(13005(0) · *z*); for *i* = 0 … *n* − 1, *t* =
+   rounded(1 − *i* / (*n* − 1)), point (0, rounded(−*t* · *z*),
+   rounded(13005(*t*) · *z* − *b*)), the product in double; then the
+   points *n* − 2 … 0 again with *y* negated. Each reading of 13005 takes
+   its draw, in that order. *P* = 2*n* − 1 points.
+2. Profile normals: the angle of a step from point *a* to *b* is
+   rounded(atan2(rounded(*b_z* − *a_z*), rounded(*b_y* − *a_y*))). For
+   point *j*: π/2 (the float) when *j* = *n* − 1; the next step's angle +
+   π/2 for the first; the previous step's + π/2 for the last; otherwise
+   rounded((previous + next) · 0.5 + π/2). The normal is (0, *c*, *s*) of
+   that angle, normalised.
+3. Turn: *X* = rows (1, 0, 0), (0, *c*, *s*), (0, −*s*, *c*) of the guide's
+   offset in degrees. For guide point *k* (of *m*), *M* = *X* · its frame
+   and *M'* = *X* · the frame of point *k* − 1 (its own for *k* = 0).
+4. For profile point *p* with normal *q*: *M p* = (rounded((*M*₃*p*₁ +
+   *M*₀*p*₀) + *M*₆*p*₂), rounded((*M*₄*p*₁ + *M*₁*p*₀) + *M*₇*p*₂),
+   rounded((*M*₅*p*₁ + *M*₂*p*₀) + *M*₈*p*₂)); *s* = rounded(*M'p* + *Mp*)
+   per component. Position: rounded(point + rounded(*s* · 0.5)). Tangent:
+   normalised(*s*). Normal: normalised(rounded(rounded(*M'q* + *Mq*) ·
+   0.5)). Binormal: normalised(normal × tangent). A profile point at the
+   origin gives NaN tangents and binormals (bits ffc00000).
+5. Texture coordinates: (rounded(*j* / (*P* − 1)), rounded(*k* / (*m* −
+   1))); then for *k* ≥ 1, along each profile line *j*, *v* is replaced by
+   rounded(*L*ₖ / *L* · 0.999000012874603), *L*ₖ the running sum of √̃ of
+   rounded((*Δz²* + *Δx²*) + *Δy²*) between the line's vertices, *L* its
+   total. *v* is negated when one of the games' settings is on.
 
-1. The box grows from empty over every branch vertex, then for every leaf of
-   every leaf LOD over six points, the centre with one coordinate moved by
-   ± *R* (each sum rounded), then over every frond vertex. *R* for a leaf
-   map, with its size (*w*, *h*) and pivot (*a*, *b*) = (rounded(4004ₓ · *w*),
-   rounded(4004ᵧ · *h*)): the largest of 0 and √̃rounded(*u*² + *v*²) for the
-   corner offsets (*u*, *v*) = (−*a*, −*b*), (*w* − *a*, −*b*), (*w* − *a*,
-   *h* − *b*), (−*a*, *h* − *b*), in that order, products and sums in
-   double.
-2. The radius is twice the largest √̃rounded(*x*² + *y*²) over the box's
-   four horizontal corners (min or max *x* with min or max *y*), rounded.
+Vertices go guide by guide, point by point, profile point by profile point.
 
-The LOD level (see Choosing LODs) is not related to this radius.
-
-### Self-shadow coordinates
-
-Each branch vertex (and frond vertex) gets (*u*, *v*) on the self-shadow
-map, after the bounds: with the box's *c*ₖ = rounded(rounded(maxₖ + minₖ) ·
-0.5) and *s* = rounded(√̃rounded((*Δy²* + *Δx²*) + *Δz²*) · 0.5) of its
-diagonal *Δ*, for an axis *A* (18002 for *u*, 18003 for *v*): *L* =
-rounded(*c* − rounded(*s* · *A*)), *H* = rounded(rounded(*s* · *A*) + *c*);
-the vertex's foot on the line *LH* is *L* + rounded(*t* · *d*) per
-component, *d* = normalised(rounded(*H* − *L*)), *t* = rounded dot of
-rounded(*V* − *L*) with *d* (the foot is *L* when *L* = *H*); the coordinate
-is rounded(√̃ of rounded((*e_z²* + *e_x²*) + *e_y²*) / (2*s*)), *e* = foot −
-*L*. When the composite map gives a self-shadow rectangle, *u* and *v* are
-mapped into it, and *v* is negated when one of the games' settings is on
-[decompiled]. Only one shipped tree has axes; in the others they are 0 and
-the array is meaningless. [decompiled] [oracle: spt-self-shadow]
+**Extrusion strips** for frond LOD *i*: *f* = 1 with one LOD, else rounded(1
+− *i* / (13009 − 1)). Rows *R* = trunc(rounded((*m* − *r₀*) · *f* + *r₀*)),
+*r₀* = 14007 + 1; row step rounded(*m* / (*R* − 1)). Columns *C* =
+trunc(rounded((*P* − *c₀*) · *f* + *c₀*)), *c₀* = 2 · 14008 + 1; column step
+rounded(*P* / (*C* − 1)). For row *r* = 0 … *R* − 2: *a* = trunc(step · *r*),
+*b* = trunc(step · (*r* + 1)), or *m* − 1 for the last row or past it;
+columns 0 … *C* − 1 on even rows and back on odd ones, column trunc(*c* ·
+column step), *P* − 1 for the last, at most *P* − 1; each gives *s* + *Pa* +
+column and *P*(*b* − *a*) + *s* + *Pa* + column, *s* the guide's first
+vertex (as in LOD 0, by position in the list); after every row but the last
+the previous index repeats. The LOD joins its guides' strips as branch LODs
+do. [decompiled] [oracle: spt-fronds]
 
 ## Test cases
 
@@ -956,6 +967,7 @@ the array is meaningless. [decompiled] [oracle: spt-self-shadow]
 | A 7000 block (none shipped) | no leaves grown; its cards are the LODs | [decompiled] |
 | Fronds switched on in shipped trees (10 variants: levels 1 and 2, blades and extrusion, randomness 13012 and big guides 13013) | guides per frond LOD and the branch geometry left bit-exact | [oracle: spt-fronds] |
 | A frond level that is the leaf level (fo3/sycamore01) | no fronds | [decompiled] |
+| Extruded fronds (3 variants, 2 and 4 profile points, frond levels 1 and 2) | vertex arrays and every LOD's strip bit-exact | [oracle: spt-fronds] |
 | Bounding box and radius of every shipped tree | bit-exact | [oracle: spt-bounds] |
 | Self-shadow coordinates of fo3/whiteoak01 (the only tree with 18000 axes) | bit-exact | [oracle: spt-self-shadow] |
 | Branch wind weights and matrices of every shipped tree, with 5 matrices from 2 | bit-exact | [oracle: spt-branch-wind] |
@@ -969,8 +981,7 @@ the array is meaningless. [decompiled] [oracle: spt-self-shadow]
 - The oracles run the C library's x87 code for cos, sin, arccos and pow; on
   machines with SSE2 the games may use its SSE2 versions. Both are rounded to
   float at once, so results should agree [hypothesis].
-- Frond geometry (blades and extrusion), the wind animation itself and branch
-  lighting.
+- Frond blades, the wind animation itself and branch lighting.
 - The leaf group count: the games set it (Oblivion: 2 with three leaf maps
   or fewer, else 1; 3 by default); it changes the cards and the number of
   phase draws, no positions. A library needs its own rule.

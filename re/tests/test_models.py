@@ -24,8 +24,11 @@ from libspt_re.spt_models import (
     branch_strip,
     branch_weight,
     branch_wind_arrays,
+    extrusion_strip,
     float_bits,
+    frond_extrusion,
     frond_lods,
+    join_strips,
     leaf_arrays,
     leaf_lod_choice,
     leaf_lods,
@@ -37,6 +40,7 @@ from libspt_re.spt_models import (
     rounded,
     self_shadow_coordinates,
     tree_bounds,
+    x87,
 )
 from libspt_re.spt_oracles import patch_fronds
 
@@ -484,4 +488,56 @@ def test_every_shipped_tree_branch_wind():
         got = (str(len(weights)), _digest16(struct.pack(f"<{len(weights)}f", *weights)), _digest16(matrices))
         if got != (row["vertices"], row["weights_sha256"], row["matrices_sha256"]):
             mismatches.append(row["file"])
+    assert not mismatches
+
+
+def _vectors16(vectors) -> str:
+    return _digest16(b"".join(struct.pack("<3f", *(x87(c) for c in v)) for v in vectors))
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_frond_extrusion():
+    """Extruded fronds (13003 = 1): vertex arrays and each LOD's strip."""
+    rows = _rows("spt-fronds")
+    grown: dict[tuple[str, str], tuple] = {}
+    mismatches = []
+    for row in rows:
+        key = (row["file"], row["variant"])
+        if key not in grown:
+            tree = read_spt(patch_fronds(_shipped(row["file"]), _frond_variant(row["variant"])))
+            if tree.fronds.get(13003) != 1:
+                grown[key] = None
+                continue
+            order = GrowthOrder(tree)
+            order.grow(tree.properties[2005])
+            branches = [s for s, frond in zip(order.sections, order.fronds_grown, strict=True) if not frond]
+            branch_lod_keys(order, [branch_weight(sections) for sections in branches])
+            leaf_lods(order)
+            levels = frond_lods(order)
+            grown[key] = (tree, levels, frond_extrusion(order, levels[0]))
+        if grown[key] is None:
+            continue
+        tree, levels, vertices = grown[key]
+        columns = 2 * tree.fronds.get(13006, 2) - 1
+        starts = [0]
+        for guide in levels[0]:
+            starts.append(starts[-1] + len(guide.points) * columns)
+        level = int(row["lod"])
+        strips = [
+            extrusion_strip(tree.fronds, level, starts[q], len(guide.points), columns)
+            for q, guide in enumerate(levels[level])
+        ]
+        indices = join_strips(strips)
+        got = {
+            "vertices": str(len(vertices)),
+            "indices_sha256": _digest16(struct.pack(f"<{len(indices)}H", *indices)),
+            "positions_sha256": _vectors16(v.position for v in vertices),
+            "normals_sha256": _vectors16(v.normal for v in vertices),
+            "binormals_sha256": _vectors16(v.across for v in vertices),
+            "tangents_sha256": _vectors16(v.along for v in vertices),
+            "texcoords_sha256": _digest16(b"".join(struct.pack("<2f", *v.texcoord) for v in vertices)),
+            "colours_sha256": _digest16(b"\xff" * 4 * len(vertices)),
+        }
+        if any(row[k] != value for k, value in got.items()):
+            mismatches.append((*key, row["lod"]))
     assert not mismatches

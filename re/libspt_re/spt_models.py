@@ -1037,6 +1037,10 @@ class GrowthOrder:
         else:
             self.normals += ring_normals(rings)
 
+    @property
+    def frond_curve(self) -> Curve:
+        return parse_curve(self.tree.fronds[13005])
+
     def is_frond_level(self, level: int) -> bool:
         fronds = self.tree.fronds
         return bool(fronds.get(13007)) and level >= fronds.get(13002, 0)
@@ -1801,3 +1805,133 @@ class _LibrarySort:
 def library_sort(items: list, before: Callable[[object, object], bool]) -> None:
     """Sort `items` in place as the games' C++ library does; `before(a, b)`: a goes before b."""
     _LibrarySort(items, before).sort(0, len(items), len(items))
+
+
+ARC_LENGTH_SCALE = 0.9990000128746033  # a double
+
+
+@dataclass
+class FrondVertex:
+    position: Vector
+    texcoord: tuple[float, float]
+    normal: Vector
+    along: Vector  # the guide's direction at the vertex
+    across: Vector  # normal x along, normalised
+
+
+def x_rotation(angle: float) -> Matrix:
+    c, s = _cos_sin(angle)
+    return (1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c)
+
+
+def _through(m: Matrix, p: Vector) -> Vector:
+    return (
+        rounded((m[3] * p[1] + m[0] * p[0]) + m[6] * p[2]),
+        rounded((m[4] * p[1] + m[1] * p[0]) + m[7] * p[2]),
+        rounded((m[5] * p[1] + m[2] * p[0]) + m[8] * p[2]),
+    )
+
+
+def frond_profile(order: GrowthOrder, guide: Guide) -> tuple[list[Vector], list[Vector]]:
+    """The extrusion profile of a guide, points and normals: 13006 points from one edge to the middle,
+    mirrored; the curve 13005 gives the height. Each reading takes its draw."""
+    curve = order.frond_curve
+    count = order.tree.fronds.get(13006, 2)
+    base = rounded(curve.read(0.0, order.generator) * guide.size)
+    points = []
+    for i in range(count):
+        t = rounded(1.0 - i / (count - 1.0))
+        y = rounded(-t * guide.size)
+        z = rounded(curve.read(t, order.generator) * guide.size - base)
+        points.append((0.0, y, z))
+    points += [(p[0], rounded(p[1] * -1.0), p[2]) for p in reversed(points[:-1])]
+
+    def angle(a: Vector, b: Vector) -> float:
+        return rounded(math.atan2(rounded(b[2] - a[2]), rounded(b[1] - a[1])))
+
+    normals = []
+    last = len(points) - 1
+    for j in range(len(points)):
+        if j == count - 1:
+            theta = rounded(HALF_PI)
+        elif j == 0:
+            theta = rounded(angle(points[0], points[1]) + HALF_PI)
+        elif j == last:
+            theta = rounded(angle(points[j - 1], points[j]) + HALF_PI)
+        else:
+            theta = rounded((angle(points[j - 1], points[j]) + angle(points[j], points[j + 1])) * 0.5 + HALF_PI)
+        c, s = rounded(math.cos(theta)), rounded(math.sin(theta))
+        inverse = rounded(1.0 / rounded(math.sqrt(rounded((c * c + 0.0) + s * s))))
+        normals.append((rounded(0.0 * inverse), rounded(c * inverse), rounded(s * inverse)))
+    return points, normals
+
+
+def frond_extrusion(order: GrowthOrder, guides: list[Guide]) -> list[FrondVertex]:
+    """The vertices of extruded fronds, guide by guide in the order of frond LOD 0."""
+    vertices: list[FrondVertex] = []
+    for guide in guides:
+        profile, normals = frond_profile(order, guide)
+        turn = x_rotation(guide.offset)
+        count, first = len(profile), len(vertices)
+        m = len(guide.points)
+        for k, point in enumerate(guide.points):
+            v = rounded(k / (m - 1.0)) if m > 1 else 0.0
+            here = multiply(turn, point.frame)
+            before = multiply(turn, guide.points[k - 1].frame) if k else here
+            for j, (p, n) in enumerate(zip(profile, normals, strict=True)):
+                a, b = _through(here, p), _through(before, p)
+                s = tuple(rounded(b[i] + a[i]) for i in range(3))
+                position = tuple(rounded(point.position[i] + rounded(s[i] * 0.5)) for i in range(3))
+                along = _normalized(s)
+                na, nb = _through(here, n), _through(before, n)
+                normal = _normalized(tuple(rounded(rounded(nb[i] + na[i]) * 0.5) for i in range(3)))
+                across = _normalized(_cross(normal, along))
+                u = rounded(j / (count - 1.0))
+                vertices.append(FrondVertex(position, (u, v), normal, along, across))
+        for j in range(count):
+            lengths = [0.0]
+            for k in range(1, m):
+                p, q = vertices[first + k * count + j].position, vertices[first + (k - 1) * count + j].position
+                d = [q[i] - p[i] for i in range(3)]
+                lengths.append(
+                    rounded(approximate_root(rounded((d[2] * d[2] + d[0] * d[0]) + d[1] * d[1])) + lengths[-1])
+                )
+            for k in range(1, m):
+                vertex = vertices[first + k * count + j]
+                vertex.texcoord = (vertex.texcoord[0], rounded(lengths[k] / lengths[-1] * ARC_LENGTH_SCALE))
+    return vertices
+
+
+def extrusion_strip(fronds: dict[int, object], level: int, start: int, points: int, columns: int) -> list[int]:
+    """One extruded frond's strip at frond LOD `level`; its vertices begin at `start`, `columns` per point."""
+    count = fronds.get(13009, 1)
+    f = 1.0 if count == 1 else rounded(1.0 - level / (count - 1.0))
+    least_rows = fronds.get(14007, 1) + 1.0
+    rows = int(rounded((points - least_rows) * f + least_rows))
+    row_step = rounded(points / (rows - 1))
+    least_columns = 2.0 * fronds.get(14008, 1) + 1.0
+    kept = int(rounded((columns - least_columns) * f + least_columns))
+    column_step = rounded(columns / (kept - 1))
+    strip: list[int] = []
+    for r in range(rows - 1):
+        a = int(row_step * r)
+        b = int(row_step * (r + 1))
+        if r == rows - 2 or b > points - 1:
+            b = points - 1
+        order = range(kept) if r % 2 == 0 else range(kept - 1, -1, -1)
+        for c in order:
+            column = columns - 1 if c == kept - 1 else int(c * column_step)
+            column = min(column, columns - 1)
+            strip += [start + columns * a + column, columns * (b - a) + start + columns * a + column]
+        if r < rows - 2:
+            strip.append(strip[-1])
+    return strip
+
+
+def join_strips(strips: list[list[int]]) -> list[int]:
+    joined: list[int] = []
+    for strip in strips:
+        if joined and strip:
+            joined += [joined[-1], strip[0]]
+        joined += strip
+    return joined

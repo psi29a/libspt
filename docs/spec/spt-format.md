@@ -308,8 +308,8 @@ Running out of data inside this block is an error. [decompiled]
 | 13002 | int: frond level; branches on it and above are fronds | [decompiled] [oracle: spt-fronds] |
 | 13003 | int: frond type, 0 blades, 1 extrusion | [decompiled] |
 | 13004 | int: number of blades | [decompiled] |
-| 13005 | curve: extrusion profile | [decompiled] |
-| 13006 | int: points of the extrusion profile | [decompiled] |
+| 13005 | curve: extrusion profile | [decompiled] [oracle: spt-fronds] |
+| 13006 | int: points of half the extrusion profile | [decompiled] [oracle: spt-fronds] |
 | 13007 | flag: fronds on | [decompiled] [oracle: spt-fronds] |
 | 13008 | frond texture list, see below | [decompiled] |
 | 13009 | int: number of frond LODs | [decompiled] [oracle: spt-fronds] |
@@ -317,8 +317,8 @@ Running out of data inside this block is an error. [decompiled]
 | 13011 | float: share of frond weight the last frond LOD keeps | [decompiled] [oracle: spt-fronds] |
 | 13012 | float: randomness in which fronds a LOD keeps | [decompiled] [oracle: spt-fronds] |
 | 13013 | float: fronds heavier than (1 − 13013) of the heaviest come first | [decompiled] [oracle: spt-fronds] |
-| 14007 | int | [decompiled] |
-| 14008 | int | [decompiled] |
+| 14007 | int: fewest extrusion rows, less one | [decompiled] [oracle: spt-fronds] |
+| 14008 | int: fewest extrusion columns: 2 · 14008 + 1 | [decompiled] [oracle: spt-fronds] |
 
 **Frond texture list.** After 13008: an int, the number of textures. For
 each: a 4-byte value the game skips (tag 14000 in the files), then fields
