@@ -373,3 +373,19 @@ Self-shadow: `0x00787480` (from Compute when tree +0x50) → `0x007a51c0` per ge
 Branch wind arrays: branch geometry at tree +4, wind byte +8, settings +4 (shared); getter words 12 (weights, +0xfc) and 13 (matrices, +0x10c). Oracle `spt-branch-wind`, model `branch_wind_arrays`.
 
 Wind settings at tree +0x10 (shared by branch and leaf geometry via their +4): +8 branch wind method, +0x10 leaf wind method (1 CPU), +0x18/+0x1c 5004 x/y, +0x20 5005·8·5004y, +0x24 5005·180·5004x (from `0x00793c00` with inner +0xf4, the 1011 object: 5004 at +0, 5002 at +0xc, 5005 at +0x18), +0x28 first matrix, +0x2c matrix count. Matrices pointer `0x00b42a14`. CPU wind: leaves `0x007987d0` (at table build in `0x007989b0`), branches `0x00794ae0` (from the method setters `0x0078b950`, `0x0078baa0`); product `0x00786ed0`. Oracle `spt-leaf-cpu-wind`, model `leaf_centre_in_wind`.
+
+### Wind settings and the wind API
+
+Settings object at tree +0x10, constructor `0x00793b40` (+0 phase 0, +4
+strength 0.25 `0x00a41304`, +8/+0xc/+0x10 methods 2, +0x14 flag 1, +0x18/+0x1c
+1, +0x2c 4). Compute applies the 1011 values at `0x0078cd70` → `0x00793c00`.
+SetWindStrength `0x0078bbf0` (strength, previous strength, previous phase;
+−1 `0x00a30634` = own value) → `0x00793b90`; constants 8 `0x00a49310`, 180
+`0x00a3f418` (doubles); time `0x00b42a0c`, written only by SetTime
+`0x0078d3f0`, which marks CPU-wind geometry of every tree (list `0x00b42988`)
+via `0x0078c4d0`. Game: SetTime from `0x0055fa78` (time += frame delta
+`0x00b33e9c`, kept at `0x00b39f18`); SetWindStrength(0, −1, −1) from
+`0x005607d2` before Compute. Nothing reads +0, +0x20, +0x24 in the game; the
+matrix array `0x00b42a10` (count) / `0x00b42a14` (pointer) is sized by
+SetNumWindMatrices `0x0078bd90` and never written by tree code. Oracle
+`spt-wind-strength`, models `general_wind_settings`, `set_wind_strength`.

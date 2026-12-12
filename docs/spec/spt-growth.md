@@ -960,10 +960,33 @@ double. Branch vertices move the same way with their own weight and matrix
 arrays when the branch wind method asks for it [decompiled].
 [decompiled] [oracle: spt-leaf-cpu-wind]
 
-The general wind block 1011 feeds the engine's wind settings: 5004ₓ and
-5004ᵧ as they are, 5005, and 5005 · 8 · 5004ᵧ and 5005 · 180 · 5004ₓ
-(products in double, rounded). What uses them is the engine's; the tree's
-own geometry does not. [decompiled]
+### Wind settings
+
+Each tree keeps a phase, a strength, *x* and *y*, and two rates. A new tree
+has phase 0 and strength 0.25. When growth starts, the general wind block
+1011 sets *x* = 5004ₓ, *y* = 5004ᵧ, strength *s* = 5005, rate_y =
+rounded(*s* · 8 · *y*) and rate_x = rounded(*s* · 180 · *x*), products in
+double from the left; the phase stays. [decompiled]
+[oracle: spt-wind-strength]
+
+Setting the time *t* stores it for all trees and marks geometry with wind
+on the CPU for rebuilding. Setting the strength to *s*, from a previous
+strength *a* and phase *b* (−1 for either means the tree's own), does the
+same marking for that tree and:
+
+- rate_y = rounded(*s* · 8 · *y*), rate_x = rounded(*s* · 180 · *x*);
+- *g* = rounded(8 · *a* · *y*), the rate before;
+- phase = rounded((*b* + *t* · *g*) − *t* · rate_y), in double, so that
+  phase + *t* · rate_y is where it was;
+- the strength becomes *s*. A negative *s* changes nothing.
+
+[decompiled] [oracle: spt-wind-strength]
+
+The tree's own geometry never reads the phase or the rates; they are there
+for the engine. Oblivion sets the strength to 0 (with −1, −1) before growth,
+which growth then replaces with 5005, so only the phase keeps the call. It
+turns off wind on the CPU for branches, fronds and leaves, and fills the
+wind matrices in its own code: they are not part of the tree. [decompiled]
 
 ## Test cases
 
@@ -1016,6 +1039,8 @@ own geometry does not. [decompiled]
 | Flare whose angle is within π of 0 and *θ* near 2π | wrapped before comparing | [decompiled] |
 | A tree without 16013 | flare seed 444, the most common value in shipped files (96 of 149) | [oracle: spt-missing-blocks] |
 | A tree without 11000 | wind level 1 | [oracle: spt-missing-blocks] |
+| Every shipped tree's 1011 values, then strengths 0, 0.3, 1, 2.5 at growing times, with −1 and given previous values | bit-exact settings | [oracle: spt-wind-strength] |
+| Negative strength | refused; settings unchanged | [decompiled] |
 | A tree without 22000 (2 shipped) | the flag the last tree read left; off in a fresh process | [oracle: spt-missing-blocks] |
 | Every branch LOD of every shipped tree | joined strips bit-exact, except the cases below | [oracle: spt-branch-lods] |
 | 9013 > 0 (2 shipped trees) | keys drawn from where growth left the generator; LODs bit-exact | [oracle: spt-branch-lods] |
@@ -1063,8 +1088,9 @@ own geometry does not. [decompiled]
 - The oracles run the C library's x87 code for cos, sin, arccos and pow; on
   machines with SSE2 the games may use its SSE2 versions. Both are rounded to
   float at once, so results should agree [hypothesis].
-- How the engines animate wind from the 1011 values, and light branches and
-  fronds from 8002, 8003, 8008 and 8009: the tree's own code never reads them.
+- How the engines animate wind (the wind matrices, and what they do with
+  the phase and the rates), and light branches and fronds from 8002, 8003,
+  8008 and 8009: the tree's own code never reads them.
 - The leaf group count: the games set it (Oblivion: 2 with three leaf maps
   or fewer, else 1; 3 by default); it changes the cards and the number of
   phase draws, no positions. A library needs its own rule.

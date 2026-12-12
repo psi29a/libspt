@@ -1,0 +1,1196 @@
+# libspt oracle cases
+# generator: re/libspt_re/spt_oracles.py (spt-wind-strength)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+file	call	time	strength	previous_strength	previous_phase	phase	strength_after	x	y	rate_y	rate_x
+fo3/euonymusbush01.spt						00000000	00000000	3dcccccd	3f000000	00000000	00000000
+fo3/euonymusbush01.spt	0	0	0	-1	-1	00000000	00000000	3dcccccd	3f000000	00000000	00000000
+fo3/euonymusbush01.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccd	3f000000	3f99999a	40accccd
+fo3/euonymusbush01.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccd	3f000000	40800000	41900000
+fo3/euonymusbush01.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccd	3f000000	41200000	42340000
+fo3/euonymusbush01.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccd	3f000000	40333333	4149999a
+fo3/euonymusbush01.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccd	3f000000	40333333	4149999a
+fo3/euonymusbush01.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccd	3f000000	3e4ccccd	3f666667
+fo3/oasiselm01.spt						00000000	00000000	3dcccccd	3f000000	00000000	00000000
+fo3/oasiselm01.spt	0	0	0	-1	-1	00000000	00000000	3dcccccd	3f000000	00000000	00000000
+fo3/oasiselm01.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccd	3f000000	3f99999a	40accccd
+fo3/oasiselm01.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccd	3f000000	40800000	41900000
+fo3/oasiselm01.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccd	3f000000	41200000	42340000
+fo3/oasiselm01.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccd	3f000000	40333333	4149999a
+fo3/oasiselm01.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccd	3f000000	40333333	4149999a
+fo3/oasiselm01.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccd	3f000000	3e4ccccd	3f666667
+fo3/oasiselm02.spt						00000000	00000000	3dcccccd	3f000000	00000000	00000000
+fo3/oasiselm02.spt	0	0	0	-1	-1	00000000	00000000	3dcccccd	3f000000	00000000	00000000
+fo3/oasiselm02.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccd	3f000000	3f99999a	40accccd
+fo3/oasiselm02.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccd	3f000000	40800000	41900000
+fo3/oasiselm02.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccd	3f000000	41200000	42340000
+fo3/oasiselm02.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccd	3f000000	40333333	4149999a
+fo3/oasiselm02.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccd	3f000000	40333333	4149999a
+fo3/oasiselm02.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccd	3f000000	3e4ccccd	3f666667
+fo3/oasistreetop01.spt						00000000	00000000	3dcccccd	3f000000	00000000	00000000
+fo3/oasistreetop01.spt	0	0	0	-1	-1	00000000	00000000	3dcccccd	3f000000	00000000	00000000
+fo3/oasistreetop01.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccd	3f000000	3f99999a	40accccd
+fo3/oasistreetop01.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccd	3f000000	40800000	41900000
+fo3/oasistreetop01.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccd	3f000000	41200000	42340000
+fo3/oasistreetop01.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccd	3f000000	40333333	4149999a
+fo3/oasistreetop01.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccd	3f000000	40333333	4149999a
+fo3/oasistreetop01.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccd	3f000000	3e4ccccd	3f666667
+fo3/pine01.spt						00000000	00000000	3dcccccd	3f000000	00000000	00000000
+fo3/pine01.spt	0	0	0	-1	-1	00000000	00000000	3dcccccd	3f000000	00000000	00000000
+fo3/pine01.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccd	3f000000	3f99999a	40accccd
+fo3/pine01.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccd	3f000000	40800000	41900000
+fo3/pine01.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccd	3f000000	41200000	42340000
+fo3/pine01.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccd	3f000000	40333333	4149999a
+fo3/pine01.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccd	3f000000	40333333	4149999a
+fo3/pine01.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccd	3f000000	3e4ccccd	3f666667
+fo3/sugarmaple01.spt						00000000	00000000	3dcccccd	3f000000	00000000	00000000
+fo3/sugarmaple01.spt	0	0	0	-1	-1	00000000	00000000	3dcccccd	3f000000	00000000	00000000
+fo3/sugarmaple01.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccd	3f000000	3f99999a	40accccd
+fo3/sugarmaple01.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccd	3f000000	40800000	41900000
+fo3/sugarmaple01.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccd	3f000000	41200000	42340000
+fo3/sugarmaple01.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccd	3f000000	40333333	4149999a
+fo3/sugarmaple01.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccd	3f000000	40333333	4149999a
+fo3/sugarmaple01.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccd	3f000000	3e4ccccd	3f666667
+fo3/sycamore01.spt						00000000	00000000	3dcccccd	3f000000	00000000	00000000
+fo3/sycamore01.spt	0	0	0	-1	-1	00000000	00000000	3dcccccd	3f000000	00000000	00000000
+fo3/sycamore01.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccd	3f000000	3f99999a	40accccd
+fo3/sycamore01.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccd	3f000000	40800000	41900000
+fo3/sycamore01.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccd	3f000000	41200000	42340000
+fo3/sycamore01.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccd	3f000000	40333333	4149999a
+fo3/sycamore01.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccd	3f000000	40333333	4149999a
+fo3/sycamore01.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccd	3f000000	3e4ccccd	3f666667
+fo3/wastelandshrub01.spt						00000000	00000000	3c23d70a	3f800000	00000000	00000000
+fo3/wastelandshrub01.spt	0	0	0	-1	-1	00000000	00000000	3c23d70a	3f800000	00000000	00000000
+fo3/wastelandshrub01.spt	1	1.5	0.3	-1	-1	c0666667	3e99999a	3c23d70a	3f800000	4019999a	3f0a3d71
+fo3/wastelandshrub01.spt	2	2.75	1	-1	-1	c1980000	3f800000	3c23d70a	3f800000	41000000	3fe66666
+fo3/wastelandshrub01.spt	3	1000.25	2.5	-1	-1	c63bd800	40200000	3c23d70a	3f800000	41a00000	40900000
+fo3/wastelandshrub01.spt	4	33.3	0.7	0.2	-1	c63deccd	3f333333	3c23d70a	3f800000	40b33333	3fa147ae
+fo3/wastelandshrub01.spt	5	33.3	0.7	-1	3	40400000	3f333333	3c23d70a	3f800000	40b33333	3fa147ae
+fo3/wastelandshrub01.spt	6	123456.79	0.05	1.25	-2.5	4990acf5	3d4ccccd	3c23d70a	3f800000	3ecccccd	3db851eb
+fo3/wastelandundergrowth01.spt						00000000	00000000	3c4ccccc	3f000000	00000000	00000000
+fo3/wastelandundergrowth01.spt	0	0	0	-1	-1	00000000	00000000	3c4ccccc	3f000000	00000000	00000000
+fo3/wastelandundergrowth01.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3c4ccccc	3f000000	3f99999a	3f2ccccd
+fo3/wastelandundergrowth01.spt	2	2.75	1	-1	-1	c1180000	3f800000	3c4ccccc	3f000000	40800000	400fffff
+fo3/wastelandundergrowth01.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3c4ccccc	3f000000	41200000	40b3ffff
+fo3/wastelandundergrowth01.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3c4ccccc	3f000000	40333333	3fc99999
+fo3/wastelandundergrowth01.spt	5	33.3	0.7	-1	3	40400000	3f333333	3c4ccccc	3f000000	40333333	3fc99999
+fo3/wastelandundergrowth01.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3c4ccccc	3f000000	3e4ccccd	3de66666
+fo3/whiteoak01.spt						00000000	00000000	3ba3d70a	3f000000	00000000	00000000
+fo3/whiteoak01.spt	0	0	0	-1	-1	00000000	00000000	3ba3d70a	3f000000	00000000	00000000
+fo3/whiteoak01.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3ba3d70a	3f000000	3f99999a	3e8a3d71
+fo3/whiteoak01.spt	2	2.75	1	-1	-1	c1180000	3f800000	3ba3d70a	3f000000	40800000	3f666666
+fo3/whiteoak01.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3ba3d70a	3f000000	41200000	40100000
+fo3/whiteoak01.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3ba3d70a	3f000000	40333333	3f2147ae
+fo3/whiteoak01.spt	5	33.3	0.7	-1	3	40400000	3f333333	3ba3d70a	3f000000	40333333	3f2147ae
+fo3/whiteoak01.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3ba3d70a	3f000000	3e4ccccd	3d3851eb
+obl/shrubazaleafa.spt						00000000	00000000	3df5c28f	3f19999a	00000000	00000000
+obl/shrubazaleafa.spt	0	0	0	-1	-1	00000000	00000000	3df5c28f	3f19999a	00000000	00000000
+obl/shrubazaleafa.spt	1	1.5	0.3	-1	-1	c00a3d71	3e99999a	3df5c28f	3f19999a	3fb851ec	40cf5c29
+obl/shrubazaleafa.spt	2	2.75	1	-1	-1	c1366667	3f800000	3df5c28f	3f19999a	4099999a	41accccd
+obl/shrubazaleafa.spt	3	1000.25	2.5	-1	-1	c5e16999	40200000	3df5c28f	3f19999a	41400000	42580000
+obl/shrubazaleafa.spt	4	33.3	0.7	0.2	-1	c5e3e8f5	3f333333	3df5c28f	3f19999a	40570a3e	4171eb84
+obl/shrubazaleafa.spt	5	33.3	0.7	-1	3	40400000	3f333333	3df5c28f	3f19999a	40570a3e	4171eb84
+obl/shrubazaleafa.spt	6	123456.79	0.05	1.25	-2.5	492d9c4a	3d4ccccd	3df5c28f	3f19999a	3e75c290	3f8a3d71
+obl/shrubazaleapinksu.spt						00000000	00000000	3da3d70a	3ecccccd	00000000	00000000
+obl/shrubazaleapinksu.spt	0	0	0	-1	-1	00000000	00000000	3da3d70a	3ecccccd	00000000	00000000
+obl/shrubazaleapinksu.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3da3d70a	3ecccccd	3f75c290	408a3d71
+obl/shrubazaleapinksu.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3da3d70a	3ecccccd	404ccccd	41666666
+obl/shrubazaleapinksu.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3da3d70a	3ecccccd	41000000	42100000
+obl/shrubazaleapinksu.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3da3d70a	3ecccccd	400f5c29	412147ae
+obl/shrubazaleapinksu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3da3d70a	3ecccccd	400f5c29	412147ae
+obl/shrubazaleapinksu.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3da3d70a	3ecccccd	3e23d70b	3f3851eb
+obl/shrubazaleasu.spt						00000000	00000000	3e051eb8	3f19999a	00000000	00000000
+obl/shrubazaleasu.spt	0	0	0	-1	-1	00000000	00000000	3e051eb8	3f19999a	00000000	00000000
+obl/shrubazaleasu.spt	1	1.5	0.3	-1	-1	c00a3d71	3e99999a	3e051eb8	3f19999a	3fb851ec	40e0a3d7
+obl/shrubazaleasu.spt	2	2.75	1	-1	-1	c1366667	3f800000	3e051eb8	3f19999a	4099999a	41bb3333
+obl/shrubazaleasu.spt	3	1000.25	2.5	-1	-1	c5e16999	40200000	3e051eb8	3f19999a	41400000	4269ffff
+obl/shrubazaleasu.spt	4	33.3	0.7	0.2	-1	c5e3e8f5	3f333333	3e051eb8	3f19999a	40570a3e	41830a3d
+obl/shrubazaleasu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3e051eb8	3f19999a	40570a3e	41830a3d
+obl/shrubazaleasu.spt	6	123456.79	0.05	1.25	-2.5	492d9c4a	3d4ccccd	3e051eb8	3f19999a	3e75c290	3f95c28f
+obl/shrubboxwood.spt						00000000	00000000	3ca3d70a	3fc00000	00000000	00000000
+obl/shrubboxwood.spt	0	0	0	-1	-1	00000000	00000000	3ca3d70a	3fc00000	00000000	00000000
+obl/shrubboxwood.spt	1	1.5	0.3	-1	-1	c0accccd	3e99999a	3ca3d70a	3fc00000	40666667	3f8a3d71
+obl/shrubboxwood.spt	2	2.75	1	-1	-1	c1e40000	3f800000	3ca3d70a	3fc00000	41400000	40666666
+obl/shrubboxwood.spt	3	1000.25	2.5	-1	-1	c68ce200	40200000	3ca3d70a	3fc00000	41f00000	41100000
+obl/shrubboxwood.spt	4	33.3	0.7	0.2	-1	c68e719a	3f333333	3ca3d70a	3fc00000	41066666	402147ae
+obl/shrubboxwood.spt	5	33.3	0.7	-1	3	40400000	3f333333	3ca3d70a	3fc00000	41066666	402147ae
+obl/shrubboxwood.spt	6	123456.79	0.05	1.25	-2.5	49d9037a	3d4ccccd	3ca3d70a	3fc00000	3f19999a	3e3851eb
+obl/shrubboxwoodfa.spt						00000000	00000000	3c75c28f	3fcccccd	00000000	00000000
+obl/shrubboxwoodfa.spt	0	0	0	-1	-1	00000000	00000000	3c75c28f	3fcccccd	00000000	00000000
+obl/shrubboxwoodfa.spt	1	1.5	0.3	-1	-1	c0b851ec	3e99999a	3c75c28f	3fcccccd	4075c290	3f4f5c29
+obl/shrubboxwoodfa.spt	2	2.75	1	-1	-1	c1f33333	3f800000	3c75c28f	3fcccccd	414ccccd	402ccccd
+obl/shrubboxwoodfa.spt	3	1000.25	2.5	-1	-1	c6964666	40200000	3c75c28f	3fcccccd	42000000	40d80000
+obl/shrubboxwoodfa.spt	4	33.3	0.7	0.2	-1	c697f0a3	3f333333	3c75c28f	3fcccccd	410f5c29	3ff1eb84
+obl/shrubboxwoodfa.spt	5	33.3	0.7	-1	3	40400000	3f333333	3c75c28f	3fcccccd	410f5c29	3ff1eb84
+obl/shrubboxwoodfa.spt	6	123456.79	0.05	1.25	-2.5	49e77b2e	3d4ccccd	3c75c28f	3fcccccd	3f23d70b	3e0a3d71
+obl/shrubcamoranparadise01.spt						00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/shrubcamoranparadise01.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/shrubcamoranparadise01.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/shrubcamoranparadise01.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/shrubcamoranparadise01.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/shrubcamoranparadise01.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/shrubcamoranparadise01.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/shrubcamoranparadise01.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/shrubdaphnesu.spt						00000000	3e800000	3dcccccc	3ecccccd	3f4ccccd	408fffff
+obl/shrubdaphnesu.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/shrubdaphnesu.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/shrubdaphnesu.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/shrubdaphnesu.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/shrubdaphnesu.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/shrubdaphnesu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/shrubdaphnesu.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/shrubdeadbush.spt						00000000	00000000	3e051eb8	3e6b851f	00000000	00000000
+obl/shrubdeadbush.spt	0	0	0	-1	-1	00000000	00000000	3e051eb8	3e6b851f	00000000	00000000
+obl/shrubdeadbush.spt	1	1.5	0.3	-1	-1	bf53f7d0	3e99999a	3e051eb8	3e6b851f	3f0d4fe0	40e0a3d7
+obl/shrubdeadbush.spt	2	2.75	1	-1	-1	c08bd70a	3f800000	3e051eb8	3e6b851f	3feb851f	41bb3333
+obl/shrubdeadbush.spt	3	1000.25	2.5	-1	-1	c52cd0f5	40200000	3e051eb8	3e6b851f	40933333	4269ffff
+obl/shrubdeadbush.spt	4	33.3	0.7	0.2	-1	c52ebb22	3f333333	3e051eb8	3e6b851f	3fa4dd2f	41830a3d
+obl/shrubdeadbush.spt	5	33.3	0.7	-1	3	40400000	3f333333	3e051eb8	3e6b851f	3fa4dd2f	41830a3d
+obl/shrubdeadbush.spt	6	123456.79	0.05	1.25	-2.5	488519c3	3d4ccccd	3e051eb8	3e6b851f	3dbc6a7f	3f95c28f
+obl/shrubelderberry.spt						00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/shrubelderberry.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/shrubelderberry.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/shrubelderberry.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/shrubelderberry.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/shrubelderberry.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/shrubelderberry.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/shrubelderberry.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/shrubenglishholly.spt						00000000	00000000	3d3851eb	3f4ccccd	00000000	00000000
+obl/shrubenglishholly.spt	0	0	0	-1	-1	00000000	00000000	3d3851eb	3f4ccccd	00000000	00000000
+obl/shrubenglishholly.spt	1	1.5	0.3	-1	-1	c03851ec	3e99999a	3d3851eb	3f4ccccd	3ff5c290	401b851f
+obl/shrubenglishholly.spt	2	2.75	1	-1	-1	c1733333	3f800000	3d3851eb	3f4ccccd	40cccccd	41019999
+obl/shrubenglishholly.spt	3	1000.25	2.5	-1	-1	c6164666	40200000	3d3851eb	3f4ccccd	41800000	41a20000
+obl/shrubenglishholly.spt	4	33.3	0.7	0.2	-1	c617f0a3	3f333333	3d3851eb	3f4ccccd	408f5c29	40b570a3
+obl/shrubenglishholly.spt	5	33.3	0.7	-1	3	40400000	3f333333	3d3851eb	3f4ccccd	408f5c29	40b570a3
+obl/shrubenglishholly.spt	6	123456.79	0.05	1.25	-2.5	49677b1a	3d4ccccd	3d3851eb	3f4ccccd	3ea3d70b	3ecf5c29
+obl/shrubenglishhollysnow.spt						00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/shrubenglishhollysnow.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/shrubenglishhollysnow.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/shrubenglishhollysnow.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/shrubenglishhollysnow.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/shrubenglishhollysnow.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/shrubenglishhollysnow.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/shrubenglishhollysnow.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/shrubeuonymussnow.spt						00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/shrubeuonymussnow.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/shrubeuonymussnow.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/shrubeuonymussnow.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/shrubeuonymussnow.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/shrubeuonymussnow.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/shrubeuonymussnow.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/shrubeuonymussnow.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/shrubeuonymussu.spt						00000000	00000000	3d6147ae	3f19999a	00000000	00000000
+obl/shrubeuonymussu.spt	0	0	0	-1	-1	00000000	00000000	3d6147ae	3f19999a	00000000	00000000
+obl/shrubeuonymussu.spt	1	1.5	0.3	-1	-1	c00a3d71	3e99999a	3d6147ae	3f19999a	3fb851ec	403e147b
+obl/shrubeuonymussu.spt	2	2.75	1	-1	-1	c1366667	3f800000	3d6147ae	3f19999a	4099999a	411e6666
+obl/shrubeuonymussu.spt	3	1000.25	2.5	-1	-1	c5e16999	40200000	3d6147ae	3f19999a	41400000	41c60000
+obl/shrubeuonymussu.spt	4	33.3	0.7	0.2	-1	c5e3e8f5	3f333333	3d6147ae	3f19999a	40570a3e	40ddc28f
+obl/shrubeuonymussu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3d6147ae	3f19999a	40570a3e	40ddc28f
+obl/shrubeuonymussu.spt	6	123456.79	0.05	1.25	-2.5	492d9c4a	3d4ccccd	3d6147ae	3f19999a	3e75c290	3efd70a4
+obl/shrubforsythiasu.spt						00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/shrubforsythiasu.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/shrubforsythiasu.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/shrubforsythiasu.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/shrubforsythiasu.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/shrubforsythiasu.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/shrubforsythiasu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/shrubforsythiasu.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/shrubgenericbuckthornfa.spt						00000000	00000000	3d0f5c29	3f59999a	00000000	00000000
+obl/shrubgenericbuckthornfa.spt	0	0	0	-1	-1	00000000	00000000	3d0f5c29	3f59999a	00000000	00000000
+obl/shrubgenericbuckthornfa.spt	1	1.5	0.3	-1	-1	c043d70c	3e99999a	3d0f5c29	3f59999a	40028f5d	3ff1eb86
+obl/shrubgenericbuckthornfa.spt	2	2.75	1	-1	-1	c1813333	3f800000	3d0f5c29	3f59999a	40d9999a	40c9999a
+obl/shrubgenericbuckthornfa.spt	3	1000.25	2.5	-1	-1	c61faacd	40200000	3d0f5c29	3f59999a	41880000	417c0000
+obl/shrubgenericbuckthornfa.spt	4	33.3	0.7	0.2	-1	c6216fae	3f333333	3d0f5c29	3f59999a	409851ec	408d1eb8
+obl/shrubgenericbuckthornfa.spt	5	33.3	0.7	-1	3	40400000	3f333333	3d0f5c29	3f59999a	409851ec	408d1eb8
+obl/shrubgenericbuckthornfa.spt	6	123456.79	0.05	1.25	-2.5	4975f2ce	3d4ccccd	3d0f5c29	3f59999a	3eae147b	3ea147ae
+obl/shrubgenericbuckthornsu.spt						00000000	00000000	3d23d70a	3f4ccccd	00000000	00000000
+obl/shrubgenericbuckthornsu.spt	0	0	0	-1	-1	00000000	00000000	3d23d70a	3f4ccccd	00000000	00000000
+obl/shrubgenericbuckthornsu.spt	1	1.5	0.3	-1	-1	c03851ec	3e99999a	3d23d70a	3f4ccccd	3ff5c290	400a3d71
+obl/shrubgenericbuckthornsu.spt	2	2.75	1	-1	-1	c1733333	3f800000	3d23d70a	3f4ccccd	40cccccd	40e66666
+obl/shrubgenericbuckthornsu.spt	3	1000.25	2.5	-1	-1	c6164666	40200000	3d23d70a	3f4ccccd	41800000	41900000
+obl/shrubgenericbuckthornsu.spt	4	33.3	0.7	0.2	-1	c617f0a3	3f333333	3d23d70a	3f4ccccd	408f5c29	40a147ae
+obl/shrubgenericbuckthornsu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3d23d70a	3f4ccccd	408f5c29	40a147ae
+obl/shrubgenericbuckthornsu.spt	6	123456.79	0.05	1.25	-2.5	49677b1a	3d4ccccd	3d23d70a	3f4ccccd	3ea3d70b	3eb851eb
+obl/shrubgenericdaphnefa.spt						00000000	3e800000	3d75c28f	3f000000	3f800000	402ccccd
+obl/shrubgenericdaphnefa.spt	0	0	0	-1	-1	00000000	00000000	3d75c28f	3f000000	00000000	00000000
+obl/shrubgenericdaphnefa.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3d75c28f	3f000000	3f99999a	404f5c29
+obl/shrubgenericdaphnefa.spt	2	2.75	1	-1	-1	c1180000	3f800000	3d75c28f	3f000000	40800000	412ccccd
+obl/shrubgenericdaphnefa.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3d75c28f	3f000000	41200000	41d80000
+obl/shrubgenericdaphnefa.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3d75c28f	3f000000	40333333	40f1eb84
+obl/shrubgenericdaphnefa.spt	5	33.3	0.7	-1	3	40400000	3f333333	3d75c28f	3f000000	40333333	40f1eb84
+obl/shrubgenericdaphnefa.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3d75c28f	3f000000	3e4ccccd	3f0a3d71
+obl/shrubgenericdaphnesu.spt						00000000	3e800000	3d8f5c29	3f000000	3f800000	4049999a
+obl/shrubgenericdaphnesu.spt	0	0	0	-1	-1	00000000	00000000	3d8f5c29	3f000000	00000000	00000000
+obl/shrubgenericdaphnesu.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3d8f5c29	3f000000	3f99999a	4071eb86
+obl/shrubgenericdaphnesu.spt	2	2.75	1	-1	-1	c1180000	3f800000	3d8f5c29	3f000000	40800000	4149999a
+obl/shrubgenericdaphnesu.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3d8f5c29	3f000000	41200000	41fc0000
+obl/shrubgenericdaphnesu.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3d8f5c29	3f000000	40333333	410d1eb8
+obl/shrubgenericdaphnesu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3d8f5c29	3f000000	40333333	410d1eb8
+obl/shrubgenericdaphnesu.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3d8f5c29	3f000000	3e4ccccd	3f2147ae
+obl/shrubgenericelderberryfa.spt						00000000	00000000	3da3d70a	3f000000	00000000	00000000
+obl/shrubgenericelderberryfa.spt	0	0	0	-1	-1	00000000	00000000	3da3d70a	3f000000	00000000	00000000
+obl/shrubgenericelderberryfa.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3da3d70a	3f000000	3f99999a	408a3d71
+obl/shrubgenericelderberryfa.spt	2	2.75	1	-1	-1	c1180000	3f800000	3da3d70a	3f000000	40800000	41666666
+obl/shrubgenericelderberryfa.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3da3d70a	3f000000	41200000	42100000
+obl/shrubgenericelderberryfa.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3da3d70a	3f000000	40333333	412147ae
+obl/shrubgenericelderberryfa.spt	5	33.3	0.7	-1	3	40400000	3f333333	3da3d70a	3f000000	40333333	412147ae
+obl/shrubgenericelderberryfa.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3da3d70a	3f000000	3e4ccccd	3f3851eb
+obl/shrubgenericelderberrysu.spt						00000000	00000000	3da3d70a	3f000000	00000000	00000000
+obl/shrubgenericelderberrysu.spt	0	0	0	-1	-1	00000000	00000000	3da3d70a	3f000000	00000000	00000000
+obl/shrubgenericelderberrysu.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3da3d70a	3f000000	3f99999a	408a3d71
+obl/shrubgenericelderberrysu.spt	2	2.75	1	-1	-1	c1180000	3f800000	3da3d70a	3f000000	40800000	41666666
+obl/shrubgenericelderberrysu.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3da3d70a	3f000000	41200000	42100000
+obl/shrubgenericelderberrysu.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3da3d70a	3f000000	40333333	412147ae
+obl/shrubgenericelderberrysu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3da3d70a	3f000000	40333333	412147ae
+obl/shrubgenericelderberrysu.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3da3d70a	3f000000	3e4ccccd	3f3851eb
+obl/shrubgenericinkberryfa.spt						00000000	00000000	3d8f5c29	3f800000	00000000	00000000
+obl/shrubgenericinkberryfa.spt	0	0	0	-1	-1	00000000	00000000	3d8f5c29	3f800000	00000000	00000000
+obl/shrubgenericinkberryfa.spt	1	1.5	0.3	-1	-1	c0666667	3e99999a	3d8f5c29	3f800000	4019999a	4071eb86
+obl/shrubgenericinkberryfa.spt	2	2.75	1	-1	-1	c1980000	3f800000	3d8f5c29	3f800000	41000000	4149999a
+obl/shrubgenericinkberryfa.spt	3	1000.25	2.5	-1	-1	c63bd800	40200000	3d8f5c29	3f800000	41a00000	41fc0000
+obl/shrubgenericinkberryfa.spt	4	33.3	0.7	0.2	-1	c63deccd	3f333333	3d8f5c29	3f800000	40b33333	410d1eb8
+obl/shrubgenericinkberryfa.spt	5	33.3	0.7	-1	3	40400000	3f333333	3d8f5c29	3f800000	40b33333	410d1eb8
+obl/shrubgenericinkberryfa.spt	6	123456.79	0.05	1.25	-2.5	4990acf5	3d4ccccd	3d8f5c29	3f800000	3ecccccd	3f2147ae
+obl/shrubgenericinkberrysu.spt						00000000	00000000	3d8f5c29	3f800000	00000000	00000000
+obl/shrubgenericinkberrysu.spt	0	0	0	-1	-1	00000000	00000000	3d8f5c29	3f800000	00000000	00000000
+obl/shrubgenericinkberrysu.spt	1	1.5	0.3	-1	-1	c0666667	3e99999a	3d8f5c29	3f800000	4019999a	4071eb86
+obl/shrubgenericinkberrysu.spt	2	2.75	1	-1	-1	c1980000	3f800000	3d8f5c29	3f800000	41000000	4149999a
+obl/shrubgenericinkberrysu.spt	3	1000.25	2.5	-1	-1	c63bd800	40200000	3d8f5c29	3f800000	41a00000	41fc0000
+obl/shrubgenericinkberrysu.spt	4	33.3	0.7	0.2	-1	c63deccd	3f333333	3d8f5c29	3f800000	40b33333	410d1eb8
+obl/shrubgenericinkberrysu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3d8f5c29	3f800000	40b33333	410d1eb8
+obl/shrubgenericinkberrysu.spt	6	123456.79	0.05	1.25	-2.5	4990acf5	3d4ccccd	3d8f5c29	3f800000	3ecccccd	3f2147ae
+obl/shrubhydrangeabluesu.spt						00000000	3e800000	3dcccccc	3ecccccd	3f4ccccd	408fffff
+obl/shrubhydrangeabluesu.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/shrubhydrangeabluesu.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/shrubhydrangeabluesu.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/shrubhydrangeabluesu.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/shrubhydrangeabluesu.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/shrubhydrangeabluesu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/shrubhydrangeabluesu.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/shrubinkberrysu.spt						00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/shrubinkberrysu.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/shrubinkberrysu.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/shrubinkberrysu.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/shrubinkberrysu.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/shrubinkberrysu.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/shrubinkberrysu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/shrubinkberrysu.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/shrubjaphoneysucklesu.spt						00000000	3e800000	3dcccccc	3ecccccd	3f4ccccd	408fffff
+obl/shrubjaphoneysucklesu.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/shrubjaphoneysucklesu.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/shrubjaphoneysucklesu.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/shrubjaphoneysucklesu.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/shrubjaphoneysucklesu.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/shrubjaphoneysucklesu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/shrubjaphoneysucklesu.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/shrubms14boxwood.spt						00000000	00000000	3ca3d70a	3fc00000	00000000	00000000
+obl/shrubms14boxwood.spt	0	0	0	-1	-1	00000000	00000000	3ca3d70a	3fc00000	00000000	00000000
+obl/shrubms14boxwood.spt	1	1.5	0.3	-1	-1	c0accccd	3e99999a	3ca3d70a	3fc00000	40666667	3f8a3d71
+obl/shrubms14boxwood.spt	2	2.75	1	-1	-1	c1e40000	3f800000	3ca3d70a	3fc00000	41400000	40666666
+obl/shrubms14boxwood.spt	3	1000.25	2.5	-1	-1	c68ce200	40200000	3ca3d70a	3fc00000	41f00000	41100000
+obl/shrubms14boxwood.spt	4	33.3	0.7	0.2	-1	c68e719a	3f333333	3ca3d70a	3fc00000	41066666	402147ae
+obl/shrubms14boxwood.spt	5	33.3	0.7	-1	3	40400000	3f333333	3ca3d70a	3fc00000	41066666	402147ae
+obl/shrubms14boxwood.spt	6	123456.79	0.05	1.25	-2.5	49d9037a	3d4ccccd	3ca3d70a	3fc00000	3f19999a	3e3851eb
+obl/shrubmugopine.spt						00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/shrubmugopine.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/shrubmugopine.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/shrubmugopine.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/shrubmugopine.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/shrubmugopine.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/shrubmugopine.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/shrubmugopine.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/shrubmugopinefa.spt						00000000	00000000	3d4ccccc	3f800000	00000000	00000000
+obl/shrubmugopinefa.spt	0	0	0	-1	-1	00000000	00000000	3d4ccccc	3f800000	00000000	00000000
+obl/shrubmugopinefa.spt	1	1.5	0.3	-1	-1	c0666667	3e99999a	3d4ccccc	3f800000	4019999a	402ccccd
+obl/shrubmugopinefa.spt	2	2.75	1	-1	-1	c1980000	3f800000	3d4ccccc	3f800000	41000000	410fffff
+obl/shrubmugopinefa.spt	3	1000.25	2.5	-1	-1	c63bd800	40200000	3d4ccccc	3f800000	41a00000	41b3ffff
+obl/shrubmugopinefa.spt	4	33.3	0.7	0.2	-1	c63deccd	3f333333	3d4ccccc	3f800000	40b33333	40c99999
+obl/shrubmugopinefa.spt	5	33.3	0.7	-1	3	40400000	3f333333	3d4ccccc	3f800000	40b33333	40c99999
+obl/shrubmugopinefa.spt	6	123456.79	0.05	1.25	-2.5	4990acf5	3d4ccccd	3d4ccccc	3f800000	3ecccccd	3ee66666
+obl/shrubrhododendronsu.spt						00000000	3e800000	3dcccccc	3ecccccd	3f4ccccd	408fffff
+obl/shrubrhododendronsu.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/shrubrhododendronsu.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/shrubrhododendronsu.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/shrubrhododendronsu.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/shrubrhododendronsu.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/shrubrhododendronsu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/shrubrhododendronsu.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/shrubseabuckthornsu.spt						00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/shrubseabuckthornsu.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/shrubseabuckthornsu.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/shrubseabuckthornsu.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/shrubseabuckthornsu.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/shrubseabuckthornsu.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/shrubseabuckthornsu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/shrubseabuckthornsu.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/shrubvinemaplesnow.spt						00000000	3e800000	3dcccccc	3ecccccd	3f4ccccd	408fffff
+obl/shrubvinemaplesnow.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/shrubvinemaplesnow.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/shrubvinemaplesnow.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/shrubvinemaplesnow.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/shrubvinemaplesnow.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/shrubvinemaplesnow.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/shrubvinemaplesnow.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/shrubvinemaplesu.spt						00000000	3e800000	3da3d70a	3f000000	3f800000	40666666
+obl/shrubvinemaplesu.spt	0	0	0	-1	-1	00000000	00000000	3da3d70a	3f000000	00000000	00000000
+obl/shrubvinemaplesu.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3da3d70a	3f000000	3f99999a	408a3d71
+obl/shrubvinemaplesu.spt	2	2.75	1	-1	-1	c1180000	3f800000	3da3d70a	3f000000	40800000	41666666
+obl/shrubvinemaplesu.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3da3d70a	3f000000	41200000	42100000
+obl/shrubvinemaplesu.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3da3d70a	3f000000	40333333	412147ae
+obl/shrubvinemaplesu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3da3d70a	3f000000	40333333	412147ae
+obl/shrubvinemaplesu.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3da3d70a	3f000000	3e4ccccd	3f3851eb
+obl/treeblacklocust.spt						00000000	3e199999	3dcccccc	3ecccccd	3ef5c28f	402ccccb
+obl/treeblacklocust.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treeblacklocust.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/treeblacklocust.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/treeblacklocust.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/treeblacklocust.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treeblacklocust.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treeblacklocust.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/treecamoranparadise01.spt						00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treecamoranparadise01.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treecamoranparadise01.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/treecamoranparadise01.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/treecamoranparadise01.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/treecamoranparadise01.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treecamoranparadise01.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treecamoranparadise01.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/treecamoranparadise02.spt						00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treecamoranparadise02.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treecamoranparadise02.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/treecamoranparadise02.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/treecamoranparadise02.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/treecamoranparadise02.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treecamoranparadise02.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treecamoranparadise02.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/treecamoranparadise04.spt						00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treecamoranparadise04.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treecamoranparadise04.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/treecamoranparadise04.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/treecamoranparadise04.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/treecamoranparadise04.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treecamoranparadise04.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treecamoranparadise04.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/treecottonwoodsu.spt						00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treecottonwoodsu.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treecottonwoodsu.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/treecottonwoodsu.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/treecottonwoodsu.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/treecottonwoodsu.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treecottonwoodsu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treecottonwoodsu.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/treecpginkgo.spt						00000000	3e199999	3e199999	3ecccccd	3ef5c28f	40819999
+obl/treecpginkgo.spt	0	0	0	-1	-1	00000000	00000000	3e199999	3ecccccd	00000000	00000000
+obl/treecpginkgo.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3e199999	3ecccccd	3f75c290	41019999
+obl/treecpginkgo.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3e199999	3ecccccd	404ccccd	41d7ffff
+obl/treecpginkgo.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3e199999	3ecccccd	41000000	4286ffff
+obl/treecpginkgo.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3e199999	3ecccccd	400f5c29	41973332
+obl/treecpginkgo.spt	5	33.3	0.7	-1	3	40400000	3f333333	3e199999	3ecccccd	400f5c29	41973332
+obl/treecpginkgo.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3e199999	3ecccccd	3e23d70b	3faccccc
+obl/treecpsnowgum.spt						00000000	3e199999	3dcccccc	3ecccccd	3ef5c28f	402ccccb
+obl/treecpsnowgum.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treecpsnowgum.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/treecpsnowgum.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/treecpsnowgum.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/treecpsnowgum.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treecpsnowgum.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treecpsnowgum.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/treecpswampcypressforest01.spt						00000000	3e199999	3d8f5c29	3f000000	3f199999	3ff1eb84
+obl/treecpswampcypressforest01.spt	0	0	0	-1	-1	00000000	00000000	3d8f5c29	3f000000	00000000	00000000
+obl/treecpswampcypressforest01.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3d8f5c29	3f000000	3f99999a	4071eb86
+obl/treecpswampcypressforest01.spt	2	2.75	1	-1	-1	c1180000	3f800000	3d8f5c29	3f000000	40800000	4149999a
+obl/treecpswampcypressforest01.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3d8f5c29	3f000000	41200000	41fc0000
+obl/treecpswampcypressforest01.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3d8f5c29	3f000000	40333333	410d1eb8
+obl/treecpswampcypressforest01.spt	5	33.3	0.7	-1	3	40400000	3f333333	3d8f5c29	3f000000	40333333	410d1eb8
+obl/treecpswampcypressforest01.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3d8f5c29	3f000000	3e4ccccd	3f2147ae
+obl/treedeodar.spt						00000000	3e199999	3dcccccc	3ecccccd	3ef5c28f	402ccccb
+obl/treedeodar.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treedeodar.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/treedeodar.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/treedeodar.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/treedeodar.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treedeodar.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treedeodar.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/treedogwoodsu.spt						00000000	3d4ccccc	3dcccccc	3ecccccd	3e23d70a	3f666665
+obl/treedogwoodsu.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treedogwoodsu.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/treedogwoodsu.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/treedogwoodsu.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/treedogwoodsu.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treedogwoodsu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treedogwoodsu.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/treeeasthemlock.spt						00000000	3dcccccc	3dcccccc	3ecccccd	3ea3d70a	3fe66665
+obl/treeeasthemlock.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treeeasthemlock.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/treeeasthemlock.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/treeeasthemlock.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/treeeasthemlock.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treeeasthemlock.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treeeasthemlock.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/treeeasthemlockfa.spt						00000000	3dcccccc	3d75c28f	3f333333	3f0f5c28	3f8a3d70
+obl/treeeasthemlockfa.spt	0	0	0	-1	-1	00000000	00000000	3d75c28f	3f333333	00000000	00000000
+obl/treeeasthemlockfa.spt	1	1.5	0.3	-1	-1	c02147ae	3e99999a	3d75c28f	3f333333	3fd70a3e	404f5c29
+obl/treeeasthemlockfa.spt	2	2.75	1	-1	-1	c154cccc	3f800000	3d75c28f	3f333333	40b33333	412ccccd
+obl/treeeasthemlockfa.spt	3	1000.25	2.5	-1	-1	c6037d9a	40200000	3d75c28f	3f333333	41600000	41d80000
+obl/treeeasthemlockfa.spt	4	33.3	0.7	0.2	-1	c604f290	3f333333	3d75c28f	3f333333	407ae147	40f1eb84
+obl/treeeasthemlockfa.spt	5	33.3	0.7	-1	3	40400000	3f333333	3d75c28f	3f333333	407ae147	40f1eb84
+obl/treeeasthemlockfa.spt	6	123456.79	0.05	1.25	-2.5	494a8bb2	3d4ccccd	3d75c28f	3f333333	3e8f5c29	3f0a3d71
+obl/treeeasthemlocksnow.spt						00000000	3dcccccc	3dcccccc	3ecccccd	3ea3d70a	3fe66665
+obl/treeeasthemlocksnow.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treeeasthemlocksnow.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/treeeasthemlocksnow.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/treeeasthemlocksnow.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/treeeasthemlocksnow.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treeeasthemlocksnow.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treeeasthemlocksnow.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/treeenglishholly01.spt						00000000	00000000	3d051eb8	3f59999a	00000000	00000000
+obl/treeenglishholly01.spt	0	0	0	-1	-1	00000000	00000000	3d051eb8	3f59999a	00000000	00000000
+obl/treeenglishholly01.spt	1	1.5	0.3	-1	-1	c043d70c	3e99999a	3d051eb8	3f59999a	40028f5d	3fe0a3d7
+obl/treeenglishholly01.spt	2	2.75	1	-1	-1	c1813333	3f800000	3d051eb8	3f59999a	40d9999a	40bb3333
+obl/treeenglishholly01.spt	3	1000.25	2.5	-1	-1	c61faacd	40200000	3d051eb8	3f59999a	41880000	4169ffff
+obl/treeenglishholly01.spt	4	33.3	0.7	0.2	-1	c6216fae	3f333333	3d051eb8	3f59999a	409851ec	40830a3d
+obl/treeenglishholly01.spt	5	33.3	0.7	-1	3	40400000	3f333333	3d051eb8	3f59999a	409851ec	40830a3d
+obl/treeenglishholly01.spt	6	123456.79	0.05	1.25	-2.5	4975f2ce	3d4ccccd	3d051eb8	3f59999a	3eae147b	3e95c28f
+obl/treeenglishoakforest01fa.spt						00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treeenglishoakforest01fa.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treeenglishoakforest01fa.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/treeenglishoakforest01fa.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/treeenglishoakforest01fa.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/treeenglishoakforest01fa.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treeenglishoakforest01fa.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treeenglishoakforest01fa.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/treeenglishoakforest01su.spt						00000000	00000000	3dcccccc	3ee66666	00000000	00000000
+obl/treeenglishoakforest01su.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ee66666	00000000	00000000
+obl/treeenglishoakforest01su.spt	1	1.5	0.3	-1	-1	bfcf5c2a	3e99999a	3dcccccc	3ee66666	3f8a3d71	40accccd
+obl/treeenglishoakforest01su.spt	2	2.75	1	-1	-1	c108cccd	3f800000	3dcccccc	3ee66666	40666666	418fffff
+obl/treeenglishoakforest01su.spt	3	1000.25	2.5	-1	-1	c5a90f33	40200000	3dcccccc	3ee66666	41100000	4233ffff
+obl/treeenglishoakforest01su.spt	4	33.3	0.7	0.2	-1	c5aaeeb8	3f333333	3dcccccc	3ee66666	402147ae	41499999
+obl/treeenglishoakforest01su.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ee66666	402147ae	41499999
+obl/treeenglishoakforest01su.spt	6	123456.79	0.05	1.25	-2.5	4902352d	3d4ccccd	3dcccccc	3ee66666	3e3851eb	3f666666
+obl/treeenglishoakforestfa.spt						00000000	00000000	3df5c28f	3ecccccd	00000000	00000000
+obl/treeenglishoakforestfa.spt	0	0	0	-1	-1	00000000	00000000	3df5c28f	3ecccccd	00000000	00000000
+obl/treeenglishoakforestfa.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3df5c28f	3ecccccd	3f75c290	40cf5c29
+obl/treeenglishoakforestfa.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3df5c28f	3ecccccd	404ccccd	41accccd
+obl/treeenglishoakforestfa.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3df5c28f	3ecccccd	41000000	42580000
+obl/treeenglishoakforestfa.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3df5c28f	3ecccccd	400f5c29	4171eb84
+obl/treeenglishoakforestfa.spt	5	33.3	0.7	-1	3	40400000	3f333333	3df5c28f	3ecccccd	400f5c29	4171eb84
+obl/treeenglishoakforestfa.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3df5c28f	3ecccccd	3e23d70b	3f8a3d71
+obl/treeenglishoakforestsu.spt						00000000	00000000	3e051eb8	3ecccccd	00000000	00000000
+obl/treeenglishoakforestsu.spt	0	0	0	-1	-1	00000000	00000000	3e051eb8	3ecccccd	00000000	00000000
+obl/treeenglishoakforestsu.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3e051eb8	3ecccccd	3f75c290	40e0a3d7
+obl/treeenglishoakforestsu.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3e051eb8	3ecccccd	404ccccd	41bb3333
+obl/treeenglishoakforestsu.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3e051eb8	3ecccccd	41000000	4269ffff
+obl/treeenglishoakforestsu.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3e051eb8	3ecccccd	400f5c29	41830a3d
+obl/treeenglishoakforestsu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3e051eb8	3ecccccd	400f5c29	41830a3d
+obl/treeenglishoakforestsu.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3e051eb8	3ecccccd	3e23d70b	3f95c28f
+obl/treeenglishoakfreesu.spt						00000000	00000000	3dcccccc	3e99999a	00000000	00000000
+obl/treeenglishoakfreesu.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3e99999a	00000000	00000000
+obl/treeenglishoakfreesu.spt	1	1.5	0.3	-1	-1	bf8a3d71	3e99999a	3dcccccc	3e99999a	3f3851ec	40accccd
+obl/treeenglishoakfreesu.spt	2	2.75	1	-1	-1	c0b66667	3f800000	3dcccccc	3e99999a	4019999a	418fffff
+obl/treeenglishoakfreesu.spt	3	1000.25	2.5	-1	-1	c5616999	40200000	3dcccccc	3e99999a	40c00000	4233ffff
+obl/treeenglishoakfreesu.spt	4	33.3	0.7	0.2	-1	c563e8f5	3f333333	3dcccccc	3e99999a	3fd70a3e	41499999
+obl/treeenglishoakfreesu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3e99999a	3fd70a3e	41499999
+obl/treeenglishoakfreesu.spt	6	123456.79	0.05	1.25	-2.5	48ad9c22	3d4ccccd	3dcccccc	3e99999a	3df5c290	3f666666
+obl/treeenglishoaksaplingfa.spt						00000000	00000000	3db851eb	3ee66666	00000000	00000000
+obl/treeenglishoaksaplingfa.spt	0	0	0	-1	-1	00000000	00000000	3db851eb	3ee66666	00000000	00000000
+obl/treeenglishoaksaplingfa.spt	1	1.5	0.3	-1	-1	bfcf5c2a	3e99999a	3db851eb	3ee66666	3f8a3d71	409b851f
+obl/treeenglishoaksaplingfa.spt	2	2.75	1	-1	-1	c108cccd	3f800000	3db851eb	3ee66666	40666666	41819999
+obl/treeenglishoaksaplingfa.spt	3	1000.25	2.5	-1	-1	c5a90f33	40200000	3db851eb	3ee66666	41100000	42220000
+obl/treeenglishoaksaplingfa.spt	4	33.3	0.7	0.2	-1	c5aaeeb8	3f333333	3db851eb	3ee66666	402147ae	413570a3
+obl/treeenglishoaksaplingfa.spt	5	33.3	0.7	-1	3	40400000	3f333333	3db851eb	3ee66666	402147ae	413570a3
+obl/treeenglishoaksaplingfa.spt	6	123456.79	0.05	1.25	-2.5	4902352d	3d4ccccd	3db851eb	3ee66666	3e3851eb	3f4f5c29
+obl/treeenglishoaksaplingsu.spt						00000000	00000000	3db851eb	3ee66666	00000000	00000000
+obl/treeenglishoaksaplingsu.spt	0	0	0	-1	-1	00000000	00000000	3db851eb	3ee66666	00000000	00000000
+obl/treeenglishoaksaplingsu.spt	1	1.5	0.3	-1	-1	bfcf5c2a	3e99999a	3db851eb	3ee66666	3f8a3d71	409b851f
+obl/treeenglishoaksaplingsu.spt	2	2.75	1	-1	-1	c108cccd	3f800000	3db851eb	3ee66666	40666666	41819999
+obl/treeenglishoaksaplingsu.spt	3	1000.25	2.5	-1	-1	c5a90f33	40200000	3db851eb	3ee66666	41100000	42220000
+obl/treeenglishoaksaplingsu.spt	4	33.3	0.7	0.2	-1	c5aaeeb8	3f333333	3db851eb	3ee66666	402147ae	413570a3
+obl/treeenglishoaksaplingsu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3db851eb	3ee66666	402147ae	413570a3
+obl/treeenglishoaksaplingsu.spt	6	123456.79	0.05	1.25	-2.5	4902352d	3d4ccccd	3db851eb	3ee66666	3e3851eb	3f4f5c29
+obl/treeenglishoakunique01su.spt						00000000	00000000	3df5c28f	3eb33333	00000000	00000000
+obl/treeenglishoakunique01su.spt	0	0	0	-1	-1	00000000	00000000	3df5c28f	3eb33333	00000000	00000000
+obl/treeenglishoakunique01su.spt	1	1.5	0.3	-1	-1	bfa147ae	3e99999a	3df5c28f	3eb33333	3f570a3e	40cf5c29
+obl/treeenglishoakunique01su.spt	2	2.75	1	-1	-1	c0d4cccc	3f800000	3df5c28f	3eb33333	40333333	41accccd
+obl/treeenglishoakunique01su.spt	3	1000.25	2.5	-1	-1	c5837d9a	40200000	3df5c28f	3eb33333	40e00000	42580000
+obl/treeenglishoakunique01su.spt	4	33.3	0.7	0.2	-1	c584f290	3f333333	3df5c28f	3eb33333	3ffae147	4171eb84
+obl/treeenglishoakunique01su.spt	5	33.3	0.7	-1	3	40400000	3f333333	3df5c28f	3eb33333	3ffae147	4171eb84
+obl/treeenglishoakunique01su.spt	6	123456.79	0.05	1.25	-2.5	48ca8b8a	3d4ccccd	3df5c28f	3eb33333	3e0f5c29	3f8a3d71
+obl/treeenglishoakyoungfa.spt						00000000	00000000	3dcccccc	3f000000	00000000	00000000
+obl/treeenglishoakyoungfa.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3f000000	00000000	00000000
+obl/treeenglishoakyoungfa.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccc	3f000000	3f99999a	40accccd
+obl/treeenglishoakyoungfa.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccc	3f000000	40800000	418fffff
+obl/treeenglishoakyoungfa.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccc	3f000000	41200000	4233ffff
+obl/treeenglishoakyoungfa.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccc	3f000000	40333333	41499999
+obl/treeenglishoakyoungfa.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3f000000	40333333	41499999
+obl/treeenglishoakyoungfa.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccc	3f000000	3e4ccccd	3f666666
+obl/treeenglishoakyoungsu.spt						00000000	00000000	3e051eb8	3ecccccd	00000000	00000000
+obl/treeenglishoakyoungsu.spt	0	0	0	-1	-1	00000000	00000000	3e051eb8	3ecccccd	00000000	00000000
+obl/treeenglishoakyoungsu.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3e051eb8	3ecccccd	3f75c290	40e0a3d7
+obl/treeenglishoakyoungsu.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3e051eb8	3ecccccd	404ccccd	41bb3333
+obl/treeenglishoakyoungsu.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3e051eb8	3ecccccd	41000000	4269ffff
+obl/treeenglishoakyoungsu.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3e051eb8	3ecccccd	400f5c29	41830a3d
+obl/treeenglishoakyoungsu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3e051eb8	3ecccccd	400f5c29	41830a3d
+obl/treeenglishoakyoungsu.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3e051eb8	3ecccccd	3e23d70b	3f95c28f
+obl/treegcsycamoresu.spt						00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treegcsycamoresu.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treegcsycamoresu.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/treegcsycamoresu.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/treegcsycamoresu.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/treegcsycamoresu.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treegcsycamoresu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treegcsycamoresu.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/treeginkgo.spt						00000000	3e199999	3e199999	3ecccccd	3ef5c28f	40819999
+obl/treeginkgo.spt	0	0	0	-1	-1	00000000	00000000	3e199999	3ecccccd	00000000	00000000
+obl/treeginkgo.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3e199999	3ecccccd	3f75c290	41019999
+obl/treeginkgo.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3e199999	3ecccccd	404ccccd	41d7ffff
+obl/treeginkgo.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3e199999	3ecccccd	41000000	4286ffff
+obl/treeginkgo.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3e199999	3ecccccd	400f5c29	41973332
+obl/treeginkgo.spt	5	33.3	0.7	-1	3	40400000	3f333333	3e199999	3ecccccd	400f5c29	41973332
+obl/treeginkgo.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3e199999	3ecccccd	3e23d70b	3faccccc
+obl/treegreypoplarforestsu.spt						00000000	00000000	3e199999	3ecccccd	00000000	00000000
+obl/treegreypoplarforestsu.spt	0	0	0	-1	-1	00000000	00000000	3e199999	3ecccccd	00000000	00000000
+obl/treegreypoplarforestsu.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3e199999	3ecccccd	3f75c290	41019999
+obl/treegreypoplarforestsu.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3e199999	3ecccccd	404ccccd	41d7ffff
+obl/treegreypoplarforestsu.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3e199999	3ecccccd	41000000	4286ffff
+obl/treegreypoplarforestsu.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3e199999	3ecccccd	400f5c29	41973332
+obl/treegreypoplarforestsu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3e199999	3ecccccd	400f5c29	41973332
+obl/treegreypoplarforestsu.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3e199999	3ecccccd	3e23d70b	3faccccc
+obl/treeironwoodsu.spt						00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treeironwoodsu.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treeironwoodsu.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/treeironwoodsu.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/treeironwoodsu.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/treeironwoodsu.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treeironwoodsu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treeironwoodsu.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/treeironwoodwi.spt						00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treeironwoodwi.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treeironwoodwi.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/treeironwoodwi.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/treeironwoodwi.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/treeironwoodwi.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treeironwoodwi.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treeironwoodwi.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/treejapanesemaple.spt						00000000	3e199999	3dcccccc	3ecccccd	3ef5c28f	402ccccb
+obl/treejapanesemaple.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treejapanesemaple.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/treejapanesemaple.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/treejapanesemaple.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/treejapanesemaple.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treejapanesemaple.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treejapanesemaple.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/treejuniper01.spt						00000000	3dcccccc	3dcccccc	3ecccccd	3ea3d70a	3fe66665
+obl/treejuniper01.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treejuniper01.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/treejuniper01.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/treejuniper01.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/treejuniper01.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treejuniper01.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treejuniper01.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/treekvatchburnt.spt						00000000	00000000	3e051eb8	3e6b851f	00000000	00000000
+obl/treekvatchburnt.spt	0	0	0	-1	-1	00000000	00000000	3e051eb8	3e6b851f	00000000	00000000
+obl/treekvatchburnt.spt	1	1.5	0.3	-1	-1	bf53f7d0	3e99999a	3e051eb8	3e6b851f	3f0d4fe0	40e0a3d7
+obl/treekvatchburnt.spt	2	2.75	1	-1	-1	c08bd70a	3f800000	3e051eb8	3e6b851f	3feb851f	41bb3333
+obl/treekvatchburnt.spt	3	1000.25	2.5	-1	-1	c52cd0f5	40200000	3e051eb8	3e6b851f	40933333	4269ffff
+obl/treekvatchburnt.spt	4	33.3	0.7	0.2	-1	c52ebb22	3f333333	3e051eb8	3e6b851f	3fa4dd2f	41830a3d
+obl/treekvatchburnt.spt	5	33.3	0.7	-1	3	40400000	3f333333	3e051eb8	3e6b851f	3fa4dd2f	41830a3d
+obl/treekvatchburnt.spt	6	123456.79	0.05	1.25	-2.5	488519c3	3d4ccccd	3e051eb8	3e6b851f	3dbc6a7f	3f95c28f
+obl/treems14canvasfreesu.spt						00000000	3e199999	3e199999	3f000000	3f199999	40819999
+obl/treems14canvasfreesu.spt	0	0	0	-1	-1	00000000	00000000	3e199999	3f000000	00000000	00000000
+obl/treems14canvasfreesu.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3e199999	3f000000	3f99999a	41019999
+obl/treems14canvasfreesu.spt	2	2.75	1	-1	-1	c1180000	3f800000	3e199999	3f000000	40800000	41d7ffff
+obl/treems14canvasfreesu.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3e199999	3f000000	41200000	4286ffff
+obl/treems14canvasfreesu.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3e199999	3f000000	40333333	41973332
+obl/treems14canvasfreesu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3e199999	3f000000	40333333	41973332
+obl/treems14canvasfreesu.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3e199999	3f000000	3e4ccccd	3faccccc
+obl/treems14willowoakforest01su.spt						00000000	3e199999	3de147ae	3ee66666	3f0a3d70	403e147a
+obl/treems14willowoakforest01su.spt	0	0	0	-1	-1	00000000	00000000	3de147ae	3ee66666	00000000	00000000
+obl/treems14willowoakforest01su.spt	1	1.5	0.3	-1	-1	bfcf5c2a	3e99999a	3de147ae	3ee66666	3f8a3d71	40be147b
+obl/treems14willowoakforest01su.spt	2	2.75	1	-1	-1	c108cccd	3f800000	3de147ae	3ee66666	40666666	419e6666
+obl/treems14willowoakforest01su.spt	3	1000.25	2.5	-1	-1	c5a90f33	40200000	3de147ae	3ee66666	41100000	42460000
+obl/treems14willowoakforest01su.spt	4	33.3	0.7	0.2	-1	c5aaeeb8	3f333333	3de147ae	3ee66666	402147ae	415dc28f
+obl/treems14willowoakforest01su.spt	5	33.3	0.7	-1	3	40400000	3f333333	3de147ae	3ee66666	402147ae	415dc28f
+obl/treems14willowoakforest01su.spt	6	123456.79	0.05	1.25	-2.5	4902352d	3d4ccccd	3de147ae	3ee66666	3e3851eb	3f7d70a4
+obl/treems14willowoakforestsu.spt						00000000	3e199999	3de147ae	3ee66666	3f0a3d70	403e147a
+obl/treems14willowoakforestsu.spt	0	0	0	-1	-1	00000000	00000000	3de147ae	3ee66666	00000000	00000000
+obl/treems14willowoakforestsu.spt	1	1.5	0.3	-1	-1	bfcf5c2a	3e99999a	3de147ae	3ee66666	3f8a3d71	40be147b
+obl/treems14willowoakforestsu.spt	2	2.75	1	-1	-1	c108cccd	3f800000	3de147ae	3ee66666	40666666	419e6666
+obl/treems14willowoakforestsu.spt	3	1000.25	2.5	-1	-1	c5a90f33	40200000	3de147ae	3ee66666	41100000	42460000
+obl/treems14willowoakforestsu.spt	4	33.3	0.7	0.2	-1	c5aaeeb8	3f333333	3de147ae	3ee66666	402147ae	415dc28f
+obl/treems14willowoakforestsu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3de147ae	3ee66666	402147ae	415dc28f
+obl/treems14willowoakforestsu.spt	6	123456.79	0.05	1.25	-2.5	4902352d	3d4ccccd	3de147ae	3ee66666	3e3851eb	3f7d70a4
+obl/treems14willowoakfreesu.spt						00000000	3e199999	3de147ae	3ee66666	3f0a3d70	403e147a
+obl/treems14willowoakfreesu.spt	0	0	0	-1	-1	00000000	00000000	3de147ae	3ee66666	00000000	00000000
+obl/treems14willowoakfreesu.spt	1	1.5	0.3	-1	-1	bfcf5c2a	3e99999a	3de147ae	3ee66666	3f8a3d71	40be147b
+obl/treems14willowoakfreesu.spt	2	2.75	1	-1	-1	c108cccd	3f800000	3de147ae	3ee66666	40666666	419e6666
+obl/treems14willowoakfreesu.spt	3	1000.25	2.5	-1	-1	c5a90f33	40200000	3de147ae	3ee66666	41100000	42460000
+obl/treems14willowoakfreesu.spt	4	33.3	0.7	0.2	-1	c5aaeeb8	3f333333	3de147ae	3ee66666	402147ae	415dc28f
+obl/treems14willowoakfreesu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3de147ae	3ee66666	402147ae	415dc28f
+obl/treems14willowoakfreesu.spt	6	123456.79	0.05	1.25	-2.5	4902352d	3d4ccccd	3de147ae	3ee66666	3e3851eb	3f7d70a4
+obl/treems14willowoakyoungsu.spt						00000000	3e199999	3e199999	3f000000	3f199999	40819999
+obl/treems14willowoakyoungsu.spt	0	0	0	-1	-1	00000000	00000000	3e199999	3f000000	00000000	00000000
+obl/treems14willowoakyoungsu.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3e199999	3f000000	3f99999a	41019999
+obl/treems14willowoakyoungsu.spt	2	2.75	1	-1	-1	c1180000	3f800000	3e199999	3f000000	40800000	41d7ffff
+obl/treems14willowoakyoungsu.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3e199999	3f000000	41200000	4286ffff
+obl/treems14willowoakyoungsu.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3e199999	3f000000	40333333	41973332
+obl/treems14willowoakyoungsu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3e199999	3f000000	40333333	41973332
+obl/treems14willowoakyoungsu.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3e199999	3f000000	3e4ccccd	3faccccc
+obl/treequakingaspenforest01fa.spt						00000000	3d4ccccc	3de147ae	3f19999a	3e75c28f	3f7d70a3
+obl/treequakingaspenforest01fa.spt	0	0	0	-1	-1	00000000	00000000	3de147ae	3f19999a	00000000	00000000
+obl/treequakingaspenforest01fa.spt	1	1.5	0.3	-1	-1	c00a3d71	3e99999a	3de147ae	3f19999a	3fb851ec	40be147b
+obl/treequakingaspenforest01fa.spt	2	2.75	1	-1	-1	c1366667	3f800000	3de147ae	3f19999a	4099999a	419e6666
+obl/treequakingaspenforest01fa.spt	3	1000.25	2.5	-1	-1	c5e16999	40200000	3de147ae	3f19999a	41400000	42460000
+obl/treequakingaspenforest01fa.spt	4	33.3	0.7	0.2	-1	c5e3e8f5	3f333333	3de147ae	3f19999a	40570a3e	415dc28f
+obl/treequakingaspenforest01fa.spt	5	33.3	0.7	-1	3	40400000	3f333333	3de147ae	3f19999a	40570a3e	415dc28f
+obl/treequakingaspenforest01fa.spt	6	123456.79	0.05	1.25	-2.5	492d9c4a	3d4ccccd	3de147ae	3f19999a	3e75c290	3f7d70a4
+obl/treequakingaspenforest01su.spt						00000000	3d4ccccc	3deb851e	3ee66666	3e3851ea	3f847ae0
+obl/treequakingaspenforest01su.spt	0	0	0	-1	-1	00000000	00000000	3deb851e	3ee66666	00000000	00000000
+obl/treequakingaspenforest01su.spt	1	1.5	0.3	-1	-1	bfcf5c2a	3e99999a	3deb851e	3ee66666	3f8a3d71	40c6b852
+obl/treequakingaspenforest01su.spt	2	2.75	1	-1	-1	c108cccd	3f800000	3deb851e	3ee66666	40666666	41a59999
+obl/treequakingaspenforest01su.spt	3	1000.25	2.5	-1	-1	c5a90f33	40200000	3deb851e	3ee66666	41100000	424effff
+obl/treequakingaspenforest01su.spt	4	33.3	0.7	0.2	-1	c5aaeeb8	3f333333	3deb851e	3ee66666	402147ae	4167d709
+obl/treequakingaspenforest01su.spt	5	33.3	0.7	-1	3	40400000	3f333333	3deb851e	3ee66666	402147ae	4167d709
+obl/treequakingaspenforest01su.spt	6	123456.79	0.05	1.25	-2.5	4902352d	3d4ccccd	3deb851e	3ee66666	3e3851eb	3f847ae1
+obl/treequakingaspenforestfa.spt						00000000	3d4ccccc	3dcccccc	3f19999a	3e75c28f	3f666665
+obl/treequakingaspenforestfa.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3f19999a	00000000	00000000
+obl/treequakingaspenforestfa.spt	1	1.5	0.3	-1	-1	c00a3d71	3e99999a	3dcccccc	3f19999a	3fb851ec	40accccd
+obl/treequakingaspenforestfa.spt	2	2.75	1	-1	-1	c1366667	3f800000	3dcccccc	3f19999a	4099999a	418fffff
+obl/treequakingaspenforestfa.spt	3	1000.25	2.5	-1	-1	c5e16999	40200000	3dcccccc	3f19999a	41400000	4233ffff
+obl/treequakingaspenforestfa.spt	4	33.3	0.7	0.2	-1	c5e3e8f5	3f333333	3dcccccc	3f19999a	40570a3e	41499999
+obl/treequakingaspenforestfa.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3f19999a	40570a3e	41499999
+obl/treequakingaspenforestfa.spt	6	123456.79	0.05	1.25	-2.5	492d9c4a	3d4ccccd	3dcccccc	3f19999a	3e75c290	3f666666
+obl/treequakingaspenforestsu.spt						00000000	3d4ccccc	3de147ae	3f19999a	3e75c28f	3f7d70a3
+obl/treequakingaspenforestsu.spt	0	0	0	-1	-1	00000000	00000000	3de147ae	3f19999a	00000000	00000000
+obl/treequakingaspenforestsu.spt	1	1.5	0.3	-1	-1	c00a3d71	3e99999a	3de147ae	3f19999a	3fb851ec	40be147b
+obl/treequakingaspenforestsu.spt	2	2.75	1	-1	-1	c1366667	3f800000	3de147ae	3f19999a	4099999a	419e6666
+obl/treequakingaspenforestsu.spt	3	1000.25	2.5	-1	-1	c5e16999	40200000	3de147ae	3f19999a	41400000	42460000
+obl/treequakingaspenforestsu.spt	4	33.3	0.7	0.2	-1	c5e3e8f5	3f333333	3de147ae	3f19999a	40570a3e	415dc28f
+obl/treequakingaspenforestsu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3de147ae	3f19999a	40570a3e	415dc28f
+obl/treequakingaspenforestsu.spt	6	123456.79	0.05	1.25	-2.5	492d9c4a	3d4ccccd	3de147ae	3f19999a	3e75c290	3f7d70a4
+obl/treequakingaspenfreesu.spt						00000000	3d4ccccc	3dcccccc	3f0ccccd	3e6147ae	3f666665
+obl/treequakingaspenfreesu.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3f0ccccd	00000000	00000000
+obl/treequakingaspenfreesu.spt	1	1.5	0.3	-1	-1	bffd70a4	3e99999a	3dcccccc	3f0ccccd	3fa8f5c3	40accccd
+obl/treequakingaspenfreesu.spt	2	2.75	1	-1	-1	c1273333	3f800000	3dcccccc	3f0ccccd	408ccccd	418fffff
+obl/treequakingaspenfreesu.spt	3	1000.25	2.5	-1	-1	c5cea0cd	40200000	3dcccccc	3f0ccccd	41300000	4233ffff
+obl/treequakingaspenfreesu.spt	4	33.3	0.7	0.2	-1	c5d0eae1	3f333333	3dcccccc	3f0ccccd	40451eb8	41499999
+obl/treequakingaspenfreesu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3f0ccccd	40451eb8	41499999
+obl/treequakingaspenfreesu.spt	6	123456.79	0.05	1.25	-2.5	491f2496	3d4ccccd	3dcccccc	3f0ccccd	3e6147af	3f666666
+obl/treequakingaspenyoungfa.spt						00000000	3d4ccccc	3dcccccc	3f266666	3e851eb7	3f666665
+obl/treequakingaspenyoungfa.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3f266666	00000000	00000000
+obl/treequakingaspenyoungfa.spt	1	1.5	0.3	-1	-1	c015c290	3e99999a	3dcccccc	3f266666	3fc7ae15	40accccd
+obl/treequakingaspenyoungfa.spt	2	2.75	1	-1	-1	c1459999	3f800000	3dcccccc	3f266666	40a66666	418fffff
+obl/treequakingaspenyoungfa.spt	3	1000.25	2.5	-1	-1	c5f43267	40200000	3dcccccc	3f266666	41500000	4233ffff
+obl/treequakingaspenyoungfa.spt	4	33.3	0.7	0.2	-1	c5f6e70b	3f333333	3dcccccc	3f266666	4068f5c2	41499999
+obl/treequakingaspenyoungfa.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3f266666	4068f5c2	41499999
+obl/treequakingaspenyoungfa.spt	6	123456.79	0.05	1.25	-2.5	493c13fe	3d4ccccd	3dcccccc	3f266666	3e851eb8	3f666666
+obl/treequakingaspenyoungsu.spt						00000000	3d4ccccc	3dcccccc	3f0ccccd	3e6147ae	3f666665
+obl/treequakingaspenyoungsu.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3f0ccccd	00000000	00000000
+obl/treequakingaspenyoungsu.spt	1	1.5	0.3	-1	-1	bffd70a4	3e99999a	3dcccccc	3f0ccccd	3fa8f5c3	40accccd
+obl/treequakingaspenyoungsu.spt	2	2.75	1	-1	-1	c1273333	3f800000	3dcccccc	3f0ccccd	408ccccd	418fffff
+obl/treequakingaspenyoungsu.spt	3	1000.25	2.5	-1	-1	c5cea0cd	40200000	3dcccccc	3f0ccccd	41300000	4233ffff
+obl/treequakingaspenyoungsu.spt	4	33.3	0.7	0.2	-1	c5d0eae1	3f333333	3dcccccc	3f0ccccd	40451eb8	41499999
+obl/treequakingaspenyoungsu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3f0ccccd	40451eb8	41499999
+obl/treequakingaspenyoungsu.spt	6	123456.79	0.05	1.25	-2.5	491f2496	3d4ccccd	3dcccccc	3f0ccccd	3e6147af	3f666666
+obl/treeredwoodlarge.spt						00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treeredwoodlarge.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treeredwoodlarge.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/treeredwoodlarge.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/treeredwoodlarge.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/treeredwoodlarge.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treeredwoodlarge.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treeredwoodlarge.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/treeredwoodsmall.spt						00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treeredwoodsmall.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treeredwoodsmall.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/treeredwoodsmall.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/treeredwoodsmall.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/treeredwoodsmall.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treeredwoodsmall.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treeredwoodsmall.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/treescotchpineforest.spt						00000000	3dcccccc	3dcccccc	3ecccccd	3ea3d70a	3fe66665
+obl/treescotchpineforest.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treescotchpineforest.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/treescotchpineforest.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/treescotchpineforest.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/treescotchpineforest.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treescotchpineforest.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treescotchpineforest.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/treescotchpineforestsnow.spt						00000000	3dcccccc	3dcccccc	3ecccccd	3ea3d70a	3fe66665
+obl/treescotchpineforestsnow.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treescotchpineforestsnow.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/treescotchpineforestsnow.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/treescotchpineforestsnow.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/treescotchpineforestsnow.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treescotchpineforestsnow.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treescotchpineforestsnow.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/treesilverbirchforest01fa.spt						00000000	3d4ccccc	3e199999	3e99999a	3df5c28f	3faccccb
+obl/treesilverbirchforest01fa.spt	0	0	0	-1	-1	00000000	00000000	3e199999	3e99999a	00000000	00000000
+obl/treesilverbirchforest01fa.spt	1	1.5	0.3	-1	-1	bf8a3d71	3e99999a	3e199999	3e99999a	3f3851ec	41019999
+obl/treesilverbirchforest01fa.spt	2	2.75	1	-1	-1	c0b66667	3f800000	3e199999	3e99999a	4019999a	41d7ffff
+obl/treesilverbirchforest01fa.spt	3	1000.25	2.5	-1	-1	c5616999	40200000	3e199999	3e99999a	40c00000	4286ffff
+obl/treesilverbirchforest01fa.spt	4	33.3	0.7	0.2	-1	c563e8f5	3f333333	3e199999	3e99999a	3fd70a3e	41973332
+obl/treesilverbirchforest01fa.spt	5	33.3	0.7	-1	3	40400000	3f333333	3e199999	3e99999a	3fd70a3e	41973332
+obl/treesilverbirchforest01fa.spt	6	123456.79	0.05	1.25	-2.5	48ad9c22	3d4ccccd	3e199999	3e99999a	3df5c290	3faccccc
+obl/treesilverbirchforest01su.spt						00000000	3d4ccccc	3dcccccc	3ecccccd	3e23d70a	3f666665
+obl/treesilverbirchforest01su.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treesilverbirchforest01su.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/treesilverbirchforest01su.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/treesilverbirchforest01su.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/treesilverbirchforest01su.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treesilverbirchforest01su.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treesilverbirchforest01su.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/treesilverbirchforestfa.spt						00000000	3d4ccccc	3de147ae	3ecccccd	3e23d70a	3f7d70a3
+obl/treesilverbirchforestfa.spt	0	0	0	-1	-1	00000000	00000000	3de147ae	3ecccccd	00000000	00000000
+obl/treesilverbirchforestfa.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3de147ae	3ecccccd	3f75c290	40be147b
+obl/treesilverbirchforestfa.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3de147ae	3ecccccd	404ccccd	419e6666
+obl/treesilverbirchforestfa.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3de147ae	3ecccccd	41000000	42460000
+obl/treesilverbirchforestfa.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3de147ae	3ecccccd	400f5c29	415dc28f
+obl/treesilverbirchforestfa.spt	5	33.3	0.7	-1	3	40400000	3f333333	3de147ae	3ecccccd	400f5c29	415dc28f
+obl/treesilverbirchforestfa.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3de147ae	3ecccccd	3e23d70b	3f7d70a4
+obl/treesilverbirchforestsu.spt						00000000	3d4ccccc	3dcccccc	3ecccccd	3e23d70a	3f666665
+obl/treesilverbirchforestsu.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treesilverbirchforestsu.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/treesilverbirchforestsu.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/treesilverbirchforestsu.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/treesilverbirchforestsu.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treesilverbirchforestsu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treesilverbirchforestsu.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/treesilverbirchfreesu.spt						00000000	3d4ccccc	3de147ae	3ee66666	3e3851ea	3f7d70a3
+obl/treesilverbirchfreesu.spt	0	0	0	-1	-1	00000000	00000000	3de147ae	3ee66666	00000000	00000000
+obl/treesilverbirchfreesu.spt	1	1.5	0.3	-1	-1	bfcf5c2a	3e99999a	3de147ae	3ee66666	3f8a3d71	40be147b
+obl/treesilverbirchfreesu.spt	2	2.75	1	-1	-1	c108cccd	3f800000	3de147ae	3ee66666	40666666	419e6666
+obl/treesilverbirchfreesu.spt	3	1000.25	2.5	-1	-1	c5a90f33	40200000	3de147ae	3ee66666	41100000	42460000
+obl/treesilverbirchfreesu.spt	4	33.3	0.7	0.2	-1	c5aaeeb8	3f333333	3de147ae	3ee66666	402147ae	415dc28f
+obl/treesilverbirchfreesu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3de147ae	3ee66666	402147ae	415dc28f
+obl/treesilverbirchfreesu.spt	6	123456.79	0.05	1.25	-2.5	4902352d	3d4ccccd	3de147ae	3ee66666	3e3851eb	3f7d70a4
+obl/treesilverbirchyoungfa.spt						00000000	3d4ccccc	3dcccccc	3ee66666	3e3851ea	3f666665
+obl/treesilverbirchyoungfa.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ee66666	00000000	00000000
+obl/treesilverbirchyoungfa.spt	1	1.5	0.3	-1	-1	bfcf5c2a	3e99999a	3dcccccc	3ee66666	3f8a3d71	40accccd
+obl/treesilverbirchyoungfa.spt	2	2.75	1	-1	-1	c108cccd	3f800000	3dcccccc	3ee66666	40666666	418fffff
+obl/treesilverbirchyoungfa.spt	3	1000.25	2.5	-1	-1	c5a90f33	40200000	3dcccccc	3ee66666	41100000	4233ffff
+obl/treesilverbirchyoungfa.spt	4	33.3	0.7	0.2	-1	c5aaeeb8	3f333333	3dcccccc	3ee66666	402147ae	41499999
+obl/treesilverbirchyoungfa.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ee66666	402147ae	41499999
+obl/treesilverbirchyoungfa.spt	6	123456.79	0.05	1.25	-2.5	4902352d	3d4ccccd	3dcccccc	3ee66666	3e3851eb	3f666666
+obl/treesilverbirchyoungsu.spt						00000000	3d4ccccc	3de147ae	3ee66666	3e3851ea	3f7d70a3
+obl/treesilverbirchyoungsu.spt	0	0	0	-1	-1	00000000	00000000	3de147ae	3ee66666	00000000	00000000
+obl/treesilverbirchyoungsu.spt	1	1.5	0.3	-1	-1	bfcf5c2a	3e99999a	3de147ae	3ee66666	3f8a3d71	40be147b
+obl/treesilverbirchyoungsu.spt	2	2.75	1	-1	-1	c108cccd	3f800000	3de147ae	3ee66666	40666666	419e6666
+obl/treesilverbirchyoungsu.spt	3	1000.25	2.5	-1	-1	c5a90f33	40200000	3de147ae	3ee66666	41100000	42460000
+obl/treesilverbirchyoungsu.spt	4	33.3	0.7	0.2	-1	c5aaeeb8	3f333333	3de147ae	3ee66666	402147ae	415dc28f
+obl/treesilverbirchyoungsu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3de147ae	3ee66666	402147ae	415dc28f
+obl/treesilverbirchyoungsu.spt	6	123456.79	0.05	1.25	-2.5	4902352d	3d4ccccd	3de147ae	3ee66666	3e3851eb	3f7d70a4
+obl/treesnowgumfree.spt						00000000	3e199999	3dcccccc	3ecccccd	3ef5c28f	402ccccb
+obl/treesnowgumfree.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treesnowgumfree.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/treesnowgumfree.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/treesnowgumfree.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/treesnowgumfree.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treesnowgumfree.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treesnowgumfree.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/treesugarmapleforest01fa.spt						00000000	3e199999	3df5c28f	3ecccccd	3ef5c28f	404f5c28
+obl/treesugarmapleforest01fa.spt	0	0	0	-1	-1	00000000	00000000	3df5c28f	3ecccccd	00000000	00000000
+obl/treesugarmapleforest01fa.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3df5c28f	3ecccccd	3f75c290	40cf5c29
+obl/treesugarmapleforest01fa.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3df5c28f	3ecccccd	404ccccd	41accccd
+obl/treesugarmapleforest01fa.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3df5c28f	3ecccccd	41000000	42580000
+obl/treesugarmapleforest01fa.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3df5c28f	3ecccccd	400f5c29	4171eb84
+obl/treesugarmapleforest01fa.spt	5	33.3	0.7	-1	3	40400000	3f333333	3df5c28f	3ecccccd	400f5c29	4171eb84
+obl/treesugarmapleforest01fa.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3df5c28f	3ecccccd	3e23d70b	3f8a3d71
+obl/treesugarmapleforest01su.spt						00000000	3e199999	3dcccccc	3ee66666	3f0a3d70	402ccccb
+obl/treesugarmapleforest01su.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ee66666	00000000	00000000
+obl/treesugarmapleforest01su.spt	1	1.5	0.3	-1	-1	bfcf5c2a	3e99999a	3dcccccc	3ee66666	3f8a3d71	40accccd
+obl/treesugarmapleforest01su.spt	2	2.75	1	-1	-1	c108cccd	3f800000	3dcccccc	3ee66666	40666666	418fffff
+obl/treesugarmapleforest01su.spt	3	1000.25	2.5	-1	-1	c5a90f33	40200000	3dcccccc	3ee66666	41100000	4233ffff
+obl/treesugarmapleforest01su.spt	4	33.3	0.7	0.2	-1	c5aaeeb8	3f333333	3dcccccc	3ee66666	402147ae	41499999
+obl/treesugarmapleforest01su.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ee66666	402147ae	41499999
+obl/treesugarmapleforest01su.spt	6	123456.79	0.05	1.25	-2.5	4902352d	3d4ccccd	3dcccccc	3ee66666	3e3851eb	3f666666
+obl/treesugarmapleforestfa.spt						00000000	3e199999	3dcccccc	3ecccccd	3ef5c28f	402ccccb
+obl/treesugarmapleforestfa.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treesugarmapleforestfa.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/treesugarmapleforestfa.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/treesugarmapleforestfa.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/treesugarmapleforestfa.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treesugarmapleforestfa.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treesugarmapleforestfa.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/treesugarmapleforestsu.spt						00000000	3e199999	3da3d70a	3f0ccccd	3f28f5c2	400a3d70
+obl/treesugarmapleforestsu.spt	0	0	0	-1	-1	00000000	00000000	3da3d70a	3f0ccccd	00000000	00000000
+obl/treesugarmapleforestsu.spt	1	1.5	0.3	-1	-1	bffd70a4	3e99999a	3da3d70a	3f0ccccd	3fa8f5c3	408a3d71
+obl/treesugarmapleforestsu.spt	2	2.75	1	-1	-1	c1273333	3f800000	3da3d70a	3f0ccccd	408ccccd	41666666
+obl/treesugarmapleforestsu.spt	3	1000.25	2.5	-1	-1	c5cea0cd	40200000	3da3d70a	3f0ccccd	41300000	42100000
+obl/treesugarmapleforestsu.spt	4	33.3	0.7	0.2	-1	c5d0eae1	3f333333	3da3d70a	3f0ccccd	40451eb8	412147ae
+obl/treesugarmapleforestsu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3da3d70a	3f0ccccd	40451eb8	412147ae
+obl/treesugarmapleforestsu.spt	6	123456.79	0.05	1.25	-2.5	491f2496	3d4ccccd	3da3d70a	3f0ccccd	3e6147af	3f3851eb
+obl/treesugarmaplefreesu.spt						00000000	3e199999	3db851eb	3f0ccccd	3f28f5c2	401b851e
+obl/treesugarmaplefreesu.spt	0	0	0	-1	-1	00000000	00000000	3db851eb	3f0ccccd	00000000	00000000
+obl/treesugarmaplefreesu.spt	1	1.5	0.3	-1	-1	bffd70a4	3e99999a	3db851eb	3f0ccccd	3fa8f5c3	409b851f
+obl/treesugarmaplefreesu.spt	2	2.75	1	-1	-1	c1273333	3f800000	3db851eb	3f0ccccd	408ccccd	41819999
+obl/treesugarmaplefreesu.spt	3	1000.25	2.5	-1	-1	c5cea0cd	40200000	3db851eb	3f0ccccd	41300000	42220000
+obl/treesugarmaplefreesu.spt	4	33.3	0.7	0.2	-1	c5d0eae1	3f333333	3db851eb	3f0ccccd	40451eb8	413570a3
+obl/treesugarmaplefreesu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3db851eb	3f0ccccd	40451eb8	413570a3
+obl/treesugarmaplefreesu.spt	6	123456.79	0.05	1.25	-2.5	491f2496	3d4ccccd	3db851eb	3f0ccccd	3e6147af	3f4f5c29
+obl/treesugarmaplesaplingfa.spt						00000000	00000000	3df5c28f	3ecccccd	00000000	00000000
+obl/treesugarmaplesaplingfa.spt	0	0	0	-1	-1	00000000	00000000	3df5c28f	3ecccccd	00000000	00000000
+obl/treesugarmaplesaplingfa.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3df5c28f	3ecccccd	3f75c290	40cf5c29
+obl/treesugarmaplesaplingfa.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3df5c28f	3ecccccd	404ccccd	41accccd
+obl/treesugarmaplesaplingfa.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3df5c28f	3ecccccd	41000000	42580000
+obl/treesugarmaplesaplingfa.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3df5c28f	3ecccccd	400f5c29	4171eb84
+obl/treesugarmaplesaplingfa.spt	5	33.3	0.7	-1	3	40400000	3f333333	3df5c28f	3ecccccd	400f5c29	4171eb84
+obl/treesugarmaplesaplingfa.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3df5c28f	3ecccccd	3e23d70b	3f8a3d71
+obl/treesugarmaplesaplingsu.spt						00000000	00000000	3dcccccc	3ee66666	00000000	00000000
+obl/treesugarmaplesaplingsu.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ee66666	00000000	00000000
+obl/treesugarmaplesaplingsu.spt	1	1.5	0.3	-1	-1	bfcf5c2a	3e99999a	3dcccccc	3ee66666	3f8a3d71	40accccd
+obl/treesugarmaplesaplingsu.spt	2	2.75	1	-1	-1	c108cccd	3f800000	3dcccccc	3ee66666	40666666	418fffff
+obl/treesugarmaplesaplingsu.spt	3	1000.25	2.5	-1	-1	c5a90f33	40200000	3dcccccc	3ee66666	41100000	4233ffff
+obl/treesugarmaplesaplingsu.spt	4	33.3	0.7	0.2	-1	c5aaeeb8	3f333333	3dcccccc	3ee66666	402147ae	41499999
+obl/treesugarmaplesaplingsu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ee66666	402147ae	41499999
+obl/treesugarmaplesaplingsu.spt	6	123456.79	0.05	1.25	-2.5	4902352d	3d4ccccd	3dcccccc	3ee66666	3e3851eb	3f666666
+obl/treesugarmapleyoungfa.spt						00000000	3e199999	3de147ae	3ecccccd	3ef5c28f	403e147a
+obl/treesugarmapleyoungfa.spt	0	0	0	-1	-1	00000000	00000000	3de147ae	3ecccccd	00000000	00000000
+obl/treesugarmapleyoungfa.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3de147ae	3ecccccd	3f75c290	40be147b
+obl/treesugarmapleyoungfa.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3de147ae	3ecccccd	404ccccd	419e6666
+obl/treesugarmapleyoungfa.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3de147ae	3ecccccd	41000000	42460000
+obl/treesugarmapleyoungfa.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3de147ae	3ecccccd	400f5c29	415dc28f
+obl/treesugarmapleyoungfa.spt	5	33.3	0.7	-1	3	40400000	3f333333	3de147ae	3ecccccd	400f5c29	415dc28f
+obl/treesugarmapleyoungfa.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3de147ae	3ecccccd	3e23d70b	3f7d70a4
+obl/treesugarmapleyoungsu.spt						00000000	3e199999	3de147ae	3f0ccccd	3f28f5c2	403e147a
+obl/treesugarmapleyoungsu.spt	0	0	0	-1	-1	00000000	00000000	3de147ae	3f0ccccd	00000000	00000000
+obl/treesugarmapleyoungsu.spt	1	1.5	0.3	-1	-1	bffd70a4	3e99999a	3de147ae	3f0ccccd	3fa8f5c3	40be147b
+obl/treesugarmapleyoungsu.spt	2	2.75	1	-1	-1	c1273333	3f800000	3de147ae	3f0ccccd	408ccccd	419e6666
+obl/treesugarmapleyoungsu.spt	3	1000.25	2.5	-1	-1	c5cea0cd	40200000	3de147ae	3f0ccccd	41300000	42460000
+obl/treesugarmapleyoungsu.spt	4	33.3	0.7	0.2	-1	c5d0eae1	3f333333	3de147ae	3f0ccccd	40451eb8	415dc28f
+obl/treesugarmapleyoungsu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3de147ae	3f0ccccd	40451eb8	415dc28f
+obl/treesugarmapleyoungsu.spt	6	123456.79	0.05	1.25	-2.5	491f2496	3d4ccccd	3de147ae	3f0ccccd	3e6147af	3f7d70a4
+obl/treeswampcypressforest.spt						00000000	3e199999	3d8f5c29	3f000000	3f199999	3ff1eb84
+obl/treeswampcypressforest.spt	0	0	0	-1	-1	00000000	00000000	3d8f5c29	3f000000	00000000	00000000
+obl/treeswampcypressforest.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3d8f5c29	3f000000	3f99999a	4071eb86
+obl/treeswampcypressforest.spt	2	2.75	1	-1	-1	c1180000	3f800000	3d8f5c29	3f000000	40800000	4149999a
+obl/treeswampcypressforest.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3d8f5c29	3f000000	41200000	41fc0000
+obl/treeswampcypressforest.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3d8f5c29	3f000000	40333333	410d1eb8
+obl/treeswampcypressforest.spt	5	33.3	0.7	-1	3	40400000	3f333333	3d8f5c29	3f000000	40333333	410d1eb8
+obl/treeswampcypressforest.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3d8f5c29	3f000000	3e4ccccd	3f2147ae
+obl/treeswampcypressforestfg08.spt						00000000	3e199999	3d8f5c29	3f19999a	3f3851eb	3ff1eb84
+obl/treeswampcypressforestfg08.spt	0	0	0	-1	-1	00000000	00000000	3d8f5c29	3f19999a	00000000	00000000
+obl/treeswampcypressforestfg08.spt	1	1.5	0.3	-1	-1	c00a3d71	3e99999a	3d8f5c29	3f19999a	3fb851ec	4071eb86
+obl/treeswampcypressforestfg08.spt	2	2.75	1	-1	-1	c1366667	3f800000	3d8f5c29	3f19999a	4099999a	4149999a
+obl/treeswampcypressforestfg08.spt	3	1000.25	2.5	-1	-1	c5e16999	40200000	3d8f5c29	3f19999a	41400000	41fc0000
+obl/treeswampcypressforestfg08.spt	4	33.3	0.7	0.2	-1	c5e3e8f5	3f333333	3d8f5c29	3f19999a	40570a3e	410d1eb8
+obl/treeswampcypressforestfg08.spt	5	33.3	0.7	-1	3	40400000	3f333333	3d8f5c29	3f19999a	40570a3e	410d1eb8
+obl/treeswampcypressforestfg08.spt	6	123456.79	0.05	1.25	-2.5	492d9c4a	3d4ccccd	3d8f5c29	3f19999a	3e75c290	3f2147ae
+obl/treeweepingwillowsu.spt						00000000	3e199999	3e199999	3ecccccd	3ef5c28f	40819999
+obl/treeweepingwillowsu.spt	0	0	0	-1	-1	00000000	00000000	3e199999	3ecccccd	00000000	00000000
+obl/treeweepingwillowsu.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3e199999	3ecccccd	3f75c290	41019999
+obl/treeweepingwillowsu.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3e199999	3ecccccd	404ccccd	41d7ffff
+obl/treeweepingwillowsu.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3e199999	3ecccccd	41000000	4286ffff
+obl/treeweepingwillowsu.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3e199999	3ecccccd	400f5c29	41973332
+obl/treeweepingwillowsu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3e199999	3ecccccd	400f5c29	41973332
+obl/treeweepingwillowsu.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3e199999	3ecccccd	3e23d70b	3faccccc
+obl/treewhitepineforest.spt						00000000	3dcccccc	3d8f5c29	3ee66666	3eb851ea	3fa147ad
+obl/treewhitepineforest.spt	0	0	0	-1	-1	00000000	00000000	3d8f5c29	3ee66666	00000000	00000000
+obl/treewhitepineforest.spt	1	1.5	0.3	-1	-1	bfcf5c2a	3e99999a	3d8f5c29	3ee66666	3f8a3d71	4071eb86
+obl/treewhitepineforest.spt	2	2.75	1	-1	-1	c108cccd	3f800000	3d8f5c29	3ee66666	40666666	4149999a
+obl/treewhitepineforest.spt	3	1000.25	2.5	-1	-1	c5a90f33	40200000	3d8f5c29	3ee66666	41100000	41fc0000
+obl/treewhitepineforest.spt	4	33.3	0.7	0.2	-1	c5aaeeb8	3f333333	3d8f5c29	3ee66666	402147ae	410d1eb8
+obl/treewhitepineforest.spt	5	33.3	0.7	-1	3	40400000	3f333333	3d8f5c29	3ee66666	402147ae	410d1eb8
+obl/treewhitepineforest.spt	6	123456.79	0.05	1.25	-2.5	4902352d	3d4ccccd	3d8f5c29	3ee66666	3e3851eb	3f2147ae
+obl/treewhitepineforest01.spt						00000000	3dcccccc	3d75c28f	3ecccccd	3ea3d70a	3f8a3d70
+obl/treewhitepineforest01.spt	0	0	0	-1	-1	00000000	00000000	3d75c28f	3ecccccd	00000000	00000000
+obl/treewhitepineforest01.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3d75c28f	3ecccccd	3f75c290	404f5c29
+obl/treewhitepineforest01.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3d75c28f	3ecccccd	404ccccd	412ccccd
+obl/treewhitepineforest01.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3d75c28f	3ecccccd	41000000	41d80000
+obl/treewhitepineforest01.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3d75c28f	3ecccccd	400f5c29	40f1eb84
+obl/treewhitepineforest01.spt	5	33.3	0.7	-1	3	40400000	3f333333	3d75c28f	3ecccccd	400f5c29	40f1eb84
+obl/treewhitepineforest01.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3d75c28f	3ecccccd	3e23d70b	3f0a3d71
+obl/treewhitepineforest01fa.spt						00000000	3dcccccc	3d8f5c29	3f000000	3ecccccc	3fa147ad
+obl/treewhitepineforest01fa.spt	0	0	0	-1	-1	00000000	00000000	3d8f5c29	3f000000	00000000	00000000
+obl/treewhitepineforest01fa.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3d8f5c29	3f000000	3f99999a	4071eb86
+obl/treewhitepineforest01fa.spt	2	2.75	1	-1	-1	c1180000	3f800000	3d8f5c29	3f000000	40800000	4149999a
+obl/treewhitepineforest01fa.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3d8f5c29	3f000000	41200000	41fc0000
+obl/treewhitepineforest01fa.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3d8f5c29	3f000000	40333333	410d1eb8
+obl/treewhitepineforest01fa.spt	5	33.3	0.7	-1	3	40400000	3f333333	3d8f5c29	3f000000	40333333	410d1eb8
+obl/treewhitepineforest01fa.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3d8f5c29	3f000000	3e4ccccd	3f2147ae
+obl/treewhitepineforestfa.spt						00000000	3dcccccc	3d8f5c29	3f000000	3ecccccc	3fa147ad
+obl/treewhitepineforestfa.spt	0	0	0	-1	-1	00000000	00000000	3d8f5c29	3f000000	00000000	00000000
+obl/treewhitepineforestfa.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3d8f5c29	3f000000	3f99999a	4071eb86
+obl/treewhitepineforestfa.spt	2	2.75	1	-1	-1	c1180000	3f800000	3d8f5c29	3f000000	40800000	4149999a
+obl/treewhitepineforestfa.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3d8f5c29	3f000000	41200000	41fc0000
+obl/treewhitepineforestfa.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3d8f5c29	3f000000	40333333	410d1eb8
+obl/treewhitepineforestfa.spt	5	33.3	0.7	-1	3	40400000	3f333333	3d8f5c29	3f000000	40333333	410d1eb8
+obl/treewhitepineforestfa.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3d8f5c29	3f000000	3e4ccccd	3f2147ae
+obl/treewhitepinefree.spt						00000000	3dcccccc	3dae147b	3ee66666	3eb851ea	3fc3d70a
+obl/treewhitepinefree.spt	0	0	0	-1	-1	00000000	00000000	3dae147b	3ee66666	00000000	00000000
+obl/treewhitepinefree.spt	1	1.5	0.3	-1	-1	bfcf5c2a	3e99999a	3dae147b	3ee66666	3f8a3d71	4092e148
+obl/treewhitepinefree.spt	2	2.75	1	-1	-1	c108cccd	3f800000	3dae147b	3ee66666	40666666	4174cccd
+obl/treewhitepinefree.spt	3	1000.25	2.5	-1	-1	c5a90f33	40200000	3dae147b	3ee66666	41100000	42190000
+obl/treewhitepinefree.spt	4	33.3	0.7	0.2	-1	c5aaeeb8	3f333333	3dae147b	3ee66666	402147ae	412b5c29
+obl/treewhitepinefree.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dae147b	3ee66666	402147ae	412b5c29
+obl/treewhitepinefree.spt	6	123456.79	0.05	1.25	-2.5	4902352d	3d4ccccd	3dae147b	3ee66666	3e3851eb	3f43d70b
+obl/treewhitepinesnow.spt						00000000	3dcccccc	3dcccccc	3ecccccd	3ea3d70a	3fe66665
+obl/treewhitepinesnow.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treewhitepinesnow.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/treewhitepinesnow.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/treewhitepinesnow.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/treewhitepinesnow.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treewhitepinesnow.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treewhitepinesnow.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+obl/treewhitepineyoung.spt						00000000	3dcccccc	3dae147b	3ee66666	3eb851ea	3fc3d70a
+obl/treewhitepineyoung.spt	0	0	0	-1	-1	00000000	00000000	3dae147b	3ee66666	00000000	00000000
+obl/treewhitepineyoung.spt	1	1.5	0.3	-1	-1	bfcf5c2a	3e99999a	3dae147b	3ee66666	3f8a3d71	4092e148
+obl/treewhitepineyoung.spt	2	2.75	1	-1	-1	c108cccd	3f800000	3dae147b	3ee66666	40666666	4174cccd
+obl/treewhitepineyoung.spt	3	1000.25	2.5	-1	-1	c5a90f33	40200000	3dae147b	3ee66666	41100000	42190000
+obl/treewhitepineyoung.spt	4	33.3	0.7	0.2	-1	c5aaeeb8	3f333333	3dae147b	3ee66666	402147ae	412b5c29
+obl/treewhitepineyoung.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dae147b	3ee66666	402147ae	412b5c29
+obl/treewhitepineyoung.spt	6	123456.79	0.05	1.25	-2.5	4902352d	3d4ccccd	3dae147b	3ee66666	3e3851eb	3f43d70b
+obl/treewhitepineyoungfa.spt						00000000	3dcccccc	3d8f5c29	3f000000	3ecccccc	3fa147ad
+obl/treewhitepineyoungfa.spt	0	0	0	-1	-1	00000000	00000000	3d8f5c29	3f000000	00000000	00000000
+obl/treewhitepineyoungfa.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3d8f5c29	3f000000	3f99999a	4071eb86
+obl/treewhitepineyoungfa.spt	2	2.75	1	-1	-1	c1180000	3f800000	3d8f5c29	3f000000	40800000	4149999a
+obl/treewhitepineyoungfa.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3d8f5c29	3f000000	41200000	41fc0000
+obl/treewhitepineyoungfa.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3d8f5c29	3f000000	40333333	410d1eb8
+obl/treewhitepineyoungfa.spt	5	33.3	0.7	-1	3	40400000	3f333333	3d8f5c29	3f000000	40333333	410d1eb8
+obl/treewhitepineyoungfa.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3d8f5c29	3f000000	3e4ccccd	3f2147ae
+obl/treewillowoakforest01su.spt						00000000	3e199999	3de147ae	3ee66666	3f0a3d70	403e147a
+obl/treewillowoakforest01su.spt	0	0	0	-1	-1	00000000	00000000	3de147ae	3ee66666	00000000	00000000
+obl/treewillowoakforest01su.spt	1	1.5	0.3	-1	-1	bfcf5c2a	3e99999a	3de147ae	3ee66666	3f8a3d71	40be147b
+obl/treewillowoakforest01su.spt	2	2.75	1	-1	-1	c108cccd	3f800000	3de147ae	3ee66666	40666666	419e6666
+obl/treewillowoakforest01su.spt	3	1000.25	2.5	-1	-1	c5a90f33	40200000	3de147ae	3ee66666	41100000	42460000
+obl/treewillowoakforest01su.spt	4	33.3	0.7	0.2	-1	c5aaeeb8	3f333333	3de147ae	3ee66666	402147ae	415dc28f
+obl/treewillowoakforest01su.spt	5	33.3	0.7	-1	3	40400000	3f333333	3de147ae	3ee66666	402147ae	415dc28f
+obl/treewillowoakforest01su.spt	6	123456.79	0.05	1.25	-2.5	4902352d	3d4ccccd	3de147ae	3ee66666	3e3851eb	3f7d70a4
+obl/treewillowoakforestsu.spt						00000000	3e199999	3de147ae	3ee66666	3f0a3d70	403e147a
+obl/treewillowoakforestsu.spt	0	0	0	-1	-1	00000000	00000000	3de147ae	3ee66666	00000000	00000000
+obl/treewillowoakforestsu.spt	1	1.5	0.3	-1	-1	bfcf5c2a	3e99999a	3de147ae	3ee66666	3f8a3d71	40be147b
+obl/treewillowoakforestsu.spt	2	2.75	1	-1	-1	c108cccd	3f800000	3de147ae	3ee66666	40666666	419e6666
+obl/treewillowoakforestsu.spt	3	1000.25	2.5	-1	-1	c5a90f33	40200000	3de147ae	3ee66666	41100000	42460000
+obl/treewillowoakforestsu.spt	4	33.3	0.7	0.2	-1	c5aaeeb8	3f333333	3de147ae	3ee66666	402147ae	415dc28f
+obl/treewillowoakforestsu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3de147ae	3ee66666	402147ae	415dc28f
+obl/treewillowoakforestsu.spt	6	123456.79	0.05	1.25	-2.5	4902352d	3d4ccccd	3de147ae	3ee66666	3e3851eb	3f7d70a4
+obl/treewillowoakfreesu.spt						00000000	3e199999	3de147ae	3ee66666	3f0a3d70	403e147a
+obl/treewillowoakfreesu.spt	0	0	0	-1	-1	00000000	00000000	3de147ae	3ee66666	00000000	00000000
+obl/treewillowoakfreesu.spt	1	1.5	0.3	-1	-1	bfcf5c2a	3e99999a	3de147ae	3ee66666	3f8a3d71	40be147b
+obl/treewillowoakfreesu.spt	2	2.75	1	-1	-1	c108cccd	3f800000	3de147ae	3ee66666	40666666	419e6666
+obl/treewillowoakfreesu.spt	3	1000.25	2.5	-1	-1	c5a90f33	40200000	3de147ae	3ee66666	41100000	42460000
+obl/treewillowoakfreesu.spt	4	33.3	0.7	0.2	-1	c5aaeeb8	3f333333	3de147ae	3ee66666	402147ae	415dc28f
+obl/treewillowoakfreesu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3de147ae	3ee66666	402147ae	415dc28f
+obl/treewillowoakfreesu.spt	6	123456.79	0.05	1.25	-2.5	4902352d	3d4ccccd	3de147ae	3ee66666	3e3851eb	3f7d70a4
+obl/treewillowoakyoungsu.spt						00000000	3e199999	3de147ae	3f000000	3f199999	403e147a
+obl/treewillowoakyoungsu.spt	0	0	0	-1	-1	00000000	00000000	3de147ae	3f000000	00000000	00000000
+obl/treewillowoakyoungsu.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3de147ae	3f000000	3f99999a	40be147b
+obl/treewillowoakyoungsu.spt	2	2.75	1	-1	-1	c1180000	3f800000	3de147ae	3f000000	40800000	419e6666
+obl/treewillowoakyoungsu.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3de147ae	3f000000	41200000	42460000
+obl/treewillowoakyoungsu.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3de147ae	3f000000	40333333	415dc28f
+obl/treewillowoakyoungsu.spt	5	33.3	0.7	-1	3	40400000	3f333333	3de147ae	3f000000	40333333	415dc28f
+obl/treewillowoakyoungsu.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3de147ae	3f000000	3e4ccccd	3f7d70a4
+obl/treeyewforest.spt						00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treeyewforest.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+obl/treeyewforest.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+obl/treeyewforest.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+obl/treeyewforest.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+obl/treeyewforest.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treeyewforest.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+obl/treeyewforest.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+si/dbush03.spt						00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+si/dbush03.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+si/dbush03.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+si/dbush03.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+si/dbush03.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+si/dbush03.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+si/dbush03.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+si/dbush03.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+si/dbush04.spt						00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+si/dbush04.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+si/dbush04.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+si/dbush04.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+si/dbush04.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+si/dbush04.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+si/dbush04.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+si/dbush04.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+si/dbush08.spt						00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+si/dbush08.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+si/dbush08.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+si/dbush08.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+si/dbush08.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+si/dbush08.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+si/dbush08.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+si/dbush08.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+si/dbush09.spt						00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+si/dbush09.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+si/dbush09.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+si/dbush09.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+si/dbush09.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+si/dbush09.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+si/dbush09.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+si/dbush09.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+si/dbush13.spt						00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+si/dbush13.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+si/dbush13.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+si/dbush13.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+si/dbush13.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+si/dbush13.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+si/dbush13.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+si/dbush13.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+si/dbush15.spt						00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+si/dbush15.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+si/dbush15.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+si/dbush15.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+si/dbush15.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+si/dbush15.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+si/dbush15.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+si/dbush15.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+si/dbush16.spt						00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+si/dbush16.spt	0	0	0	-1	-1	00000000	00000000	3dcccccc	3ecccccd	00000000	00000000
+si/dbush16.spt	1	1.5	0.3	-1	-1	bfb851ec	3e99999a	3dcccccc	3ecccccd	3f75c290	40accccd
+si/dbush16.spt	2	2.75	1	-1	-1	c0f33333	3f800000	3dcccccc	3ecccccd	404ccccd	418fffff
+si/dbush16.spt	3	1000.25	2.5	-1	-1	c5964666	40200000	3dcccccc	3ecccccd	41000000	4233ffff
+si/dbush16.spt	4	33.3	0.7	0.2	-1	c597f0a3	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+si/dbush16.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccc	3ecccccd	400f5c29	41499999
+si/dbush16.spt	6	123456.79	0.05	1.25	-2.5	48e77af2	3d4ccccd	3dcccccc	3ecccccd	3e23d70b	3f666666
+si/dtree01.spt						00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/dtree01.spt	0	0	0	-1	-1	00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/dtree01.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccd	3f000000	3f99999a	40accccd
+si/dtree01.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccd	3f000000	40800000	41900000
+si/dtree01.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccd	3f000000	41200000	42340000
+si/dtree01.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/dtree01.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/dtree01.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccd	3f000000	3e4ccccd	3f666667
+si/dtree01leaves.spt						00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/dtree01leaves.spt	0	0	0	-1	-1	00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/dtree01leaves.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccd	3f000000	3f99999a	40accccd
+si/dtree01leaves.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccd	3f000000	40800000	41900000
+si/dtree01leaves.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccd	3f000000	41200000	42340000
+si/dtree01leaves.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/dtree01leaves.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/dtree01leaves.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccd	3f000000	3e4ccccd	3f666667
+si/dtree02.spt						00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/dtree02.spt	0	0	0	-1	-1	00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/dtree02.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccd	3f000000	3f99999a	40accccd
+si/dtree02.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccd	3f000000	40800000	41900000
+si/dtree02.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccd	3f000000	41200000	42340000
+si/dtree02.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/dtree02.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/dtree02.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccd	3f000000	3e4ccccd	3f666667
+si/dtree02leaves.spt						00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/dtree02leaves.spt	0	0	0	-1	-1	00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/dtree02leaves.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccd	3f000000	3f99999a	40accccd
+si/dtree02leaves.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccd	3f000000	40800000	41900000
+si/dtree02leaves.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccd	3f000000	41200000	42340000
+si/dtree02leaves.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/dtree02leaves.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/dtree02leaves.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccd	3f000000	3e4ccccd	3f666667
+si/dtree04.spt						00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/dtree04.spt	0	0	0	-1	-1	00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/dtree04.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccd	3f000000	3f99999a	40accccd
+si/dtree04.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccd	3f000000	40800000	41900000
+si/dtree04.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccd	3f000000	41200000	42340000
+si/dtree04.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/dtree04.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/dtree04.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccd	3f000000	3e4ccccd	3f666667
+si/dtree04leaves.spt						00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/dtree04leaves.spt	0	0	0	-1	-1	00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/dtree04leaves.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccd	3f000000	3f99999a	40accccd
+si/dtree04leaves.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccd	3f000000	40800000	41900000
+si/dtree04leaves.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccd	3f000000	41200000	42340000
+si/dtree04leaves.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/dtree04leaves.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/dtree04leaves.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccd	3f000000	3e4ccccd	3f666667
+si/dtree10.spt						00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/dtree10.spt	0	0	0	-1	-1	00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/dtree10.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccd	3f000000	3f99999a	40accccd
+si/dtree10.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccd	3f000000	40800000	41900000
+si/dtree10.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccd	3f000000	41200000	42340000
+si/dtree10.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/dtree10.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/dtree10.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccd	3f000000	3e4ccccd	3f666667
+si/dtree10leaves.spt						00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/dtree10leaves.spt	0	0	0	-1	-1	00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/dtree10leaves.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccd	3f000000	3f99999a	40accccd
+si/dtree10leaves.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccd	3f000000	40800000	41900000
+si/dtree10leaves.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccd	3f000000	41200000	42340000
+si/dtree10leaves.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/dtree10leaves.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/dtree10leaves.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccd	3f000000	3e4ccccd	3f666667
+si/maniabush01.spt						00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/maniabush01.spt	0	0	0	-1	-1	00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/maniabush01.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccd	3f000000	3f99999a	40accccd
+si/maniabush01.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccd	3f000000	40800000	41900000
+si/maniabush01.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccd	3f000000	41200000	42340000
+si/maniabush01.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/maniabush01.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/maniabush01.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccd	3f000000	3e4ccccd	3f666667
+si/maniabush02.spt						00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/maniabush02.spt	0	0	0	-1	-1	00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/maniabush02.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccd	3f000000	3f99999a	40accccd
+si/maniabush02.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccd	3f000000	40800000	41900000
+si/maniabush02.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccd	3f000000	41200000	42340000
+si/maniabush02.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/maniabush02.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/maniabush02.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccd	3f000000	3e4ccccd	3f666667
+si/maniabush03.spt						00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/maniabush03.spt	0	0	0	-1	-1	00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/maniabush03.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccd	3f000000	3f99999a	40accccd
+si/maniabush03.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccd	3f000000	40800000	41900000
+si/maniabush03.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccd	3f000000	41200000	42340000
+si/maniabush03.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/maniabush03.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/maniabush03.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccd	3f000000	3e4ccccd	3f666667
+si/maniatree01.spt						00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/maniatree01.spt	0	0	0	-1	-1	00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/maniatree01.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccd	3f000000	3f99999a	40accccd
+si/maniatree01.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccd	3f000000	40800000	41900000
+si/maniatree01.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccd	3f000000	41200000	42340000
+si/maniatree01.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/maniatree01.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/maniatree01.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccd	3f000000	3e4ccccd	3f666667
+si/maniatree02.spt						00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/maniatree02.spt	0	0	0	-1	-1	00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/maniatree02.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccd	3f000000	3f99999a	40accccd
+si/maniatree02.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccd	3f000000	40800000	41900000
+si/maniatree02.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccd	3f000000	41200000	42340000
+si/maniatree02.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/maniatree02.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/maniatree02.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccd	3f000000	3e4ccccd	3f666667
+si/maniatree03.spt						00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/maniatree03.spt	0	0	0	-1	-1	00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/maniatree03.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccd	3f000000	3f99999a	40accccd
+si/maniatree03.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccd	3f000000	40800000	41900000
+si/maniatree03.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccd	3f000000	41200000	42340000
+si/maniatree03.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/maniatree03.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/maniatree03.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccd	3f000000	3e4ccccd	3f666667
+si/maniatree04.spt						00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/maniatree04.spt	0	0	0	-1	-1	00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/maniatree04.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccd	3f000000	3f99999a	40accccd
+si/maniatree04.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccd	3f000000	40800000	41900000
+si/maniatree04.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccd	3f000000	41200000	42340000
+si/maniatree04.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/maniatree04.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/maniatree04.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccd	3f000000	3e4ccccd	3f666667
+si/maniatree05.spt						00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/maniatree05.spt	0	0	0	-1	-1	00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/maniatree05.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccd	3f000000	3f99999a	40accccd
+si/maniatree05.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccd	3f000000	40800000	41900000
+si/maniatree05.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccd	3f000000	41200000	42340000
+si/maniatree05.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/maniatree05.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/maniatree05.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccd	3f000000	3e4ccccd	3f666667
+si/maniatree06.spt						00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/maniatree06.spt	0	0	0	-1	-1	00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/maniatree06.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccd	3f000000	3f99999a	40accccd
+si/maniatree06.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccd	3f000000	40800000	41900000
+si/maniatree06.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccd	3f000000	41200000	42340000
+si/maniatree06.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/maniatree06.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/maniatree06.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccd	3f000000	3e4ccccd	3f666667
+si/maniatree08.spt						00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/maniatree08.spt	0	0	0	-1	-1	00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/maniatree08.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccd	3f000000	3f99999a	40accccd
+si/maniatree08.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccd	3f000000	40800000	41900000
+si/maniatree08.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccd	3f000000	41200000	42340000
+si/maniatree08.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/maniatree08.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/maniatree08.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccd	3f000000	3e4ccccd	3f666667
+si/maniatree09.spt						00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/maniatree09.spt	0	0	0	-1	-1	00000000	00000000	3dcccccd	3f000000	00000000	00000000
+si/maniatree09.spt	1	1.5	0.3	-1	-1	bfe66667	3e99999a	3dcccccd	3f000000	3f99999a	40accccd
+si/maniatree09.spt	2	2.75	1	-1	-1	c1180000	3f800000	3dcccccd	3f000000	40800000	41900000
+si/maniatree09.spt	3	1000.25	2.5	-1	-1	c5bbd800	40200000	3dcccccd	3f000000	41200000	42340000
+si/maniatree09.spt	4	33.3	0.7	0.2	-1	c5bdeccd	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/maniatree09.spt	5	33.3	0.7	-1	3	40400000	3f333333	3dcccccd	3f000000	40333333	4149999a
+si/maniatree09.spt	6	123456.79	0.05	1.25	-2.5	4910ace1	3d4ccccd	3dcccccd	3f000000	3e4ccccd	3f666667

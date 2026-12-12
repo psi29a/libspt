@@ -28,6 +28,7 @@ from libspt_re.spt_models import (
     float_bits,
     frond_geometry,
     frond_lods,
+    general_wind_settings,
     leaf_arrays,
     leaf_centre_in_wind,
     leaf_lod_choice,
@@ -40,6 +41,7 @@ from libspt_re.spt_models import (
     read_spt,
     rounded,
     self_shadow_coordinates,
+    set_wind_strength,
     tree_bounds,
     tree_wind_level,
     x87,
@@ -420,6 +422,26 @@ def test_every_shipped_tree_leaf_lighting():
 def _frond_variant(text: str) -> dict[int, float]:
     pairs = (item.split("=") for item in text.split(","))
     return {int(tag): float(value) if "." in value else int(value) for tag, value in pairs}
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_wind_strength():
+    """The 1011 values in the wind settings, then a run of SetWindStrength calls, for every shipped tree."""
+    mismatches = []
+    settings = None
+    for row in _rows("spt-wind-strength"):
+        if row["call"] == "":
+            settings = general_wind_settings(read_spt(_shipped(row["file"])))
+        else:
+            time, strength, previous_strength, previous_phase = (
+                rounded(float(row[column])) for column in ("time", "strength", "previous_strength", "previous_phase")
+            )
+            settings = set_wind_strength(settings, time, strength, previous_strength, previous_phase)
+        values = (settings.phase, settings.strength, settings.x, settings.y, settings.rate_y, settings.rate_x)
+        expected = tuple(row[column] for column in ("phase", "strength_after", "x", "y", "rate_y", "rate_x"))
+        if tuple(float_bits(value) for value in values) != expected:
+            mismatches.append((row["file"], row["call"]))
+    assert not mismatches
 
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")

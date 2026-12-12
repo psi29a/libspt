@@ -605,6 +605,48 @@ def leaf_lighting(readers: GameReaders, name: str, data: bytes) -> list[list[obj
 
 FROND_ENGINE = 0x5C  # in the tree object
 FROND_LODS = 0x1C  # begin and end of the frond engine's list of LODs, 16 bytes each
+# The tree's wind settings (tree +0x10): the 1011 values as Compute applies them, then the API's
+# SetWindStrength(strength, previous strength, previous phase), -1 meaning the settings' own value.
+APPLY_GENERAL_WIND = 0x00793C00  # thiscall on the settings (the 1011 values: inner tree +0xf4)
+SET_WIND_STRENGTH = 0x0078BBF0  # thiscall on the tree
+WIND_TIME = 0x00B42A0C
+INNER_GENERAL_WIND = 0xF4
+WIND_STRENGTH_CALLS = (
+    # time, strength, previous strength, previous phase
+    (0.0, 0.0, -1.0, -1.0),
+    (1.5, 0.3, -1.0, -1.0),
+    (2.75, 1.0, -1.0, -1.0),
+    (1000.25, 2.5, -1.0, -1.0),
+    (33.3, 0.7, 0.2, -1.0),
+    (33.3, 0.7, -1.0, 3.0),
+    (123456.79, 0.05, 1.25, -2.5),
+)
+
+
+def _wind_settings(emu: Emu, settings: int) -> list[str]:
+    """Phase, strength, 5004 x and y, and the two rates, as float bits."""
+    return [emu.read(settings + offset, 4)[::-1].hex() for offset in (0, 4, 0x18, 0x1C, 0x20, 0x24)]
+
+
+def wind_strength(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
+    """The wind settings after the 1011 values are applied, and after each SetWindStrength call."""
+    emu = readers.emu
+    tree = readers.zeroed(TREE_OBJECT_SIZE)
+    emu.call(TREE_CONSTRUCTOR, ecx=tree)
+    buffer = emu.alloc(len(data))
+    emu.write(buffer, data)
+    if not emu.call(LOAD_TREE, buffer, len(data), ecx=tree) & 0xFF:
+        raise ValueError("the game's reader refused the file")
+    settings = emu.r32(tree + 0x10)
+    emu.call(APPLY_GENERAL_WIND, emu.r32(tree) + INNER_GENERAL_WIND, ecx=settings)
+    rows: list[list[object]] = [[name, "", "", "", "", "", *_wind_settings(emu, settings)]]
+    for index, (time, strength, previous_strength, previous_phase) in enumerate(WIND_STRENGTH_CALLS):
+        emu.write(WIND_TIME, struct.pack("<f", time))
+        emu.call(SET_WIND_STRENGTH, strength, previous_strength, previous_phase, ecx=tree)
+        rows.append([name, index, time, strength, previous_strength, previous_phase, *_wind_settings(emu, settings)])
+    return rows
+
+
 # A tree file without one of these blocks: what the game's tree uses instead.
 MISSING_BLOCK_FILES = ("obl/treeblacklocust.spt",)
 CRT_SRAND = 0x009859D0
@@ -979,6 +1021,23 @@ ORACLES: dict[str, tuple[list[str], Callable[[GameReaders, str, bytes], list[lis
     ),
     "spt-leaf-cpu-wind": (["file", "lod", "leaves", "centres_sha256"], leaf_cpu_wind),
     "spt-leaf-wind": (["file", "lod", "leaves", "weights_sha256", "matrices_sha256"], leaf_wind),
+    "spt-wind-strength": (
+        [
+            "file",
+            "call",
+            "time",
+            "strength",
+            "previous_strength",
+            "previous_phase",
+            "phase",
+            "strength_after",
+            "x",
+            "y",
+            "rate_y",
+            "rate_x",
+        ],
+        wind_strength,
+    ),
     "spt-missing-blocks": (
         ["file", "removed_block", "previous_flag_22000", "flare_seed", "wind_level", "fade_offset", "flag_22000"],
         missing_blocks,

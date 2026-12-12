@@ -352,6 +352,7 @@ class Tree:
     composite: dict[int, object] = field(default_factory=dict)  # 10002-10007
     fronds: dict[int, object] = field(default_factory=dict)  # 13002-14008
     shadow: dict[int, object] = field(default_factory=dict)  # 18002-18005
+    wind: dict[int, object] = field(default_factory=dict)  # 5000-5006
     frond_textures: list[dict[int, object]] = field(default_factory=list)  # 14002-14006 each
 
 
@@ -425,7 +426,7 @@ def read_spt(data: bytes) -> Tree:
         elif tag == 1004:
             _leaf_data(stream, tree)
         elif tag == 1011:
-            stream.fields(1012, range(5000, 5007))
+            tree.wind = stream.fields(1012, range(5000, 5007))
         else:
             raise SptError("malformed SpeedTree SPT file")
         tag = stream.int()
@@ -924,6 +925,39 @@ BASE_RADIUS_LIMIT = rounded(0.85)
 
 def _uniform_row(low: float, high: float) -> TraceRow:
     return ("uniform", "", "", float_bits(low), float_bits(high))
+
+
+@dataclass(frozen=True)
+class WindSettings:
+    phase: float
+    strength: float
+    x: float  # 5004 x
+    y: float  # 5004 y
+    rate_y: float  # 8 · strength · y
+    rate_x: float  # 180 · strength · x
+
+
+def general_wind_settings(tree: Tree, phase: float = 0.0) -> WindSettings:
+    """The wind settings as Compute leaves them: 5004 x and y, strength 5005, and the two rates."""
+    x, y, _ = tree.wind[5004]
+    strength = tree.wind[5005]
+    return WindSettings(phase, strength, x, y, rounded(strength * 8.0 * y), rounded(strength * 180.0 * x))
+
+
+def set_wind_strength(
+    settings: WindSettings, time: float, strength: float, previous_strength: float = -1.0, previous_phase: float = -1.0
+) -> WindSettings:
+    """SetWindStrength: new rates, and a phase moved so that phase + time · rate_y stays where it was.
+    -1 stands for the settings' own strength or phase."""
+    if previous_strength == -1.0:
+        previous_strength = settings.strength
+    if previous_phase == -1.0:
+        previous_phase = settings.phase
+    rate_y = rounded(strength * 8.0 * settings.y)
+    rate_x = rounded(strength * 180.0 * settings.x)
+    previous_rate = rounded(8.0 * previous_strength * settings.y)
+    phase = rounded((previous_phase + time * previous_rate) - time * rate_y)
+    return WindSettings(phase, strength, settings.x, settings.y, rate_y, rate_x)
 
 
 def tree_wind_level(tree: Tree) -> int:

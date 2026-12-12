@@ -185,8 +185,8 @@ has no default. [decompiled]
 | 5001 | vector | not used by the game | [decompiled] |
 | 5002 | vector | kept by the reader; no use found | [decompiled] |
 | 5003 | vector | not used by the game | [decompiled] |
-| 5004 | vector | engine wind settings (x and y used) | [decompiled] |
-| 5005 | float | engine wind settings scale | [decompiled] |
+| 5004 | vector | wind settings *x* and *y* (spt-growth.md, *Wind settings*) | [decompiled] [oracle: spt-wind-strength] |
+| 5005 | float | wind strength the tree starts with | [decompiled] [oracle: spt-wind-strength] |
 | 5006 | byte | not used by the game | [decompiled] |
 
 ## 7000: leaf LOD
