@@ -155,3 +155,6 @@ establishes it. Don't infer layout from files alone.
   (search for their byte patterns) before suspecting the arithmetic.
 - A hook at a function's end fires in completion order: with recursion, the
   first record is a leaf of the call tree, not the root.
+- Write constants in the spec in decimal: the role guard reads 6 to 8 hex
+  digits after `0x` as an address. Run `python3 tools/role_guard.py trunk`
+  before every push, not after.
