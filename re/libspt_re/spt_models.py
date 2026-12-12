@@ -824,7 +824,8 @@ def lod_branches(weights: list[float], lod: dict[int, object], keys: list[float]
         largest = max(largest, weight)
     cut = rounded(1.0 - lod[9014])
     big = [i for i, weight in enumerate(weights) if cut * largest < weight]
-    rest = sorted((i for i in range(len(weights)) if i not in big), key=lambda i: -keys[i])
+    rest = [i for i in range(len(weights)) if i not in big]
+    library_sort(rest, lambda a, b: keys[a] > keys[b])
     order = list(reversed(big)) + rest
     count = lod[9007]
     chosen = []
@@ -1567,7 +1568,7 @@ def frond_lods(order: GrowthOrder) -> list[list[Guide]]:
             rest.append(guide)
         else:
             big.append(guide)
-    rest.sort(key=lambda guide: -guide.key)
+    library_sort(rest, lambda a, b: a.key > b.key)
     ordered = list(reversed(big)) + rest
     count = fronds.get(13009, 1)
     levels = []
@@ -1676,3 +1677,127 @@ def branch_wind_arrays(order: GrowthOrder, start: int, count: int) -> tuple[list
             weights += [rounded(1.0 - weight)] * ring
             matrices += bytes([(order.wind_inputs[index] & 0xFF) % count + start]) * ring
     return weights, bytes(matrices)
+
+
+SORT_INSERTION_LIMIT = 32
+
+
+class _LibrarySort:
+    """The games' C++ library sort: introsort, so equal items end up where the games put them."""
+
+    def __init__(self, items: list, before: Callable[[object, object], bool]) -> None:
+        self.items, self.before = items, before
+
+    def swap(self, a: int, b: int) -> None:
+        self.items[a], self.items[b] = self.items[b], self.items[a]
+
+    def median3(self, a: int, b: int, c: int) -> None:
+        items, before = self.items, self.before
+        if before(items[b], items[a]):
+            self.swap(a, b)
+        if before(items[c], items[b]):
+            self.swap(b, c)
+            if before(items[b], items[a]):
+                self.swap(a, b)
+
+    def median(self, first: int, mid: int, last: int) -> None:
+        if last - first > 40:
+            step = (last - first + 1) // 8
+            self.median3(first, first + step, first + 2 * step)
+            self.median3(mid - step, mid, mid + step)
+            self.median3(last - 2 * step, last - step, last)
+            self.median3(first + step, mid, last - step)
+        else:
+            self.median3(first, mid, last)
+
+    def equal(self, a: object, b: object) -> bool:
+        return not self.before(a, b) and not self.before(b, a)
+
+    def scan_up(self, pivot: int, plast: int, gfirst: int, last: int) -> tuple[int, int]:
+        while gfirst < last:
+            if self.before(self.items[pivot], self.items[gfirst]):
+                pass
+            elif self.before(self.items[gfirst], self.items[pivot]):
+                break
+            else:
+                self.swap(plast, gfirst)
+                plast += 1
+            gfirst += 1
+        return plast, gfirst
+
+    def scan_down(self, pivot: int, first: int, glast: int) -> tuple[int, int]:
+        while first < glast:
+            if self.before(self.items[glast - 1], self.items[pivot]):
+                pass
+            elif self.before(self.items[pivot], self.items[glast - 1]):
+                break
+            else:
+                pivot -= 1
+                self.swap(pivot, glast - 1)
+            glast -= 1
+        return pivot, glast
+
+    def partition(self, first: int, last: int) -> tuple[int, int]:
+        mid = first + (last - first) // 2
+        self.median(first, mid, last - 1)
+        pfirst, plast = mid, mid + 1
+        while first < pfirst and self.equal(self.items[pfirst - 1], self.items[pfirst]):
+            pfirst -= 1
+        while plast < last and self.equal(self.items[plast], self.items[pfirst]):
+            plast += 1
+        gfirst, glast = plast, pfirst
+        while True:
+            plast, gfirst = self.scan_up(pfirst, plast, gfirst, last)
+            pfirst, glast = self.scan_down(pfirst, first, glast)
+            if glast == first and gfirst == last:
+                return pfirst, plast
+            if glast == first:
+                if plast != gfirst:
+                    self.swap(pfirst, plast)
+                plast += 1
+                self.swap(pfirst, gfirst)
+                pfirst, gfirst = pfirst + 1, gfirst + 1
+            elif gfirst == last:
+                glast, pfirst = glast - 1, pfirst - 1
+                if glast != pfirst:
+                    self.swap(glast, pfirst)
+                plast -= 1
+                self.swap(pfirst, plast)
+            else:
+                glast -= 1
+                self.swap(gfirst, glast)
+                gfirst += 1
+
+    def insertion(self, first: int, last: int) -> None:
+        items = self.items
+        for following in range(first + 1, last):
+            value = items[following]
+            if self.before(value, items[first]):
+                items[first + 1 : following + 1] = items[first:following]
+                items[first] = value
+            else:
+                hole = following
+                while self.before(value, items[hole - 1]):
+                    items[hole] = items[hole - 1]
+                    hole -= 1
+                items[hole] = value
+
+    def sort(self, first: int, last: int, ideal: int) -> None:
+        while last - first > SORT_INSERTION_LIMIT and ideal > 0:
+            low, high = self.partition(first, last)
+            ideal = ideal // 2 + (ideal // 2) // 2
+            if low - first < last - high:
+                self.sort(first, low, ideal)
+                first = high
+            else:
+                self.sort(high, last, ideal)
+                last = low
+        if last - first > SORT_INSERTION_LIMIT:
+            raise NotImplementedError("heap sort fallback: not reached by any shipped tree")
+        if last - first > 1:
+            self.insertion(first, last)
+
+
+def library_sort(items: list, before: Callable[[object, object], bool]) -> None:
+    """Sort `items` in place as the games' C++ library does; `before(a, b)`: a goes before b."""
+    _LibrarySort(items, before).sort(0, len(items), len(items))

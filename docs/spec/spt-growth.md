@@ -485,10 +485,39 @@ The draws continue the generator where growth left it. Before them the games
 seed the generator from the clock, but only the first time in the process:
 a flag of theirs remembers it. Every tree after the first therefore gets
 reproducible keys, and the oracles run in that state. A library should
-continue from growth. [decompiled] [oracle: spt-branch-lods] When keys tie, the order is whatever the games' C++ library sort gives.
-Keeping equal keys in their order matches every shipped tree except four,
-which have more than 32 branches and ties that matter at LOD 0; the library's
-sort switches method above some size [hypothesis]. [decompiled] [oracle: spt-branch-lods]
+continue from growth. [decompiled] [oracle: spt-branch-lods] **The sort.** The games sort the keys with their C++ library's sort, which
+is not stable; matching it matters when keys tie. With *a* before *b* when
+*a*'s key is greater: [decompiled] [oracle: spt-branch-lods]
+
+1. With *n* items and a budget *β* = *n*: while more than 32 items remain
+   and *β* > 0, partition the range, set *β* to ⌊*β*/2⌋ + ⌊⌊*β*/2⌋/2⌋, sort
+   the smaller side by these rules and go on with the larger one. A range of
+   more than 32 with no budget left is heap-sorted (no shipped tree gets
+   there); 2 to 32 items are insertion-sorted.
+2. Partition of [*f*, *l*): *m* = *f* + ⌊(*l* − *f*)/2⌋. The median of
+   three orders the items at positions *x*, *y*, *z* by swapping: *x* and
+   *y* when *y* goes before *x*; then *y* and *z* when *z* goes before *y*,
+   and after that *x* and *y* again when needed. With more than 40 items
+   (*l* − 1 − *f* > 40) and *s* = ⌊(*l* − *f*)/8⌋, it is done on (*f*, *f* +
+   *s*, *f* + 2*s*), (*m* − *s*, *m*, *m* + *s*), (*l* − 1 − 2*s*, *l* − 1 −
+   *s*, *l* − 1), then (*f* + *s*, *m*, *l* − 1 − *s*); otherwise on (*f*,
+   *m*, *l* − 1).
+3. The pivot range starts as [*m*, *m* + 1) and grows over neighbours equal
+   to the pivot on both sides. Then, scanning up from its end, items equal
+   to the pivot are swapped onto the range's end and the scan stops at the
+   first item that goes before the pivot; scanning down from its start, the
+   same mirrored, stopping at the first item the pivot goes before. When both
+   scans stop inside, those two items swap and both scans go on. When only
+   the downward scan reached *f*: if the range's end isn't the stopped item,
+   the range's first item swaps with its end; the range then grows by one at
+   the end, its first item swaps with the stopped item, and the range moves
+   up by one. When only the upward scan reached *l*: mirrored (the item
+   below the range and the range's last move). When both finished, the
+   pivot range splits the items: before it the ones that go first.
+4. Insertion sort: each item in turn, when it goes before the first, moves
+   to the front; otherwise it moves down past the items it goes before.
+
+Frond LOD uses the same sort on its keys. [decompiled]
 
 ### Children
 
@@ -900,7 +929,7 @@ the array is meaningless. [decompiled] [oracle: spt-self-shadow]
 | A tree without 16013 | the flare seed the reader leaves: decide (see open questions) | [decompiled] |
 | Every branch LOD of every shipped tree | joined strips bit-exact, except the cases below | [oracle: spt-branch-lods] |
 | 9013 > 0 (2 shipped trees) | keys drawn from where growth left the generator; LODs bit-exact | [oracle: spt-branch-lods] |
-| Equal keys among more than 32 branches (4 shipped trees, LOD 0) | the games' library sort order; not specified | [oracle: spt-branch-lods] |
+| Equal keys among more than 32 branches (4 shipped trees, LOD 0) | the library sort's order; bit-exact | [oracle: spt-branch-lods] |
 | LOD share 0 | no branches: 0 strips, 0 indices | [oracle: spt-branch-lods] |
 | Leaf centres of every shipped tree | count and centres bit-exact, in order | [oracle: spt-leaves] |
 | Collision modes 1 and 2 (both in shipped trees) | the same leaves dropped | [oracle: spt-leaves] |
@@ -935,8 +964,6 @@ the array is meaningless. [decompiled] [oracle: spt-self-shadow]
 ## Open questions
 
 - Fallout 3 and New Vegas: whether they choose seeds the same way.
-- The order of equal LOD keys among more than 32 branches (the games' C++
-  library sort).
 - The flare seed of a tree without 16013, and flag 22000 of a tree without
   it: the games keep a value from elsewhere.
 - The oracles run the C library's x87 code for cos, sin, arccos and pow; on

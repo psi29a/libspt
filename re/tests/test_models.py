@@ -256,16 +256,6 @@ def test_branch_vertices_of_every_shipped_tree():
     assert not mismatches
 
 
-# The games order equal keys
-# as their C++ library's sort leaves them: not modelled (spt-growth.md, open questions).
-TIED_LOD_KEYS = {
-    "obl/treeblacklocust.spt",
-    "obl/treecpsnowgum.spt",
-    "obl/treesnowgumfree.spt",
-    "obl/treeswampcypressforestfg08.spt",
-}
-
-
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
 def test_branch_lods_of_every_shipped_tree():
     rows = _rows("spt-branch-lods")
@@ -289,7 +279,7 @@ def test_branch_lods_of_every_shipped_tree():
                 joined += [joined[-1], strip[0]] if joined else []
                 joined += strip
             digest = hashlib.sha256(struct.pack(f"<{len(joined)}H", *joined)).hexdigest()[:16]
-            if digest != row["indices_sha256"] and not (file in TIED_LOD_KEYS and row["lod"] == "0"):
+            if digest != row["indices_sha256"]:
                 mismatches.append((file, row["lod"]))
     assert not mismatches
 
