@@ -28,6 +28,7 @@ from libspt_re.spt_models import (
     frond_geometry,
     frond_lods,
     leaf_arrays,
+    leaf_centre_in_wind,
     leaf_lod_choice,
     leaf_lods,
     leaf_wind_matrix,
@@ -40,7 +41,7 @@ from libspt_re.spt_models import (
     tree_bounds,
     x87,
 )
-from libspt_re.spt_oracles import patch_fronds
+from libspt_re.spt_oracles import CHOSEN_WIND_MATRICES, patch_fronds
 
 ORACLES = Path(__file__).resolve().parents[2] / "tests" / "oracles"
 CURVE_READ_POINTS = tuple(rounded(x) for x in (0.0, 0.1, 0.25, 0.333, 0.5, 0.77, 0.999, 1.0))
@@ -524,4 +525,23 @@ def test_frond_geometry():
         }
         if any(row[k] != value for k, value in got.items()):
             mismatches.append((*key, row["lod"]))
+    assert not mismatches
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_every_shipped_tree_leaf_cpu_wind():
+    matrices = [tuple(rounded(value) for value in matrix) for matrix in CHOSEN_WIND_MATRICES]
+    rows = _rows("spt-leaf-cpu-wind")
+    mismatches = []
+    for file in sorted({row["file"] for row in rows}):
+        tree = read_spt(_shipped(file))
+        order = GrowthOrder(tree)
+        order.grow(tree.properties[2005])
+        branch_lod_keys(order, [branch_weight(sections) for sections in order.sections])
+        levels = leaf_lods(order)
+        for row in (row for row in rows if row["file"] == file):
+            leaves = levels[int(row["lod"])] if int(row["lod"]) < len(levels) else []
+            centres = b"".join(struct.pack("<3f", *leaf_centre_in_wind(leaf, matrices, 2, 5)) for leaf in leaves)
+            if (str(len(leaves)), _digest16(centres)) != (row["leaves"], row["centres_sha256"]):
+                mismatches.append((file, row["lod"]))
     assert not mismatches

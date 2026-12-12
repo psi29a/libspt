@@ -756,6 +756,47 @@ def branch_wind(readers: GameReaders, name: str, data: bytes) -> list[list[objec
     return [[name, vertices, _digest(weights), _digest(matrices)]]
 
 
+WIND_MATRICES = 0x00B42A14  # pointer to the engine's wind matrices, 4 x 4 floats each
+WIND_METHOD = 0x10  # in the wind settings: 1 moves leaves on the CPU
+# Picked for the oracle: matrix i turns a little about z, scales a little and moves by i.
+CHOSEN_WIND_MATRICES = [
+    (0.99, 0.05 * i, 0.0, 0.0, -0.05 * i, 0.99, 0.0, 0.0, 0.0, 0.0, 1.01, 0.0, 0.1 * i, -0.2, 0.3 * i, 1.0)
+    for i in range(CHOSEN_MATRIX_START + CHOSEN_MATRIX_COUNT)
+]
+
+
+def leaf_cpu_wind(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
+    """Leaf centres of each leaf LOD with the engine's wind matrices applied on the CPU."""
+    emu = readers.emu
+    emu.write(SEEDED_FROM_CLOCK, b"\x01")
+    matrices = emu.alloc(64 * len(CHOSEN_WIND_MATRICES))
+    for i, matrix in enumerate(CHOSEN_WIND_MATRICES):
+        emu.write(matrices + 64 * i, struct.pack("<16f", *matrix))
+    emu.w32(WIND_MATRICES, matrices)
+    tree = readers.zeroed(TREE_OBJECT_SIZE)
+    emu.call(TREE_CONSTRUCTOR, ecx=tree)
+    buffer = emu.alloc(len(data))
+    emu.write(buffer, data)
+    if not emu.call(LOAD_TREE, buffer, len(data), ecx=tree) & 0xFF:
+        raise ValueError("the game's reader refused the file")
+    mesh = emu.r32(tree + LEAF_MESH)
+    settings = emu.r32(mesh + LEAF_WIND_SETTINGS)
+    emu.write(mesh + LEAF_WIND_ON, b"\x01")
+    emu.w32(settings + WIND_METHOD, 1)
+    emu.write(settings + WIND_MATRIX_START, bytes([CHOSEN_MATRIX_START]))
+    emu.write(settings + WIND_MATRIX_COUNT, bytes([CHOSEN_MATRIX_COUNT]))
+    if not emu.call(COMPUTE, 0, 1, 1, ecx=tree, instruction_limit=4_000_000_000) & 0xFF:
+        raise ValueError("the game's growth failed")
+    rows: list[list[object]] = []
+    for lod in range(emu.r32(emu.r32(tree) + LEAF_LOD_COUNT) & 0xFFFF):
+        out = readers.zeroed(GEOMETRY_OUT_SIZE)
+        emu.call(GET_GEOMETRY, out, GEOMETRY_LEAVES, -1, -1, lod, ecx=tree)
+        table = struct.unpack("<17I", emu.read(out + 0x78, 0x44))
+        count = table[3] if table[0] & 0xFF else 0
+        rows.append([name, lod, count, _digest(_vectors(emu, table[6], count))])
+    return rows
+
+
 LOD_LEVEL = 0x14  # in the object the tree points to first: 1 near, 0 far
 LEAF_CHOICE_FILES = (
     "fo3/euonymusbush01.spt",
@@ -889,6 +930,7 @@ ORACLES: dict[str, tuple[list[str], Callable[[GameReaders, str, bytes], list[lis
         ],
         lod_choice,
     ),
+    "spt-leaf-cpu-wind": (["file", "lod", "leaves", "centres_sha256"], leaf_cpu_wind),
     "spt-leaf-wind": (["file", "lod", "leaves", "weights_sha256", "matrices_sha256"], leaf_wind),
     "spt-fronds": (
         [

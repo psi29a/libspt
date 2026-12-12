@@ -2024,3 +2024,24 @@ def frond_geometry(order: GrowthOrder, levels: list[list[Guide]]) -> tuple[list[
                 pieces += blade_strips(fronds, starts[q], len(guide.points))
         strips.append(join_strips(pieces))
     return vertices, strips
+
+
+def wind_matrix_times(matrix: tuple[float, ...], c: Vector) -> Vector:
+    """The engine's 4 x 4 wind matrix applied to a point, as a row vector with the translation."""
+    return (
+        rounded(((matrix[4] * c[1] + matrix[0] * c[0]) + matrix[8] * c[2]) + matrix[12]),
+        rounded(((matrix[1] * c[0] + matrix[5] * c[1]) + matrix[9] * c[2]) + matrix[13]),
+        rounded(((matrix[2] * c[0] + matrix[6] * c[1]) + matrix[10] * c[2]) + matrix[14]),
+    )
+
+
+def leaf_centre_in_wind(leaf: Leaf, matrices: list[tuple[float, ...]], start: int, count: int) -> Vector:
+    """A leaf's centre moved by its wind matrix on the CPU, scaled by 1 - its wind weight."""
+    weight = rounded(1.0 - leaf.wind_weight)
+    moved = wind_matrix_times(matrices[leaf_wind_matrix(leaf, start, count)], leaf.centre)
+    c = leaf.centre
+    return (
+        rounded(weight * (moved[0] - c[0]) + c[0]),
+        rounded(c[1] + weight * (moved[1] - c[1])),
+        rounded(c[2] + (moved[2] - c[2]) * weight),
+    )
