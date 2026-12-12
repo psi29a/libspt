@@ -169,3 +169,6 @@ establishes it. Don't infer layout from files alone.
   for every tree after the first.
 - `pgrep -f` and `pkill -f` match their own shell's command line when the
   pattern appears in it: wait on a PID, not on a pattern.
+- Never rewrite a spec range by slicing between two headings: sections added
+  later between them vanish silently. Replace an exact paragraph, and diff
+  the spec's lines against the previous commit before committing.

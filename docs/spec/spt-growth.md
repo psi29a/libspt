@@ -1059,7 +1059,8 @@ own geometry does not. [decompiled]
 - The oracles run the C library's x87 code for cos, sin, arccos and pow; on
   machines with SSE2 the games may use its SSE2 versions. Both are rounded to
   float at once, so results should agree [hypothesis].
-- How the engines animate wind from the 1011 values, and branch lighting.
+- How the engines animate wind from the 1011 values, and light branches and
+  fronds from 8002, 8003, 8008 and 8009: the tree's own code never reads them.
 - The leaf group count: the games set it (Oblivion: 2 with three leaf maps
   or fewer, else 1; 3 by default); it changes the cards and the number of
   phase draws, no positions. A library needs its own rule.

@@ -224,16 +224,20 @@ A material is 13 floats: three colours of three floats each, a fourth colour
 of three floats, and one more float. [decompiled] Which colour is which is a
 \[hypothesis\]: diffuse, ambient, specular, emissive, shininess.
 
+Growing a tree and building its geometry read only 8004 to 8007; with
+the branch lighting switched on in a shipped tree (8002 = 1), branch
+colours stay white. The others are for the engine. [decompiled]
+
 | Tag | Value | Meaning | Sources |
 | -- | -- | -- | -- |
-| 8002 | int, used as a float | branch lighting style [hypothesis] | [decompiled] |
-| 8003 | material | branch material [hypothesis] | [decompiled] |
+| 8002 | int, used as a float | branch lighting style [hypothesis]; growth and geometry never read it | [decompiled] |
+| 8003 | material | branch material [hypothesis]; growth and geometry never read it | [decompiled] |
 | 8004 | int, used as a float | leaf lighting: 0 dynamic (normals handed out), otherwise static | [decompiled] [oracle: spt-leaf-lods] |
 | 8005 | material | leaf material for static lighting: 3 to 5 scale the lights' specular colour, 9 to 11 are added per light | [decompiled] [oracle: spt-leaf-lighting] |
 | 8006 | float | static leaf lighting: the darkest level | [decompiled] [oracle: spt-leaf-lods] |
 | 8007 | int, used as a float | static leaf lighting: bit 1 by the engine's lights, bit 2 by the angle to the brightest | [decompiled] [oracle: spt-leaf-lods] |
-| 8008 | int, used as a float |  | [decompiled] |
-| 8009 | material | frond material [hypothesis] | [decompiled] |
+| 8008 | int, used as a float | growth and geometry never read it | [decompiled] |
+| 8009 | material | frond material [hypothesis]; growth and geometry never read it | [decompiled] |
 
 ### 9000: LOD, ends with 9001
 
