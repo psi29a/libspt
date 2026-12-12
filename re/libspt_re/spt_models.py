@@ -971,8 +971,9 @@ def flare_seed(tree: Tree) -> int:
 
 
 class GrowthOrder:
-    def __init__(self, tree: Tree) -> None:
+    def __init__(self, tree: Tree, *, single_precision: bool = False) -> None:
         self.tree = tree
+        self.single_precision = single_precision  # Fallout 3's build: SSE, every step rounded to float
         self.parents: list[int | None] = []
         self.branch_xs: list[float] = []
         self.current: int | None = None
@@ -1179,7 +1180,10 @@ class GrowthOrder:
     ) -> None:
         values = self.tree.levels[level]
         first, last = values[6010], values[6011]
-        count = int(values[6012] / size * length)
+        if self.single_precision:
+            count = int(rounded(rounded(values[6012] / size) * length))
+        else:
+            count = int(values[6012] / size * length)
         leaves = level + 1 >= len(self.tree.levels) - 1
         for child in range(count):
             if leaves:
@@ -1270,8 +1274,9 @@ class GrowthOrder:
             size = leaf_map.get(4005, LEAF_MAP_DEFAULTS[4005])
             width, height = (rounded(value * self.tree.properties[2006]) for value in size[:2])
             reach = rounded(data.get(3007, 0.0) * max(width, height))
+            near = rounded if self.single_precision else float
             for placed in others_placed:
-                if all(placed.centre[i] - reach < centre[i] < placed.centre[i] + reach for i in range(3)):
+                if all(near(placed.centre[i] - reach) < centre[i] < near(placed.centre[i] + reach) for i in range(3)):
                     return
         group = int(self.uniform(0.0, ROCK_GROUP_PICK)) % self.leaf_groups
         shade = int(self.leaf_shading(branch, x) * 255.0) & 0xFF

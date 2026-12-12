@@ -67,6 +67,27 @@ bytes, load `0x0078df90(buffer, size)`, Compute `0x0078cca0(0, seed, 1)`,
 GetGeometry `0x0078c6f0(out, parts, branch LOD, frond LOD, leaf LOD)`. It takes
 0.3 to 2 seconds per tree.
 
+## Find the same code in another game's build
+
+Fallout 3's SpeedTree code is the same source built with SSE, so byte
+patterns don't carry over. What worked:
+
+- A string both builds use (an error text), then its reference: one function
+  for sure.
+- A game function that calls many SpeedTree functions in a fixed order (the
+  tree setup): line the two call lists up, call for call.
+- Normalised mnemonic sequences (`movss` as `fld` and so on) compared with
+  `difflib` over a range of functions. Scores of 0.6 or more were right;
+  below 0.55 check by hand.
+- A characteristic instruction run (`divss`, `mulss`, `cvttss2si` for the
+  child count) scanned for directly.
+- For a game class: the constructor that stores the form type byte next to
+  its vtable, then the vtable's slots.
+
+Check a match by its arguments and the calls it makes before trusting it.
+A build encrypted by its copy protection (New Vegas: one function prologue
+in `.text`) is left alone.
+
 ## Turn a finding into an oracle
 
 - One function in `spt_oracles.py` per oracle, registered in `ORACLES`
@@ -172,3 +193,6 @@ establishes it. Don't infer layout from files alone.
 - Never rewrite a spec range by slicing between two headings: sections added
   later between them vanish silently. Replace an exact paragraph, and diff
   the spec's lines against the previous commit before committing.
+- A plain `uv sync` removes the `ghidra` group, so `spt-ghidra` fails with "No
+  module named 'pyghidra'". After adding a script entry, sync with
+  `uv sync --group ghidra`.

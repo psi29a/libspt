@@ -29,6 +29,7 @@ scripts.spt-ghidra = "libspt_re.ghidra:main"
 scripts.spt-inspect = "libspt_re.inspect_exe:main"
 scripts.spt-layout = "libspt_re.spt_layout:main"
 scripts.spt-oracles = "libspt_re.spt_oracles:main"
+scripts.spt-fo3-oracles = "libspt_re.fo3_oracles:main"
 
 [dependency-groups]
 dev = [

@@ -18,11 +18,13 @@ uv run --project re --group ghidra spt-ghidra import
 | `libspt_re/oracle.py` | Writes and reads `tests/oracles/*.tsv` |
 | `libspt_re/inspect_exe.py` | `spt-inspect`: strings, raw references, disassembly, constants, without Ghidra |
 | `libspt_re/spt_oracles.py` | `spt-oracles`: runs the game's SpeedTree code in Unicorn and writes `tests/oracles/` |
+| `libspt_re/fo3_oracles.py` | `spt-fo3-oracles`: the same for Fallout 3's build (`LIBSPT_FO3_EXE`, else the Steam path) |
 | `libspt_re/ghidra.py` | Headless Ghidra through PyGhidra: import, decompile, cross-references, into `work/` |
 | `notes/methods.md` | How we do research here: start with this |
 | `notes/` | Research notes with addresses: which function does what, and how we know |
 | `work/` | Git-ignored: the Ghidra project and decompiled output. Never leaves this machine |
 
 Ghidra 12 needs a JDK 21 or later. `spt-ghidra` uses `GHIDRA_INSTALL_DIR`, else the snap
-(`snap install ghidra`). Importing Oblivion.exe takes about 2.5 minutes. PyGhidra prints
+(`snap install ghidra`). Importing Oblivion.exe takes about 2.5 minutes. For Fallout 3, run it with
+`LIBSPT_GAME_EXE` set to `Fallout3.exe`; both programs share one project. PyGhidra prints
 "Java slot is null" tracebacks when the JVM shuts down; they are harmless.

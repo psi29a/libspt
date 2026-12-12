@@ -110,7 +110,35 @@ that swallowed 2007, and the files alone couldn't show it.
 version string, `BezierSpline` and the reader's error texts ("malformed
 general tree information", "malformed flare info", "malformed billboard leaf",
 "premature end of file reached parsing new lod info"): the same SpeedTree
-reader. Not yet checked: running its reader through the oracles too.
+reader. Built with SSE (`movss`/`mulss`, `cvttss2si`): single precision
+throughout.
+
+Matched to Oblivion through the game's tree setup (`0x006ce730` ↔
+`0x00560600`, call for call) and code similarity: constructor `0x00c60de0`,
+LoadTree(file) `0x00c64a30`, LoadTree(buffer) `0x00c64ca0`, Compute
+`0x00c61f50`, GetGeometry `0x00c63a10` (same five arguments; branch
+`0x00c631e0`, frond `0x00c63750`, leaf `0x00c63c50`, billboard `0x00c62b50`),
+SetWindStrength `0x00c66fd0` (helper `0x00c70270`, SSE), child count
+`0x00c7c75c` (cvttss2si of float(float(6012 / size) · length)), leaf collision `0x00c7e1c0` (addss/subss bounds, then comiss), called from leaf placement `0x00c7dda5`. Heap: alloc
+`0x009d9e20` / free `0x009d9f40` (thiscall, heap `0x011165dc`); operator new
+`0x0057aa10`, delete `0x0057aa30`, atexit `0x00d79708`.
+
+Emulator setup (`libspt_re/fo3_oracles.py`): the curve cache's static
+initialiser `0x00576a80` (else `0x00c6b760` reads a null tree head); C runtime
+thread data 0x364 bytes, init `0x00d93798(data, 0x01329690)`, getter
+`0x00d9396a`; implicit TLS (template `0x01087178`…`0x01087424`, index
+`0x01328f70`, TEB +0x2c), read by curve code and thread-safe statics; the
+statics' SetEvent/ResetEvent stubbed.
+
+Seeds: tree setup called from `0x006ca880` with seed 1 without a reference,
+else `0x0075dfa0(reference)`: base form type 0x25 → form vtable `0x00f76ff0`
+slot 0x188 (`0x0076f030`) with the extra data 0x31 byte (`0x005d3a70`, 0xff
+if absent); list at form +0x60, count +0x66; slot 0x190 (`0x0076ef40`) the
+random entry via `0x009da450`, or 0 for an empty list. Same as Oblivion.
+Tree form constructor at `0x0076e0aa` stores the type.
+
+New Vegas (`FalloutNV.exe`, Steam): its `.text` is encrypted by SteamStub
+(one function prologue in the section); not read.
 
 ## Seeds in Oblivion
 

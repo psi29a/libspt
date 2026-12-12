@@ -29,6 +29,15 @@ below that says so is checked bit for bit against the game.
 
 Converting a number to an integer truncates toward zero. [decompiled]
 
+That is Oblivion's build, and the formulas here are Oblivion's. Fallout 3's
+build of the same code uses SSE: every operation is rounded to single
+precision, and its C library's cos, sin, arccos and pow are different
+routines. [decompiled] Grown by Fallout 3, its own shipped trees differ from
+Oblivion's results in the last bits, at most about 10⁻⁵ of the tree's size.
+Where a truncation sits right at a whole number, the structure differs too:
+see *Children* and the leaves' collision test. [oracle: spt-fo3-growth] Reproducing Fallout 3 to the bit
+would need every formula worked out again for single precision.
+
 ## Random numbers
 
 All randomness in growth comes from one generator. [decompiled]
@@ -106,6 +115,10 @@ Oblivion chooses the seed it gives to growth from its own data:
   - If the reference has no *b*: a random entry of the list, from the game's
     own random numbers (not the tree generator's).
   - If the list is empty: 0, so a seed is picked (above).
+
+Fallout 3 chooses the same way, from its own record and reference data.
+[decompiled] New Vegas's executable is encrypted by its copy protection and
+was not read.
 
 The record and reference fields are SNAM (the list, 32-bit seeds) and XSED
 (the byte), as community documentation of the game's data names them. [game]
@@ -525,7 +538,9 @@ Frond LOD uses the same sort on its keys. [decompiled]
 ### Children
 
 The number of children is (field 6012 / size) · length, truncated, computed
-in double. Children are branches of the next level, except when the next
+in double. Fallout 3 computes it in single precision: rounded(rounded(6012 /
+size) · length), truncated; for fo3/euonymusbush01's trunk that is 8 where
+the double gives 7.99999986, so 7. [decompiled] [oracle: spt-fo3-growth] Children are branches of the next level, except when the next
 level is the last one: then they are leaves. [decompiled]
 [oracle: spt-growth-trace]
 
@@ -610,8 +625,9 @@ rounded(*p* · *L*); see above): [decompiled] [oracle: spt-leaves]
 already accepted on *B*; 2, against every leaf already accepted in the tree.
 With *e* = rounded(3007 · max(width, height)) of the candidate's map, the
 candidate is dropped when some earlier leaf at *Q* has *Q*ₖ − *e* < *C*ₖ <
-*Q*ₖ + *e* for all three *k*, sums in double. A dropped leaf takes no further
-draws. [decompiled] [oracle: spt-leaves]
+*Q*ₖ + *e* for all three *k*, sums in double (Fallout 3: rounded). A dropped
+leaf takes no further draws. [decompiled] [oracle: spt-leaves]
+[oracle: spt-fo3-growth]
 
 **An accepted leaf** takes two more draws, in this order, and gets these
 values: [decompiled] [oracle: spt-leaf-lods] [oracle: spt-growth-trace]
@@ -1023,6 +1039,8 @@ wind matrices in its own code: they are not part of the tree. [decompiled]
 | Level with 6010 = 6011 | every child at *x* = 1, no division | [decompiled] |
 | Level 16002 = 1 and = 3 | cross-sections evenly spaced, and spaced as *k*³ | [oracle: spt-growth-trace] |
 | Child count with (6012 / size) · length just below a whole number | truncated, not rounded | [decompiled] |
+| The same in Fallout 3 (fo3/euonymusbush01's trunk: 7.99999986) | single precision rounds it up first: 8 children, one more branch and its leaves | [oracle: spt-fo3-growth] |
+| Every shipped file grown by Fallout 3's code | same vertex and leaf counts with the child count and collision test in single precision; 3 Oblivion files keep a one- or two-leaf difference from leaf centres that differ in the last bits | [oracle: spt-fo3-growth] |
 | First child of a level other than the trunk | the narrow 0.85 to 0.95 range applies there too | [decompiled] |
 | Next level is the last | children are leaves: no seeding, no narrow range for the first | [decompiled] [oracle: spt-growth-trace] |
 | Cross-sections of every branch of two trees, from the tree's seed alone | direction, position, radius, frame, distance and wind weight bit-exact; children's start values bit-exact | [oracle: spt-cross-sections] |
@@ -1081,13 +1099,15 @@ wind matrices in its own code: they are not part of the tree. [decompiled]
 
 ## Open questions
 
-- Fallout 3 and New Vegas: whether they choose seeds the same way.
+- New Vegas: whether it chooses seeds and computes like Fallout 3 (its code
+  can't be read without removing its copy protection).
 - A tree without 22000 gets the flag of the tree read before it, so the
   game's result depends on load order. A library should take it as off, as
   in a fresh process.
 - The oracles run the C library's x87 code for cos, sin, arccos and pow; on
-  machines with SSE2 the games may use its SSE2 versions. Both are rounded to
-  float at once, so results should agree [hypothesis].
+  machines with SSE2 Oblivion's C library may switch to its SSE2 versions.
+  Both are rounded to float at once, so results should agree [hypothesis].
+- Fallout 3 to the bit: everything beyond the child count.
 - How the engines animate wind (the wind matrices, and what they do with
   the phase and the rates), and light branches and fronds from 8002, 8003,
   8008 and 8009: the tree's own code never reads them.
