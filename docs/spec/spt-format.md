@@ -229,7 +229,7 @@ of three floats, and one more float. [decompiled] Which colour is which is a
 | 8002 | int, used as a float | branch lighting style [hypothesis] | [decompiled] |
 | 8003 | material | branch material [hypothesis] | [decompiled] |
 | 8004 | int, used as a float | leaf lighting: 0 dynamic (normals handed out), otherwise static | [decompiled] [oracle: spt-leaf-lods] |
-| 8005 | material | leaf material for static lighting with lights on | [decompiled] |
+| 8005 | material | leaf material for static lighting: 3 to 5 scale the lights' specular colour, 9 to 11 are added per light | [decompiled] [oracle: spt-leaf-lighting] |
 | 8006 | float | static leaf lighting: the darkest level | [decompiled] [oracle: spt-leaf-lods] |
 | 8007 | int, used as a float | static leaf lighting: bit 1 by the engine's lights, bit 2 by the angle to the brightest | [decompiled] [oracle: spt-leaf-lods] |
 | 8008 | int, used as a float |  | [decompiled] |

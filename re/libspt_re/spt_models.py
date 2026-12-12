@@ -1295,15 +1295,66 @@ BOX_CENTRE = (0.5, 0.5, 0.5)  # the tree's box when lighting runs on the first c
 NO_LIGHT_POSITION = (0.0, 0.0, 0.0)
 
 
-def light_leaf(tree: Tree, leaf: Leaf) -> int:
-    """A leaf's colour after static lighting, with no engine lights switched on."""
+@dataclass
+class Light:
+    """One of the engine's 8 lights, as the games store it (16 floats)."""
+
+    position: Vector  # or direction, when not positional
+    diffuse: Vector
+    specular: Vector
+    unused: Vector = (1.0, 1.0, 1.0)
+    positional: float = 1.0
+    attenuation: Vector = (1.0, 0.0, 0.0)  # constant, linear, quadratic
+
+
+def _light_sum(tree: Tree, leaf: Leaf, lights: list[Light]) -> tuple[Vector, Vector]:
+    """The lit colour by the lights that are on, and the position of the one facing the leaf most."""
+    material = tree.lighting.get(8005, (0.0,) * 13)
+    ambient = tree.lighting.get(8006, 0.0)
+    colour = unpack_colour(leaf.colour)
+    best, brightest = -1.0, NO_LIGHT_POSITION
+    total = [0.0, 0.0, 0.0]
+    for light in lights:
+        towards = light.position
+        if light.positional != 0.0:
+            towards = tuple(rounded(light.position[i] - leaf.centre[i]) for i in range(3))
+        towards = _normalized(towards)
+        n = leaf.normal
+        facing = rounded((n[2] * towards[2] + towards[0] * n[0]) + n[1] * towards[1])
+        if best < facing:
+            best, brightest = facing, light.position
+        facing = max(facing, 0.0)
+        level = rounded(ambient + (1.0 - ambient) * facing)
+        specular = tuple(rounded(light.specular[i] * material[3 + i]) for i in range(3))
+        gain = 1.0
+        if light.positional != 0.0:
+            d = [rounded(light.position[i] - leaf.centre[i]) for i in range(3)]
+            r = approximate_root(rounded((d[2] * d[2] + d[0] * d[0]) + d[1] * d[1]))
+            a0, a1, a2 = light.attenuation
+            denominator = rounded(a2 * r * r + a0 + r * a1)
+            if denominator != 0.0:
+                gain = rounded(1.0 / denominator)
+        lit = (
+            rounded(colour[0] * level * light.diffuse[0]),
+            rounded(light.diffuse[1] * level * colour[1]),
+            rounded(level * light.diffuse[2] * colour[2]),
+        )
+        for i in range(3):
+            total[i] = rounded(rounded(rounded(gain * rounded(lit[i] + specular[i])) + material[9 + i]) + total[i])
+    return tuple(total), brightest
+
+
+def light_leaf(tree: Tree, leaf: Leaf, lights: list[Light] | None = None) -> int:
+    """A leaf's colour after static lighting by the engine's lights that are on (none by default)."""
+    lights = lights or []
     flags = tree.lighting.get(8007, 0)
+    total, brightest = _light_sum(tree, leaf, lights)
     colour = leaf.colour
     if flags & 1:
-        colour = pack_colour((0.0, 0.0, 0.0))
+        colour = pack_colour(total)
     if flags & 2:
         towards_leaf = _normalized(tuple(rounded(leaf.centre[i] - BOX_CENTRE[i]) for i in range(3)))
-        towards_light = _normalized(tuple(rounded(NO_LIGHT_POSITION[i] - BOX_CENTRE[i]) for i in range(3)))
+        towards_light = _normalized(tuple(rounded(brightest[i] - BOX_CENTRE[i]) for i in range(3)))
         half = rounded((rounded(math.cos(_angle_to(towards_leaf, towards_light))) + 1.0) * 0.5)
         ambient = tree.lighting.get(8006, 0.0)
         level = rounded(ambient + half * (1.0 - ambient))
@@ -1370,12 +1421,14 @@ def leaf_wind_matrix(leaf: Leaf, start: int, count: int) -> int:
     return (leaf.wind_input & 0xFF) % count + start
 
 
-def leaf_arrays(order: GrowthOrder, leaves: list[Leaf], level: int) -> dict[str, bytes]:
-    """The per-leaf arrays the games hand out for one leaf LOD."""
+def leaf_arrays(
+    order: GrowthOrder, leaves: list[Leaf], level: int, lights: list[Light] | None = None
+) -> dict[str, bytes]:
+    """The per-leaf arrays the games hand out for one leaf LOD; `lights`: the engine's lights that are on."""
     tree = order.tree
     scale = leaf_lod_scale(tree, level)
     dynamic = not tree.lighting.get(8004)
-    colours = [light_leaf(tree, leaf) if tree.lighting.get(8004) else leaf.colour for leaf in leaves]
+    colours = [light_leaf(tree, leaf, lights) if tree.lighting.get(8004) else leaf.colour for leaf in leaves]
     return {
         "entries": bytes(leaf.entry for leaf in leaves),
         "cards": bytes((order.leaf_groups * leaf.entry + leaf.group) & 0xFF for leaf in leaves),

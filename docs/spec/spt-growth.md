@@ -654,17 +654,26 @@ from (0, 0, 0) to (1, 1, 1), so *P* = (0.5, 0.5, 0.5)), and 8007's bits:
   level is rounded(8006 + *q* · (1 − 8006)); the colour becomes the
   unpacked colour times the level, each rounded, packed with the shade.
 
-A light's contribution, as decompiled and not checked (no lights are on in
-the oracles): each of the engine's 8 lights has a position or direction
-*p*, a diffuse colour *c*, a second colour *k*, a flag saying whether it is
-positional, and attenuation factors *a₀*, *a₁*, *a₂*. Toward the light *t* =
-normalised(*p* − *C*) for a positional light, else normalised(*p*); *d* =
-max(normal · *t*, 0); the level is 8006 + (1 − 8006) · *d*; the
-contribution is (leaf colour · level · *c* + *k* · (8005₃, 8005₄, 8005₅)) ·
-*g* + (8005₉, 8005₁₀, 8005₁₁), with *g* = 1 / (*a₀* + *a₁r* + *a₂r²*) for a
-positional light (*r* = √̃ of the squared distance; 1 when that sum is 0),
-else 1. The brightest light for bit 2 is the one with the largest
-normal · *t*. [decompiled]
+**A light's contribution.** Each of the engine's 8 lights is 16 floats: a
+position (or direction) *p*, a diffuse colour *c*, a specular colour *k*,
+three unused, a positional flag, and attenuation factors *a₀*, *a₁*, *a₂*.
+For each light that is on, in order, with the leaf's normal *n* and centre
+*C*: [decompiled] [oracle: spt-leaf-lighting]
+
+1. *t* = normalised(rounded(*p* − *C*)) for a positional light, else
+   normalised(*p*); *d* = rounded((*n₂t₂* + *t₀n₀*) + *n₁t₁*). The light with
+   the largest *d* (the first on a tie; none above −1) is the brightest, for
+   bit 2.
+2. *d* = max(*d*, 0); level *ℓ* = rounded(8006 + (1 − 8006) · *d*).
+3. Specular *s*ₖ = rounded(*k*ₖ · 8005₃₊ₖ).
+4. Gain *g* = 1; for a positional light, with *r* = √̃ of
+   rounded((*Δz²* + *Δx²*) + *Δy²*) of *Δ* = rounded(*p* − *C*): *g* =
+   rounded(1 / rounded(*a₂* · *r* · *r* + *a₀* + *r* · *a₁*)) unless that
+   sum is 0.
+5. Lit: rounded(*colour₀* · *ℓ* · *c₀*), rounded(*c₁* · *ℓ* · *colour₁*),
+   rounded(*ℓ* · *c₂* · *colour₂*), products in double in that order.
+6. Each channel's sum so far becomes rounded(rounded(rounded(*g* ·
+   rounded(lit + *s*)) + 8005₉₊ₖ) + sum).
 
 **What the games hand out** for a leaf LOD, per leaf: [decompiled] [oracle: spt-leaf-lods]
 
@@ -794,6 +803,7 @@ the billboard. [decompiled]
 | Leaf LODs of every shipped tree (319) | counts, centres, entries, cards, texture coordinates, corners, colours, normals, binormals, tangents bit-exact | [oracle: spt-leaf-lods] |
 | A tree with 8004 ≠ 0 (most shipped trees) | no normals, binormals or tangents; colours statically lit | [oracle: spt-leaf-lods] |
 | 8007 bit 1 set, no lights on | black leaves | [oracle: spt-leaf-lods] |
+| A directional and a positional light on, every LOD of every shipped tree | colours bit-exact | [oracle: spt-leaf-lighting] |
 | A 10000 block with leaf quads (Fallout 3 trees) | texture coordinates from the quads, *u* swapped for odd entries | [oracle: spt-leaf-lods] |
 | 9010 = 0 | merge share 0.1 | [oracle: spt-leaf-lods] |
 | A leaf already taken as a partner | still pairs as the first of a later pair | [oracle: spt-leaf-lods] |
@@ -819,7 +829,6 @@ the billboard. [decompiled]
   machines with SSE2 the games may use its SSE2 versions. Both are rounded to
   float at once, so results should agree [hypothesis].
 - Fronds, the wind animation itself and branch lighting.
-- Static leaf lighting with the engine's lights on: decompiled, not checked.
 - The leaf group count: the games set it (Oblivion: 2 with three leaf maps
   or fewer, else 1; 3 by default); it changes the cards and the number of
   phase draws, no positions. A library needs its own rule.

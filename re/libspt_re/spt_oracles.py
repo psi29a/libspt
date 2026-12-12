@@ -575,6 +575,33 @@ def leaf_wind(readers: GameReaders, name: str, data: bytes) -> list[list[object]
     return rows
 
 
+LIGHTS = 0x00B2B7D0  # the engine's 8 lights, 16 floats each
+LIGHT_ON = 0x00B42A18  # a byte per light
+# Picked for the oracle: a directional light and a positional one with attenuation.
+# Position or direction, diffuse, specular, (unused), positional flag, attenuation.
+CHOSEN_LIGHTS = {
+    0: (0.3, 0.5, 0.8, 0.9, 0.8, 0.7, 0.2, 0.3, 0.4, 1.0, 1.0, 1.0, 0.0, 1.0, 0.0, 0.0),
+    3: (10.0, -5.0, 20.0, 0.5, 0.6, 0.7, 0.1, 0.1, 0.1, 1.0, 1.0, 1.0, 1.0, 1.0, 0.01, 0.001),
+}
+
+
+def leaf_lighting(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
+    """With two lights on: each leaf LOD's colours, which static leaf lighting (8004 not 0) changes."""
+    emu = readers.emu
+    for index, values in CHOSEN_LIGHTS.items():
+        emu.write(LIGHT_ON + index, b"\x01")
+        emu.write(LIGHTS + 0x40 * index, struct.pack("<16f", *values))
+    tree = grow(readers, data)
+    rows: list[list[object]] = []
+    for lod in range(emu.r32(emu.r32(tree) + LEAF_LOD_COUNT) & 0xFFFF):
+        out = readers.zeroed(GEOMETRY_OUT_SIZE)
+        emu.call(GET_GEOMETRY, out, GEOMETRY_LEAVES, -1, -1, lod, ecx=tree)
+        table = struct.unpack("<17I", emu.read(out + 0x78, 0x44))
+        count = table[3] if table[0] & 0xFF else 0
+        rows.append([name, lod, count, _digest(emu.read(table[9], 4 * count) if count else b"")])
+    return rows
+
+
 LOD_LEVEL = 0x14  # in the object the tree points to first: 1 near, 0 far
 LEAF_CHOICE_FILES = (
     "fo3/euonymusbush01.spt",
@@ -687,6 +714,7 @@ ORACLES: dict[str, tuple[list[str], Callable[[GameReaders, str, bytes], list[lis
         leaf_lod_choice,
     ),
     "spt-leaf-wind": (["file", "lod", "leaves", "weights_sha256", "matrices_sha256"], leaf_wind),
+    "spt-leaf-lighting": (["file", "lod", "leaves", "colours_sha256"], leaf_lighting),
     "spt-leaf-lods": (
         [
             "file",

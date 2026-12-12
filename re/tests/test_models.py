@@ -17,6 +17,7 @@ from libspt_re.spt_models import (
     CurveError,
     Generator,
     GrowthOrder,
+    Light,
     Tree,
     branch_lod_keys,
     branch_strip,
@@ -365,4 +366,45 @@ def test_leaf_lod_choice():
         want = [(row[f"{k}_lod"], row[f"{k}_alpha"].lower()) for k in ("first", "second") if row[f"{k}_lod"] != ""]
         if got != want:
             mismatches.append((row["file"], row["lod_level"]))
+    assert not mismatches
+
+
+# The oracle's lights (re/libspt_re/spt_oracles.py, CHOSEN_LIGHTS), as floats.
+ORACLE_LIGHTS = [
+    Light((0.3, 0.5, 0.8), (0.9, 0.8, 0.7), (0.2, 0.3, 0.4), positional=0.0),
+    Light((10.0, -5.0, 20.0), (0.5, 0.6, 0.7), (0.1, 0.1, 0.1), attenuation=(1.0, 0.01, 0.001)),
+]
+
+
+def _as_floats(light: Light) -> Light:
+    def vector(values: tuple[float, ...]) -> tuple[float, ...]:
+        return tuple(rounded(value) for value in values)
+
+    return Light(
+        vector(light.position),
+        vector(light.diffuse),
+        vector(light.specular),
+        light.unused,
+        light.positional,
+        vector(light.attenuation),
+    )
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_every_shipped_tree_leaf_lighting():
+    lights = [_as_floats(light) for light in ORACLE_LIGHTS]
+    rows = _rows("spt-leaf-lighting")
+    mismatches = []
+    for file in sorted({row["file"] for row in rows}):
+        tree = read_spt(_shipped(file))
+        order = GrowthOrder(tree)
+        order.grow(tree.properties[2005])
+        branch_lod_keys(order, [branch_weight(sections) for sections in order.sections])
+        levels = leaf_lods(order)
+        for row in (row for row in rows if row["file"] == file):
+            level = int(row["lod"])
+            leaves = levels[level] if level < len(levels) else []
+            colours = leaf_arrays(order, leaves, level, lights)["colours"]
+            if (str(len(leaves)), _digest16(colours)) != (row["leaves"], row["colours_sha256"]):
+                mismatches.append((file, level))
     assert not mismatches
