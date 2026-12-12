@@ -158,3 +158,8 @@ establishes it. Don't infer layout from files alone.
 - Write constants in the spec in decimal: the role guard reads 6 to 8 hex
   digits after `0x` as an address. Run `python3 tools/role_guard.py trunk`
   before every push, not after.
+- A field the reader stores is not always what growth uses: the leaf maps'
+  4006 slot is overwritten by 4005 · 2006 when growth starts. When a model
+  matches the candidates but not what the game keeps, dump the game's object
+  after growth and compare it with the file's values; a memory-write hook on
+  the slot then finds the writer.
