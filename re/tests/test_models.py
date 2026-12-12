@@ -160,33 +160,32 @@ def test_trunk_children_positions(file: str):
     assert modelled == [bits.lower() for bits in traced]
 
 
-LEAF_PLACEMENT_RANGES = {1000000.0, 10000.0}
-
-
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
 @pytest.mark.parametrize("file", ["obl/shrubms14boxwood.spt", "fo3/pine01.spt"])
 def test_growth_order(file: str):
+    """Every draw, leaf placement's included, from the seed alone."""
     traced = [
         (row["kind"], row["level"], row["tag"], row["x_or_low"].lower(), row["high"].lower())
         for row in _rows("spt-growth-trace")
         if row["file"] == file
     ]
     tree = read_spt(_shipped(file))
-
-    def leaf_draws(generator: Generator, emit) -> None:
-        """Replays the draws of leaf placement, which isn't modelled yet."""
-        while len(order.rows) < len(traced):
-            kind, _, _, low, high = traced[len(order.rows)]
-            low_value, high_value = _trace_value(low), _trace_value(high or low)
-            if kind != "uniform" or not (high_value in LEAF_PLACEMENT_RANGES or (low_value == -high_value != 0)):
-                return
-            emit(traced[len(order.rows)])
-            generator.uniform(low_value, high_value)
-
-    order = GrowthOrder(tree, leaf_draws)
-    rows = order.grow(tree.properties[2005])[: len(traced)]
+    rows = GrowthOrder(tree).grow(tree.properties[2005])[: len(traced)]
     first_difference = next((i for i, (a, b) in enumerate(zip(rows, traced, strict=False)) if a != b), None)
     assert first_difference is None, (first_difference, rows[first_difference], traced[first_difference])
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_every_shipped_tree_leaf_centres():
+    mismatches = []
+    for row in _rows("spt-leaves"):
+        tree = read_spt(_shipped(row["file"]))
+        order = GrowthOrder(tree)
+        order.grow(tree.properties[2005])
+        centres = b"".join(struct.pack("<3f", *leaf.centre) for leaf in order.leaves)
+        if (len(order.leaves), hashlib.sha256(centres).hexdigest()[:16]) != (int(row["leaves"]), row["centres_sha256"]):
+            mismatches.append(row["file"])
+    assert not mismatches
 
 
 def _floats(bits: str) -> tuple[float, ...]:
@@ -197,7 +196,7 @@ def _floats(bits: str) -> tuple[float, ...]:
 @pytest.mark.parametrize("file", ["obl/shrubms14boxwood.spt", "fo3/pine01.spt"])
 def test_cross_sections(file: str):
     tree = read_spt(_shipped(file))
-    order = GrowthOrder(tree, lambda _generator, _emit: None)
+    order = GrowthOrder(tree)
     order.grow(tree.properties[2005])
     expected = [row for row in _rows("spt-cross-sections") if row["file"] == file]
     assert len(order.sections) == len(expected)
@@ -230,7 +229,7 @@ def test_branch_vertices_of_every_shipped_tree():
     mismatches = []
     for row in _rows("spt-branches"):
         tree = read_spt(_shipped(row["file"]))
-        order = GrowthOrder(tree, lambda _generator, _emit: None)
+        order = GrowthOrder(tree)
         order.grow(tree.properties[2005])
         for column, field in arrays.items():
             values = [getattr(vertex, field) for vertex in order.vertices]
@@ -260,7 +259,7 @@ def test_branch_lods_of_every_shipped_tree():
     mismatches = []
     for file in sorted({row["file"] for row in rows} - RANDOM_LOD_KEYS):
         tree = read_spt(_shipped(file))
-        order = GrowthOrder(tree, lambda _generator, _emit: None)
+        order = GrowthOrder(tree)
         order.grow(tree.properties[2005])
         weights = [branch_weight(sections) for sections in order.sections]
         first_vertices, count = [], 0

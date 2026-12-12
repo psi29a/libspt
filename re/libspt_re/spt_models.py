@@ -346,6 +346,8 @@ class Tree:
     blocks: list[tuple[int, int, int]]  # tag, start, end: as the spt-blocks oracle has them
     level_extras: list[dict[int, object]]
     lod: dict[int, object] = field(default_factory=dict)
+    leaf: dict[int, object] = field(default_factory=dict)  # 3000-3010
+    leaf_maps: list[dict[int, object]] = field(default_factory=list)  # 4000-4007 each
 
 
 def _levels(stream: Stream) -> list[dict[int, object]]:
@@ -371,17 +373,17 @@ def _tree_properties(stream: Stream, tree: Tree) -> None:
         tag = stream.int()
 
 
-def _leaf_data(stream: Stream) -> None:
+def _leaf_data(stream: Stream, tree: Tree) -> None:
     tag = stream.int()
     while tag != 1005:
         if tag == 1009:
             stream.take(4)
             for _ in range(stream.int()):
                 stream.take(4)
-                stream.fields(1008, range(4000, 4008))
+                tree.leaf_maps.append(stream.fields(1008, range(4000, 4008)))
             stream.take(4)
         elif tag in range(3000, 3011):
-            stream.value(FIELD_TYPES[tag])
+            tree.leaf[tag] = stream.value(FIELD_TYPES[tag])
         else:
             raise SptError(f"unknown leaf tag {tag}")
         tag = stream.int()
@@ -416,7 +418,7 @@ def read_spt(data: bytes) -> Tree:
         if tag == 1002:
             _tree_properties(stream, tree)
         elif tag == 1004:
-            _leaf_data(stream)
+            _leaf_data(stream, tree)
         elif tag == 1011:
             stream.fields(1012, range(5000, 5007))
         else:
@@ -837,7 +839,25 @@ def lod_branches(weights: list[float], lod: dict[int, object], keys: list[float]
 # Growth order: the readings, spreads and direct uniform draws, as spt-growth-trace records them.
 
 TraceRow = tuple[str, str, str, str, str]  # kind, level, tag, x or low, high: as in the oracle
-LeafDraws = Callable[[Generator, Callable[[TraceRow], None]], None]
+
+MIN_LEAF_DISTANCE = 0.01  # a double
+LEAF_TILT = 60.0
+LEAF_PICK = 1_000_000.0
+BLOSSOM_PICK = 100_000.0
+ROCK_GROUP_PICK = 10_000.0
+LEAF_MAP_DEFAULTS = {4002: rounded(0.2), 4005: (rounded(0.12), rounded(0.12), 0.0)}
+
+
+@dataclass
+class Leaf:
+    centre: Vector
+    entry: int  # 2 * leaf map + 0 or 1
+
+
+def y_rotation(angle: float) -> Matrix:
+    c, s = _cos_sin(angle)
+    return (c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c)
+
 
 FIRST_CHILD_LOW = rounded(0.85)  # float values, stored as doubles
 FIRST_CHILD_HIGH = rounded(0.95)
@@ -849,11 +869,13 @@ def _uniform_row(low: float, high: float) -> TraceRow:
 
 
 class GrowthOrder:
-    """Leaf placement isn't modelled yet: `leaf_draws` makes each leaf's draws after its first three."""
-
-    def __init__(self, tree: Tree, leaf_draws: LeafDraws) -> None:
+    def __init__(self, tree: Tree) -> None:
         self.tree = tree
-        self.leaf_draws = leaf_draws
+        self.parents: list[int | None] = []
+        self.branch_xs: list[float] = []
+        self.current: int | None = None
+        self.leaves: list[Leaf] = []
+        self.branch_leaves: list[Leaf] = []  # the current branch's, for collision mode 1
         self.curves = [{tag: parse_curve(level[tag]) for tag in (*range(6000, 6008), 6017)} for level in tree.levels]
         self.rows: list[TraceRow] = []
         self.sections: list[list[CrossSection]] = []
@@ -890,6 +912,7 @@ class GrowthOrder:
     def branch(self, level: int, seed: int, x: float, size: float, start: BranchStart | None = None) -> None:
         start = start or BranchStart()
         start = self.branch_start(level, len(self.sections)) or start
+        parent = self.enter(x)
         self.starts.append(start)
         self.branch_levels.append(level)
         flares = make_flares(self.tree.level_extras[level], self.library_random)
@@ -938,6 +961,14 @@ class GrowthOrder:
         self.sections.append(made)
         self.normals += ring_normals(rings)
         self.children(level, seed, size, length, made=made, start=start)
+        self.current = parent
+
+    def enter(self, x: float) -> int | None:
+        """Make the next branch current; return the one it grows on."""
+        parent, self.current = self.current, len(self.starts)
+        self.parents.append(parent)
+        self.branch_xs.append(x)
+        return parent
 
     def wind_weight(self, level: int, start: BranchStart, flex: float, at: float) -> float:
         if level == 0:
@@ -1000,12 +1031,70 @@ class GrowthOrder:
             position = self.uniform(low, high)
             x = 1.0 if first == last else rounded((position - first) / (last - first))
             if leaves:
-                self.read(level + 1, 6004, x)
-                self.uniform(-180.0, 180.0)
-                self.leaf_draws(self.generator, self.emit)
+                self.leaf(level + 1, x, size, self.child_start(level, made, start, rounded(position * length), x))
             else:
                 self.generator = Generator(seed)
                 self.uniform(0.0, 100.0)
                 self.branch(
                     level + 1, seed, x, size, self.child_start(level, made, start, rounded(position * length), x)
                 )
+        if leaves:
+            self.branch_leaves.clear()
+
+    def leaf(self, level: int, x: float, size: float, at: BranchStart) -> None:
+        """One leaf of the current branch; `at`: the point, frame and direction where it grows."""
+        distance = rounded(self.read(level, 6004, x) * size)
+        distance = rounded(max(distance / self.tree.levels[level][6009], MIN_LEAF_DISTANCE))
+        angle = self.uniform(-180.0, 180.0)
+        frame = multiply(axis_rotation(angle, transform(at.frame, at.axis)), at.frame)
+        outward = direction(multiply(y_rotation(LEAF_TILT), frame))
+        centre = tuple(rounded(at.position[i] + rounded(outward[i] * distance)) for i in range(3))
+        self.place_leaf(centre, x)
+
+    def leaf_ancestor(self, branch: int) -> int:
+        """The branch 3001 levels up, or `branch` itself when the tree isn't that deep."""
+        ancestor: int | None = branch
+        for _ in range(self.tree.leaf.get(3001, 0)):
+            ancestor = self.parents[ancestor]
+            if ancestor is None:
+                return branch
+        return ancestor
+
+    def blossom(self, branch: int, x: float) -> bool:
+        data = self.tree.leaf
+        value = x if data.get(3001, 0) else self.branch_xs[branch]
+        if not data.get(3000, 0.0) < value:
+            return False
+        return not data.get(3002, 0.0) < self.uniform(0.0, 1.0)
+
+    def place_leaf(self, centre: Vector, x: float) -> None:
+        data, maps = self.tree.leaf, self.tree.leaf_maps
+        if not maps:
+            return
+        blossoms = [entry for i, m in enumerate(maps) if m.get(4000) for entry in (2 * i, 2 * i + 1)]
+        others = [entry for i, m in enumerate(maps) if not m.get(4000) for entry in (2 * i, 2 * i + 1)]
+        branch = self.current
+        if blossoms and self.blossom(branch, x):
+            choices, scale = blossoms, BLOSSOM_PICK
+        else:
+            choices, scale = others, LEAF_PICK
+        if not choices:
+            return
+        entry = choices[int(self.uniform(0.0, scale)) % len(choices) if len(choices) > 1 else 0]
+        leaf_map = maps[entry // 2]
+        mode = data.get(3008, 0)
+        if mode in (1, 2):
+            others_placed = self.branch_leaves if mode == 1 else self.leaves
+            size = leaf_map.get(4005, LEAF_MAP_DEFAULTS[4005])
+            width, height = (rounded(value * self.tree.properties[2006]) for value in size[:2])
+            reach = rounded(data.get(3007, 0.0) * max(width, height))
+            for placed in others_placed:
+                if all(placed.centre[i] - reach < centre[i] < placed.centre[i] + reach for i in range(3)):
+                    return
+        self.uniform(0.0, ROCK_GROUP_PICK)
+        variance = leaf_map.get(4002, LEAF_MAP_DEFAULTS[4002])
+        self.uniform(-variance, variance)
+        leaf = Leaf(centre, entry)
+        self.leaves.append(leaf)
+        if mode == 1:
+            self.branch_leaves.append(leaf)

@@ -144,17 +144,17 @@ How a curve is evaluated belongs to the growth specification.
 
 | Tag | Value | Meaning | Sources |
 | -- | -- | -- | -- |
-| 3000 | float |  | [decompiled] |
-| 3001 | int |  | [decompiled] |
-| 3002 | float |  | [decompiled] |
+| 3000 | float | blossom start: leaves at *x* above it may be blossoms | [decompiled] [oracle: spt-leaves] |
+| 3001 | int | 0: the blossom test uses the branch's own *x*, else the leaf's; also how many levels up the leaf's orientation looks | [decompiled] [oracle: spt-leaves] |
+| 3002 | float | blossom share: a leaf past 3000 is a blossom when a draw between 0 and 1 is at most this | [decompiled] [oracle: spt-leaves] |
 | 3003 | byte | not used by the game | [decompiled] |
 | 3004 | float | not used by the game | [decompiled] |
 | 3005 | float | not used by the game | [decompiled] |
 | 3006 | byte | not used by the game | [decompiled] |
-| 3007 | float | leaf placement tolerance [hypothesis] | [decompiled] |
-| 3008 | int | leaf placement collision mode [hypothesis] | [decompiled] |
-| 3009 | flag |  | [decompiled] |
-| 3010 | float |  | [decompiled] |
+| 3007 | float | collision reach, as a share of the leaf's larger size | [decompiled] [oracle: spt-leaves] |
+| 3008 | int | collision test: 0 none, 1 against the same branch's leaves, 2 against all leaves | [decompiled] [oracle: spt-leaves] |
+| 3009 | flag | leaf shading on [hypothesis] | [decompiled] |
+| 3010 | float | leaf shading amount [hypothesis] | [decompiled] |
 | 1009 | leaf map list | see below | [decompiled] |
 
 **Leaf map list.** After tag 1009: a 4-byte value the game skips without
@@ -165,13 +165,13 @@ value (tag 1010 in the files). [decompiled] [file]
 
 | Tag | Value | Default | Meaning | Sources |
 | -- | -- | -- | -- | -- |
-| 4000 | flag | false | blossom [hypothesis] | [decompiled] |
+| 4000 | flag | false | blossom | [decompiled] [oracle: spt-leaves] |
 | 4001 | vector | 0.8, 0.8, 0.8 | colour [hypothesis] | [decompiled] |
-| 4002 | float | 0.2 | orientation variance [hypothesis] | [decompiled] |
+| 4002 | float | 0.2 | colour variance: each leaf adds a uniform draw between −4002 and 4002 [hypothesis about the use; the draw is checked] | [decompiled] [oracle: spt-growth-trace] |
 | 4003 | string |  | texture file name | [decompiled] [file] |
 | 4004 | vector | x 0.5, y 1 | origin [hypothesis] | [decompiled] |
-| 4005 | vector | x 0.12, y 0.12 | size [hypothesis] | [decompiled] |
-| 4006 | vector | x 10, y 10 |  | [decompiled] |
+| 4005 | vector | x 0.12, y 0.12 | size, as a share of the tree size 2006 | [decompiled] [oracle: spt-leaves] |
+| 4006 | vector | x 10, y 10 | read, then overwritten by the scaled 4005 before growth: not used | [decompiled] |
 | 4007 | float |  | not used by the game | [decompiled] |
 
 Defaults apply to a map that doesn't give the field. The z of 4004 to 4006

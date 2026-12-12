@@ -517,11 +517,60 @@ each child's draws are independent of what its siblings drew.
 
 ### Leaf placement
 
-Not yet specified. It picks a leaf map with a uniform draw between 0 and
-1000000 when there are two or more, then tests the leaf against the leaves
-already placed (fields 3007 and 3008), and may reject it; an accepted leaf
-takes further draws. Leaf positions therefore depend on the geometry.
-[decompiled]
+Each leaf is a candidate first: it gets a centre, then a leaf map, then the
+collision test may drop it. Accepted leaves are kept in the order they are
+made, and that order is the order of the leaf centres the games hand out.
+[decompiled] [oracle: spt-leaves]
+
+**Leaf maps.** Once per tree, before the trunk grows, every leaf map *i*
+gives two entries, 2*i* and 2*i* + 1: into the blossom list when its 4000
+is set, else into the leaf list, in map order. A leaf records its entry; the
+map is entry / 2. What the low bit chooses is not known yet. Each map's size
+is (rounded(4005ₓ · *S*), rounded(4005ᵧ · *S*)), *S* the tree size 2006 (not
+the drawn size), each a float product. [decompiled] [oracle: spt-leaves]
+
+**The centre.** For a leaf of branch *B* at *x*, with the leaf level's 6004
+and 6009, the tree's drawn size *z*, and the point, frame *F* and direction
+*d* where the leaf grows (found exactly as for a child branch, from *λ* =
+rounded(*p* · *L*); see above): [decompiled] [oracle: spt-leaves]
+
+1. *r* = rounded(6004(*x*) · *z*), then *r* = rounded(max(*r* / 6009, 0.01)),
+   the division and the comparison in double (0.01 a double);
+2. *a*: the uniform draw between −180 and 180 of step 4 above;
+3. *R* = (rotation about *F* applied to *d*, by *a*) · *F*, as for a branch's
+   start frame;
+4. *R* = *Y* · *R*, with *Y* the rotation about y by 60 degrees: rows
+   (*c*, 0, −*s*), (0, 1, 0), (*s*, 0, *c*), *c* and *s* from 60 as above;
+5. centre *C*ₖ = rounded(*P*ₖ + rounded(*o*ₖ · *r*)), *o* the direction of
+   *R*, *P* the point.
+
+**The map.** With *v* = *x* when 3001 ≠ 0, and otherwise the *x* at which
+*B* itself grows on its parent (0 for the trunk): [decompiled] [oracle: spt-leaves]
+
+1. If the blossom list isn't empty and 3000 < *v*: one uniform draw between
+   0 and 1; the leaf is a blossom when the draw ≤ 3002. No draw when
+   3000 ≥ *v*.
+2. A blossom takes its entry from the blossom list, other leaves from the
+   leaf list. When there are no maps at all, or the list is empty, there is
+   no leaf and no further draws.
+3. With two or more entries, a uniform draw between 0 and 100000 (blossoms)
+   or 0 and 1000000 (leaves), truncated to an integer, modulo the list's
+   length, picks the entry; with one entry, no draw.
+
+**The collision test.** 3008 picks it: 0, no test; 1, against the leaves
+already accepted on *B*; 2, against every leaf already accepted in the tree.
+With *e* = rounded(3007 · max(width, height)) of the candidate's map, the
+candidate is dropped when some earlier leaf at *Q* has *Q*ₖ − *e* < *C*ₖ <
+*Q*ₖ + *e* for all three *k*, sums in double. A dropped leaf takes no further
+draws. [decompiled] [oracle: spt-leaves]
+
+**An accepted leaf** takes two more draws, in this order: a uniform draw
+between 0 and 10000 (a group: its integer part modulo a count the game sets,
+not part of the file), then one between −4002 and 4002 of its map (a colour
+offset added to 4001). Then it is kept. [decompiled] [oracle: spt-growth-trace]
+
+The leaf's other values (its orientation and a shading factor from 3009 and
+3010) take no draws and are not yet specified. [decompiled]
 
 ## Test cases
 
@@ -553,7 +602,7 @@ takes further draws. Leaf positions therefore depend on the geometry.
 | Oblivion: record with no seeds | seed 0: picked, not reproducible | [decompiled] |
 | Every distinct curve in the shipped files (870 of 5378) | bit-exact tables, readings and spreads; directions that aren't round numbers test the length's rounding | [oracle: spt-file-curves] |
 | Order of curve readings, spreads and direct uniform draws while growing two small trees | the same sequence of (kind, level, tag, *x*) and draw ranges | [oracle: spt-growth-trace] |
-| Branch growth order of two small trees, with leaf placement draws replayed from the oracle | every reading, spread and direct draw in the same order, with bit-exact *x* and ranges | [oracle: spt-growth-trace] |
+| Growth order of two small trees, leaf placement included, from the seed alone | every reading, spread and direct draw in the same order, with bit-exact *x* and ranges | [oracle: spt-growth-trace] |
 | Trunk children of two trees | each child's *x* bit-exact, from the seed + 3 per child rule | [oracle: spt-growth-trace] |
 | Level with 6010 = 6011 | every child at *x* = 1, no division | [decompiled] |
 | Level 16002 = 1 and = 3 | cross-sections evenly spaced, and spaced as *k*³ | [oracle: spt-growth-trace] |
@@ -576,6 +625,14 @@ takes further draws. Leaf positions therefore depend on the geometry.
 | 9013 > 0 (2 shipped trees) | keys depend on the clock: not reproducible; decide what to do | [decompiled] |
 | Equal keys among more than 32 branches (4 shipped trees, LOD 0) | the games' library sort order; not specified | [oracle: spt-branch-lods] |
 | LOD share 0 | no branches: 0 strips, 0 indices | [oracle: spt-branch-lods] |
+| Leaf centres of every shipped tree | count and centres bit-exact, in order | [oracle: spt-leaves] |
+| Collision modes 1 and 2 (both in shipped trees) | the same leaves dropped | [oracle: spt-leaves] |
+| 3001 = 0 and 3001 = 1 (both in shipped trees) | blossom test on the branch's *x* or the leaf's | [oracle: spt-leaves] |
+| Collision reach from 4005 · 2006, not 4006 | a reach from 4006 drops far too few leaves in most shipped trees | [oracle: spt-leaves] |
+| Collision mode 0 | every candidate kept; two draws each | [decompiled] |
+| Exactly one map entry in the chosen list | not possible: maps give entries in pairs | [decompiled] |
+| No blossom maps | no blossom draw at all | [decompiled] |
+| A tree with no leaf maps | no leaves, no draws after the angle | [decompiled] |
 | Every shipped tree grown with its own seed | vertex and strip counts, bounds; bit-exact arrays by digest | [oracle: spt-branches] [oracle: spt-leaves] |
 
 ## Open questions
@@ -590,7 +647,11 @@ takes further draws. Leaf positions therefore depend on the geometry.
 - The oracles run the C library's x87 code for cos, sin, arccos and pow; on
   machines with SSE2 the games may use its SSE2 versions. Both are rounded to
   float at once, so results should agree [hypothesis].
-- Leaf placement, fronds, LOD, wind and lighting data.
+- Fronds, leaf LOD, leaf orientation and shading, wind and lighting data.
+- What the low bit of a leaf's map entry chooses (two entries per map).
+- The group count used for a leaf's first draw after acceptance: the games
+  set it (Oblivion: 2 with three leaf maps or fewer, else 1); a library
+  needs its own rule, which changes no positions.
 - What growth does after the trunk is grown: the oracle shows more draws
   (ranges 0 to 0, 0 to 1, 0 to 10000).
 - What the generator does after seeding from the clock beyond picking the

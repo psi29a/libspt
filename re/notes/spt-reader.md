@@ -189,6 +189,38 @@ from list `0x00b429d0` when it has ≥ 2 entries, or uniform(0, 1e5 at
 `0x0078fd30` (mode at `[0x00b429b8]+0xc`); allocation draws uniform(0, 1e4
 at `0x00a5a04c`); last, uniform(−v, v) with v = leaf type +0x10.
 
+### Leaves
+
+Leaf data object `[0x00b429b8]` (reader `0x007a6020`): +0 3009, +4 3010,
++0xc 3008, +0x14 maps (0x54 bytes each), +0x20 3007, +0x24 3000, +0x28 3002,
++0x2c 3001, +0x38 group count (set by the game). Map record: +0 4000, +4
+4001, +0x10 4002, +0x14 4003 (std::string), +0x30 4004, +0x3c 4005, +0x48
+4006, overwritten at `0x7a4848` (growth start `0x7a45f0`) by 4005 · tree
++0x4c (2006).
+
+Map lists built by `0x00791870` (trunk only): 2i, 2i + 1 into blossoms
+`0x00b429ec` (begin `0x00b429f0`) when 4000, else leaves `0x00b429cc`
+(begin `0x00b429d0`).
+
+Placement `0x007920a0` (thiscall branch; args: branch, size, leaf level,
+point, x, frame, direction, tree leaf list, a float, an int): reading 6004,
+max(/6009, 0.01 at `0x00a3d8e8`), angle draw, rotation about the axis
+`0x0078f050`, about y by 60 (`0x00a5793c`) `0x0078eec0`, centre, two
+normalised vectors (centre − point; centre − section 0 of the ancestor 3001
+up), then `0x007919d0`.
+
+`0x007919d0`: blossom test `0x0078f600` (3001 = 0 reads branch +4, its own
+*x*), picks with truncating `fistp`, collision `0x0078fd30` (reach 3007 ·
+max(+0x48, +0x4c), strict compares in double), group draw then `_ftol` and
+modulo +0x38, shading `0x0078fa00` (recursive over parents), leaf object
+`0x007a7d10` (centre at +4), pushed to the tree list (arg 8) and, mode 1,
+to `0x00b429fc` (cleared at `0x0079397a` when a leaf-bearing branch ends),
+entry byte at +0x40, colour draw last, `0x007a7f10`.
+
+Model: `GrowthOrder.leaf`/`place_leaf`; `test_every_shipped_tree_leaf_centres`
+matches `spt-leaves` for all 149 trees; `test_growth_order` now runs with no
+replay.
+
 ### Cross-sections
 
 Record (0x48 bytes, array at branch +0x18, count +0x1c): +0 direction, +0xc
