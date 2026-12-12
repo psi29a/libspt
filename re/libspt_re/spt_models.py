@@ -350,6 +350,8 @@ class Tree:
     leaf_maps: list[dict[int, object]] = field(default_factory=list)  # 4000-4007 each
     lighting: dict[int, object] = field(default_factory=dict)  # 8002-8009
     composite: dict[int, object] = field(default_factory=dict)  # 10002-10007
+    fronds: dict[int, object] = field(default_factory=dict)  # 13002-14008
+    frond_textures: list[dict[int, object]] = field(default_factory=list)  # 14002-14006 each
 
 
 def _levels(stream: Stream) -> list[dict[int, object]]:
@@ -489,15 +491,15 @@ def _collision(stream: Stream) -> None:
         tag = stream.int()
 
 
-def _fronds(stream: Stream) -> None:
+def _fronds(stream: Stream, tree: Tree) -> None:
     tag = stream.int()
     while tag != 13001:
         if tag == 13008:
             for _ in range(stream.int()):
                 stream.take(4)
-                stream.fields(14001, range(14002, 14007))
+                tree.frond_textures.append(stream.fields(14001, range(14002, 14007)))
         elif tag in FIELD_TYPES and 13002 <= tag <= 14008:
-            stream.value(FIELD_TYPES[tag])
+            tree.fronds[tag] = stream.value(FIELD_TYPES[tag])
         else:
             raise SptError(f"unknown frond tag {tag}")
         tag = stream.int()
@@ -519,7 +521,7 @@ _BLOCKS: dict[int, Callable[[Stream, Tree], None]] = {
     10000: _kept_block(10001, range(10002, 10008), "composite"),
     11000: lambda stream, tree: tree.properties.update(stream.fields(11001, (11002,))),
     12000: lambda stream, _tree: _collision(stream),
-    13000: lambda stream, _tree: _fronds(stream),
+    13000: _fronds,
     15000: _per_level_block(15001, (15002, 15003)),
     16000: _per_level_block(16001, (16002, 16003, *range(16004, 16013))),
     16013: lambda stream, tree: tree.properties.__setitem__(16013, stream.value("int")),
@@ -859,6 +861,27 @@ LEAF_MAP_DEFAULTS = {
 }
 
 
+@dataclass
+class GuidePoint:
+    position: Vector
+    frame: Matrix
+    wind_weight: float
+    wind_input: int
+
+
+@dataclass
+class Guide:
+    """A frond branch, as the frond engine keeps it."""
+
+    points: list[GuidePoint]
+    length: float
+    size: float = 0.0
+    texture: int = 0
+    offset: float = 0.0
+    weight: float = 0.0
+    key: float = 0.0
+
+
 DEFAULT_LEAF_GROUPS = 3  # not in the file: an engine setting
 LEAF_NORMAL_MINIMUM = 0.0001  # a double
 
@@ -911,6 +934,8 @@ class GrowthOrder:
         self.branch_leaves: list[Leaf] = []  # the current branch's, for collision mode 1
         self.leaf_groups = DEFAULT_LEAF_GROUPS
         self.wind_inputs: list[int] = []  # per branch: the input of its leaves' wind matrix
+        self.fronds_grown: list[bool] = []  # per branch: grown as a frond guide, not as a branch
+        self.guides: list[Guide] = []
         self.curves = [{tag: parse_curve(level[tag]) for tag in (*range(6000, 6008), 6017)} for level in tree.levels]
         self.rows: list[TraceRow] = []
         self.sections: list[list[CrossSection]] = []
@@ -951,7 +976,8 @@ class GrowthOrder:
         parent = self.enter(x, level)
         self.starts.append(start)
         self.branch_levels.append(level)
-        flares = make_flares(self.tree.level_extras[level], self.library_random)
+        frond = self.is_frond_level(level)
+        flares = [] if frond else make_flares(self.tree.level_extras[level], self.library_random)
         values = self.tree.levels[level]
         length = rounded(self.read(level, 6004, x) * size)
         rotation = self.uniform(-180.0, 180.0)
@@ -992,12 +1018,55 @@ class GrowthOrder:
                 position = start.position
             weight = self.wind_weight(level, start, flex, at)
             made.append(CrossSection(direction(frame), position, section_radius, frame, distance, weight))
-            rings.append(ring(made[-1], values[6008], at, flares, texture))
-            self.vertices += rings[-1]
-        self.sections.append(made)
-        self.normals += ring_normals(rings)
+            if not frond:
+                rings.append(ring(made[-1], values[6008], at, flares, texture))
+                self.vertices += rings[-1]
+        self.finish_sections(made, rings, radius=radius, frond=frond, incoming_wind=start.wind_weight)
         self.children(level, seed, size, length, made=made, start=start)
         self.current = parent
+
+    def finish_sections(
+        self, made: list[CrossSection], rings: list[list[Vertex]], *, radius: float, frond: bool, incoming_wind: float
+    ) -> None:
+        self.sections.append(made)
+        self.fronds_grown.append(frond)
+        if frond:
+            self.add_guide(made, radius, incoming_wind)
+        else:
+            self.normals += ring_normals(rings)
+
+    def is_frond_level(self, level: int) -> bool:
+        fronds = self.tree.fronds
+        return bool(fronds.get(13007)) and level >= fronds.get(13002, 0)
+
+    def add_guide(self, sections: list[CrossSection], radius: float, incoming_wind: float) -> None:
+        """A frond branch's guide: its sections, its length, its texture and size, and its weight."""
+        level = self.branch_levels[self.current]
+        keeps_wind = level <= self.tree.properties.get(11002, 0) or self.tree.properties.get(22000)
+        points = [
+            GuidePoint(
+                s.position, s.frame, s.wind_weight if keeps_wind else incoming_wind, self.wind_inputs[self.current]
+            )
+            for s in sections
+        ]
+        length = 0.0
+        for here, there in itertools.pairwise(points):
+            d = [there.position[i] - here.position[i] for i in range(3)]
+            length = rounded(approximate_root(rounded((d[2] * d[2] + d[0] * d[0]) + d[1] * d[1])) + length)
+        guide = Guide(points, length)
+        textures = self.tree.frond_textures
+        if not textures:
+            guide.size = rounded(length * 0.5)
+        else:
+            guide.texture = (int(self.uniform(0.0, BLOSSOM_PICK)) % len(textures)) & 0xFF
+            texture = textures[guide.texture]
+            guide.size = rounded(texture.get(14003, 0.5) * length * 0.5)
+            guide.size = rounded(texture.get(14004, 1.0) * guide.size)
+            guide.offset = self.uniform(texture.get(14005, 0.0), texture.get(14006, 0.0))
+            if (len(self.guides) + 1) & 1:
+                guide.offset = -guide.offset
+        guide.weight = rounded(radius * length)
+        self.guides.append(guide)
 
     def enter(self, x: float, level: int) -> int | None:
         """Make the next branch current; return the one it grows on."""
@@ -1441,3 +1510,41 @@ def leaf_arrays(
         "tangents": b"".join(struct.pack("<3f", *leaf.normal) for leaf in leaves) if dynamic else b"",
         "wind_weights": b"".join(struct.pack("<f", rounded(1.0 - leaf.wind_weight)) for leaf in leaves),
     }
+
+
+def frond_lods(order: GrowthOrder) -> list[list[Guide]]:
+    """The guides each frond LOD draws, in order; key draws continue the generator after the leaf LODs."""
+    fronds = order.tree.fronds
+    guides = list(order.guides)
+    total, largest = 0.0, 0.0
+    for guide in guides:
+        total = rounded(guide.weight + total)
+        largest = max(largest, guide.weight)
+    squared = rounded(largest * largest)
+    big, rest = [], []
+    for guide in guides:
+        if guide.weight <= (1.0 - fronds.get(13013, 0.0)) * largest:
+            u = order.uniform(0.0, fronds.get(13012, 0.0))
+            guide.key = rounded((1.0 - u) * guide.weight + rounded(squared * u))
+            rest.append(guide)
+        else:
+            big.append(guide)
+    rest.sort(key=lambda guide: -guide.key)
+    ordered = list(reversed(big)) + rest
+    count = fronds.get(13009, 1)
+    levels = []
+    for level in range(count):
+        if count == 1:
+            share = fronds.get(13010, 1.0)
+        else:
+            fraction = rounded(level / (count - 1))
+            share = rounded((fronds.get(13011, 0.0) - fronds.get(13010, 1.0)) * fraction + fronds.get(13010, 1.0))
+        kept, reached = [], 0.0
+        if 0.0 < share * total:
+            for guide in ordered:
+                if not reached <= share * total:
+                    break
+                reached = rounded(guide.weight + reached)
+                kept.append(guide)
+        levels.append(kept)
+    return levels

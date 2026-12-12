@@ -23,6 +23,7 @@ from libspt_re.spt_models import (
     branch_strip,
     branch_weight,
     float_bits,
+    frond_lods,
     leaf_arrays,
     leaf_lod_choice,
     leaf_lods,
@@ -33,6 +34,7 @@ from libspt_re.spt_models import (
     read_spt,
     rounded,
 )
+from libspt_re.spt_oracles import patch_fronds
 
 ORACLES = Path(__file__).resolve().parents[2] / "tests" / "oracles"
 CURVE_READ_POINTS = tuple(rounded(x) for x in (0.0, 0.1, 0.25, 0.333, 0.5, 0.77, 0.999, 1.0))
@@ -407,4 +409,36 @@ def test_every_shipped_tree_leaf_lighting():
             colours = leaf_arrays(order, leaves, level, lights)["colours"]
             if (str(len(leaves)), _digest16(colours)) != (row["leaves"], row["colours_sha256"]):
                 mismatches.append((file, level))
+    assert not mismatches
+
+
+def _frond_variant(text: str) -> dict[int, float]:
+    pairs = (item.split("=") for item in text.split(","))
+    return {int(tag): float(value) if "." in value else int(value) for tag, value in pairs}
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_frond_guides_and_lods():
+    """Shipped trees with fronds switched on: each frond LOD's guides, and the branch geometry left."""
+    rows = _rows("spt-fronds")
+    grown: dict[tuple[str, str], tuple[list, list]] = {}
+    mismatches = []
+    for row in rows:
+        key = (row["file"], row["variant"])
+        if key not in grown:
+            tree = read_spt(patch_fronds(_shipped(row["file"]), _frond_variant(row["variant"])))
+            order = GrowthOrder(tree)
+            order.grow(tree.properties[2005])
+            branches = [s for s, frond in zip(order.sections, order.fronds_grown, strict=True) if not frond]
+            branch_lod_keys(order, [branch_weight(sections) for sections in branches])
+            leaf_lods(order)
+            grown[key] = (frond_lods(order), order.vertices)
+        levels, vertices = grown[key]
+        guides = levels[int(row["lod"])]
+        values = b"".join(struct.pack("<ffBxxxff", g.length, g.size, g.texture, g.offset, g.weight) for g in guides)
+        positions = b"".join(struct.pack("<3f", *vertex.position) for vertex in vertices)
+        got = (str(len(guides)), _digest16(values), str(len(vertices)), _digest16(positions))
+        want = (row["guides"], row["guides_sha256"], row["branch_vertices"], row["branch_positions_sha256"])
+        if got != want:
+            mismatches.append((*key, row["lod"]))
     assert not mismatches

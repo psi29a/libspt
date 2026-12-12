@@ -22,6 +22,7 @@ from unicorn.x86_const import UC_X86_REG_EBP, UC_X86_REG_ECX, UC_X86_REG_ESP
 from libspt_re.emu import Emu, StoppedAtError
 from libspt_re.exe import GameExe
 from libspt_re.oracle import write_cases
+from libspt_re.spt_models import FIELD_TYPES, Stream, read_spt
 
 ALLOCATE = 0x00401F00
 FREE = 0x00401F20
@@ -602,6 +603,99 @@ def leaf_lighting(readers: GameReaders, name: str, data: bytes) -> list[list[obj
     return rows
 
 
+GEOMETRY_FRONDS = 2
+FROND_ENGINE = 0x5C  # in the tree object
+FROND_LODS = 0x1C  # begin and end of the frond engine's list of LODs, 16 bytes each
+# No shipped tree grows fronds (only one sets 13007, at its leaf level), so the frond oracle grows
+# shipped trees with frond fields changed: (file, {tag: value}).
+FROND_VARIANTS = (
+    ("fo3/euonymusbush01.spt", {13007: 1}),
+    ("fo3/euonymusbush01.spt", {13007: 1, 13003: 0}),
+    ("fo3/euonymusbush01.spt", {13007: 1, 13003: 0, 13004: 3}),
+    ("fo3/euonymusbush01.spt", {13007: 1, 13006: 4}),
+    ("fo3/euonymusbush01.spt", {13007: 1, 13002: 1}),
+    ("obl/shrubms14boxwood.spt", {13007: 1, 13002: 1}),
+    ("obl/shrubms14boxwood.spt", {13007: 1, 13002: 1, 13003: 0, 13004: 2}),
+    ("obl/treeenglishoakforest01fa.spt", {13007: 1}),
+    ("obl/treeenglishoakforest01fa.spt", {13007: 1, 13003: 0}),
+    ("obl/treeenglishoakforest01fa.spt", {13007: 1, 13012: 0.5, 13013: 0.3, 13009: 3, 13011: 0.2}),
+)
+GUIDE_SIZE, GUIDE_LENGTH = 0x30, 0x10  # a guide: points, then length, size, texture, offset, weight
+
+
+def patch_fronds(data: bytes, values: dict[int, float]) -> bytes:
+    """The file with some of its 13000 fields' values replaced, sizes unchanged."""
+    start = next(block[1] for block in read_spt(data).blocks if block[0] == 13000)
+    out = bytearray(data)
+    stream = Stream(data)
+    stream.position = start + 4
+    tag = stream.int()
+    while tag != 13001:
+        if tag == 13008:
+            for _ in range(stream.int()):
+                stream.take(4)
+                stream.fields(14001, range(14002, 14007))
+        else:
+            kind = FIELD_TYPES[tag]
+            position = stream.position
+            stream.value(kind)
+            if tag in values:
+                struct.pack_into({"int": "<i", "byte": "<B", "float": "<f"}[kind], out, position, values[tag])
+        tag = stream.int()
+    return bytes(out)
+
+
+def fronds(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
+    """Frond geometry of every frond LOD, and the branch geometry left, for the frond variants of this file."""
+    rows: list[list[object]] = []
+    for file, values in FROND_VARIANTS:
+        if file != name:
+            continue
+        readers = GameReaders(readers.exe)
+        emu = readers.emu
+        tree = grow(readers, patch_fronds(data, values))
+        variant = ",".join(f"{tag}={value}" for tag, value in values.items())
+        out = readers.zeroed(GEOMETRY_OUT_SIZE)
+        emu.call(GET_GEOMETRY, out, GEOMETRY_BRANCHES, 0, -1, -1, ecx=tree)
+        branch_vertices = struct.unpack("<H", emu.read(out + 0x10, 2))[0]
+        branch_positions = _digest(_vectors(emu, emu.r32(out + 0x24), branch_vertices))
+        engine = emu.r32(tree + FROND_ENGINE)
+        for lod in range((emu.r32(engine + FROND_LODS + 4) - emu.r32(engine + FROND_LODS)) // 16):
+            out = readers.zeroed(GEOMETRY_OUT_SIZE)
+            emu.call(GET_GEOMETRY, out, GEOMETRY_FRONDS, -1, lod, -1, ecx=tree)
+            words = struct.unpack("<16I", emu.read(out + 0x3C, 64))
+            strips = words[1] & 0xFFFF
+            vertices = words[4] & 0xFFFF
+            lengths = struct.unpack(f"<{strips}H", emu.read(words[2], 2 * strips)) if strips else ()
+            indices = b"".join(emu.read(emu.r32(words[3] + 4 * i), 2 * n) for i, n in enumerate(lengths))
+            guides = emu.r32(engine + FROND_LODS) + 16 * lod
+            first, last = emu.r32(guides + 4), emu.r32(guides + 8)
+            guide_values = b"".join(emu.read(g + GUIDE_LENGTH, 20) for g in range(first, last, GUIDE_SIZE))
+            rows.append(
+                [
+                    name,
+                    variant,
+                    lod,
+                    (last - first) // GUIDE_SIZE,
+                    _digest(guide_values),
+                    branch_vertices,
+                    branch_positions,
+                    vertices,
+                    strips,
+                    len(indices) // 2,
+                    _digest(indices),
+                    _digest(emu.read(words[9], 12 * vertices) if vertices and words[9] else b""),
+                    _digest(emu.read(words[6], 12 * vertices) if vertices and words[6] else b""),
+                    _digest(emu.read(words[7], 12 * vertices) if vertices and words[7] else b""),
+                    _digest(emu.read(words[8], 12 * vertices) if vertices and words[8] else b""),
+                    _digest(emu.read(words[10], 8 * vertices) if vertices and words[10] else b""),
+                    _digest(emu.read(words[5], 4 * vertices) if vertices and words[5] else b""),
+                    _digest(emu.read(words[11], 4 * vertices) if vertices and words[11] else b""),
+                ]
+            )
+    return rows
+
+
 LOD_LEVEL = 0x14  # in the object the tree points to first: 1 near, 0 far
 LEAF_CHOICE_FILES = (
     "fo3/euonymusbush01.spt",
@@ -714,6 +808,29 @@ ORACLES: dict[str, tuple[list[str], Callable[[GameReaders, str, bytes], list[lis
         leaf_lod_choice,
     ),
     "spt-leaf-wind": (["file", "lod", "leaves", "weights_sha256", "matrices_sha256"], leaf_wind),
+    "spt-fronds": (
+        [
+            "file",
+            "variant",
+            "lod",
+            "guides",
+            "guides_sha256",
+            "branch_vertices",
+            "branch_positions_sha256",
+            "vertices",
+            "strips",
+            "indices",
+            "indices_sha256",
+            "positions_sha256",
+            "normals_sha256",
+            "binormals_sha256",
+            "tangents_sha256",
+            "texcoords_sha256",
+            "colours_sha256",
+            "extra_sha256",
+        ],
+        fronds,
+    ),
     "spt-leaf-lighting": (["file", "lod", "leaves", "colours_sha256"], leaf_lighting),
     "spt-leaf-lods": (
         [

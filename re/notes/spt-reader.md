@@ -332,3 +332,30 @@ traced trees from the seed alone (`test_cross_sections`).
 Model: `GrowthOrder` in `libspt_re/spt_models.py` reproduces
 `spt-growth-trace` for both traced trees with the leaf-placement draws
 replayed from the trace (`test_growth_order`).
+
+## Fronds
+
+Frond engine at tree +0x5c (`0x00b429c4` during growth), its geometry at
+tree +0x60. Reader `0x0079f1e0`: 13002 +0x38, 13003 +0x28, 13004 +0x2c,
+13006 +0x34, 13007 +0x3c, 13008 textures at +0x44 (0x2c each: name, 14003
++0x1c, 14004 +0x20, 14005 +0x24, 14006 +0x28), 13009 +0x50, 13010 +0x54,
+13011 +0x58, 13012 +0x5c, 13013 +0x60, 14007 +0x64, 14008 +0x68.
+
+Generator: frond flag from `0x00799ea0` (+0x3c) and `0x00780f70` (+0x38);
+frond branches skip flares, rings, normals; `0x007a0ee0` starts a guide,
+`0x0079c490` adds a point (0x38: position, frame, wind weight, wind input),
+`0x0079a000(radius)` ends it (length, texture and offset draws, weight);
+frond children are freed (`0x00790d00`), other children kept (`0x00791630`).
+Guides at engine +0xc (0x30: +4 points, +0x10 length, +0x14 size, +0x18
+texture, +0x1c offset, +0x20 weight, +0x24 key).
+
+Compute `0x007a1cd0` (from Compute `0x0078cca0` after growth): LOD lists
+`0x007a1660` → engine +0x1c (16 bytes per LOD), geometry per guide of LOD 0
+(blades `0x0079c540`, extrusion `0x0079fd10` with profile `0x0079da10` and
+offset turn `0x00793a00`), strips per LOD (`0x0079a390`, `0x0079a450`).
+Getter `0x0078a390`: words from out +0x3c: LOD, strip count, lengths,
+strips, vertex count, colours, normals, binormals, tangents, positions,
+texture coordinates, then three more arrays.
+
+Oracle `spt-fronds` (variants in `FROND_VARIANTS`); model `add_guide`,
+`frond_lods`. Geometry not modelled yet.

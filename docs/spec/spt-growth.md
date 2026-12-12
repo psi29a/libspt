@@ -738,6 +738,59 @@ When the engine counts its billboard as one more LOD (a setting of the
 games'), *n* is 9011 + 1 in these rules, and a LOD past the leaf LODs means
 the billboard. [decompiled]
 
+### Fronds
+
+No shipped tree grows fronds: only one sets 13007, and its frond level is
+its leaf level. The oracle grows shipped trees with frond fields changed.
+[oracle: spt-fronds]
+
+**Frond branches.** When 13007 is set, every branch on a level at or above
+13002 is a frond branch. It is grown like any branch, with these
+differences: it makes no flares (so no C library `rand` draws), no vertices,
+no normals and no strip; it is left out of the branch LOD; its children
+grow as usual. Instead it becomes a *guide*. [decompiled] [oracle: spt-fronds]
+
+**A guide** holds one point per cross-section, in order: position, frame,
+and wind weight, plus the branch's wind matrix input. The wind weight is the
+section's, except on levels above the wind level with 22000 off, where it is
+the branch's incoming *w* (the section's own is 0). After the sections, from
+the branch's generator: [decompiled] [oracle: spt-fronds]
+
+1. Length *L*: from 0, for each pair of consecutive points
+   rounded(√̃rounded((*Δz²* + *Δx²*) + *Δy²*) + *L*), differences and squares
+   in double; 0 for a single point.
+2. With no frond textures (13008 empty): texture 0, size rounded(*L* · 0.5),
+   offset 0. Otherwise: texture = a uniform draw between 0 and 100000,
+   truncated, modulo the number of textures; size rounded(14003 · *L* · 0.5),
+   then rounded(14004 · size), of that texture; offset a uniform draw between
+   its 14005 and 14006, negated when this guide is the 1st, 3rd, 5th… of the
+   tree.
+3. Weight: rounded(*r* · *L*), *r* the branch's radius (after the clamp).
+
+**Frond LOD**, after the leaf LODs, with the guides in growth order:
+[decompiled] [oracle: spt-fronds]
+
+1. Total: the weights summed, each sum rounded; *w*max the largest; *q* =
+   rounded(*w*max²).
+2. A guide with *w* ≤ (1 − 13013) · *w*max, in double, gets a key from a
+   uniform draw *u* between 0 and 13012: rounded((1 − *u*) · *w* +
+   rounded(*q* · *u*)). The others are big and take no draw.
+3. The order: the big guides, last first, then the others by key, highest
+   first.
+4. For each LOD *i* of the 13009: the share is 13010 when there is one LOD,
+   else rounded((13011 − 13010) · rounded(*i* / (13009 − 1)) + 13010). When
+   share · total is above 0, guides are taken in order while the sum of the
+   weights taken so far (each sum rounded) is not above share · total, so
+   the guide that crosses it is taken too.
+
+The draws come between the leaf LOD merges and the leaf groups' wind
+phases. [decompiled]
+
+**Frond geometry** (blades for 13003 = 0, an extrusion of the profile curve
+13005 with 13006 points for 13003 = 1) is not specified yet: the oracle
+records the games' vertex arrays and strips for each variant.
+[oracle: spt-fronds]
+
 ## Test cases
 
 | Case | Expected | Source |
@@ -815,6 +868,8 @@ the billboard. [decompiled]
 | 9002 = 2 (3 shipped trees) | one LOD, rounded to nearest | [oracle: spt-leaf-lod-choice] |
 | 9002 = 3 | always LOD 0 | [decompiled] |
 | A 7000 block (none shipped) | no leaves grown; its cards are the LODs | [decompiled] |
+| Fronds switched on in shipped trees (10 variants: levels 1 and 2, blades and extrusion, randomness 13012 and big guides 13013) | guides per frond LOD and the branch geometry left bit-exact | [oracle: spt-fronds] |
+| A frond level that is the leaf level (fo3/sycamore01) | no fronds | [decompiled] |
 | Every shipped tree grown with its own seed | vertex and strip counts, bounds; bit-exact arrays by digest | [oracle: spt-branches] [oracle: spt-leaves] |
 
 ## Open questions
@@ -828,7 +883,8 @@ the billboard. [decompiled]
 - The oracles run the C library's x87 code for cos, sin, arccos and pow; on
   machines with SSE2 the games may use its SSE2 versions. Both are rounded to
   float at once, so results should agree [hypothesis].
-- Fronds, the wind animation itself and branch lighting.
+- Frond geometry (blades and extrusion), the wind animation itself and branch
+  lighting.
 - The leaf group count: the games set it (Oblivion: 2 with three leaf maps
   or fewer, else 1; 3 by default); it changes the cards and the number of
   phase draws, no positions. A library needs its own rule.
