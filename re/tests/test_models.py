@@ -17,9 +17,16 @@ from libspt_re.spt_models import (
     CurveError,
     Generator,
     GrowthOrder,
+    Tree,
+    branch_lod_keys,
     branch_strip,
     branch_weight,
     float_bits,
+    leaf_arrays,
+    leaf_lod_choice,
+    leaf_lods,
+    leaf_wind_matrix,
+    leaf_wind_phases,
     lod_branches,
     parse_curve,
     read_spt,
@@ -242,9 +249,8 @@ def test_branch_vertices_of_every_shipped_tree():
     assert not mismatches
 
 
-# The games seed their LOD keys from the clock when 9013 isn't 0, and order equal keys
+# The games order equal keys
 # as their C++ library's sort leaves them: not modelled (spt-growth.md, open questions).
-RANDOM_LOD_KEYS = {"fo3/whiteoak01.spt", "obl/treeenglishoakfreesu.spt"}
 TIED_LOD_KEYS = {
     "obl/treeblacklocust.spt",
     "obl/treecpsnowgum.spt",
@@ -257,7 +263,7 @@ TIED_LOD_KEYS = {
 def test_branch_lods_of_every_shipped_tree():
     rows = _rows("spt-branch-lods")
     mismatches = []
-    for file in sorted({row["file"] for row in rows} - RANDOM_LOD_KEYS):
+    for file in sorted({row["file"] for row in rows}):
         tree = read_spt(_shipped(file))
         order = GrowthOrder(tree)
         order.grow(tree.properties[2005])
@@ -266,7 +272,7 @@ def test_branch_lods_of_every_shipped_tree():
         for level, sections in zip(order.branch_levels, order.sections, strict=True):
             first_vertices.append(count)
             count += len(sections) * (tree.levels[level][6008] + 1)
-        chosen = lod_branches(weights, tree.lod, weights)
+        chosen = lod_branches(weights, tree.lod, branch_lod_keys(order, weights))
         for row in (row for row in rows if row["file"] == file):
             joined: list[int] = []
             for i in chosen[int(row["lod"])]:
@@ -278,4 +284,85 @@ def test_branch_lods_of_every_shipped_tree():
             digest = hashlib.sha256(struct.pack(f"<{len(joined)}H", *joined)).hexdigest()[:16]
             if digest != row["indices_sha256"] and not (file in TIED_LOD_KEYS and row["lod"] == "0"):
                 mismatches.append((file, row["lod"]))
+    assert not mismatches
+
+
+def _digest16(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()[:16]
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_every_shipped_tree_leaf_lods():
+    """Merging, lighting and every per-leaf array, after the branch LOD key draws."""
+    rows = _rows("spt-leaf-lods")
+    mismatches = []
+    for file in sorted({row["file"] for row in rows}):
+        tree = read_spt(_shipped(file))
+        order = GrowthOrder(tree)
+        order.grow(tree.properties[2005])
+        branch_lod_keys(order, [branch_weight(sections) for sections in order.sections])
+        levels = leaf_lods(order)
+        for row in (row for row in rows if row["file"] == file):
+            level = int(row["lod"])
+            leaves = levels[level] if level < len(levels) else []
+            arrays = leaf_arrays(order, leaves, level)
+            got = {f"{name}_sha256": _digest16(data) for name, data in arrays.items() if name != "wind_weights"}
+            got["leaves"] = str(len(leaves))
+            if any(row[key] != value for key, value in got.items()):
+                mismatches.append((file, level))
+    assert not mismatches
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_every_shipped_tree_leaf_wind():
+    rows = _rows("spt-leaf-wind")
+    mismatches = []
+    for file in sorted({row["file"] for row in rows}):
+        tree = read_spt(_shipped(file))
+        order = GrowthOrder(tree)
+        order.grow(tree.properties[2005])
+        branch_lod_keys(order, [branch_weight(sections) for sections in order.sections])
+        levels = leaf_lods(order)
+        for row in (row for row in rows if row["file"] == file):
+            leaves = levels[int(row["lod"])] if int(row["lod"]) < len(levels) else []
+            weights = leaf_arrays(order, leaves, int(row["lod"]))["wind_weights"]
+            matrices = bytes(leaf_wind_matrix(leaf, 2, 5) for leaf in leaves)
+            if (_digest16(weights), _digest16(matrices)) != (
+                row["weights_sha256"],
+                row["matrices_sha256"],
+            ):
+                mismatches.append((file, row["lod"]))
+    assert not mismatches
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_draws_after_growth():
+    """The boxwood's whole trace: growth, branch LOD keys, leaf merges, then one draw per leaf group."""
+    file = "obl/shrubms14boxwood.spt"
+    traced = [
+        (row["kind"], row["level"], row["tag"], row["x_or_low"].lower(), row["high"].lower())
+        for row in _rows("spt-growth-trace")
+        if row["file"] == file
+    ]
+    tree = read_spt(_shipped(file))
+    order = GrowthOrder(tree)
+    order.grow(tree.properties[2005])
+    branch_lod_keys(order, [branch_weight(sections) for sections in order.sections])
+    leaf_lods(order)
+    leaf_wind_phases(order)
+    assert order.rows == traced
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_leaf_lod_choice():
+    rows = _rows("spt-leaf-lod-choice")
+    trees: dict[str, Tree] = {}
+    mismatches = []
+    for row in rows:
+        tree = trees.get(row["file"]) or trees.setdefault(row["file"], read_spt(_shipped(row["file"])))
+        chosen = leaf_lod_choice(tree.lod, _trace_value(row["lod_level"]), tree.properties.get(16014, 0.0))
+        got = [(str(lod), float_bits(alpha).lower()) for lod, alpha in chosen]
+        want = [(row[f"{k}_lod"], row[f"{k}_alpha"].lower()) for k in ("first", "second") if row[f"{k}_lod"] != ""]
+        if got != want:
+            mismatches.append((row["file"], row["lod_level"]))
     assert not mismatches

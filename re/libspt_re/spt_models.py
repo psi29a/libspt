@@ -348,6 +348,8 @@ class Tree:
     lod: dict[int, object] = field(default_factory=dict)
     leaf: dict[int, object] = field(default_factory=dict)  # 3000-3010
     leaf_maps: list[dict[int, object]] = field(default_factory=list)  # 4000-4007 each
+    lighting: dict[int, object] = field(default_factory=dict)  # 8002-8009
+    composite: dict[int, object] = field(default_factory=dict)  # 10002-10007
 
 
 def _levels(stream: Stream) -> list[dict[int, object]]:
@@ -457,6 +459,10 @@ def _field_block(end: int, allowed: range | tuple[int, ...]) -> Callable[[Stream
     return lambda stream, _tree: stream.fields(end, allowed)
 
 
+def _kept_block(end: int, allowed: range, name: str) -> Callable[[Stream, Tree], None]:
+    return lambda stream, tree: getattr(tree, name).update(stream.fields(end, allowed))
+
+
 def _value(kind: str) -> Callable[[Stream, Tree], None]:
     return lambda stream, _tree: stream.value(kind)
 
@@ -508,16 +514,16 @@ def _user_data(stream: Stream) -> None:
 
 
 _BLOCKS: dict[int, Callable[[Stream, Tree], None]] = {
-    8000: _field_block(8001, range(8002, 8010)),
+    8000: _kept_block(8001, range(8002, 8010), "lighting"),
     9000: _lod,
-    10000: _field_block(10001, range(10002, 10008)),
-    11000: _field_block(11001, (11002,)),
+    10000: _kept_block(10001, range(10002, 10008), "composite"),
+    11000: lambda stream, tree: tree.properties.update(stream.fields(11001, (11002,))),
     12000: lambda stream, _tree: _collision(stream),
     13000: lambda stream, _tree: _fronds(stream),
     15000: _per_level_block(15001, (15002, 15003)),
     16000: _per_level_block(16001, (16002, 16003, *range(16004, 16013))),
     16013: lambda stream, tree: tree.properties.__setitem__(16013, stream.value("int")),
-    16014: _value("float"),
+    16014: lambda stream, tree: tree.properties.__setitem__(16014, stream.value("float")),
     18000: _field_block(18001, range(18002, 18006)),
     19000: lambda stream, _tree: _user_data(stream),
     20000: _field_block(20001, range(20002, 20006)),
@@ -845,13 +851,40 @@ LEAF_TILT = 60.0
 LEAF_PICK = 1_000_000.0
 BLOSSOM_PICK = 100_000.0
 ROCK_GROUP_PICK = 10_000.0
-LEAF_MAP_DEFAULTS = {4002: rounded(0.2), 4005: (rounded(0.12), rounded(0.12), 0.0)}
+LEAF_MAP_DEFAULTS = {
+    4001: (rounded(0.8), rounded(0.8), rounded(0.8)),
+    4002: rounded(0.2),
+    4004: (0.5, 1.0, 0.0),
+    4005: (rounded(0.12), rounded(0.12), 0.0),
+}
+
+
+DEFAULT_LEAF_GROUPS = 3  # not in the file: an engine setting
+LEAF_NORMAL_MINIMUM = 0.0001  # a double
 
 
 @dataclass
 class Leaf:
     centre: Vector
-    entry: int  # 2 * leaf map + 0 or 1
+    entry: int  # 2 * leaf map + 1, or + 0 for the mirrored card
+    group: int = 0
+    shade: int = 255
+    colour: int = 0  # bytes red, green, blue, alpha
+    normal: Vector = (0.0, 0.0, 0.0)
+    wind_weight: float = 0.0
+    wind_input: int = 0
+
+
+def pack_colour(colour: Vector, shade: int | None = None) -> int:
+    if shade is not None:
+        factor = rounded(shade / 255.0)
+        colour = tuple(rounded(value * factor) for value in colour)
+    channels = [int(min(max(value, 0.0), 1.0) * 255.0) for value in colour]
+    return 0xFF000000 | channels[2] << 16 | channels[1] << 8 | channels[0]
+
+
+def unpack_colour(colour: int) -> Vector:
+    return tuple(rounded(((colour >> shift) & 0xFF) / 255.0) for shift in (0, 8, 16))
 
 
 def y_rotation(angle: float) -> Matrix:
@@ -876,6 +909,8 @@ class GrowthOrder:
         self.current: int | None = None
         self.leaves: list[Leaf] = []
         self.branch_leaves: list[Leaf] = []  # the current branch's, for collision mode 1
+        self.leaf_groups = DEFAULT_LEAF_GROUPS
+        self.wind_inputs: list[int] = []  # per branch: the input of its leaves' wind matrix
         self.curves = [{tag: parse_curve(level[tag]) for tag in (*range(6000, 6008), 6017)} for level in tree.levels]
         self.rows: list[TraceRow] = []
         self.sections: list[list[CrossSection]] = []
@@ -906,13 +941,14 @@ class GrowthOrder:
         size = self.uniform(rounded(properties[2006] - properties[2007]), rounded(properties[2006] + properties[2007]))
         self.generator = Generator(seed)
         self.library_random = LibraryRandom(self.tree.properties.get(16013, 0))
+        self.next_wind_input = seed
         self.branch(0, seed, 0.0, size)
         return self.rows
 
     def branch(self, level: int, seed: int, x: float, size: float, start: BranchStart | None = None) -> None:
         start = start or BranchStart()
         start = self.branch_start(level, len(self.sections)) or start
-        parent = self.enter(x)
+        parent = self.enter(x, level)
         self.starts.append(start)
         self.branch_levels.append(level)
         flares = make_flares(self.tree.level_extras[level], self.library_random)
@@ -963,15 +999,23 @@ class GrowthOrder:
         self.children(level, seed, size, length, made=made, start=start)
         self.current = parent
 
-    def enter(self, x: float) -> int | None:
+    def enter(self, x: float, level: int) -> int | None:
         """Make the next branch current; return the one it grows on."""
         parent, self.current = self.current, len(self.starts)
         self.parents.append(parent)
         self.branch_xs.append(x)
+        if level == self.tree.properties.get(11002, 0):
+            self.wind_inputs.append(self.next_wind_input)
+            self.next_wind_input += 1
+        else:
+            self.wind_inputs.append(self.wind_inputs[parent] if parent is not None else self.next_wind_input)
         return parent
 
     def wind_weight(self, level: int, start: BranchStart, flex: float, at: float) -> float:
-        if level == 0:
+        wind_level = self.tree.properties.get(11002, 0)
+        if level < wind_level:
+            return 1.0
+        if level == wind_level:
             return rounded(1.0 - flex * at)
         if self.tree.properties.get(22000):
             return rounded(start.wind_weight + (0.0 - start.wind_weight) * flex)
@@ -1003,7 +1047,7 @@ class GrowthOrder:
             for i in range(3)
         )
         wind_weight = start.wind_weight
-        if level == 0 or self.tree.properties.get(22000):
+        if level == self.tree.properties.get(11002, 0) or self.tree.properties.get(22000):
             wind_weight = rounded(here.wind_weight + (there.wind_weight - here.wind_weight) * fraction)
         radius = rounded(here.radius + (there.radius - here.radius) * fraction)
         factor = rounded(start.position_factor + (1.0 - start.position_factor) * x)
@@ -1049,7 +1093,10 @@ class GrowthOrder:
         frame = multiply(axis_rotation(angle, transform(at.frame, at.axis)), at.frame)
         outward = direction(multiply(y_rotation(LEAF_TILT), frame))
         centre = tuple(rounded(at.position[i] + rounded(outward[i] * distance)) for i in range(3))
-        self.place_leaf(centre, x)
+        outward = _normalized(tuple(rounded(centre[i] - at.position[i]) for i in range(3)))
+        base = self.sections[self.leaf_ancestor(self.current)][0].position
+        from_base = _normalized(tuple(rounded(centre[i] - base[i]) for i in range(3)))
+        self.place_leaf(centre, x, outward, from_base, at.wind_weight)
 
     def leaf_ancestor(self, branch: int) -> int:
         """The branch 3001 levels up, or `branch` itself when the tree isn't that deep."""
@@ -1060,6 +1107,22 @@ class GrowthOrder:
                 return branch
         return ancestor
 
+    def depth(self, branch: int | None) -> float:
+        """0 for the trunk and its children's parent chain end; grows toward 1 out along the branches."""
+        if branch is None or self.parents[branch] is None:
+            return 0.0
+        inner = self.depth(self.parents[branch])
+        return rounded((1.0 - inner) * self.branch_xs[branch] + inner)
+
+    def leaf_shading(self, branch: int, x: float) -> float:
+        data = self.tree.leaf
+        if not data.get(3009):
+            return 1.0
+        d = self.depth(branch)
+        t = rounded((1.0 - d) * x + d)
+        cube = rounded(t * t * t)
+        return rounded(cube + rounded(1.0 - data.get(3010, 0.0)) * (1.0 - cube))
+
     def blossom(self, branch: int, x: float) -> bool:
         data = self.tree.leaf
         value = x if data.get(3001, 0) else self.branch_xs[branch]
@@ -1067,7 +1130,7 @@ class GrowthOrder:
             return False
         return not data.get(3002, 0.0) < self.uniform(0.0, 1.0)
 
-    def place_leaf(self, centre: Vector, x: float) -> None:
+    def place_leaf(self, centre: Vector, x: float, outward: Vector, from_base: Vector, wind_weight: float) -> None:
         data, maps = self.tree.leaf, self.tree.leaf_maps
         if not maps:
             return
@@ -1091,10 +1154,237 @@ class GrowthOrder:
             for placed in others_placed:
                 if all(placed.centre[i] - reach < centre[i] < placed.centre[i] + reach for i in range(3)):
                     return
-        self.uniform(0.0, ROCK_GROUP_PICK)
+        group = int(self.uniform(0.0, ROCK_GROUP_PICK)) % self.leaf_groups
+        shade = int(self.leaf_shading(branch, x) * 255.0) & 0xFF
         variance = leaf_map.get(4002, LEAF_MAP_DEFAULTS[4002])
-        self.uniform(-variance, variance)
-        leaf = Leaf(centre, entry)
+        normal = from_base
+        if (
+            not approximate_root(rounded((outward[0] * outward[0] + outward[1] * outward[1]) + outward[2] * outward[2]))
+            < LEAF_NORMAL_MINIMUM
+        ):
+            normal = tuple(
+                rounded(from_base[i] + rounded(rounded(outward[i] - from_base[i]) * variance)) for i in range(3)
+            )
+        offset = self.uniform(-variance, variance)
+        base_colour = leaf_map.get(4001, LEAF_MAP_DEFAULTS[4001])
+        colour = tuple(rounded(base_colour[i] + offset) for i in range(3))
+        leaf = Leaf(
+            centre,
+            entry,
+            group,
+            shade,
+            pack_colour(colour, shade),
+            _normalized(normal),
+            wind_weight,
+            self.wind_inputs[branch],
+        )
         self.leaves.append(leaf)
         if mode == 1:
             self.branch_leaves.append(leaf)
+
+
+# Leaf LOD: each level merges pairs of near leaves of the level before.
+
+LEAF_LOD_REACH_FACTOR = 10.0  # a double
+FLOAT_MAX = struct.unpack("<f", bytes.fromhex("ffff7f7f"))[0]
+NO_LEAF_MAP_REACH = 10.0
+DEFAULT_MERGE_SHARE = rounded(0.1)  # stands in for 9010 = 0
+TEXCOORDS = (0.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0)
+
+
+def leaf_size(tree: Tree, entry: int) -> tuple[float, float]:
+    size = tree.leaf_maps[entry // 2].get(4005, LEAF_MAP_DEFAULTS[4005])
+    return rounded(size[0] * tree.properties[2006]), rounded(size[1] * tree.properties[2006])
+
+
+def leaf_origin(tree: Tree, entry: int) -> Vector:
+    return tree.leaf_maps[entry // 2].get(4004, LEAF_MAP_DEFAULTS[4004])
+
+
+def leaf_lod_reach(tree: Tree) -> float:
+    reach = -1.0
+    for i in range(len(tree.leaf_maps)):
+        candidate = tree.leaf.get(3007, 0.0) * max(leaf_size(tree, 2 * i))
+        if reach < candidate:
+            reach = rounded(candidate)
+    if reach == -1.0:
+        reach = NO_LEAF_MAP_REACH
+    return rounded(reach * LEAF_LOD_REACH_FACTOR)
+
+
+def leaf_lod_scale(tree: Tree, level: int) -> float:
+    return 1.0 if level == 0 else rounded(level * tree.lod.get(9009, 0.5) + 1.0)
+
+
+def pair_leaves(leaves: list[Leaf], reach: float) -> list[tuple[Leaf, Leaf]]:
+    """Each leaf with its nearest later leaf inside `reach`; the search stops at a leaf already taken."""
+    taken = [False] * len(leaves)
+    pairs = []
+    for i, leaf in enumerate(leaves):
+        best, partner = FLOAT_MAX, None
+        for j in range(i + 1, len(leaves)):
+            if taken[j]:
+                break
+            a, b = leaf.centre, leaves[j].centre
+            squared = rounded(
+                ((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1])) + (b[2] - a[2]) * (b[2] - a[2])
+            )
+            distance = approximate_root(squared)
+            if distance < reach and distance < best:
+                best, partner = distance, j
+        if partner is not None:
+            taken[partner] = True
+            pairs.append((leaf, leaves[partner]))
+    return pairs
+
+
+def merge_leaves(tree: Tree, first: Leaf, second: Leaf, scale: float) -> Leaf:
+    total = [rounded(second.centre[i] + first.centre[i]) for i in range(3)]
+    height = leaf_size(tree, first.entry)[1]
+    lift = rounded(height * scale * 0.5 * (leaf_origin(tree, first.entry)[1] - 0.5))
+    centre = (rounded(total[0] * 0.5), rounded(total[1] * 0.5), rounded(lift + rounded(total[2] * 0.5)))
+    a, b = unpack_colour(first.colour), unpack_colour(second.colour)
+    colour = pack_colour(tuple(rounded(rounded(a[i] + b[i]) * 0.5) for i in range(3)))
+    return Leaf(
+        centre, first.entry, first.group, first.shade, colour, first.normal, first.wind_weight, first.wind_input
+    )
+
+
+def leaf_lods(order: GrowthOrder) -> list[list[Leaf]]:
+    """The leaves of each leaf LOD; the merge draws continue the generator where growth left it."""
+    tree = order.tree
+    reach = leaf_lod_reach(tree)
+    share = tree.lod.get(9010, 0.0) or DEFAULT_MERGE_SHARE
+    levels = [order.leaves]
+    for level in range(1, tree.lod.get(9011, 1)):
+        scale = leaf_lod_scale(tree, level)
+        merged = []
+        for first, second in pair_leaves(levels[-1], reach):
+            if share < order.uniform(0.0, 1.0):
+                merged.append(merge_leaves(tree, first, second, scale))
+        levels.append(merged)
+    return levels
+
+
+def leaf_corners(tree: Tree, entry: int, scale: float) -> tuple[float, ...]:
+    """The card's four corners as (0, x, y, 0), counter-clockwise from the upper right."""
+    width, height = leaf_size(tree, entry)
+    origin = leaf_origin(tree, entry)
+    across = origin[0] if entry & 1 else rounded(1.0 - origin[0])
+    right = rounded((1.0 - across) * scale * width)
+    top = rounded((1.0 - origin[1]) * scale * height)
+    left = rounded(-(across * width * scale))
+    bottom = rounded(-(origin[1] * height * scale))
+    return (0.0, right, top, 0.0, 0.0, left, top, 0.0, 0.0, left, bottom, 0.0, 0.0, right, bottom, 0.0)
+
+
+def branch_lod_keys(order: GrowthOrder, weights: list[float]) -> list[float]:
+    """The LOD key of each branch: draws for the branches that aren't big, in branch order."""
+    lod = order.tree.lod
+    largest = max(weights, default=0.0)
+    cut = rounded(1.0 - lod[9014])
+    keys = list(weights)
+    for i, weight in enumerate(weights):
+        if not cut * largest < weight:
+            u = order.uniform(0.0, lod.get(9013, 0.0))
+            keys[i] = max(rounded((1.0 - u) * weight + largest * u), 0.0)
+    return keys
+
+
+BOX_CENTRE = (0.5, 0.5, 0.5)  # the tree's box when lighting runs on the first compute: (0, 0, 0) to (1, 1, 1)
+NO_LIGHT_POSITION = (0.0, 0.0, 0.0)
+
+
+def light_leaf(tree: Tree, leaf: Leaf) -> int:
+    """A leaf's colour after static lighting, with no engine lights switched on."""
+    flags = tree.lighting.get(8007, 0)
+    colour = leaf.colour
+    if flags & 1:
+        colour = pack_colour((0.0, 0.0, 0.0))
+    if flags & 2:
+        towards_leaf = _normalized(tuple(rounded(leaf.centre[i] - BOX_CENTRE[i]) for i in range(3)))
+        towards_light = _normalized(tuple(rounded(NO_LIGHT_POSITION[i] - BOX_CENTRE[i]) for i in range(3)))
+        half = rounded((rounded(math.cos(_angle_to(towards_leaf, towards_light))) + 1.0) * 0.5)
+        ambient = tree.lighting.get(8006, 0.0)
+        level = rounded(ambient + half * (1.0 - ambient))
+        colour = pack_colour(tuple(rounded(level * value) for value in unpack_colour(colour)), leaf.shade)
+    return colour
+
+
+def leaf_texcoords(tree: Tree, entry: int) -> tuple[float, ...]:
+    quads = tree.composite.get(10002) or []
+    if entry // 2 >= len(quads):
+        return TEXCOORDS
+    q = quads[entry // 2]
+    return q if entry % 2 == 0 else (q[2], q[1], q[0], q[3], q[6], q[5], q[4], q[7])
+
+
+ALPHA_TEST = 84.0  # the games' leaf alpha-test value, a setting of theirs
+OPAQUE = 255.0
+
+
+def lod_level(distance_squared: float, near: float, far: float) -> float:
+    """The tree's LOD level from the squared camera distance: 1 at `near` or closer, 0 at `far` or beyond."""
+    level = rounded(1.0 - (approximate_root(rounded(distance_squared)) - near) / (far - near))
+    return min(max(level, 0.0), 1.0)
+
+
+def leaf_lod_choice(lod: dict[int, object], level: float, offset: float = 0.0) -> list[tuple[int, float]]:
+    """The leaf LODs to draw at `level`, each with its alpha-test value: one, or two while fading."""
+    count = lod.get(9011, 1)
+    mode = lod.get(9002, 1)
+    if mode == 3:
+        return [(0, ALPHA_TEST)]
+    if mode != 1:
+        index = round((1.0 - level) * count)  # to nearest, ties to even, as the x87 rounds
+        if index == count:
+            index -= 1
+        return [(index, ALPHA_TEST)] if index < count else []
+    step = rounded(1.0 / count)
+    position = rounded((1.0 - level) / step)
+    near = int(position)
+    if rounded(position - near) >= 0.5:
+        near += 1
+    distance = rounded((1.0 - level) - near * step)
+    width = lod[9003]
+    if near in (0, count) or width < abs(distance):
+        return [(min(int((1.0 - level) * count), count - 1), ALPHA_TEST)]
+    blend = rounded(1.0 - (width - distance) / (width + width))
+    spread = 1.0 - offset
+    chosen = []
+    for index, part in ((near - 1, rounded(1.0 - (blend - offset) / spread)), (near, rounded(blend / spread))):
+        fade = rounded(math.pow(rounded(1.0 - min(part, 1.0)), lod[9004]))
+        alpha = rounded(fade * (OPAQUE - ALPHA_TEST) + ALPHA_TEST)
+        if index < count:
+            chosen.append((index, alpha))
+    return chosen
+
+
+def leaf_wind_phases(order: GrowthOrder) -> list[float]:
+    """One draw per leaf group, after the leaf LODs: the groups' wind phases."""
+    return [order.uniform(0.0, ROCK_GROUP_PICK) for _ in range(order.leaf_groups)]
+
+
+def leaf_wind_matrix(leaf: Leaf, start: int, count: int) -> int:
+    """A leaf's wind matrix: the low byte of its input, modulo the engine's matrix count, from its first."""
+    return (leaf.wind_input & 0xFF) % count + start
+
+
+def leaf_arrays(order: GrowthOrder, leaves: list[Leaf], level: int) -> dict[str, bytes]:
+    """The per-leaf arrays the games hand out for one leaf LOD."""
+    tree = order.tree
+    scale = leaf_lod_scale(tree, level)
+    dynamic = not tree.lighting.get(8004)
+    colours = [light_leaf(tree, leaf) if tree.lighting.get(8004) else leaf.colour for leaf in leaves]
+    return {
+        "entries": bytes(leaf.entry for leaf in leaves),
+        "cards": bytes((order.leaf_groups * leaf.entry + leaf.group) & 0xFF for leaf in leaves),
+        "centres": b"".join(struct.pack("<3f", *leaf.centre) for leaf in leaves),
+        "texcoords": b"".join(struct.pack("<8f", *leaf_texcoords(tree, leaf.entry)) for leaf in leaves),
+        "corners": b"".join(struct.pack("<16f", *leaf_corners(tree, leaf.entry, scale)) for leaf in leaves),
+        "colours": b"".join(struct.pack("<I", colour) for colour in colours),
+        "normals": b"".join(struct.pack("<3f", *leaf.normal) for leaf in leaves) if dynamic else b"",
+        "binormals": struct.pack("<3f", X87_NAN, X87_NAN, X87_NAN) * len(leaves) if dynamic else b"",
+        "tangents": b"".join(struct.pack("<3f", *leaf.normal) for leaf in leaves) if dynamic else b"",
+        "wind_weights": b"".join(struct.pack("<f", rounded(1.0 - leaf.wind_weight)) for leaf in leaves),
+    }

@@ -153,8 +153,8 @@ How a curve is evaluated belongs to the growth specification.
 | 3006 | byte | not used by the game | [decompiled] |
 | 3007 | float | collision reach, as a share of the leaf's larger size | [decompiled] [oracle: spt-leaves] |
 | 3008 | int | collision test: 0 none, 1 against the same branch's leaves, 2 against all leaves | [decompiled] [oracle: spt-leaves] |
-| 3009 | flag | leaf shading on [hypothesis] | [decompiled] |
-| 3010 | float | leaf shading amount [hypothesis] | [decompiled] |
+| 3009 | flag | leaf shading by depth on | [decompiled] [oracle: spt-leaf-lods] |
+| 3010 | float | leaf shading amount: the darkest shade is 1 − 3010 | [decompiled] [oracle: spt-leaf-lods] |
 | 1009 | leaf map list | see below | [decompiled] |
 
 **Leaf map list.** After tag 1009: a 4-byte value the game skips without
@@ -167,9 +167,9 @@ value (tag 1010 in the files). [decompiled] [file]
 | -- | -- | -- | -- | -- |
 | 4000 | flag | false | blossom | [decompiled] [oracle: spt-leaves] |
 | 4001 | vector | 0.8, 0.8, 0.8 | colour [hypothesis] | [decompiled] |
-| 4002 | float | 0.2 | colour variance: each leaf adds a uniform draw between −4002 and 4002 [hypothesis about the use; the draw is checked] | [decompiled] [oracle: spt-growth-trace] |
+| 4002 | float | 0.2 | colour variance (a draw between −4002 and 4002 added to 4001) and the weight of the outward direction in the leaf's normal | [decompiled] [oracle: spt-leaf-lods] |
 | 4003 | string |  | texture file name | [decompiled] [file] |
-| 4004 | vector | x 0.5, y 1 | origin [hypothesis] | [decompiled] |
+| 4004 | vector | x 0.5, y 1 | the card's origin, as shares of its width and height | [decompiled] [oracle: spt-leaf-lods] |
 | 4005 | vector | x 0.12, y 0.12 | size, as a share of the tree size 2006 | [decompiled] [oracle: spt-leaves] |
 | 4006 | vector | x 10, y 10 | read, then overwritten by the scaled 4005 before growth: not used | [decompiled] |
 | 4007 | float |  | not used by the game | [decompiled] |
@@ -199,15 +199,19 @@ cards until tag 7003. A card is tag 7004, then fields until tag 7005:
 
 | Tag | Value | Sources |
 | -- | -- | -- |
-| 7006 | 8 bytes; the game keeps the first 4 | [decompiled] |
-| 7007 | byte | [decompiled] |
-| 7008 | byte | [decompiled] |
-| 7010 | vector | [decompiled] |
-| 7011 | byte | [decompiled] |
-| 7012 | byte, read as a value from 0 to 1: the byte divided by 255 | [decompiled] |
-| 7013 | int | [decompiled] |
-| 7015 | vector | [decompiled] |
+| 7006 | 8 bytes; the game keeps the first 4: the packed colour | [decompiled] |
+| 7007 | byte: group | [decompiled] |
+| 7008 | byte: shade | [decompiled] |
+| 7010 | vector: normal | [decompiled] |
+| 7011 | byte: map entry | [decompiled] |
+| 7012 | byte, read as a value from 0 to 1, the byte divided by 255: wind weight | [decompiled] |
+| 7013 | int: wind matrix input | [decompiled] |
+| 7015 | vector: centre | [decompiled] |
 | 7016 | float, not used by the game | [decompiled] |
+
+Each card becomes one leaf of its level, with the values above; a card has
+no tangent or binormal of its own. A 7000 block turns off leaf growth: see
+the growth specification. [decompiled]
 
 ## Blocks after the header
 
@@ -224,10 +228,10 @@ of three floats, and one more float. [decompiled] Which colour is which is a
 | -- | -- | -- | -- |
 | 8002 | int, used as a float | branch lighting style [hypothesis] | [decompiled] |
 | 8003 | material | branch material [hypothesis] | [decompiled] |
-| 8004 | int, used as a float |  | [decompiled] |
-| 8005 | material | leaf material [hypothesis] | [decompiled] |
-| 8006 | float |  | [decompiled] |
-| 8007 | int, used as a float |  | [decompiled] |
+| 8004 | int, used as a float | leaf lighting: 0 dynamic (normals handed out), otherwise static | [decompiled] [oracle: spt-leaf-lods] |
+| 8005 | material | leaf material for static lighting with lights on | [decompiled] |
+| 8006 | float | static leaf lighting: the darkest level | [decompiled] [oracle: spt-leaf-lods] |
+| 8007 | int, used as a float | static leaf lighting: bit 1 by the engine's lights, bit 2 by the angle to the brightest | [decompiled] [oracle: spt-leaf-lods] |
 | 8008 | int, used as a float |  | [decompiled] |
 | 8009 | material | frond material [hypothesis] | [decompiled] |
 
@@ -235,10 +239,10 @@ of three floats, and one more float. [decompiled] Which colour is which is a
 
 | Tag | Value | Sources |
 | -- | -- | -- |
-| 9002 | int | [decompiled] |
-| 9003 | float | [decompiled] |
-| 9004 | float | [decompiled] |
-| 9009 | float | [decompiled] |
+| 9002 | int: leaf LOD choice: 1 fade between two, 3 always LOD 0, other one at a time | [decompiled] [oracle: spt-leaf-lod-choice] |
+| 9003 | float: width of a leaf LOD fade, in LOD level | [decompiled] [oracle: spt-leaf-lod-choice] |
+| 9004 | float: exponent of a leaf LOD fade | [decompiled] [oracle: spt-leaf-lod-choice] |
+| 9009 | float: leaf cards grow by this share per leaf LOD | [decompiled] [oracle: spt-leaf-lods] |
 | 9005 | sub-block, ends with 9006 | [decompiled] |
 
 Running out of data inside this block is an error. [decompiled]
@@ -249,10 +253,10 @@ Inside 9005:
 | -- | -- | -- |
 | 9007 | int: number of branch LODs | [decompiled] [oracle: spt-branch-lods] |
 | 9008 | float: share of branch weight the last branch LOD keeps | [decompiled] [oracle: spt-branch-lods] |
-| 9010 | float; 0 means 0.1 | [decompiled] |
-| 9011 | int: number of leaf LODs [hypothesis] | [decompiled] |
+| 9010 | float; 0 means 0.1: a pair of leaves merges when a draw between 0 and 1 is above it | [decompiled] [oracle: spt-leaf-lods] |
+| 9011 | int: number of leaf LODs | [decompiled] [oracle: spt-leaf-lods] |
 | 9012 | float: share of branch weight the first branch LOD keeps | [decompiled] [oracle: spt-branch-lods] |
-| 9013 | float: randomness in which branches a LOD keeps | [decompiled] |
+| 9013 | float: randomness in which branches a LOD keeps | [decompiled] [oracle: spt-branch-lods] |
 | 9014 | float: branches heavier than (1 − 9014) of the heaviest come first | [decompiled] [oracle: spt-branch-lods] |
 
 See *Branch LOD* in [spt-growth.md](spt-growth.md).
@@ -265,7 +269,7 @@ coordinates. A count of zero or less has no quads. [decompiled]
 
 | Tag | Value | Meaning | Sources |
 | -- | -- | -- | -- |
-| 10002 | quad list | leaf maps, in the order of the leaf map list [hypothesis] | [decompiled] |
+| 10002 | quad list | leaf maps' texture coordinates, in the order of the leaf map list | [decompiled] [oracle: spt-leaf-lods] |
 | 10003 | quad list | billboards [hypothesis] | [decompiled] |
 | 10004 | quad list | fronds [hypothesis] | [decompiled] |
 | 10005 | string |  | [decompiled] |
@@ -280,7 +284,7 @@ of data inside this block is an error. [decompiled]
 
 | Tag | Value | Sources |
 | -- | -- | -- |
-| 11002 | int | [decompiled] |
+| 11002 | int: wind level, the branch level that gets the full wind weight and its own wind matrix | [decompiled] [oracle: spt-leaf-wind] |
 
 Any other tag is an error; so is running out of data. [decompiled]
 
@@ -362,7 +366,7 @@ spt-growth.md). [decompiled] [oracle: spt-growth-trace] [oracle: spt-branches]
 | Tag | Value | Sources |
 | -- | -- | -- |
 | 16013 | int: the seed of the flares' random numbers (spt-growth.md, *Flares*) | [decompiled] [oracle: spt-branches] |
-| 16014 | float | [decompiled] |
+| 16014 | float: offset of a leaf LOD fade; 0 when absent | [decompiled] [oracle: spt-leaf-lod-choice] |
 | 21000 | float | [decompiled] |
 | 21001 | float | [decompiled] |
 | 22000 | flag; the game keeps it as a setting for all trees. Off: branches other than the trunk get wind weight 0 (spt-growth.md, *Branch geometry*) | [decompiled] [oracle: spt-cross-sections] |

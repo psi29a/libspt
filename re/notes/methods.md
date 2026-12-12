@@ -163,3 +163,9 @@ establishes it. Don't infer layout from files alone.
   matches the candidates but not what the game keeps, dump the game's object
   after growth and compare it with the file's values; a memory-write hook on
   the slot then finds the writer.
+- A process-wide "seeded once" flag can make a fresh emulator differ from a
+  running game: the first clock seeding happens in every oracle run, but only
+  once in the game. Set the flag before growth so draws continue as they do
+  for every tree after the first.
+- `pgrep -f` and `pkill -f` match their own shell's command line when the
+  pattern appears in it: wait on a PID, not on a pattern.

@@ -221,6 +221,47 @@ Model: `GrowthOrder.leaf`/`place_leaf`; `test_every_shipped_tree_leaf_centres`
 matches `spt-leaves` for all 149 trees; `test_growth_order` now runs with no
 replay.
 
+Leaf object (0x4c, `0x007a7d10`): +4 centre, +0x10 group, +0x14 packed
+colour (`0x007a7f10` packs: shade, clamp, truncate with −255 at
+`0x00a8c6d8`), +0x18 shade byte, +0x1c normal, +0x28 tangent (= normal),
++0x34 binormal (normal × normal normalised: NaN), +0x40 entry, +0x44 wind
+weight, +0x48 wind matrix input (generator arg 12: on the wind level the counter `0x00b429c0`, which starts at the seed, then inherited). Blend
+`0x0078f250`, normalise `0x0078ed70`, depth `0x0078fa00`.
+
+Leaf LOD `0x007a3940` (from `0x007a45f0` unless inner +0xd8, set by the 7000
+reader `0x007a42d0`): reach, then per LOD `0x007a8f00` (+0x10 reach, +0x14
+9010, +0x18 leaf data, +0x1c scale), `0x007a9740` → pairs `0x007a9240`
+(bitset, stops at the first taken candidate), merges `0x007a8fc0` (its static
+`0x00b42ca0` only guards a clock seeding through `0x0078eaf0`; draws go to
+the global generator). `0x0078ea30(−1)` sets `0x00b42994` once seeded; the
+oracles set it before growth (`SEEDED_FROM_CLOCK`).
+
+Arrays `0x00798cc0` per LOD record (0x44): +0xc count, +0x10 entries, +0x14
+cards, +0x18 centres, +0x1c texcoord pointers (+0x14 table of the leaf
+geometry object, from `0x007a5740` defaults or composite quads), +0x20 corner
+pointers (`0x007989b0`), +0x24 colours, +0x28 normals, +0x2c binormals,
++0x30 tangents (the last three only when byte +0 of the leaf geometry object
+is 0, i.e. 8004 = 0), +0x34/+0x38/+0x40 wind (byte +1 on). Leaf geometry
+object at tree +8; its +4 wind settings (+0x10 method, +0x28 first matrix,
++0x2c count). Getter `0x00788120`.
+
+Static lighting `0x0078c370` → `0x00793e10` (lighting object: 8002 at +0,
+8003 +4, 8004 +0x38, 8005 +0x3c, 8006 +0x70, 8007 +0x74, 8008 +0x78, 8009
++0x7c; reader `0x00794340`), lights table `0x00b2b7d0` (8 × 0x40), on flags
+`0x00b42a18`, angle part `0x007a8090`. *P* from the tree box at tree +0x40.
+
+`0x007a5740` (leaf data): group phases, uniform(0, 10000) × groups (+0x38),
+after the leaf LODs.
+
+Choice: getter mode tree +0x18 (9002); `0x00787220` (fade: tree +0x1c 9003,
++0x20 9004, +0x28 16014 read at `0x0078e149`), `0x00787cd0` (one LOD), LOD
+level `0x007a2440` (inner +0x14, from camera `0x00b429ac` and inner
++0x40/+0x44 far/near). Byte `0x00b4297c` adds one LOD (the billboard).
+
+Oracles: `spt-leaf-lods`, `spt-leaf-lod-choice`, `spt-leaf-wind` (wind
+switched on, 5 matrices from 2). Model: `leaf_lods`, `leaf_arrays`,
+`light_leaf`, `leaf_lod_choice`, `leaf_wind_phases`.
+
 ### Cross-sections
 
 Record (0x48 bytes, array at branch +0x18, count +0x1c): +0 direction, +0xc
@@ -232,7 +273,7 @@ this), turn `0x0078ef60`, rotation about y `0x0078eec0` (leaves), angle
 between vectors `0x0078fcc0` (acos of clamped dot), cos `0x00986000`, sin
 `0x00986300`, acos `0x00986130`, sqrt `0x00982c30`. Globals: up axis
 `0x00b2b718` = (1, 0, 0), gravity axis `0x00b2b724` = (0, 0, −1), 2π
-`0x00b2b714`, π/4 `0x00b2b710`, `0x00b2b708` = 0 (the trunk level),
+`0x00b2b714`, π/4 `0x00b2b710`, `0x00b2b708` = the wind level (inner +0xf0, 11002; growth start copies it; 0 in the traced trees, 1 in most others),
 `0x00b429c8` = flag 22000, set by the reader at `0x0078e19f`. Constants:
 `0x00a8ba48` 57.295780181884766, `0x00a65a18` 90, `0x00a8c698` float 1/90.
 Child start: lookup `0x0078f720` (first section with distance > λ, else 0),

@@ -322,9 +322,10 @@ With the values from the steps above (length *L*, rotation *r*, start angle
      section's position plus rounded(previous direction · *σ*), component by
      component, rounded; the distance grows by *σ*, rounded;
    - section 0 is at *P*, distance 0;
-   - the wind weight: on the trunk rounded(1 − *f* · *xₖ*); on other levels,
-     when the tree's flag 22000 is set, rounded(*w* + (0 − *w*) · *f*), and
-     0 when it isn't.
+   - the wind weight, with *W* the wind level 11002 (0 when absent
+     [hypothesis]): 1 on levels below *W*; on level *W* rounded(1 − *f* ·
+     *xₖ*); on levels above, when the tree's flag 22000 is set, rounded(*w* +
+     (0 − *w*) · *f*), and 0 when it isn't. The trunk's *w* is 1.
 
 A cross-section holds its direction (row 0 of *M*), position, radius, the
 frame *M*, the distance along the branch and the wind weight. Matches the
@@ -451,8 +452,9 @@ the 9000 block's 9005 values: [decompiled] [oracle: spt-branch-lods]
    weight *w*max.
 2. Branches with *w* > rounded(1 − 9014) · *w*max (in double) are *big*. Each
    other branch, in order, gets a key: *u* a uniform draw between 0 and 9013
-   from the tree's generator, key rounded(rounded(1 − *u*) · *w* + *u* ·
-   *w*max), 0 if not above 0. With 9013 = 0 the key is the weight.
+   from the tree's generator, key rounded((1 − *u*) · *w* + *u* · *w*max),
+   in double, 0 if not above 0. Big branches take no draw. With 9013 = 0 the
+   key is the weight, but the draws are still taken.
 3. The order: the big branches, last first, then the others by key, highest
    first.
 4. For each LOD *i* of the 9007: with fewer than two LODs the share is 1;
@@ -467,9 +469,11 @@ the 9000 block's 9005 values: [decompiled] [oracle: spt-branch-lods]
 The geometry the games hand out for a branch LOD is that joined strip, with
 all the tree's vertices. [oracle: spt-branch-lods]
 
-Before drawing the keys, the games seed the tree's generator from the clock
-unless a setting of theirs says otherwise, so with 9013 above 0 the choice
-isn't reproducible; two shipped trees have that. When keys tie, the order is whatever the games' C++ library sort gives.
+The draws continue the generator where growth left it. Before them the games
+seed the generator from the clock, but only the first time in the process:
+a flag of theirs remembers it. Every tree after the first therefore gets
+reproducible keys, and the oracles run in that state. A library should
+continue from growth. [decompiled] [oracle: spt-branch-lods] When keys tie, the order is whatever the games' C++ library sort gives.
 Keeping equal keys in their order matches every shipped tree except four,
 which have more than 32 branches and ties that matter at LOD 0; the library's
 sort switches method above some size [hypothesis]. [decompiled] [oracle: spt-branch-lods]
@@ -502,7 +506,8 @@ is then larger than 1). The fraction *t* = rounded((*λ* − distanceᵢ) /
 - frame and axis: section *i*'s frame and direction;
 - parent radius: rounded(*rᵢ* + (*rᵢ₊₁* − *rᵢ*) · *t*);
 - wind weight: interpolated the same way from the sections' weights when the
-  parent is the trunk or flag 22000 is set; otherwise the parent's own *w*;
+  parent is on the wind level 11002 or flag 22000 is set; otherwise the
+  parent's own *w*;
 - a position factor rounded(*v* + (1 − *v*) · *x*), *v* the parent's (0 for
   the trunk), squared (and rounded) for children of the trunk. Not used by
   the cross-sections; it is passed on for the geometry built from them.
@@ -564,13 +569,165 @@ candidate is dropped when some earlier leaf at *Q* has *Q*ₖ − *e* < *C*ₖ <
 *Q*ₖ + *e* for all three *k*, sums in double. A dropped leaf takes no further
 draws. [decompiled] [oracle: spt-leaves]
 
-**An accepted leaf** takes two more draws, in this order: a uniform draw
-between 0 and 10000 (a group: its integer part modulo a count the game sets,
-not part of the file), then one between −4002 and 4002 of its map (a colour
-offset added to 4001). Then it is kept. [decompiled] [oracle: spt-growth-trace]
+**An accepted leaf** takes two more draws, in this order, and gets these
+values: [decompiled] [oracle: spt-leaf-lods] [oracle: spt-growth-trace]
 
-The leaf's other values (its orientation and a shading factor from 3009 and
-3010) take no draws and are not yet specified. [decompiled]
+1. Group: a uniform draw between 0 and 10000, truncated to an integer,
+   modulo the number of leaf groups. That number isn't in the file; it is an
+   engine setting, 3 unless the game changes it (Oblivion sets 2 with three
+   leaf maps or fewer, else 1).
+2. Shade *h*: 1 when 3009 is off. Otherwise, with *e* the branch's depth
+   (below), *t* = rounded((1 − *e*) · *x* + *e*), *t*³ = rounded(*t* · *t* ·
+   *t*), and *h* = rounded(*t*³ + rounded(1 − 3010) · (1 − *t*³)). The shade
+   byte is *h* · 255 truncated.
+3. Normal: with *n* = normalised(rounded(*C* − *P*)) and *m* = normalised
+   of rounded(*C* − *B*), where *B* is the position of section 0 of the
+   branch 3001 levels up from the leaf's (the leaf's own branch when there
+   aren't that many): when √̃ of rounded((*n₀²* + *n₁²*) + *n₂²*) is not
+   below 0.0001 (a double), *v*ₖ = rounded(*m*ₖ + rounded(rounded(*n*ₖ −
+   *m*ₖ) · 4002)), else *v* = *m*; the normal is normalised(*v*).
+4. Colour: *o*, a uniform draw between −4002 and 4002; the colour is
+   rounded(4001ₖ + *o*) per channel, then shaded and packed (below).
+5. Wind weight: the wind weight at the leaf's point, found exactly as for a
+   child branch. Wind matrix input: the input of the leaf's branch. A
+   branch on the wind level 11002 takes the next value of a counter that
+   starts at the tree's seed (after the seed rule) and goes up by one per
+   such branch, in growth order; every other branch takes its parent's (the
+   seed for a trunk below the wind level).
+
+**Depth** of a branch: 0 for the trunk and for a branch with no parent;
+otherwise rounded((1 − *e*ₚ) · *x* + *e*ₚ), with *e*ₚ the parent's depth and
+*x* where the branch grows on it. [decompiled] [oracle: spt-leaf-lods]
+
+**Packing a colour** (*r*, *g*, *b*), with a shade byte *s* or without:
+with it, each channel becomes rounded(channel · rounded(*s* / 255)). Each
+channel is clamped to 0…1 and multiplied by 255 in double, truncated; the
+bytes in memory are red, green, blue, then 255. Unpacking gives
+rounded(byte / 255) per channel. [decompiled] [oracle: spt-leaf-lods]
+
+### Leaf LOD
+
+LOD 0 holds every accepted leaf in the order made. Each further LOD, up to
+9011 of them, merges pairs of the LOD before. [decompiled] [oracle: spt-leaf-lods]
+
+**Reach.** Start from −1; for each leaf map, *c* = 3007 · max(width,
+height) in double; when *c* is above the reach so far, the reach becomes
+rounded(*c*). A reach still at −1 becomes 10. Then *R* = rounded(reach ·
+10).
+
+**Pairs**, over the previous LOD's leaves in order: no leaf is *taken* at
+first. For each leaf *i*, look at the leaves *j* = *i* + 1, *i* + 2, … and
+stop at the first one that is taken. For each looked at: *s* =
+rounded(((*xⱼ* − *xᵢ*)² + (*yⱼ* − *yᵢ*)²) + (*zⱼ* − *zᵢ*)²), differences and
+squares in double; *d* = √̃*s*. The partner is the *j* with the smallest
+*d* < *R*, the first on a tie. When there is one it becomes taken and (*i*,
+*j*) is a pair. Leaf *i* itself can be taken already and still pair.
+
+**Merging.** For LOD *k*, with *S* = rounded(*k* · 9009 + 1) (9009 default
+0.5), each pair in order takes a uniform draw between 0 and 1, and is merged
+when the draw is above 9010 (0 stands for 0.1). LOD *k* is the merged leaves
+only, in order. A merged leaf copies the first leaf's values, except:
+
+- centre: *T*ₖ = rounded(second + first) per component; *x* and *y* are
+  rounded(*T* · 0.5); *z* = rounded(rounded(*h* · *S* · 0.5 · (4004ᵧ −
+  0.5)) + rounded(*T*_z · 0.5)), with *h* the first leaf's map height and
+  4004 its origin, the product in double;
+- colour: per channel rounded(rounded(first + second) · 0.5) of the unpacked
+  colours, packed without a shade.
+
+**Draws after growth**, in order: the branch LOD keys, the merge draws of
+LOD 1, 2, …, then one uniform draw between 0 and 10000 per leaf group (the
+groups' wind phases). [oracle: spt-growth-trace]
+
+**Static lighting.** When 8004 is not 0, the games light each leaf of each
+LOD once, after the merges, and leave out the normals (below). With *P* the
+centre of the tree's box as it stands then (on the first compute, the box
+from (0, 0, 0) to (1, 1, 1), so *P* = (0.5, 0.5, 0.5)), and 8007's bits:
+[decompiled] [oracle: spt-leaf-lods]
+
+- bit 1: the colour becomes the sum, over the engine's lights that are on,
+  of each light's contribution, clamped to 0…1, packed without a shade.
+  With no lights on (the default), black.
+- bit 2: *u* = normalised(rounded(*C* − *P*)), *v* = normalised(rounded(*L*
+  − *P*)) with *L* the brightest light's position, (0, 0, 0) with none on;
+  *q* = rounded((rounded(cos(angle between *u* and *v*)) + 1) · 0.5); the
+  level is rounded(8006 + *q* · (1 − 8006)); the colour becomes the
+  unpacked colour times the level, each rounded, packed with the shade.
+
+A light's contribution, as decompiled and not checked (no lights are on in
+the oracles): each of the engine's 8 lights has a position or direction
+*p*, a diffuse colour *c*, a second colour *k*, a flag saying whether it is
+positional, and attenuation factors *a₀*, *a₁*, *a₂*. Toward the light *t* =
+normalised(*p* − *C*) for a positional light, else normalised(*p*); *d* =
+max(normal · *t*, 0); the level is 8006 + (1 − 8006) · *d*; the
+contribution is (leaf colour · level · *c* + *k* · (8005₃, 8005₄, 8005₅)) ·
+*g* + (8005₉, 8005₁₀, 8005₁₁), with *g* = 1 / (*a₀* + *a₁r* + *a₂r²*) for a
+positional light (*r* = √̃ of the squared distance; 1 when that sum is 0),
+else 1. The brightest light for bit 2 is the one with the largest
+normal · *t*. [decompiled]
+
+**What the games hand out** for a leaf LOD, per leaf: [decompiled] [oracle: spt-leaf-lods]
+
+| Array | Value |
+| -- | -- |
+| entry | the map entry, a byte |
+| card | (groups · entry + group), a byte |
+| centre | 3 floats |
+| texture coordinates | 8 floats, see below |
+| corners | 16 floats, see below |
+| colour | 4 bytes |
+| normal, tangent | the normal, twice; absent when 8004 is not 0 |
+| binormal | three NaNs (bits ffc00000): the games normalise the normal crossed with itself; absent when 8004 is not 0 |
+| wind weight | 1 − the leaf's wind weight, when the engine asks for wind data |
+| wind matrix | (seed's low byte modulo the engine's matrix count) plus its first matrix, a byte, likewise |
+
+[oracle: spt-leaf-wind]
+
+**Texture coordinates** of entry *e*: without a 10000 block (or with fewer
+quads than maps), (0, 1), (1, 1), (1, 0), (0, 0). Otherwise quad *e* / 2 of
+10002, (*u₀*, *v₀*, …, *u₃*, *v₃*), as it is for an even *e*; for an odd *e*
+the *u*s of corners 0 and 1, and of 2 and 3, change places: (*u₁*, *v₀*,
+*u₀*, *v₁*, *u₃*, *v₂*, *u₂*, *v₃*). [oracle: spt-leaf-lods]
+
+**Corners** of entry *e* at LOD *k*, with *S* = 1 at LOD 0 and as above
+otherwise, (*w*, *h*) the map's size and 4004 its origin (*a*, *b*): for an
+even *e*, *a* becomes rounded(1 − *a*). Then *X₁* = rounded((1 − *a*) · *S* ·
+*w*), *Y₁* = rounded((1 − *b*) · *S* · *h*), *X₂* = rounded(−(*a* · *w* ·
+*S*)), *Y₂* = rounded(−(*b* · *h* · *S*)), products in double in that order;
+the corners are (0, *X₁*, *Y₁*, 0), (0, *X₂*, *Y₁*, 0), (0, *X₂*, *Y₂*, 0),
+(0, *X₁*, *Y₂*, 0). The same for every group. [oracle: spt-leaf-lods]
+
+**The 7000 block** replaces all of this growth: when a file has one, no
+leaves are placed (no leaf draws, no 6004 readings for them), its levels
+become the leaf LODs and its count replaces 9011, and nothing is merged.
+Lighting and the arrays above apply to its cards as to grown leaves. See the
+format for which field sets what. [decompiled]
+
+### Choosing a leaf LOD
+
+The games pick the leaf LODs to draw from the tree's LOD level *λ*: 1 near,
+0 far, rounded(1 − (√̃*s* − near) / (far − near)) clamped to 0…1, with *s*
+the rounded squared distance from the camera and near and far the tree's
+2003 and 2001. Each LOD drawn comes with an alpha-test value: 84, the
+games' alpha-test setting, for a LOD drawn alone, rising toward 255 as a LOD
+fades out. With *n* = 9011: [decompiled] [oracle: spt-leaf-lod-choice]
+
+- 9002 = 3: LOD 0, alpha 84.
+- 9002 = 1 (fading): *σ* = rounded(1 / *n*), *p* = rounded((1 − *λ*) / *σ*),
+  *k* = *p* truncated, plus 1 when rounded(*p* − *k*) ≥ 0.5; *δ* =
+  rounded((1 − *λ*) − *k* · *σ*). When *k* is 0 or *n*, or 9003 < |*δ*|:
+  one LOD, min((1 − *λ*) · *n* truncated, *n* − 1), alpha 84. Otherwise two:
+  with *β* = rounded(1 − (9003 − *δ*) / (2 · 9003)) and *o* = 16014 (0 when
+  absent), LOD *k* − 1 with *f* = rounded(1 − (*β* − *o*) / (1 − *o*)) and
+  LOD *k* with *f* = rounded(*β* / (1 − *o*)), each *f* capped at 1; alpha
+  rounded(rounded(pow(rounded(1 − *f*), 9004)) · (255 − 84) + 84). A LOD at
+  or past *n* is left out.
+- Otherwise: one LOD, *k* = (1 − *λ*) · *n* rounded to nearest, ties to
+  even, and *n* − 1 when that gives *n*; alpha 84.
+
+When the engine counts its billboard as one more LOD (a setting of the
+games'), *n* is 9011 + 1 in these rules, and a LOD past the leaf LODs means
+the billboard. [decompiled]
 
 ## Test cases
 
@@ -610,7 +767,8 @@ The leaf's other values (its orientation and a shading factor from 3009 and
 | First child of a level other than the trunk | the narrow 0.85 to 0.95 range applies there too | [decompiled] |
 | Next level is the last | children are leaves: no seeding, no narrow range for the first | [decompiled] [oracle: spt-growth-trace] |
 | Cross-sections of every branch of two trees, from the tree's seed alone | direction, position, radius, frame, distance and wind weight bit-exact; children's start values bit-exact | [oracle: spt-cross-sections] |
-| Flag 22000 off | wind weight 0 on every branch but the trunk | [oracle: spt-cross-sections] |
+| Flag 22000 off | wind weight 0 on every branch above the wind level | [oracle: spt-cross-sections] |
+| Wind level 11002 = 1 (most Oblivion and Fallout 3 trees) | branch wind weights 1 on the trunk, the level-*W* rule on its children; leaves interpolate from level-1 parents; matrix inputs count up per level-1 branch | [oracle: spt-leaf-wind] |
 | Child base wider than 0.85 of the parent's radius there | base radius clamped | [decompiled] |
 | A child placed past the last cross-section's distance | section 0 is used and the fraction exceeds 1 | [decompiled] |
 | Direction exactly along gravity | cross product 0: normalising divides by 0; decide whether to match | [decompiled] |
@@ -622,7 +780,7 @@ The leaf's other values (its orientation and a shading factor from 3009 and
 | Flare whose angle is within π of 0 and *θ* near 2π | wrapped before comparing | [decompiled] |
 | A tree without 16013 | the flare seed the reader leaves: decide (see open questions) | [decompiled] |
 | Every branch LOD of every shipped tree | joined strips bit-exact, except the cases below | [oracle: spt-branch-lods] |
-| 9013 > 0 (2 shipped trees) | keys depend on the clock: not reproducible; decide what to do | [decompiled] |
+| 9013 > 0 (2 shipped trees) | keys drawn from where growth left the generator; LODs bit-exact | [oracle: spt-branch-lods] |
 | Equal keys among more than 32 branches (4 shipped trees, LOD 0) | the games' library sort order; not specified | [oracle: spt-branch-lods] |
 | LOD share 0 | no branches: 0 strips, 0 indices | [oracle: spt-branch-lods] |
 | Leaf centres of every shipped tree | count and centres bit-exact, in order | [oracle: spt-leaves] |
@@ -633,26 +791,38 @@ The leaf's other values (its orientation and a shading factor from 3009 and
 | Exactly one map entry in the chosen list | not possible: maps give entries in pairs | [decompiled] |
 | No blossom maps | no blossom draw at all | [decompiled] |
 | A tree with no leaf maps | no leaves, no draws after the angle | [decompiled] |
+| Leaf LODs of every shipped tree (319) | counts, centres, entries, cards, texture coordinates, corners, colours, normals, binormals, tangents bit-exact | [oracle: spt-leaf-lods] |
+| A tree with 8004 ≠ 0 (most shipped trees) | no normals, binormals or tangents; colours statically lit | [oracle: spt-leaf-lods] |
+| 8007 bit 1 set, no lights on | black leaves | [oracle: spt-leaf-lods] |
+| A 10000 block with leaf quads (Fallout 3 trees) | texture coordinates from the quads, *u* swapped for odd entries | [oracle: spt-leaf-lods] |
+| 9010 = 0 | merge share 0.1 | [oracle: spt-leaf-lods] |
+| A leaf already taken as a partner | still pairs as the first of a later pair | [oracle: spt-leaf-lods] |
+| A taken leaf right after *i* | *i* gets no partner, even with free leaves further on | [oracle: spt-leaf-lods] |
+| Leaf wind weights and matrix indices of every LOD, with 5 matrices from 2 | bit-exact | [oracle: spt-leaf-wind] |
+| The boxwood's draws after growth | branch keys, merges, then 3 draws between 0 and 10000 | [oracle: spt-growth-trace] |
+| Leaf LOD choice at 65 LOD levels for 17 trees covering every shipped combination of 9002, 9003, 9004, 9011 | LODs and alpha values bit-exact | [oracle: spt-leaf-lod-choice] |
+| 16014 present | the fade window shifts; absent counts as 0 | [oracle: spt-leaf-lod-choice] |
+| 9002 = 2 (3 shipped trees) | one LOD, rounded to nearest | [oracle: spt-leaf-lod-choice] |
+| 9002 = 3 | always LOD 0 | [decompiled] |
+| A 7000 block (none shipped) | no leaves grown; its cards are the LODs | [decompiled] |
 | Every shipped tree grown with its own seed | vertex and strip counts, bounds; bit-exact arrays by digest | [oracle: spt-branches] [oracle: spt-leaves] |
 
 ## Open questions
 
 - Fallout 3 and New Vegas: whether they choose seeds the same way.
 - The order of equal LOD keys among more than 32 branches (the games' C++
-  library sort), and what to do about LOD keys drawn after seeding from the
-  clock.
-- Leaf LOD, and how the games pick a LOD from the distance.
+  library sort).
+- How the games pick a branch LOD from the distance.
 - The flare seed of a tree without 16013, and flag 22000 of a tree without
   it: the games keep a value from elsewhere.
 - The oracles run the C library's x87 code for cos, sin, arccos and pow; on
   machines with SSE2 the games may use its SSE2 versions. Both are rounded to
   float at once, so results should agree [hypothesis].
-- Fronds, leaf LOD, leaf orientation and shading, wind and lighting data.
-- What the low bit of a leaf's map entry chooses (two entries per map).
-- The group count used for a leaf's first draw after acceptance: the games
-  set it (Oblivion: 2 with three leaf maps or fewer, else 1); a library
-  needs its own rule, which changes no positions.
-- What growth does after the trunk is grown: the oracle shows more draws
-  (ranges 0 to 0, 0 to 1, 0 to 10000).
+- Fronds, the wind animation itself and branch lighting.
+- Static leaf lighting with the engine's lights on: decompiled, not checked.
+- The leaf group count: the games set it (Oblivion: 2 with three leaf maps
+  or fewer, else 1; 3 by default); it changes the cards and the number of
+  phase draws, no positions. A library needs its own rule.
+- The wind level of a tree without 11000 (taken as 0).
 - What the generator does after seeding from the clock beyond picking the
   seed: irrelevant for reproducible trees.
