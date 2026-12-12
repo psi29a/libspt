@@ -375,10 +375,10 @@ spt-growth.md). [decompiled] [oracle: spt-growth-trace] [oracle: spt-branches]
 
 | Tag | Value | Sources |
 | -- | -- | -- |
-| 18002 | vector | [decompiled] |
-| 18003 | vector | [decompiled] |
-| 18004 | vector | [decompiled] |
-| 18005 | string | [decompiled] |
+| 18002 | vector: self-shadow map *u* axis | [decompiled] [oracle: spt-self-shadow] |
+| 18003 | vector: self-shadow map *v* axis | [decompiled] [oracle: spt-self-shadow] |
+| 18004 | vector: not used for the coordinates [hypothesis: the light direction] | [decompiled] |
+| 18005 | string: self-shadow texture file name | [file] |
 
 ### 19000: user data, ends with 19001
 

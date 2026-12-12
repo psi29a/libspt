@@ -706,6 +706,25 @@ def bounds(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
     return [[name, *(_bits_of(value) for value in values)]]
 
 
+def self_shadow(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
+    """Branch self-shadow texture coordinates, for the trees whose 18000 block gives axes."""
+    tree_data = read_spt(data)
+    start = next((block[1] for block in tree_data.blocks if block[0] == 18000), None)
+    if start is None:
+        return []
+    stream = Stream(data)
+    stream.position = start + 4
+    if stream.fields(18001, range(18002, 18006)).get(18002, (0.0, 0.0, 0.0)) == (0.0, 0.0, 0.0):
+        return []
+    emu = readers.emu
+    tree = grow(readers, data)
+    out = readers.zeroed(GEOMETRY_OUT_SIZE)
+    emu.call(GET_GEOMETRY, out, GEOMETRY_BRANCHES, 0, -1, -1, ecx=tree)
+    vertices = struct.unpack("<H", emu.read(out + 0x10, 2))[0]
+    coordinates = emu.read(emu.r32(out + 0x2C), 8 * vertices)
+    return [[name, vertices, _digest(coordinates)]]
+
+
 LOD_LEVEL = 0x14  # in the object the tree points to first: 1 near, 0 far
 LEAF_CHOICE_FILES = (
     "fo3/euonymusbush01.spt",
@@ -863,6 +882,7 @@ ORACLES: dict[str, tuple[list[str], Callable[[GameReaders, str, bytes], list[lis
         ],
         fronds,
     ),
+    "spt-self-shadow": (["file", "vertices", "coordinates_sha256"], self_shadow),
     "spt-bounds": (["file", "min_x", "min_y", "min_z", "max_x", "max_y", "max_z", "radius"], bounds),
     "spt-leaf-lighting": (["file", "lod", "leaves", "colours_sha256"], leaf_lighting),
     "spt-leaf-lods": (

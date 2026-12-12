@@ -1,0 +1,5 @@
+# libspt oracle cases
+# generator: re/libspt_re/spt_oracles.py (spt-self-shadow)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+file	vertices	coordinates_sha256
+fo3/whiteoak01.spt	2215	746a5356c3dff271

@@ -820,6 +820,22 @@ After growth and the LODs, the games keep a box and a radius:
 
 The LOD level (see Choosing LODs) is not related to this radius.
 
+### Self-shadow coordinates
+
+Each branch vertex (and frond vertex) gets (*u*, *v*) on the self-shadow
+map, after the bounds: with the box's *c*ₖ = rounded(rounded(maxₖ + minₖ) ·
+0.5) and *s* = rounded(√̃rounded((*Δy²* + *Δx²*) + *Δz²*) · 0.5) of its
+diagonal *Δ*, for an axis *A* (18002 for *u*, 18003 for *v*): *L* =
+rounded(*c* − rounded(*s* · *A*)), *H* = rounded(rounded(*s* · *A*) + *c*);
+the vertex's foot on the line *LH* is *L* + rounded(*t* · *d*) per
+component, *d* = normalised(rounded(*H* − *L*)), *t* = rounded dot of
+rounded(*V* − *L*) with *d* (the foot is *L* when *L* = *H*); the coordinate
+is rounded(√̃ of rounded((*e_z²* + *e_x²*) + *e_y²*) / (2*s*)), *e* = foot −
+*L*. When the composite map gives a self-shadow rectangle, *u* and *v* are
+mapped into it, and *v* is negated when one of the games' settings is on
+[decompiled]. Only one shipped tree has axes; in the others they are 0 and
+the array is meaningless. [decompiled] [oracle: spt-self-shadow]
+
 ## Test cases
 
 | Case | Expected | Source |
@@ -900,6 +916,7 @@ The LOD level (see Choosing LODs) is not related to this radius.
 | Fronds switched on in shipped trees (10 variants: levels 1 and 2, blades and extrusion, randomness 13012 and big guides 13013) | guides per frond LOD and the branch geometry left bit-exact | [oracle: spt-fronds] |
 | A frond level that is the leaf level (fo3/sycamore01) | no fronds | [decompiled] |
 | Bounding box and radius of every shipped tree | bit-exact | [oracle: spt-bounds] |
+| Self-shadow coordinates of fo3/whiteoak01 (the only tree with 18000 axes) | bit-exact | [oracle: spt-self-shadow] |
 | Every shipped tree grown with its own seed | vertex and strip counts, bounds; bit-exact arrays by digest | [oracle: spt-branches] [oracle: spt-leaves] |
 
 ## Open questions

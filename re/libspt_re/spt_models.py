@@ -351,6 +351,7 @@ class Tree:
     lighting: dict[int, object] = field(default_factory=dict)  # 8002-8009
     composite: dict[int, object] = field(default_factory=dict)  # 10002-10007
     fronds: dict[int, object] = field(default_factory=dict)  # 13002-14008
+    shadow: dict[int, object] = field(default_factory=dict)  # 18002-18005
     frond_textures: list[dict[int, object]] = field(default_factory=list)  # 14002-14006 each
 
 
@@ -526,7 +527,7 @@ _BLOCKS: dict[int, Callable[[Stream, Tree], None]] = {
     16000: _per_level_block(16001, (16002, 16003, *range(16004, 16013))),
     16013: lambda stream, tree: tree.properties.__setitem__(16013, stream.value("int")),
     16014: lambda stream, tree: tree.properties.__setitem__(16014, stream.value("float")),
-    18000: _field_block(18001, range(18002, 18006)),
+    18000: _kept_block(18001, range(18002, 18006), "shadow"),
     19000: lambda stream, _tree: _user_data(stream),
     20000: _field_block(20001, range(20002, 20006)),
     21000: _value("float"),
@@ -1628,3 +1629,31 @@ def tree_bounds(order: GrowthOrder, leaf_levels: list[list[Leaf]]) -> tuple[floa
     for candidate in (corner(high[1], low[0]), corner(low[1], high[0]), corner(high[0], high[1])):
         radius = max(candidate, radius)
     return (*low, *high, rounded(radius + radius))
+
+
+def _project_on_axis(point: Vector, centre: Vector, half: float, axis: Vector) -> float:
+    low = [rounded(centre[i] - rounded(half * axis[i])) for i in range(3)]
+    high = [rounded(rounded(half * axis[i]) + centre[i]) for i in range(3)]
+    foot = low
+    if low != high:
+        along = _normalized(tuple(rounded(high[i] - low[i]) for i in range(3)))
+        offset = [rounded(point[i] - low[i]) for i in range(3)]
+        t = rounded((offset[0] * along[0] + offset[1] * along[1]) + offset[2] * along[2])
+        foot = [rounded(low[i] + rounded(t * along[i])) for i in range(3)]
+    e = [foot[i] - low[i] for i in range(3)]
+    return rounded(approximate_root(rounded((e[2] * e[2] + e[0] * e[0]) + e[1] * e[1])) / (half + half))
+
+
+def self_shadow_coordinates(points: list[Vector], bounds: tuple[float, ...], shadow: dict[int, object]) -> list[float]:
+    """Each point's (u, v) on the self-shadow map: its place along 18002 and 18003 across the tree's box."""
+    low, high = bounds[:3], bounds[3:6]
+    d = [high[i] - low[i] for i in range(3)]
+    half = rounded(approximate_root(rounded((d[1] * d[1] + d[0] * d[0]) + d[2] * d[2])) * 0.5)
+    centre = tuple(rounded(rounded(high[i] + low[i]) * 0.5) for i in range(3))
+    coordinates = []
+    for point in points:
+        coordinates += [
+            _project_on_axis(point, centre, half, shadow[18002]),
+            _project_on_axis(point, centre, half, shadow[18003]),
+        ]
+    return coordinates

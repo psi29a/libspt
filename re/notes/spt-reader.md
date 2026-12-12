@@ -367,3 +367,5 @@ geometry `0x007947a0`, leaves `0x007997f0` (per-map reach, then six points
 per leaf of every LOD via `0x007a6b10`), frond geometry `0x007947a0`; box at
 tree +0x40 (min, max, then the radius at +0x18). Oracle `spt-bounds`, model
 `tree_bounds`.
+
+Self-shadow: `0x00787480` (from Compute when tree +0x50) → `0x007a51c0` per geometry, foot on line `0x007a50b0`, box diagonal `0x00786e50`; appends via `0x007964f0` (v negated by `0x00787680`). Array at geometry +0xec, 8 bytes per vertex. Oracle `spt-self-shadow`, model `self_shadow_coordinates`.
