@@ -1,0 +1,12 @@
+# libspt oracle cases
+# generator: re/libspt_re/spt_oracles.py (spt-missing-blocks)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+file	removed_block	previous_flag_22000	flare_seed	wind_level	fade_offset	flag_22000
+obl/treeblacklocust.spt	16013		444	0	0.049999997	0
+obl/treeblacklocust.spt	16013	1	444	0	0.049999997	0
+obl/treeblacklocust.spt	11000		13886	1	0.049999997	0
+obl/treeblacklocust.spt	11000	1	13886	1	0.049999997	0
+obl/treeblacklocust.spt	16014		13886	0	0	0
+obl/treeblacklocust.spt	16014	1	13886	0	0	0
+obl/treeblacklocust.spt	22000		13886	0	0.049999997	0
+obl/treeblacklocust.spt	22000	1	13886	0	0.049999997	1

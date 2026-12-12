@@ -322,10 +322,11 @@ With the values from the steps above (length *L*, rotation *r*, start angle
      section's position plus rounded(previous direction · *σ*), component by
      component, rounded; the distance grows by *σ*, rounded;
    - section 0 is at *P*, distance 0;
-   - the wind weight, with *W* the wind level 11002 (0 when absent
-     [hypothesis]): 1 on levels below *W*; on level *W* rounded(1 − *f* ·
-     *xₖ*); on levels above, when the tree's flag 22000 is set, rounded(*w* +
-     (0 − *w*) · *f*), and 0 when it isn't. The trunk's *w* is 1.
+   - the wind weight, with *W* the wind level 11002 (1 when the file has
+     no 11000 block [oracle: spt-missing-blocks]): 1 on levels below *W*;
+     on level *W* rounded(1 − *f* · *xₖ*); on levels above, when the
+     tree's flag 22000 is set, rounded(*w* + (0 − *w*) · *f*), and 0 when
+     it isn't. The trunk's *w* is 1.
 
 A cross-section holds its direction (row 0 of *M*), position, radius, the
 frame *M*, the distance along the branch and the wind weight. Matches the
@@ -766,7 +767,7 @@ out. [decompiled] [oracle: spt-lod-choice]
 
 **After loading**, a tree with 9002 = 2 is kept as 9002 = 1 with fade offset
 0.5, whatever 16014 says. Otherwise the fade offset *o* is 16014 (0 when
-absent). [decompiled] [oracle: spt-lod-choice]
+absent [oracle: spt-missing-blocks]). [decompiled] [oracle: spt-lod-choice]
 
 **The fade** over *n* LODs: *σ* = rounded(1 / *n*), *p* = rounded((1 −
 *λ*) / *σ*), *k* = *p* truncated, plus 1 when rounded(*p* − *k*) ≥ 0.5; *δ* =
@@ -1013,7 +1014,9 @@ own geometry does not. [decompiled]
 | Level with 16002 = 0 | section 0 at 0, all others at 1 | [oracle: spt-branches] |
 | Level with 16003 = 0 | no flares, no `rand` draws | [decompiled] |
 | Flare whose angle is within π of 0 and *θ* near 2π | wrapped before comparing | [decompiled] |
-| A tree without 16013 | the flare seed the reader leaves: decide (see open questions) | [decompiled] |
+| A tree without 16013 | flare seed 444, the most common value in shipped files (96 of 149) | [oracle: spt-missing-blocks] |
+| A tree without 11000 | wind level 1 | [oracle: spt-missing-blocks] |
+| A tree without 22000 (2 shipped) | the flag the last tree read left; off in a fresh process | [oracle: spt-missing-blocks] |
 | Every branch LOD of every shipped tree | joined strips bit-exact, except the cases below | [oracle: spt-branch-lods] |
 | 9013 > 0 (2 shipped trees) | keys drawn from where growth left the generator; LODs bit-exact | [oracle: spt-branch-lods] |
 | Equal keys among more than 32 branches (4 shipped trees, LOD 0) | the library sort's order; bit-exact | [oracle: spt-branch-lods] |
@@ -1037,7 +1040,7 @@ own geometry does not. [decompiled]
 | Leaf wind weights and matrix indices of every LOD, with 5 matrices from 2 | bit-exact | [oracle: spt-leaf-wind] |
 | The boxwood's draws after growth | branch keys, merges, then 3 draws between 0 and 10000 | [oracle: spt-growth-trace] |
 | Branch, frond and leaf LOD choice at 65 LOD levels for 17 trees covering every shipped combination of 9002, 9003, 9004, 9011, without and with the billboard counted | LODs and alpha values bit-exact | [oracle: spt-lod-choice] |
-| 16014 present | the fade window shifts; absent counts as 0 | [oracle: spt-lod-choice] |
+| 16014 present | the fade window shifts; absent counts as 0 | [oracle: spt-lod-choice] [oracle: spt-missing-blocks] |
 | 9002 = 2 (3 shipped trees) | fades, with offset 0.5 | [oracle: spt-lod-choice] |
 | 9002 = 3 | always LOD 0 | [decompiled] |
 | A 7000 block (none shipped) | no leaves grown; its cards are the LODs | [decompiled] |
@@ -1054,8 +1057,9 @@ own geometry does not. [decompiled]
 ## Open questions
 
 - Fallout 3 and New Vegas: whether they choose seeds the same way.
-- The flare seed of a tree without 16013, and flag 22000 of a tree without
-  it: the games keep a value from elsewhere.
+- A tree without 22000 gets the flag of the tree read before it, so the
+  game's result depends on load order. A library should take it as off, as
+  in a fresh process.
 - The oracles run the C library's x87 code for cos, sin, arccos and pow; on
   machines with SSE2 the games may use its SSE2 versions. Both are rounded to
   float at once, so results should agree [hypothesis].
@@ -1064,6 +1068,5 @@ own geometry does not. [decompiled]
 - The leaf group count: the games set it (Oblivion: 2 with three leaf maps
   or fewer, else 1; 3 by default); it changes the cards and the number of
   phase draws, no positions. A library needs its own rule.
-- The wind level of a tree without 11000 (taken as 0).
 - What the generator does after seeding from the clock beyond picking the
   seed: irrelevant for reproducible trees.

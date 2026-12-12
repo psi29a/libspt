@@ -274,7 +274,7 @@ between vectors `0x0078fcc0` (acos of clamped dot), cos `0x00986000`, sin
 `0x00986300`, acos `0x00986130`, sqrt `0x00982c30`. Globals: up axis
 `0x00b2b718` = (1, 0, 0), gravity axis `0x00b2b724` = (0, 0, −1), 2π
 `0x00b2b714`, π/4 `0x00b2b710`, `0x00b2b708` = the wind level (inner +0xf0, 11002; growth start copies it; 0 in the traced trees, 1 in most others),
-`0x00b429c8` = flag 22000, set by the reader at `0x0078e19f`. Constants:
+`0x00b429c8` = flag 22000, set by the reader at `0x0078e19f` (in .bss, so 0 at start; its only writer, so a file without 22000 keeps the last tree's value). Inner-tree defaults: wind level +0xf0 = 1 (`0x007a37d7`; the similar write at `0x00780535` is another class); flare seed +0x54 = 444 (`0x007a864a`, in the 16000 settings sub-object at +0x24). Oracle `spt-missing-blocks`. Constants:
 `0x00a8ba48` 57.295780181884766, `0x00a65a18` 90, `0x00a8c698` float 1/90.
 Child start: lookup `0x0078f720` (first section with distance > λ, else 0),
 interpolation `0x793713`…, call `0x79390f`. Vertices: `0x0078feb0` per

@@ -442,7 +442,10 @@ Running out of data inside this block is an error. [decompiled]
 | 20000 without a 10000 block before it | not read; reading stops at it | [decompiled] |
 | 12000 with sphere, capsule and box | 1, 2 and 3 sizes after the position | [decompiled] |
 | A 7000 block (none shipped) | read as described; more levels than its count is an error | [decompiled] |
-| 22000 in one file | the setting applies to all trees read afterwards | [decompiled] |
+| 22000 in one file | the setting applies to all trees read afterwards | [decompiled] [oracle: spt-missing-blocks] |
+| No 16013 block | seed 444 | [oracle: spt-missing-blocks] |
+| No 11000 block | wind level 1 | [oracle: spt-missing-blocks] |
+| No 16014 block | fade offset 0 | [oracle: spt-missing-blocks] |
 | 2006 followed by 2007 | two separate floats, not one vector | [oracle: spt-tree-properties] |
 
 ## Open questions

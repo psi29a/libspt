@@ -24,6 +24,7 @@ from libspt_re.spt_models import (
     branch_strip,
     branch_weight,
     branch_wind_arrays,
+    flare_seed,
     float_bits,
     frond_geometry,
     frond_lods,
@@ -34,14 +35,16 @@ from libspt_re.spt_models import (
     leaf_wind_matrix,
     leaf_wind_phases,
     lod_branches,
+    lod_mode,
     parse_curve,
     read_spt,
     rounded,
     self_shadow_coordinates,
     tree_bounds,
+    tree_wind_level,
     x87,
 )
-from libspt_re.spt_oracles import CHOSEN_WIND_MATRICES, patch_fronds
+from libspt_re.spt_oracles import CHOSEN_WIND_MATRICES, patch_fronds, without_block
 
 ORACLES = Path(__file__).resolve().parents[2] / "tests" / "oracles"
 CURVE_READ_POINTS = tuple(rounded(x) for x in (0.0, 0.1, 0.25, 0.333, 0.5, 0.77, 0.999, 1.0))
@@ -417,6 +420,23 @@ def test_every_shipped_tree_leaf_lighting():
 def _frond_variant(text: str) -> dict[int, float]:
     pairs = (item.split("=") for item in text.split(","))
     return {int(tag): float(value) if "." in value else int(value) for tag, value in pairs}
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_missing_blocks():
+    """A file without 16013, 11000 or 16014 gets the game tree's own defaults; without 22000, the flag
+    the last tree left, which in a fresh process is off."""
+    rows = _rows("spt-missing-blocks")
+    assert rows
+    for row in rows:
+        tree = read_spt(without_block(_shipped(row["file"]), int(row["removed_block"])))
+        assert flare_seed(tree) == int(row["flare_seed"])
+        assert tree_wind_level(tree) == int(row["wind_level"])
+        assert lod_mode(tree)[1] == rounded(float(row["fade_offset"]))
+        if row["removed_block"] == "22000":
+            assert int(row["flag_22000"]) == int(row["previous_flag_22000"] or 0)
+        else:
+            assert int(row["flag_22000"]) == tree.properties[22000]
 
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")

@@ -926,6 +926,16 @@ def _uniform_row(low: float, high: float) -> TraceRow:
     return ("uniform", "", "", float_bits(low), float_bits(high))
 
 
+def tree_wind_level(tree: Tree) -> int:
+    """Field 11002; the game's tree starts with 1 when the file has no 11000 block."""
+    return tree.properties.get(11002, 1)
+
+
+def flare_seed(tree: Tree) -> int:
+    """Field 16013; the game's tree starts with 444 when the file has none."""
+    return tree.properties.get(16013, 444)
+
+
 class GrowthOrder:
     def __init__(self, tree: Tree) -> None:
         self.tree = tree
@@ -967,7 +977,7 @@ class GrowthOrder:
         self.generator = Generator(seed)
         size = self.uniform(rounded(properties[2006] - properties[2007]), rounded(properties[2006] + properties[2007]))
         self.generator = Generator(seed)
-        self.library_random = LibraryRandom(self.tree.properties.get(16013, 0))
+        self.library_random = LibraryRandom(flare_seed(self.tree))
         self.next_wind_input = seed
         self.branch(0, seed, 0.0, size)
         return self.rows
@@ -1048,7 +1058,7 @@ class GrowthOrder:
     def add_guide(self, sections: list[CrossSection], radius: float, incoming_wind: float) -> None:
         """A frond branch's guide: its sections, its length, its texture and size, and its weight."""
         level = self.branch_levels[self.current]
-        keeps_wind = level <= self.tree.properties.get(11002, 0) or self.tree.properties.get(22000)
+        keeps_wind = level <= tree_wind_level(self.tree) or self.tree.properties.get(22000)
         points = [
             GuidePoint(
                 s.position, s.frame, s.wind_weight if keeps_wind else incoming_wind, self.wind_inputs[self.current]
@@ -1079,7 +1089,7 @@ class GrowthOrder:
         parent, self.current = self.current, len(self.starts)
         self.parents.append(parent)
         self.branch_xs.append(x)
-        if level == self.tree.properties.get(11002, 0):
+        if level == tree_wind_level(self.tree):
             self.wind_inputs.append(self.next_wind_input)
             self.next_wind_input += 1
         else:
@@ -1087,7 +1097,7 @@ class GrowthOrder:
         return parent
 
     def wind_weight(self, level: int, start: BranchStart, flex: float, at: float) -> float:
-        wind_level = self.tree.properties.get(11002, 0)
+        wind_level = tree_wind_level(self.tree)
         if level < wind_level:
             return 1.0
         if level == wind_level:
@@ -1122,7 +1132,7 @@ class GrowthOrder:
             for i in range(3)
         )
         wind_weight = start.wind_weight
-        if level == self.tree.properties.get(11002, 0) or self.tree.properties.get(22000):
+        if level == tree_wind_level(self.tree) or self.tree.properties.get(22000):
             wind_weight = rounded(here.wind_weight + (there.wind_weight - here.wind_weight) * fraction)
         radius = rounded(here.radius + (there.radius - here.radius) * fraction)
         factor = rounded(start.position_factor + (1.0 - start.position_factor) * x)
@@ -1668,7 +1678,7 @@ def branch_wind_arrays(order: GrowthOrder, start: int, count: int) -> tuple[list
     """Per branch vertex: 1 - the section's wind weight (the branch's incoming weight above the wind
     level with 22000 off), and the wind matrix of the branch's input, as the engine's settings place it."""
     tree = order.tree
-    wind_level = tree.properties.get(11002, 0)
+    wind_level = tree_wind_level(tree)
     weights: list[float] = []
     matrices = bytearray()
     for index, (level, sections) in enumerate(zip(order.branch_levels, order.sections, strict=True)):

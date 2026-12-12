@@ -605,6 +605,53 @@ def leaf_lighting(readers: GameReaders, name: str, data: bytes) -> list[list[obj
 
 FROND_ENGINE = 0x5C  # in the tree object
 FROND_LODS = 0x1C  # begin and end of the frond engine's list of LODs, 16 bytes each
+# A tree file without one of these blocks: what the game's tree uses instead.
+MISSING_BLOCK_FILES = ("obl/treeblacklocust.spt",)
+CRT_SRAND = 0x009859D0
+WIND_LEVEL = 0x00B2B708
+FLAG_22000 = 0x00B429C8
+TREE_FADE_OFFSET = 0x28
+
+
+def without_block(data: bytes, tag: int) -> bytes:
+    """The file with its first block of this tag cut out."""
+    _, start, end = next(block for block in read_spt(data).blocks if block[0] == tag)
+    return data[:start] + data[end:]
+
+
+def with_flag_22000(data: bytes, value: int) -> bytes:
+    _, start, _ = next(block for block in read_spt(data).blocks if block[0] == 22000)
+    return data[: start + 4] + bytes([value]) + data[start + 5 :]
+
+
+def missing_blocks(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
+    """Flare seed, wind level, fade offset and flag 22000 when growing the file without 16013, 11000,
+    16014 or 22000,
+    in a fresh process and after growing the same file with 22000 set."""
+    if name not in MISSING_BLOCK_FILES:
+        return []
+    rows: list[list[object]] = []
+    for removed in (16013, 11000, 16014, 22000):
+        for previous_flag in ("", 1):
+            readers = GameReaders(readers.exe)
+            emu = readers.emu
+            if previous_flag:
+                grow(readers, with_flag_22000(data, previous_flag))
+            seeds: list[int] = []
+            emu.uc.hook_add(
+                UC_HOOK_CODE,
+                lambda *_, seeds=seeds, emu=emu: seeds.append(emu.stack_arg(0)),
+                begin=CRT_SRAND,
+                end=CRT_SRAND,
+            )
+            tree = grow(readers, without_block(data, removed))
+            fade_offset = struct.unpack("<f", emu.read(tree + TREE_FADE_OFFSET, 4))[0]
+            rows.append(
+                [name, removed, previous_flag, seeds[0], emu.r32(WIND_LEVEL), fade_offset, emu.read(FLAG_22000, 1)[0]]
+            )
+    return rows
+
+
 # No shipped tree grows fronds (only one sets 13007, at its leaf level), so the frond oracle grows
 # shipped trees with frond fields changed: (file, {tag: value}).
 FROND_VARIANTS = (
@@ -932,6 +979,10 @@ ORACLES: dict[str, tuple[list[str], Callable[[GameReaders, str, bytes], list[lis
     ),
     "spt-leaf-cpu-wind": (["file", "lod", "leaves", "centres_sha256"], leaf_cpu_wind),
     "spt-leaf-wind": (["file", "lod", "leaves", "weights_sha256", "matrices_sha256"], leaf_wind),
+    "spt-missing-blocks": (
+        ["file", "removed_block", "previous_flag_22000", "flare_seed", "wind_level", "fade_offset", "flag_22000"],
+        missing_blocks,
+    ),
     "spt-fronds": (
         [
             "file",
