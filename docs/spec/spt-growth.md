@@ -485,7 +485,9 @@ The draws continue the generator where growth left it. Before them the games
 seed the generator from the clock, but only the first time in the process:
 a flag of theirs remembers it. Every tree after the first therefore gets
 reproducible keys, and the oracles run in that state. A library should
-continue from growth. [decompiled] [oracle: spt-branch-lods] **The sort.** The games sort the keys with their C++ library's sort, which
+continue from growth. [decompiled] [oracle: spt-branch-lods]
+
+**The sort.** The games sort the keys with their C++ library's sort, which
 is not stable; matching it matters when keys tie. With *a* before *b* when
 *a*'s key is greater: [decompiled] [oracle: spt-branch-lods]
 
@@ -910,6 +912,58 @@ vertex (as in LOD 0, by position in the list); after every row but the last
 the previous index repeats. The LOD joins its guides' strips as branch LODs
 do. [decompiled] [oracle: spt-fronds]
 
+### Bounds
+
+After growth and the LODs, the games keep a box and a radius:
+[decompiled] [oracle: spt-bounds]
+
+1. The box grows from empty over every branch vertex, then for every leaf of
+   every leaf LOD over six points, the centre with one coordinate moved by
+   ± *R* (each sum rounded), then over every frond vertex. *R* for a leaf
+   map, with its size (*w*, *h*) and pivot (*a*, *b*) = (rounded(4004ₓ · *w*),
+   rounded(4004ᵧ · *h*)): the largest of 0 and √̃rounded(*u*² + *v*²) for the
+   corner offsets (*u*, *v*) = (−*a*, −*b*), (*w* − *a*, −*b*), (*w* − *a*,
+   *h* − *b*), (−*a*, *h* − *b*), in that order, products and sums in
+   double.
+2. The radius is twice the largest √̃rounded(*x*² + *y*²) over the box's
+   four horizontal corners (min or max *x* with min or max *y*), rounded.
+
+The LOD level (see Choosing LODs) is not related to this radius.
+
+### Self-shadow coordinates
+
+Each branch vertex (and frond vertex) gets (*u*, *v*) on the self-shadow
+map, after the bounds: with the box's *c*ₖ = rounded(rounded(maxₖ + minₖ) ·
+0.5) and *s* = rounded(√̃rounded((*Δy²* + *Δx²*) + *Δz²*) · 0.5) of its
+diagonal *Δ*, for an axis *A* (18002 for *u*, 18003 for *v*): *L* =
+rounded(*c* − rounded(*s* · *A*)), *H* = rounded(rounded(*s* · *A*) + *c*);
+the vertex's foot on the line *LH* is *L* + rounded(*t* · *d*) per
+component, *d* = normalised(rounded(*H* − *L*)), *t* = rounded dot of
+rounded(*V* − *L*) with *d* (the foot is *L* when *L* = *H*); the coordinate
+is rounded(√̃ of rounded((*e_z²* + *e_x²*) + *e_y²*) / (2*s*)), *e* = foot −
+*L*. When the composite map gives a self-shadow rectangle, *u* and *v* are
+mapped into it, and *v* is negated when one of the games' settings is on
+[decompiled]. Only one shipped tree has axes; in the others they are 0 and
+the array is meaningless. [decompiled] [oracle: spt-self-shadow]
+
+### Wind on the CPU
+
+The wind matrices are the engine's: 4 × 4 floats each, a point *c* going to
+*Mc* = (rounded(((*M*₄*c_y* + *M*₀*c_x*) + *M*₈*c_z*) + *M*₁₂), rounded(((*M*₁*c_x*
++ *M*₅*c_y*) + *M*₉*c_z*) + *M*₁₃), rounded(((*M*₂*c_x* + *M*₆*c_y*) + *M*₁₀*c_z*)
++ *M*₁₄)). When the engine asks for leaf wind on the CPU, each leaf centre
+of each LOD becomes, with *w* = rounded(1 − its wind weight) and *M* its
+wind matrix: (rounded(*w* · (*Mc_x* − *c_x*) + *c_x*), rounded(*c_y* + *w* ·
+(*Mc_y* − *c_y*)), rounded(*c_z* + (*Mc_z* − *c_z*) · *w*)), differences in
+double. Branch vertices move the same way with their own weight and matrix
+arrays when the branch wind method asks for it [decompiled].
+[decompiled] [oracle: spt-leaf-cpu-wind]
+
+The general wind block 1011 feeds the engine's wind settings: 5004ₓ and
+5004ᵧ as they are, 5005, and 5005 · 8 · 5004ᵧ and 5005 · 180 · 5004ₓ
+(products in double, rounded). What uses them is the engine's; the tree's
+own geometry does not. [decompiled]
+
 ## Test cases
 
 | Case | Expected | Source |
@@ -994,6 +1048,7 @@ do. [decompiled] [oracle: spt-fronds]
 | Bounding box and radius of every shipped tree | bit-exact | [oracle: spt-bounds] |
 | Self-shadow coordinates of fo3/whiteoak01 (the only tree with 18000 axes) | bit-exact | [oracle: spt-self-shadow] |
 | Branch wind weights and matrices of every shipped tree, with 5 matrices from 2 | bit-exact | [oracle: spt-branch-wind] |
+| Leaf centres of every LOD of every shipped tree with chosen wind matrices on the CPU | bit-exact | [oracle: spt-leaf-cpu-wind] |
 | Every shipped tree grown with its own seed | vertex and strip counts, bounds; bit-exact arrays by digest | [oracle: spt-branches] [oracle: spt-leaves] |
 
 ## Open questions
@@ -1004,7 +1059,7 @@ do. [decompiled] [oracle: spt-fronds]
 - The oracles run the C library's x87 code for cos, sin, arccos and pow; on
   machines with SSE2 the games may use its SSE2 versions. Both are rounded to
   float at once, so results should agree [hypothesis].
-- The wind animation itself and branch lighting.
+- How the engines animate wind from the 1011 values, and branch lighting.
 - The leaf group count: the games set it (Oblivion: 2 with three leaf maps
   or fewer, else 1; 3 by default); it changes the cards and the number of
   phase draws, no positions. A library needs its own rule.

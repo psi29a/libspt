@@ -183,10 +183,10 @@ has no default. [decompiled]
 | -- | -- | -- | -- |
 | 5000 | vector | not used by the game | [decompiled] |
 | 5001 | vector | not used by the game | [decompiled] |
-| 5002 | vector |  | [decompiled] |
+| 5002 | vector | kept by the reader; no use found | [decompiled] |
 | 5003 | vector | not used by the game | [decompiled] |
-| 5004 | vector |  | [decompiled] |
-| 5005 | float |  | [decompiled] |
+| 5004 | vector | engine wind settings (x and y used) | [decompiled] |
+| 5005 | float | engine wind settings scale | [decompiled] |
 | 5006 | byte | not used by the game | [decompiled] |
 
 ## 7000: leaf LOD

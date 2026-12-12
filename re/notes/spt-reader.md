@@ -371,3 +371,5 @@ tree +0x40 (min, max, then the radius at +0x18). Oracle `spt-bounds`, model
 Self-shadow: `0x00787480` (from Compute when tree +0x50) → `0x007a51c0` per geometry, foot on line `0x007a50b0`, box diagonal `0x00786e50`; appends via `0x007964f0` (v negated by `0x00787680`). Array at geometry +0xec, 8 bytes per vertex. Oracle `spt-self-shadow`, model `self_shadow_coordinates`.
 
 Branch wind arrays: branch geometry at tree +4, wind byte +8, settings +4 (shared); getter words 12 (weights, +0xfc) and 13 (matrices, +0x10c). Oracle `spt-branch-wind`, model `branch_wind_arrays`.
+
+Wind settings at tree +0x10 (shared by branch and leaf geometry via their +4): +8 branch wind method, +0x10 leaf wind method (1 CPU), +0x18/+0x1c 5004 x/y, +0x20 5005·8·5004y, +0x24 5005·180·5004x (from `0x00793c00` with inner +0xf4, the 1011 object: 5004 at +0, 5002 at +0xc, 5005 at +0x18), +0x28 first matrix, +0x2c matrix count. Matrices pointer `0x00b42a14`. CPU wind: leaves `0x007987d0` (at table build in `0x007989b0`), branches `0x00794ae0` (from the method setters `0x0078b950`, `0x0078baa0`); product `0x00786ed0`. Oracle `spt-leaf-cpu-wind`, model `leaf_centre_in_wind`.
