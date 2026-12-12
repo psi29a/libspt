@@ -1657,3 +1657,22 @@ def self_shadow_coordinates(points: list[Vector], bounds: tuple[float, ...], sha
             _project_on_axis(point, centre, half, shadow[18003]),
         ]
     return coordinates
+
+
+def branch_wind_arrays(order: GrowthOrder, start: int, count: int) -> tuple[list[float], bytes]:
+    """Per branch vertex: 1 - the section's wind weight (the branch's incoming weight above the wind
+    level with 22000 off), and the wind matrix of the branch's input, as the engine's settings place it."""
+    tree = order.tree
+    wind_level = tree.properties.get(11002, 0)
+    weights: list[float] = []
+    matrices = bytearray()
+    for index, (level, sections) in enumerate(zip(order.branch_levels, order.sections, strict=True)):
+        if order.fronds_grown[index]:
+            continue
+        ring = tree.levels[level][6008] + 1
+        own = level <= wind_level or tree.properties.get(22000)
+        for section in sections:
+            weight = section.wind_weight if own else order.starts[index].wind_weight
+            weights += [rounded(1.0 - weight)] * ring
+            matrices += bytes([(order.wind_inputs[index] & 0xFF) % count + start]) * ring
+    return weights, bytes(matrices)

@@ -23,6 +23,7 @@ from libspt_re.spt_models import (
     branch_lod_keys,
     branch_strip,
     branch_weight,
+    branch_wind_arrays,
     float_bits,
     frond_lods,
     leaf_arrays,
@@ -480,3 +481,17 @@ def test_self_shadow_coordinates():
         coordinates = self_shadow_coordinates(points, bounds, tree.shadow)
         assert len(points) == int(row["vertices"])
         assert _digest16(struct.pack(f"<{len(coordinates)}f", *coordinates)) == row["coordinates_sha256"]
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_every_shipped_tree_branch_wind():
+    mismatches = []
+    for row in _rows("spt-branch-wind"):
+        tree = read_spt(_shipped(row["file"]))
+        order = GrowthOrder(tree)
+        order.grow(tree.properties[2005])
+        weights, matrices = branch_wind_arrays(order, 2, 5)
+        got = (str(len(weights)), _digest16(struct.pack(f"<{len(weights)}f", *weights)), _digest16(matrices))
+        if got != (row["vertices"], row["weights_sha256"], row["matrices_sha256"]):
+            mismatches.append(row["file"])
+    assert not mismatches

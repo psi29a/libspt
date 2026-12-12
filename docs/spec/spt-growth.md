@@ -429,6 +429,18 @@ Normals are stored in the same order as the vertices. Matches the games bit
 for bit for all 149 shipped trees, NaNs included. [oracle: spt-branches]
 [oracle: spt-branches]
 
+### Branch wind data
+
+When the engine asks for wind data, each branch vertex also gets a wind
+weight and a wind matrix, a whole ring at a time from its cross-section:
+[decompiled] [oracle: spt-branch-wind]
+
+- weight: rounded(1 − *w*), with *w* the section's wind weight, or the
+  branch's incoming *w* on levels above the wind level 11002 when 22000 is
+  off (the section's own is 0 there);
+- matrix: (low byte of the branch's wind matrix input modulo the engine's
+  matrix count) plus its first matrix, a byte (inputs as for leaves).
+
 ### Branch strips and branch LOD
 
 **A branch's strip.** With *b* the index of the branch's first vertex, *N*
@@ -917,6 +929,7 @@ the array is meaningless. [decompiled] [oracle: spt-self-shadow]
 | A frond level that is the leaf level (fo3/sycamore01) | no fronds | [decompiled] |
 | Bounding box and radius of every shipped tree | bit-exact | [oracle: spt-bounds] |
 | Self-shadow coordinates of fo3/whiteoak01 (the only tree with 18000 axes) | bit-exact | [oracle: spt-self-shadow] |
+| Branch wind weights and matrices of every shipped tree, with 5 matrices from 2 | bit-exact | [oracle: spt-branch-wind] |
 | Every shipped tree grown with its own seed | vertex and strip counts, bounds; bit-exact arrays by digest | [oracle: spt-branches] [oracle: spt-leaves] |
 
 ## Open questions

@@ -369,3 +369,5 @@ tree +0x40 (min, max, then the radius at +0x18). Oracle `spt-bounds`, model
 `tree_bounds`.
 
 Self-shadow: `0x00787480` (from Compute when tree +0x50) → `0x007a51c0` per geometry, foot on line `0x007a50b0`, box diagonal `0x00786e50`; appends via `0x007964f0` (v negated by `0x00787680`). Array at geometry +0xec, 8 bytes per vertex. Oracle `spt-self-shadow`, model `self_shadow_coordinates`.
+
+Branch wind arrays: branch geometry at tree +4, wind byte +8, settings +4 (shared); getter words 12 (weights, +0xfc) and 13 (matrices, +0x10c). Oracle `spt-branch-wind`, model `branch_wind_arrays`.

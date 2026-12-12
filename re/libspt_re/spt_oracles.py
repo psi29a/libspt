@@ -725,6 +725,37 @@ def self_shadow(readers: GameReaders, name: str, data: bytes) -> list[list[objec
     return [[name, vertices, _digest(coordinates)]]
 
 
+BRANCH_MESH = 4  # the tree's branch geometry object
+BRANCH_WIND_ON = 8  # byte in it: build the wind arrays
+BRANCH_WIND_SETTINGS = 4  # pointer in it to the wind settings, shared with the leaves
+
+
+def branch_wind(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
+    """With branch wind arrays switched on: each vertex's wind weight and wind matrix index."""
+    emu = readers.emu
+    emu.write(SEEDED_FROM_CLOCK, b"\x01")
+    tree = readers.zeroed(TREE_OBJECT_SIZE)
+    emu.call(TREE_CONSTRUCTOR, ecx=tree)
+    buffer = emu.alloc(len(data))
+    emu.write(buffer, data)
+    if not emu.call(LOAD_TREE, buffer, len(data), ecx=tree) & 0xFF:
+        raise ValueError("the game's reader refused the file")
+    mesh = emu.r32(tree + BRANCH_MESH)
+    settings = emu.r32(mesh + BRANCH_WIND_SETTINGS)
+    emu.write(mesh + BRANCH_WIND_ON, b"\x01")
+    emu.write(settings + WIND_MATRIX_START, bytes([CHOSEN_MATRIX_START]))
+    emu.write(settings + WIND_MATRIX_COUNT, bytes([CHOSEN_MATRIX_COUNT]))
+    if not emu.call(COMPUTE, 0, 1, 1, ecx=tree, instruction_limit=4_000_000_000) & 0xFF:
+        raise ValueError("the game's growth failed")
+    out = readers.zeroed(GEOMETRY_OUT_SIZE)
+    emu.call(GET_GEOMETRY, out, GEOMETRY_BRANCHES, 0, -1, -1, ecx=tree)
+    words = struct.unpack("<16I", emu.read(out, 64))
+    vertices = struct.unpack("<H", emu.read(out + 0x10, 2))[0]
+    weights = emu.read(words[12], 4 * vertices) if vertices else b""
+    matrices = emu.read(words[13], vertices) if vertices else b""
+    return [[name, vertices, _digest(weights), _digest(matrices)]]
+
+
 LOD_LEVEL = 0x14  # in the object the tree points to first: 1 near, 0 far
 LEAF_CHOICE_FILES = (
     "fo3/euonymusbush01.spt",
@@ -883,6 +914,7 @@ ORACLES: dict[str, tuple[list[str], Callable[[GameReaders, str, bytes], list[lis
         fronds,
     ),
     "spt-self-shadow": (["file", "vertices", "coordinates_sha256"], self_shadow),
+    "spt-branch-wind": (["file", "vertices", "weights_sha256", "matrices_sha256"], branch_wind),
     "spt-bounds": (["file", "min_x", "min_y", "min_z", "max_x", "max_y", "max_z", "radius"], bounds),
     "spt-leaf-lighting": (["file", "lod", "leaves", "colours_sha256"], leaf_lighting),
     "spt-leaf-lods": (
