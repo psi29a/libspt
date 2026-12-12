@@ -19,6 +19,7 @@ from libspt_re.spt_models import (
     GrowthOrder,
     Light,
     Tree,
+    branch_and_frond_choice,
     branch_lod_keys,
     branch_strip,
     branch_weight,
@@ -357,17 +358,22 @@ def test_draws_after_growth():
 
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
-def test_leaf_lod_choice():
-    rows = _rows("spt-leaf-lod-choice")
+def test_lod_choice():
+    rows = _rows("spt-lod-choice")
     trees: dict[str, Tree] = {}
     mismatches = []
     for row in rows:
         tree = trees.get(row["file"]) or trees.setdefault(row["file"], read_spt(_shipped(row["file"])))
-        chosen = leaf_lod_choice(tree.lod, _trace_value(row["lod_level"]), tree.properties.get(16014, 0.0))
-        got = [(str(lod), float_bits(alpha).lower()) for lod, alpha in chosen]
-        want = [(row[f"{k}_lod"], row[f"{k}_alpha"].lower()) for k in ("first", "second") if row[f"{k}_lod"] != ""]
+        level, billboard = _trace_value(row["lod_level"]), row["billboard"] == "1"
+        branch, frond = branch_and_frond_choice(tree, level, tree.fronds.get(13009, 1), billboard=billboard)
+        leaves = leaf_lod_choice(tree, level, billboard=billboard)
+        got = [(str(lod), float_bits(alpha).lower()) for lod, alpha in (branch, frond, *leaves)]
+        want = [(row["branch_lod"], row["branch_alpha"]), (row["frond_lod"], row["frond_alpha"])]
+        want += [
+            (row[f"{k}_leaf_lod"], row[f"{k}_leaf_alpha"]) for k in ("first", "second") if row[f"{k}_leaf_lod"] != ""
+        ]
         if got != want:
-            mismatches.append((row["file"], row["lod_level"]))
+            mismatches.append((row["file"], row["billboard"], row["lod_level"]))
     assert not mismatches
 
 

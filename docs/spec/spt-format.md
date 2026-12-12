@@ -239,9 +239,9 @@ of three floats, and one more float. [decompiled] Which colour is which is a
 
 | Tag | Value | Sources |
 | -- | -- | -- |
-| 9002 | int: leaf LOD choice: 1 fade between two, 3 always LOD 0, other one at a time | [decompiled] [oracle: spt-leaf-lod-choice] |
-| 9003 | float: width of a leaf LOD fade, in LOD level | [decompiled] [oracle: spt-leaf-lod-choice] |
-| 9004 | float: exponent of a leaf LOD fade | [decompiled] [oracle: spt-leaf-lod-choice] |
+| 9002 | int: LOD choice: 1 fade between two, 2 the same with fade offset 0.5, 3 always LOD 0, other one at a time | [decompiled] [oracle: spt-lod-choice] |
+| 9003 | float: width of a leaf LOD fade, in LOD level | [decompiled] [oracle: spt-lod-choice] |
+| 9004 | float: exponent of a leaf LOD fade | [decompiled] [oracle: spt-lod-choice] |
 | 9009 | float: leaf cards grow by this share per leaf LOD | [decompiled] [oracle: spt-leaf-lods] |
 | 9005 | sub-block, ends with 9006 | [decompiled] |
 
@@ -366,7 +366,7 @@ spt-growth.md). [decompiled] [oracle: spt-growth-trace] [oracle: spt-branches]
 | Tag | Value | Sources |
 | -- | -- | -- |
 | 16013 | int: the seed of the flares' random numbers (spt-growth.md, *Flares*) | [decompiled] [oracle: spt-branches] |
-| 16014 | float: offset of a leaf LOD fade; 0 when absent | [decompiled] [oracle: spt-leaf-lod-choice] |
+| 16014 | float: offset of a leaf LOD fade; 0 when absent | [decompiled] [oracle: spt-lod-choice] |
 | 21000 | float | [decompiled] |
 | 21001 | float | [decompiled] |
 | 22000 | flag; the game keeps it as a setting for all trees. Off: branches other than the trunk get wind weight 0 (spt-growth.md, *Branch geometry*) | [decompiled] [oracle: spt-cross-sections] |

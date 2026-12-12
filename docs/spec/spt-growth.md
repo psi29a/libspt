@@ -712,31 +712,42 @@ become the leaf LODs and its count replaces 9011, and nothing is merged.
 Lighting and the arrays above apply to its cards as to grown leaves. See the
 format for which field sets what. [decompiled]
 
-### Choosing a leaf LOD
+### Choosing LODs
 
-The games pick the leaf LODs to draw from the tree's LOD level *λ*: 1 near,
-0 far, rounded(1 − (√̃*s* − near) / (far − near)) clamped to 0…1, with *s*
-the rounded squared distance from the camera and near and far the tree's
-2003 and 2001. Each LOD drawn comes with an alpha-test value: 84, the
-games' alpha-test setting, for a LOD drawn alone, rising toward 255 as a LOD
-fades out. With *n* = 9011: [decompiled] [oracle: spt-leaf-lod-choice]
+The games pick the LODs to draw from the tree's LOD level *λ*: 1 near, 0
+far, rounded(1 − (√̃*s* − near) / (far − near)) clamped to 0…1, with *s* the
+rounded squared distance from the camera and near and far the tree's 2003
+and 2001. Each part comes with an alpha-test value: 84, the games'
+alpha-test setting, for a LOD drawn alone, rising toward 255 as a LOD fades
+out. [decompiled] [oracle: spt-lod-choice]
+
+**After loading**, a tree with 9002 = 2 is kept as 9002 = 1 with fade offset
+0.5, whatever 16014 says. Otherwise the fade offset *o* is 16014 (0 when
+absent). [decompiled] [oracle: spt-lod-choice]
+
+**The fade** over *n* LODs: *σ* = rounded(1 / *n*), *p* = rounded((1 −
+*λ*) / *σ*), *k* = *p* truncated, plus 1 when rounded(*p* − *k*) ≥ 0.5; *δ* =
+rounded((1 − *λ*) − *k* · *σ*). When *k* is 0 or *n*, or 9003 < |*δ*|: one
+LOD, min((1 − *λ*) · *n* truncated, *n* − 1), alpha 84. Otherwise two: with
+*β* = rounded(1 − (9003 − *δ*) / (2 · 9003)), LOD *k* − 1 with *f* =
+rounded(1 − (*β* − *o*) / (1 − *o*)) and LOD *k* with *f* = rounded(*β* /
+(1 − *o*)), each *f* capped at 1; alpha rounded(rounded(pow(rounded(1 −
+*f*), 9004)) · (255 − 84) + 84).
+
+**Leaves**, with *n* = 9011, plus 1 when the engine counts its billboard as
+the last LOD (a setting of the games'):
 
 - 9002 = 3: LOD 0, alpha 84.
-- 9002 = 1 (fading): *σ* = rounded(1 / *n*), *p* = rounded((1 − *λ*) / *σ*),
-  *k* = *p* truncated, plus 1 when rounded(*p* − *k*) ≥ 0.5; *δ* =
-  rounded((1 − *λ*) − *k* · *σ*). When *k* is 0 or *n*, or 9003 < |*δ*|:
-  one LOD, min((1 − *λ*) · *n* truncated, *n* − 1), alpha 84. Otherwise two:
-  with *β* = rounded(1 − (9003 − *δ*) / (2 · 9003)) and *o* = 16014 (0 when
-  absent), LOD *k* − 1 with *f* = rounded(1 − (*β* − *o*) / (1 − *o*)) and
-  LOD *k* with *f* = rounded(*β* / (1 − *o*)), each *f* capped at 1; alpha
-  rounded(rounded(pow(rounded(1 − *f*), 9004)) · (255 − 84) + 84). A LOD at
-  or past *n* is left out.
+- 9002 = 1: the fade over *n*; a LOD at or past 9011 is left out (it is the
+  billboard).
 - Otherwise: one LOD, *k* = (1 − *λ*) · *n* rounded to nearest, ties to
-  even, and *n* − 1 when that gives *n*; alpha 84.
+  even, and *n* − 1 when that gives *n*; alpha 84; left out at or past 9011.
 
-When the engine counts its billboard as one more LOD (a setting of the
-games'), *n* is 9011 + 1 in these rules, and a LOD past the leaf LODs means
-the billboard. [decompiled]
+**Branches and fronds**: LOD (1 − *λ*) · 9007 truncated, minus 1 when that
+gives 9007; fronds the same with 13009. Alpha 84. When the engine counts its
+billboard, take the fade over 9011 + 1 LODs: when its first LOD is the last
+(the billboard), neither branches nor fronds are drawn (LOD −1, alpha 255);
+when it is the one before, their alpha is that LOD's fade alpha.
 
 ### Fronds
 
@@ -863,9 +874,9 @@ records the games' vertex arrays and strips for each variant.
 | A taken leaf right after *i* | *i* gets no partner, even with free leaves further on | [oracle: spt-leaf-lods] |
 | Leaf wind weights and matrix indices of every LOD, with 5 matrices from 2 | bit-exact | [oracle: spt-leaf-wind] |
 | The boxwood's draws after growth | branch keys, merges, then 3 draws between 0 and 10000 | [oracle: spt-growth-trace] |
-| Leaf LOD choice at 65 LOD levels for 17 trees covering every shipped combination of 9002, 9003, 9004, 9011 | LODs and alpha values bit-exact | [oracle: spt-leaf-lod-choice] |
-| 16014 present | the fade window shifts; absent counts as 0 | [oracle: spt-leaf-lod-choice] |
-| 9002 = 2 (3 shipped trees) | one LOD, rounded to nearest | [oracle: spt-leaf-lod-choice] |
+| Branch, frond and leaf LOD choice at 65 LOD levels for 17 trees covering every shipped combination of 9002, 9003, 9004, 9011, without and with the billboard counted | LODs and alpha values bit-exact | [oracle: spt-lod-choice] |
+| 16014 present | the fade window shifts; absent counts as 0 | [oracle: spt-lod-choice] |
+| 9002 = 2 (3 shipped trees) | fades, with offset 0.5 | [oracle: spt-lod-choice] |
 | 9002 = 3 | always LOD 0 | [decompiled] |
 | A 7000 block (none shipped) | no leaves grown; its cards are the LODs | [decompiled] |
 | Fronds switched on in shipped trees (10 variants: levels 1 and 2, blades and extrusion, randomness 13012 and big guides 13013) | guides per frond LOD and the branch geometry left bit-exact | [oracle: spt-fronds] |
@@ -877,7 +888,6 @@ records the games' vertex arrays and strips for each variant.
 - Fallout 3 and New Vegas: whether they choose seeds the same way.
 - The order of equal LOD keys among more than 32 branches (the games' C++
   library sort).
-- How the games pick a branch LOD from the distance.
 - The flare seed of a tree without 16013, and flag 22000 of a tree without
   it: the games keep a value from elsewhere.
 - The oracles run the C library's x87 code for cos, sin, arccos and pow; on

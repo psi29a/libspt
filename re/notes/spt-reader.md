@@ -258,7 +258,7 @@ Choice: getter mode tree +0x18 (9002); `0x00787220` (fade: tree +0x1c 9003,
 level `0x007a2440` (inner +0x14, from camera `0x00b429ac` and inner
 +0x40/+0x44 far/near). Byte `0x00b4297c` adds one LOD (the billboard).
 
-Oracles: `spt-leaf-lods`, `spt-leaf-lod-choice`, `spt-leaf-lighting` (two lights on), `spt-leaf-wind` (wind
+Oracles: `spt-leaf-lods`, `spt-lod-choice` (with `0x0078e22e`: 9002 = 2 becomes 1 with offset 0.5; branch `0x00787c10`, frond `0x00787c70`), `spt-leaf-lighting` (two lights on), `spt-leaf-wind` (wind
 switched on, 5 matrices from 2). Model: `leaf_lods`, `leaf_arrays`,
 `light_leaf`, `leaf_lod_choice`, `leaf_wind_phases`.
 

@@ -1449,35 +1449,72 @@ def lod_level(distance_squared: float, near: float, far: float) -> float:
     return min(max(level, 0.0), 1.0)
 
 
-def leaf_lod_choice(lod: dict[int, object], level: float, offset: float = 0.0) -> list[tuple[int, float]]:
-    """The leaf LODs to draw at `level`, each with its alpha-test value: one, or two while fading."""
-    count = lod.get(9011, 1)
-    mode = lod.get(9002, 1)
-    if mode == 3:
-        return [(0, ALPHA_TEST)]
-    if mode != 1:
-        index = round((1.0 - level) * count)  # to nearest, ties to even, as the x87 rounds
-        if index == count:
-            index -= 1
-        return [(index, ALPHA_TEST)] if index < count else []
+HALF_FADE_OFFSET = 0.5
+
+
+def lod_mode(tree: Tree) -> tuple[int, float]:
+    """9002 and the fade offset as the games keep them after loading: 9002 = 2 becomes 1 with offset 0.5."""
+    mode, offset = tree.lod.get(9002, 1), tree.properties.get(16014, 0.0)
+    return (1, HALF_FADE_OFFSET) if mode == 2 else (mode, offset)
+
+
+def _fade(lod: dict[int, object], level: float, count: int, offset: float) -> list[tuple[int, float]]:
+    """The games' fade between two LODs of `count`: one (LOD, alpha), or two while fading."""
     step = rounded(1.0 / count)
     position = rounded((1.0 - level) / step)
     near = int(position)
     if rounded(position - near) >= 0.5:
         near += 1
     distance = rounded((1.0 - level) - near * step)
-    width = lod[9003]
+    width = lod.get(9003, rounded(0.07))
     if near in (0, count) or width < abs(distance):
         return [(min(int((1.0 - level) * count), count - 1), ALPHA_TEST)]
     blend = rounded(1.0 - (width - distance) / (width + width))
     spread = 1.0 - offset
     chosen = []
     for index, part in ((near - 1, rounded(1.0 - (blend - offset) / spread)), (near, rounded(blend / spread))):
-        fade = rounded(math.pow(rounded(1.0 - min(part, 1.0)), lod[9004]))
-        alpha = rounded(fade * (OPAQUE - ALPHA_TEST) + ALPHA_TEST)
-        if index < count:
-            chosen.append((index, alpha))
+        fade = rounded(math.pow(rounded(1.0 - min(part, 1.0)), lod.get(9004, rounded(0.7))))
+        chosen.append((index, rounded(fade * (OPAQUE - ALPHA_TEST) + ALPHA_TEST)))
     return chosen
+
+
+def leaf_lod_choice(tree: Tree, level: float, *, billboard: bool = False) -> list[tuple[int, float]]:
+    """The leaf LODs to draw at `level`, each with its alpha-test value: one, or two while fading.
+    `billboard`: the engine counts its billboard as one more LOD."""
+    lod = tree.lod
+    count = lod.get(9011, 1)
+    total = count + (1 if billboard else 0)
+    mode, offset = lod_mode(tree)
+    if mode == 3:
+        return [(0, ALPHA_TEST)]
+    if mode != 1:
+        index = round((1.0 - level) * total)  # to nearest, ties to even, as the x87 rounds
+        if index == total:
+            index -= 1
+        return [(index, ALPHA_TEST)] if index < count else []
+    return [(index, alpha) for index, alpha in _fade(lod, level, total, offset) if index < count]
+
+
+def _part_lod(level: float, count: int) -> int:
+    index = int((1.0 - level) * count)
+    return index - 1 if index == count else index
+
+
+def branch_and_frond_choice(
+    tree: Tree, level: float, frond_count: int, *, billboard: bool = False
+) -> tuple[tuple[int, float], tuple[int, float]]:
+    """The branch LOD and the frond LOD at `level`, each with its alpha-test value; LOD -1 draws nothing."""
+    alpha, hidden = ALPHA_TEST, False
+    if billboard:
+        total = tree.lod.get(9011, 1) + 1
+        first, alpha = _fade(tree.lod, level, total, lod_mode(tree)[1])[0]
+        if first == total - 1:
+            alpha, hidden = OPAQUE, True
+        elif first != total - 2:
+            alpha = ALPHA_TEST
+    branch = -1 if hidden else _part_lod(level, tree.lod.get(9007, 1))
+    frond = -1 if hidden else _part_lod(level, frond_count)
+    return (branch, alpha), (frond, alpha)
 
 
 def leaf_wind_phases(order: GrowthOrder) -> list[float]:

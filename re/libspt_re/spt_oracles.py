@@ -44,7 +44,7 @@ TREE_OBJECT_SIZE = 0xA0
 LOAD_TREE = 0x0078DF90  # thiscall (buffer, size)
 COMPUTE = 0x0078CCA0  # thiscall (transform or 0, seed rule as 2005, composite flag)
 GET_GEOMETRY = 0x0078C6F0  # thiscall (out, parts, branch LOD, frond LOD, leaf LOD)
-GEOMETRY_BRANCHES, GEOMETRY_LEAVES = 1, 4
+GEOMETRY_BRANCHES, GEOMETRY_FRONDS, GEOMETRY_LEAVES = 1, 2, 4
 GEOMETRY_OUT_SIZE = 0x200
 # 1 January 2019, as a Windows FILETIME: the constructor seeds the C library's rand() from the clock.
 FIXED_CLOCK = 132_000_000_000_000_000
@@ -603,7 +603,6 @@ def leaf_lighting(readers: GameReaders, name: str, data: bytes) -> list[list[obj
     return rows
 
 
-GEOMETRY_FRONDS = 2
 FROND_ENGINE = 0x5C  # in the tree object
 FROND_LODS = 0x1C  # begin and end of the frond engine's list of LODs, 16 bytes each
 # No shipped tree grows fronds (only one sets 13007, at its leaf level), so the frond oracle grows
@@ -719,24 +718,34 @@ LEAF_CHOICE_FILES = (
 LEAF_CHOICE_LEVELS = 64
 
 
-def leaf_lod_choice(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
-    """The leaf LODs and fades the games pick at LOD levels from 0 to 1, for a few trees."""
+BILLBOARD_IS_A_LOD = 0x00B4297C  # byte: the engine draws a billboard as the last LOD
+
+
+def lod_choice(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
+    """The branch, frond and leaf LODs and alphas the games pick at LOD levels from 0 to 1, for a few trees,
+    without and with the billboard counted as a LOD."""
     if name not in LEAF_CHOICE_FILES:
         return []
-    emu = readers.emu
-    tree = grow(readers, data)
     rows: list[list[object]] = []
-    for step in range(LEAF_CHOICE_LEVELS + 1):
-        level = struct.unpack("<f", struct.pack("<f", step / LEAF_CHOICE_LEVELS))[0]
-        emu.write(emu.r32(tree) + LOD_LEVEL, struct.pack("<f", level))
-        out = readers.zeroed(GEOMETRY_OUT_SIZE)
-        emu.call(GET_GEOMETRY, out, GEOMETRY_LEAVES, -1, -1, -1, ecx=tree)
-        first = struct.unpack("<B3xfI", emu.read(out + 0x78, 12))
-        second = struct.unpack("<B3xfI", emu.read(out + 0xB4, 12))
-        row: list[object] = [name, _bits_of(struct.unpack("<I", struct.pack("<f", level))[0])]
-        for valid, alpha, lod in (first, second):
-            row += [lod & 0xFFFF, _bits_of(struct.unpack("<I", struct.pack("<f", alpha))[0])] if valid else ["", ""]
-        rows.append(row)
+    for billboard in (0, 1):
+        readers = GameReaders(readers.exe)
+        emu = readers.emu
+        tree = grow(readers, data)
+        emu.write(BILLBOARD_IS_A_LOD, bytes([billboard]))
+        for step in range(LEAF_CHOICE_LEVELS + 1):
+            level = struct.unpack("<f", struct.pack("<f", step / LEAF_CHOICE_LEVELS))[0]
+            emu.write(emu.r32(tree) + LOD_LEVEL, struct.pack("<f", level))
+            out = readers.zeroed(GEOMETRY_OUT_SIZE)
+            emu.call(GET_GEOMETRY, out, GEOMETRY_BRANCHES | GEOMETRY_FRONDS | GEOMETRY_LEAVES, -1, -1, -1, ecx=tree)
+            branch_lod, branch_alpha = struct.unpack("<iI", emu.read(out, 4) + emu.read(out + 0x38, 4))
+            frond_lod, frond_alpha = struct.unpack("<iI", emu.read(out + 0x3C, 4) + emu.read(out + 0x74, 4))
+            first = struct.unpack("<B3xII", emu.read(out + 0x78, 12))
+            second = struct.unpack("<B3xII", emu.read(out + 0xB4, 12))
+            row: list[object] = [name, billboard, _bits_of(struct.unpack("<I", struct.pack("<f", level))[0])]
+            row += [branch_lod, _bits_of(branch_alpha), frond_lod, _bits_of(frond_alpha)]
+            for valid, alpha, lod in (first, second):
+                row += [lod & 0xFFFF, _bits_of(alpha)] if valid else ["", ""]
+            rows.append(row)
     return rows
 
 
@@ -803,9 +812,21 @@ ORACLES: dict[str, tuple[list[str], Callable[[GameReaders, str, bytes], list[lis
         ],
         branches,
     ),
-    "spt-leaf-lod-choice": (
-        ["file", "lod_level", "first_lod", "first_alpha", "second_lod", "second_alpha"],
-        leaf_lod_choice,
+    "spt-lod-choice": (
+        [
+            "file",
+            "billboard",
+            "lod_level",
+            "branch_lod",
+            "branch_alpha",
+            "frond_lod",
+            "frond_alpha",
+            "first_leaf_lod",
+            "first_leaf_alpha",
+            "second_leaf_lod",
+            "second_leaf_alpha",
+        ],
+        lod_choice,
     ),
     "spt-leaf-wind": (["file", "lod", "leaves", "weights_sha256", "matrices_sha256"], leaf_wind),
     "spt-fronds": (
