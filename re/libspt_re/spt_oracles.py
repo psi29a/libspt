@@ -695,6 +695,17 @@ def fronds(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
     return rows
 
 
+TREE_BOUNDS = 0x40  # pointer in the tree object: min x, y, z, max x, y, z, then a radius
+
+
+def bounds(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
+    """The tree's bounding box and radius after growth, as float bits."""
+    emu = readers.emu
+    tree = grow(readers, data)
+    values = struct.unpack("<7I", emu.read(emu.r32(tree + TREE_BOUNDS), 28))
+    return [[name, *(_bits_of(value) for value in values)]]
+
+
 LOD_LEVEL = 0x14  # in the object the tree points to first: 1 near, 0 far
 LEAF_CHOICE_FILES = (
     "fo3/euonymusbush01.spt",
@@ -852,6 +863,7 @@ ORACLES: dict[str, tuple[list[str], Callable[[GameReaders, str, bytes], list[lis
         ],
         fronds,
     ),
+    "spt-bounds": (["file", "min_x", "min_y", "min_z", "max_x", "max_y", "max_z", "radius"], bounds),
     "spt-leaf-lighting": (["file", "lod", "leaves", "colours_sha256"], leaf_lighting),
     "spt-leaf-lods": (
         [

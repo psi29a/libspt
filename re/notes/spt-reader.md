@@ -359,3 +359,11 @@ texture coordinates, then three more arrays.
 
 Oracle `spt-fronds` (variants in `FROND_VARIANTS`); model `add_guide`,
 `frond_lods`. Geometry not modelled yet.
+
+## Bounds
+
+Compute `0x0078cca0` after the arrays: box init `0x007a6bb0`, branch
+geometry `0x007947a0`, leaves `0x007997f0` (per-map reach, then six points
+per leaf of every LOD via `0x007a6b10`), frond geometry `0x007947a0`; box at
+tree +0x40 (min, max, then the radius at +0x18). Oracle `spt-bounds`, model
+`tree_bounds`.

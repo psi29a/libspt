@@ -1585,3 +1585,46 @@ def frond_lods(order: GrowthOrder) -> list[list[Guide]]:
                 kept.append(guide)
         levels.append(kept)
     return levels
+
+
+def leaf_reach(tree: Tree, leaf_map: int) -> float:
+    """The largest approximate distance from a leaf map's card pivot to its corners."""
+    width, height = leaf_size(tree, 2 * leaf_map)
+    origin = leaf_origin(tree, 2 * leaf_map)
+    px, py = rounded(origin[0] * width), rounded(origin[1] * height)
+
+    def root(a: float, b: float) -> float:
+        return approximate_root(rounded((a * a + b * b) + 0.0))
+
+    reach = 0.0
+    for candidate in (root(-py, -px), root(width - px, -py), root(width - px, height - py), root(height - py, -px)):
+        reach = max(reach, candidate)
+    return reach
+
+
+def tree_bounds(order: GrowthOrder, leaf_levels: list[list[Leaf]]) -> tuple[float, ...]:
+    """Min x, y, z, max x, y, z over branch vertices and each leaf of each LOD widened by its card's
+    reach, then twice the largest approximate horizontal distance of the box's corners."""
+    points = [vertex.position for vertex in order.vertices]
+    for leaves in leaf_levels:
+        for leaf in leaves:
+            reach = leaf_reach(order.tree, leaf.entry // 2)
+            x, y, z = leaf.centre
+            points += [
+                (rounded(x + reach), y, z),
+                (rounded(x - reach), y, z),
+                (x, rounded(y + reach), z),
+                (x, rounded(y - reach), z),
+                (x, y, rounded(z + reach)),
+                (x, y, rounded(z - reach)),
+            ]
+    low = [min(p[i] for p in points) for i in range(3)]
+    high = [max(p[i] for p in points) for i in range(3)]
+
+    def corner(a: float, b: float) -> float:
+        return approximate_root(rounded((a * a + b * b) + 0.0))
+
+    radius = corner(low[1], low[0])
+    for candidate in (corner(high[1], low[0]), corner(low[1], high[0]), corner(high[0], high[1])):
+        radius = max(candidate, radius)
+    return (*low, *high, rounded(radius + radius))

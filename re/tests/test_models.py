@@ -34,6 +34,7 @@ from libspt_re.spt_models import (
     parse_curve,
     read_spt,
     rounded,
+    tree_bounds,
 )
 from libspt_re.spt_oracles import patch_fronds
 
@@ -447,4 +448,20 @@ def test_frond_guides_and_lods():
         want = (row["guides"], row["guides_sha256"], row["branch_vertices"], row["branch_positions_sha256"])
         if got != want:
             mismatches.append((*key, row["lod"]))
+    assert not mismatches
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_every_shipped_tree_bounds():
+    rows = _rows("spt-bounds")
+    columns = ["min_x", "min_y", "min_z", "max_x", "max_y", "max_z", "radius"]
+    mismatches = []
+    for row in rows:
+        tree = read_spt(_shipped(row["file"]))
+        order = GrowthOrder(tree)
+        order.grow(tree.properties[2005])
+        branch_lod_keys(order, [branch_weight(sections) for sections in order.sections])
+        got = [float_bits(value).lower() for value in tree_bounds(order, leaf_lods(order))]
+        if got != [row[column].lower() for column in columns]:
+            mismatches.append(row["file"])
     assert not mismatches

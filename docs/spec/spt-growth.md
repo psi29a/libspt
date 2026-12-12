@@ -802,6 +802,24 @@ phases. [decompiled]
 records the games' vertex arrays and strips for each variant.
 [oracle: spt-fronds]
 
+### Bounds
+
+After growth and the LODs, the games keep a box and a radius:
+[decompiled] [oracle: spt-bounds]
+
+1. The box grows from empty over every branch vertex, then for every leaf of
+   every leaf LOD over six points, the centre with one coordinate moved by
+   ± *R* (each sum rounded), then over every frond vertex. *R* for a leaf
+   map, with its size (*w*, *h*) and pivot (*a*, *b*) = (rounded(4004ₓ · *w*),
+   rounded(4004ᵧ · *h*)): the largest of 0 and √̃rounded(*u*² + *v*²) for the
+   corner offsets (*u*, *v*) = (−*a*, −*b*), (*w* − *a*, −*b*), (*w* − *a*,
+   *h* − *b*), (−*a*, *h* − *b*), in that order, products and sums in
+   double.
+2. The radius is twice the largest √̃rounded(*x*² + *y*²) over the box's
+   four horizontal corners (min or max *x* with min or max *y*), rounded.
+
+The LOD level (see Choosing LODs) is not related to this radius.
+
 ## Test cases
 
 | Case | Expected | Source |
@@ -881,6 +899,7 @@ records the games' vertex arrays and strips for each variant.
 | A 7000 block (none shipped) | no leaves grown; its cards are the LODs | [decompiled] |
 | Fronds switched on in shipped trees (10 variants: levels 1 and 2, blades and extrusion, randomness 13012 and big guides 13013) | guides per frond LOD and the branch geometry left bit-exact | [oracle: spt-fronds] |
 | A frond level that is the leaf level (fo3/sycamore01) | no fronds | [decompiled] |
+| Bounding box and radius of every shipped tree | bit-exact | [oracle: spt-bounds] |
 | Every shipped tree grown with its own seed | vertex and strip counts, bounds; bit-exact arrays by digest | [oracle: spt-branches] [oracle: spt-leaves] |
 
 ## Open questions
