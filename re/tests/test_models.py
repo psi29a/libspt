@@ -24,11 +24,9 @@ from libspt_re.spt_models import (
     branch_strip,
     branch_weight,
     branch_wind_arrays,
-    extrusion_strip,
     float_bits,
-    frond_extrusion,
+    frond_geometry,
     frond_lods,
-    join_strips,
     leaf_arrays,
     leaf_lod_choice,
     leaf_lods,
@@ -496,8 +494,8 @@ def _vectors16(vectors) -> str:
 
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
-def test_frond_extrusion():
-    """Extruded fronds (13003 = 1): vertex arrays and each LOD's strip."""
+def test_frond_geometry():
+    """Blades and extrusions: vertex arrays and each frond LOD's strip."""
     rows = _rows("spt-fronds")
     grown: dict[tuple[str, str], tuple] = {}
     mismatches = []
@@ -505,31 +503,17 @@ def test_frond_extrusion():
         key = (row["file"], row["variant"])
         if key not in grown:
             tree = read_spt(patch_fronds(_shipped(row["file"]), _frond_variant(row["variant"])))
-            if tree.fronds.get(13003) != 1:
-                grown[key] = None
-                continue
             order = GrowthOrder(tree)
             order.grow(tree.properties[2005])
             branches = [s for s, frond in zip(order.sections, order.fronds_grown, strict=True) if not frond]
             branch_lod_keys(order, [branch_weight(sections) for sections in branches])
             leaf_lods(order)
-            levels = frond_lods(order)
-            grown[key] = (tree, levels, frond_extrusion(order, levels[0]))
-        if grown[key] is None:
-            continue
-        tree, levels, vertices = grown[key]
-        columns = 2 * tree.fronds.get(13006, 2) - 1
-        starts = [0]
-        for guide in levels[0]:
-            starts.append(starts[-1] + len(guide.points) * columns)
-        level = int(row["lod"])
-        strips = [
-            extrusion_strip(tree.fronds, level, starts[q], len(guide.points), columns)
-            for q, guide in enumerate(levels[level])
-        ]
-        indices = join_strips(strips)
+            grown[key] = frond_geometry(order, frond_lods(order))
+        vertices, strips = grown[key]
+        indices = strips[int(row["lod"])]
         got = {
             "vertices": str(len(vertices)),
+            "indices": str(len(indices)),
             "indices_sha256": _digest16(struct.pack(f"<{len(indices)}H", *indices)),
             "positions_sha256": _vectors16(v.position for v in vertices),
             "normals_sha256": _vectors16(v.normal for v in vertices),

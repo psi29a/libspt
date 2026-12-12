@@ -358,7 +358,7 @@ strips, vertex count, colours, normals, binormals, tangents, positions,
 texture coordinates, then three more arrays.
 
 Oracle `spt-fronds` (variants in `FROND_VARIANTS`); model `add_guide`,
-`frond_lods`, `frond_extrusion` (profile `0x0079da10`, x-rotation `0x00793a00`), `extrusion_strip` (`0x0079a450`). Blades (`0x0079c540`, strips `0x0079a390`) not modelled yet.
+`frond_lods`, `frond_extrusion` (profile `0x0079da10`, x-rotation `0x00793a00`), `extrusion_strip` (`0x0079a450`). `frond_blades` (`0x0079c540`; arc lengths read from the guide's first blade, start at guide +0x28), `blade_strips` (`0x0079a390`), `frond_geometry`.
 
 ## Bounds
 

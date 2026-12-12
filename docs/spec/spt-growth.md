@@ -840,8 +840,7 @@ phases. [decompiled]
 
 **Frond geometry** is made after the frond LOD keys, for the guides of
 frond LOD 0 in their order; every LOD uses those vertices with its own
-strips. Colours are white (all bytes 255). Blades (13003 = 0) are not
-specified yet. [decompiled] [oracle: spt-fronds]
+strips. Colours are white (all bytes 255). [decompiled] [oracle: spt-fronds]
 
 **Extrusion** (13003 = 1). Per guide, with size *z* and *n* = 13006:
 [decompiled] [oracle: spt-fronds]
@@ -874,6 +873,29 @@ specified yet. [decompiled] [oracle: spt-fronds]
    total. *v* is negated when one of the games' settings is on.
 
 Vertices go guide by guide, point by point, profile point by profile point.
+
+**Blades** (13003 = 0). Per guide (size *z*, *m* points, offset *o*), for
+each blade *b* of the 13004, with step rounded(180 / 13004): the turn *X* of
+rounded(*o* + rounded(*b* · step)) degrees. For point *k*: *M* = *X* · the
+frame of point *k* (of *k* − 1 for the last point); the side *e*ₖ = row 1
+of *M*; *ze* = rounded(*z* · *e*ₖ) per component. [decompiled] [oracle: spt-fronds]
+
+- Positions, two per point: for *k* = 0, left rounded(*ze* + *P*), right
+  rounded(*P* − *ze*); otherwise with *zp* = rounded(*z* · *e*ₖ₋₁), left
+  rounded(rounded(rounded(*P* + *ze*) + rounded(*zp* + *P*)) · 0.5), right
+  rounded(rounded(rounded(*P* − *ze*) + rounded(*P* − *zp*)) · 0.5).
+- Normal: normalised(rounded(point 1 − point 0)) for *k* = 0, else
+  normalised(rounded(point *k* − point 0)). Tangent: *e*ₖ. Binormal: *c* =
+  *e*ₖ × normal (each component rounded once); normalised(*c*) when √̃ of
+  rounded((*c_x²* + *c_y²*) + *c_z²*) is at least 0.1, else the normal.
+- Texture coordinates: left (1, *v*), right (0, *v*), *v* = rounded(*k* /
+  (*m* − 1)); then for *k* = 1 … *m* − 2, *v* = rounded(*L*ₖ / *L* ·
+  0.999000012874603) along that edge, with the lengths (√̃ of rounded((*Δz²*
+  + *Δy²*) + *Δx²*), summed) measured on the guide's first blade, for every
+  blade.
+
+Vertices go guide by guide, blade by blade, point by point, left then right.
+A blade's strip is its 2*m* vertices in order; frond LODs only drop guides.
 
 **Extrusion strips** for frond LOD *i*: *f* = 1 with one LOD, else rounded(1
 − *i* / (13009 − 1)). Rows *R* = trunc(rounded((*m* − *r₀*) · *f* + *r₀*)),
@@ -967,7 +989,8 @@ do. [decompiled] [oracle: spt-fronds]
 | A 7000 block (none shipped) | no leaves grown; its cards are the LODs | [decompiled] |
 | Fronds switched on in shipped trees (10 variants: levels 1 and 2, blades and extrusion, randomness 13012 and big guides 13013) | guides per frond LOD and the branch geometry left bit-exact | [oracle: spt-fronds] |
 | A frond level that is the leaf level (fo3/sycamore01) | no fronds | [decompiled] |
-| Extruded fronds (3 variants, 2 and 4 profile points, frond levels 1 and 2) | vertex arrays and every LOD's strip bit-exact | [oracle: spt-fronds] |
+| Fronds, extruded and bladed (10 variants: 1 to 3 blades, 2 and 4 profile points, frond levels 1 and 2) | vertex arrays and every LOD's strip bit-exact | [oracle: spt-fronds] |
+| Several blades on a guide | every blade's *v* measured on the first blade | [oracle: spt-fronds] |
 | Bounding box and radius of every shipped tree | bit-exact | [oracle: spt-bounds] |
 | Self-shadow coordinates of fo3/whiteoak01 (the only tree with 18000 axes) | bit-exact | [oracle: spt-self-shadow] |
 | Branch wind weights and matrices of every shipped tree, with 5 matrices from 2 | bit-exact | [oracle: spt-branch-wind] |
@@ -981,7 +1004,7 @@ do. [decompiled] [oracle: spt-fronds]
 - The oracles run the C library's x87 code for cos, sin, arccos and pow; on
   machines with SSE2 the games may use its SSE2 versions. Both are rounded to
   float at once, so results should agree [hypothesis].
-- Frond blades, the wind animation itself and branch lighting.
+- The wind animation itself and branch lighting.
 - The leaf group count: the games set it (Oblivion: 2 with three leaf maps
   or fewer, else 1; 3 by default); it changes the cards and the number of
   phase draws, no positions. A library needs its own rule.

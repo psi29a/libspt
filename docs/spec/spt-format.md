@@ -306,8 +306,8 @@ Running out of data inside this block is an error. [decompiled]
 | Tag | Value | Sources |
 | -- | -- | -- |
 | 13002 | int: frond level; branches on it and above are fronds | [decompiled] [oracle: spt-fronds] |
-| 13003 | int: frond type, 0 blades, 1 extrusion | [decompiled] |
-| 13004 | int: number of blades | [decompiled] |
+| 13003 | int: frond type, 0 blades, 1 extrusion | [decompiled] [oracle: spt-fronds] |
+| 13004 | int: number of blades | [decompiled] [oracle: spt-fronds] |
 | 13005 | curve: extrusion profile | [decompiled] [oracle: spt-fronds] |
 | 13006 | int: points of half the extrusion profile | [decompiled] [oracle: spt-fronds] |
 | 13007 | flag: fronds on | [decompiled] [oracle: spt-fronds] |

@@ -1935,3 +1935,92 @@ def join_strips(strips: list[list[int]]) -> list[int]:
             joined += [joined[-1], strip[0]]
         joined += strip
     return joined
+
+
+BLADE_SPREAD = 180.0  # degrees shared out between a guide's blades
+ACROSS_MINIMUM = rounded(0.1)
+
+
+def frond_blades(order: GrowthOrder, guides: list[Guide]) -> list[FrondVertex]:
+    """The vertices of bladed fronds: per guide, per blade, two per guide point."""
+    blades = order.tree.fronds.get(13004, 1)
+    step = rounded(BLADE_SPREAD / blades)
+    vertices: list[FrondVertex] = []
+    for guide in guides:
+        m = len(guide.points)
+        guide_first = len(vertices)
+        for blade in range(blades):
+            turn = x_rotation(rounded(guide.offset + rounded(blade * step)))
+            first = len(vertices)
+            sides: list[Vector] = []
+            for k, point in enumerate(guide.points):
+                frame = multiply(turn, guide.points[k if k < m - 1 else k - 1].frame)
+                e = (frame[3], frame[4], frame[5])
+                sides.append(e)
+                p, z = point.position, guide.size
+                origin = guide.points[1].position if k == 0 else p
+                d = tuple(rounded(origin[i] - guide.points[0].position[i]) for i in range(3))
+                normal = _normalized(d)
+                ze = [rounded(z * e[i]) for i in range(3)]
+                if k == 0:
+                    left = tuple(rounded(ze[i] + p[i]) for i in range(3))
+                    right = tuple(rounded(p[i] - ze[i]) for i in range(3))
+                else:
+                    zp = [rounded(z * sides[k - 1][i]) for i in range(3)]
+                    a = [rounded(zp[i] + p[i]) for i in range(3)]
+                    c = [rounded(p[i] - zp[i]) for i in range(3)]
+                    left = tuple(rounded(rounded(rounded(p[i] + ze[i]) + a[i]) * 0.5) for i in range(3))
+                    right = tuple(rounded(rounded(rounded(p[i] - ze[i]) + c[i]) * 0.5) for i in range(3))
+                across = (
+                    rounded(e[1] * normal[2] - e[2] * normal[1]),
+                    rounded(normal[0] * e[2] - e[0] * normal[2]),
+                    rounded(normal[1] * e[0] - e[1] * normal[0]),
+                )
+                size = approximate_root(
+                    rounded((across[0] * across[0] + across[1] * across[1]) + across[2] * across[2])
+                )
+                across = _normalized(across) if ACROSS_MINIMUM <= size else normal
+                v = rounded(k / (m - 1.0)) if m > 1 else 0.0
+                vertices.append(FrondVertex(left, (1.0, v), normal, e, across))
+                vertices.append(FrondVertex(right, (0.0, v), normal, e, across))
+            for side in (0, 1):
+                lengths = [0.0]
+                for k in range(1, m):
+                    # the games measure every blade along the guide's first one
+                    a = vertices[guide_first + 2 * (k - 1) + side].position
+                    b = vertices[guide_first + 2 * k + side].position
+                    d = [b[i] - a[i] for i in range(3)]
+                    lengths.append(
+                        rounded(approximate_root(rounded((d[2] * d[2] + d[1] * d[1]) + d[0] * d[0])) + lengths[-1])
+                    )
+                for k in range(1, m - 1):
+                    vertex = vertices[first + 2 * k + side]
+                    vertex.texcoord = (vertex.texcoord[0], rounded(lengths[k] / lengths[-1] * ARC_LENGTH_SCALE))
+    return vertices
+
+
+def blade_strips(fronds: dict[int, object], start: int, points: int) -> list[list[int]]:
+    """One bladed frond's strips, a strip per blade: its 2 vertices per point in order."""
+    return [[start + 2 * points * blade + i for i in range(2 * points)] for blade in range(fronds.get(13004, 1))]
+
+
+def frond_geometry(order: GrowthOrder, levels: list[list[Guide]]) -> tuple[list[FrondVertex], list[list[int]]]:
+    """The frond vertices (made for LOD 0) and each frond LOD's joined strip."""
+    fronds = order.tree.fronds
+    extruded = fronds.get(13003) == 1
+    vertices = (frond_extrusion if extruded else frond_blades)(order, levels[0])
+    columns = 2 * fronds.get(13006, 2) - 1
+    starts = [0]
+    for guide in levels[0]:
+        per_point = columns if extruded else 2 * fronds.get(13004, 1)
+        starts.append(starts[-1] + len(guide.points) * per_point)
+    strips = []
+    for level, guides in enumerate(levels):
+        pieces: list[list[int]] = []
+        for q, guide in enumerate(guides):
+            if extruded:
+                pieces.append(extrusion_strip(fronds, level, starts[q], len(guide.points), columns))
+            else:
+                pieces += blade_strips(fronds, starts[q], len(guide.points))
+        strips.append(join_strips(pieces))
+    return vertices, strips
