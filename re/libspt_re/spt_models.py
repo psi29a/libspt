@@ -882,7 +882,7 @@ def _ring_single(
     return vertices
 
 
-def ring_normals(rings: list[list[Vertex]]) -> list[Vector]:
+def ring_normals(rings: list[list[Vertex]], *, single: bool = False) -> list[Vector]:
     """Normals of one branch's vertices, from their neighbours around and along the branch."""
     normals = []
     last_section, segments = len(rings) - 1, len(rings[0]) - 1
@@ -890,11 +890,11 @@ def ring_normals(rings: list[list[Vertex]]) -> list[Vector]:
         for j in range(segments + 1):
             before = vertices[segments - 1 if j == 0 else j - 1].position
             after = vertices[1 if j == segments else j + 1].position
-            around = _normalized(tuple(rounded(after[i] - before[i]) for i in range(3)))
+            around = _normalized(tuple(rounded(after[i] - before[i]) for i in range(3)), single=single)
             below = rings[k - 1 if k > 0 else k][j].position
             above = rings[k + 1 if k < last_section else k][j].position
-            along = _normalized(tuple(rounded(above[i] - below[i]) for i in range(3)))
-            normals.append(_cross(around, along))
+            along = _normalized(tuple(rounded(above[i] - below[i]) for i in range(3)), single=single)
+            normals.append(_cross(around, along, single=single))
     return normals
 
 
@@ -907,12 +907,15 @@ def approximate_root(value: float) -> float:
     return struct.unpack("<f", struct.pack("<i", ((bits >> 1) + 0x1FC00000) & 0xFFFFFFFF))[0]
 
 
-def branch_weight(sections: list[CrossSection]) -> float:
+def branch_weight(sections: list[CrossSection], *, single: bool = False) -> float:
     weight = 0.0
     for here, there in itertools.pairwise(sections):
-        d = [there.position[i] - here.position[i] for i in range(3)]
-        root = approximate_root(rounded((d[1] * d[1] + d[0] * d[0]) + d[2] * d[2]))
-        weight = rounded((here.radius + there.radius) * root + weight)
+        d = _difference(there.position, here.position, single)
+        root = approximate_root(_dot(((d[1], d[1]), (d[0], d[0]), (d[2], d[2])), single))
+        if single:
+            weight = rounded(rounded(rounded(here.radius + there.radius) * root) + weight)
+        else:
+            weight = rounded((here.radius + there.radius) * root + weight)
     return weight
 
 
@@ -1046,15 +1049,24 @@ class WindSettings:
     rate_x: float  # 180 · strength · x
 
 
-def general_wind_settings(tree: Tree, phase: float = 0.0) -> WindSettings:
+def general_wind_settings(tree: Tree, phase: float = 0.0, *, single: bool = False) -> WindSettings:
     """The wind settings as Compute leaves them: 5004 x and y, strength 5005, and the two rates."""
     x, y, _ = tree.wind[5004]
     strength = tree.wind[5005]
+    if single:
+        rate_y, rate_x = rounded(rounded(strength * 8.0) * y), rounded(rounded(strength * 180.0) * x)
+        return WindSettings(phase, strength, x, y, rate_y, rate_x)
     return WindSettings(phase, strength, x, y, rounded(strength * 8.0 * y), rounded(strength * 180.0 * x))
 
 
 def set_wind_strength(
-    settings: WindSettings, time: float, strength: float, previous_strength: float = -1.0, previous_phase: float = -1.0
+    settings: WindSettings,
+    time: float,
+    strength: float,
+    previous_strength: float = -1.0,
+    previous_phase: float = -1.0,
+    *,
+    single: bool = False,
 ) -> WindSettings:
     """SetWindStrength: new rates, and a phase moved so that phase + time · rate_y stays where it was.
     -1 stands for the settings' own strength or phase."""
@@ -1062,6 +1074,13 @@ def set_wind_strength(
         previous_strength = settings.strength
     if previous_phase == -1.0:
         previous_phase = settings.phase
+    if single:
+        r = rounded
+        rate_y = r(r(strength * 8.0) * settings.y)
+        rate_x = r(r(strength * 180.0) * settings.x)
+        previous_rate = r(r(8.0 * previous_strength) * settings.y)
+        phase = r(r(previous_phase + r(time * previous_rate)) - r(time * rate_y))
+        return WindSettings(phase, strength, settings.x, settings.y, rate_y, rate_x)
     rate_y = rounded(strength * 8.0 * settings.y)
     rate_x = rounded(strength * 180.0 * settings.x)
     previous_rate = rounded(8.0 * previous_strength * settings.y)
@@ -1202,11 +1221,11 @@ class GrowthOrder:
         if frond:
             self.add_guide(made, radius, incoming_wind)
         else:
-            self.normals += ring_normals(rings)
+            self.normals += ring_normals(rings, single=self.single_precision)
 
     @property
     def frond_curve(self) -> Curve:
-        return parse_curve(self.tree.fronds[13005])
+        return parse_curve(self.tree.fronds[13005], single=self.single_precision)
 
     def is_frond_level(self, level: int) -> bool:
         fronds = self.tree.fronds
@@ -1222,10 +1241,11 @@ class GrowthOrder:
             )
             for s in sections
         ]
+        single = self.single_precision
         length = 0.0
         for here, there in itertools.pairwise(points):
-            d = [there.position[i] - here.position[i] for i in range(3)]
-            length = rounded(approximate_root(rounded((d[2] * d[2] + d[0] * d[0]) + d[1] * d[1])) + length)
+            d = _difference(there.position, here.position, single)
+            length = rounded(approximate_root(_squares(d, single)) + length)
         guide = Guide(points, length)
         textures = self.tree.frond_textures
         if not textures:
@@ -1233,7 +1253,8 @@ class GrowthOrder:
         else:
             guide.texture = (int(self.uniform(0.0, BLOSSOM_PICK)) % len(textures)) & 0xFF
             texture = textures[guide.texture]
-            guide.size = rounded(texture.get(14003, 0.5) * length * 0.5)
+            half = rounded(texture.get(14003, 0.5) * length) if single else texture.get(14003, 0.5) * length
+            guide.size = rounded(half * 0.5)
             guide.size = rounded(texture.get(14004, 1.0) * guide.size)
             guide.offset = self.uniform(texture.get(14005, 0.0), texture.get(14006, 0.0))
             if (len(self.guides) + 1) & 1:
@@ -1268,6 +1289,14 @@ class GrowthOrder:
         self, level: int, seed: int, x: float, size: float, *, length: float, radius: float, rotation: float
     ) -> TextureMapping:
         values, extras = self.tree.levels[level], self.tree.level_extras[level]
+        if self.single_precision:
+            r = rounded
+            return TextureMapping(
+                values[6013] if values[6015] else r(r(values[6013] * radius) * TWO_PI),
+                values[6014] if values[6016] else r(r(length / size) * values[6014]),
+                -extras[15003] if seed & 1 else extras[15003],
+                r(r(rotation + 0.5) + x) if extras[15002] else 0.0,
+            )
         return TextureMapping(
             values[6013] if values[6015] else rounded(values[6013] * radius * TWO_PI),
             values[6014] if values[6016] else rounded(length / size * values[6014]),
@@ -1349,9 +1378,9 @@ class GrowthOrder:
         frame = multiply(axis_rotation(angle, axis, single=single), at.frame, single=single)
         outward = direction(multiply(y_rotation(LEAF_TILT), frame, single=single), single=single)
         centre = tuple(rounded(at.position[i] + rounded(outward[i] * distance)) for i in range(3))
-        outward = _normalized(tuple(rounded(centre[i] - at.position[i]) for i in range(3)))
+        outward = _normalized(tuple(rounded(centre[i] - at.position[i]) for i in range(3)), single=single)
         base = self.sections[self.leaf_ancestor(self.current)][0].position
-        from_base = _normalized(tuple(rounded(centre[i] - base[i]) for i in range(3)))
+        from_base = _normalized(tuple(rounded(centre[i] - base[i]) for i in range(3)), single=single)
         self.place_leaf(centre, x, outward, from_base, at.wind_weight)
 
     def leaf_ancestor(self, branch: int) -> int:
@@ -1415,10 +1444,7 @@ class GrowthOrder:
         shade = int(self.leaf_shading(branch, x) * 255.0) & 0xFF
         variance = leaf_map.get(4002, LEAF_MAP_DEFAULTS[4002])
         normal = from_base
-        if (
-            not approximate_root(rounded((outward[0] * outward[0] + outward[1] * outward[1]) + outward[2] * outward[2]))
-            < LEAF_NORMAL_MINIMUM
-        ):
+        if not approximate_root(_dot(zip(outward, outward, strict=True), self.single_precision)) < LEAF_NORMAL_MINIMUM:
             normal = tuple(
                 rounded(from_base[i] + rounded(rounded(outward[i] - from_base[i]) * variance)) for i in range(3)
             )
@@ -1431,7 +1457,7 @@ class GrowthOrder:
             group,
             shade,
             pack_colour(colour, shade),
-            _normalized(normal),
+            _normalized(normal, single=self.single_precision),
             wind_weight,
             self.wind_inputs[branch],
         )
@@ -1473,7 +1499,7 @@ def leaf_lod_scale(tree: Tree, level: int) -> float:
     return 1.0 if level == 0 else rounded(level * tree.lod.get(9009, 0.5) + 1.0)
 
 
-def pair_leaves(leaves: list[Leaf], reach: float) -> list[tuple[Leaf, Leaf]]:
+def pair_leaves(leaves: list[Leaf], reach: float, *, single: bool = False) -> list[tuple[Leaf, Leaf]]:
     """Each leaf with its nearest later leaf inside `reach`; the search stops at a leaf already taken."""
     taken = [False] * len(leaves)
     pairs = []
@@ -1483,9 +1509,13 @@ def pair_leaves(leaves: list[Leaf], reach: float) -> list[tuple[Leaf, Leaf]]:
             if taken[j]:
                 break
             a, b = leaf.centre, leaves[j].centre
-            squared = rounded(
-                ((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1])) + (b[2] - a[2]) * (b[2] - a[2])
-            )
+            if single:
+                gap = [rounded(b[k] - a[k]) for k in range(3)]
+                squared = _dot(zip(gap, gap, strict=True), True)
+            else:
+                squared = rounded(
+                    ((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1])) + (b[2] - a[2]) * (b[2] - a[2])
+                )
             distance = approximate_root(squared)
             if distance < reach and distance < best:
                 best, partner = distance, j
@@ -1495,10 +1525,14 @@ def pair_leaves(leaves: list[Leaf], reach: float) -> list[tuple[Leaf, Leaf]]:
     return pairs
 
 
-def merge_leaves(tree: Tree, first: Leaf, second: Leaf, scale: float) -> Leaf:
+def merge_leaves(tree: Tree, first: Leaf, second: Leaf, scale: float, *, single: bool = False) -> Leaf:
     total = [rounded(second.centre[i] + first.centre[i]) for i in range(3)]
     height = leaf_size(tree, first.entry)[1]
-    lift = rounded(height * scale * 0.5 * (leaf_origin(tree, first.entry)[1] - 0.5))
+    above_middle = leaf_origin(tree, first.entry)[1] - 0.5
+    if single:
+        lift = rounded(rounded(rounded(height * scale) * 0.5) * rounded(above_middle))
+    else:
+        lift = rounded(height * scale * 0.5 * above_middle)
     centre = (rounded(total[0] * 0.5), rounded(total[1] * 0.5), rounded(lift + rounded(total[2] * 0.5)))
     a, b = unpack_colour(first.colour), unpack_colour(second.colour)
     colour = pack_colour(tuple(rounded(rounded(a[i] + b[i]) * 0.5) for i in range(3)))
@@ -1516,18 +1550,25 @@ def leaf_lods(order: GrowthOrder) -> list[list[Leaf]]:
     for level in range(1, tree.lod.get(9011, 1)):
         scale = leaf_lod_scale(tree, level)
         merged = []
-        for first, second in pair_leaves(levels[-1], reach):
+        for first, second in pair_leaves(levels[-1], reach, single=order.single_precision):
             if share < order.uniform(0.0, 1.0):
-                merged.append(merge_leaves(tree, first, second, scale))
+                merged.append(merge_leaves(tree, first, second, scale, single=order.single_precision))
         levels.append(merged)
     return levels
 
 
-def leaf_corners(tree: Tree, entry: int, scale: float) -> tuple[float, ...]:
+def leaf_corners(tree: Tree, entry: int, scale: float, *, single: bool = False) -> tuple[float, ...]:
     """The card's four corners as (0, x, y, 0), counter-clockwise from the upper right."""
     width, height = leaf_size(tree, entry)
     origin = leaf_origin(tree, entry)
     across = origin[0] if entry & 1 else rounded(1.0 - origin[0])
+    if single:
+        r = rounded
+        right = r(r(r(1.0 - across) * scale) * width)
+        top = r(r(r(1.0 - origin[1]) * scale) * height)
+        left = r(-r(r(across * width) * scale))
+        bottom = r(-r(r(origin[1] * height) * scale))
+        return (0.0, right, top, 0.0, 0.0, left, top, 0.0, 0.0, left, bottom, 0.0, 0.0, right, bottom, 0.0)
     right = rounded((1.0 - across) * scale * width)
     top = rounded((1.0 - origin[1]) * scale * height)
     left = rounded(-(across * width * scale))
@@ -1540,11 +1581,12 @@ def branch_lod_keys(order: GrowthOrder, weights: list[float]) -> list[float]:
     lod = order.tree.lod
     largest = max(weights, default=0.0)
     cut = rounded(1.0 - lod[9014])
+    r = rounded if order.single_precision else float
     keys = list(weights)
     for i, weight in enumerate(weights):
-        if not cut * largest < weight:
+        if not r(cut * largest) < weight:
             u = order.uniform(0.0, lod.get(9013, 0.0))
-            keys[i] = max(rounded((1.0 - u) * weight + largest * u), 0.0)
+            keys[i] = max(rounded(r(r(1.0 - u) * weight) + r(largest * u)), 0.0)
     return keys
 
 
@@ -1564,7 +1606,7 @@ class Light:
     attenuation: Vector = (1.0, 0.0, 0.0)  # constant, linear, quadratic
 
 
-def _light_sum(tree: Tree, leaf: Leaf, lights: list[Light]) -> tuple[Vector, Vector]:
+def _light_sum(tree: Tree, leaf: Leaf, lights: list[Light], single: bool) -> tuple[Vector, Vector]:
     """The lit colour by the lights that are on, and the position of the one facing the leaf most."""
     material = tree.lighting.get(8005, (0.0,) * 13)
     ambient = tree.lighting.get(8006, 0.0)
@@ -1575,46 +1617,54 @@ def _light_sum(tree: Tree, leaf: Leaf, lights: list[Light]) -> tuple[Vector, Vec
         towards = light.position
         if light.positional != 0.0:
             towards = tuple(rounded(light.position[i] - leaf.centre[i]) for i in range(3))
-        towards = _normalized(towards)
+        towards = _normalized(towards, single=single)
         n = leaf.normal
-        facing = rounded((n[2] * towards[2] + towards[0] * n[0]) + n[1] * towards[1])
+        facing = _dot(((n[2], towards[2]), (towards[0], n[0]), (n[1], towards[1])), single)
         if best < facing:
             best, brightest = facing, light.position
         facing = max(facing, 0.0)
-        level = rounded(ambient + (1.0 - ambient) * facing)
+        level = rounded(ambient + (rounded(rounded(1.0 - ambient) * facing) if single else (1.0 - ambient) * facing))
         specular = tuple(rounded(light.specular[i] * material[3 + i]) for i in range(3))
         gain = 1.0
         if light.positional != 0.0:
             d = [rounded(light.position[i] - leaf.centre[i]) for i in range(3)]
-            r = approximate_root(rounded((d[2] * d[2] + d[0] * d[0]) + d[1] * d[1]))
+            r = approximate_root(_squares(d, single))
             a0, a1, a2 = light.attenuation
-            denominator = rounded(a2 * r * r + a0 + r * a1)
+            if single:
+                denominator = rounded(rounded(rounded(rounded(a2 * r) * r) + a0) + rounded(r * a1))
+            else:
+                denominator = rounded(a2 * r * r + a0 + r * a1)
             if denominator != 0.0:
                 gain = rounded(1.0 / denominator)
-        lit = (
-            rounded(colour[0] * level * light.diffuse[0]),
-            rounded(light.diffuse[1] * level * colour[1]),
-            rounded(level * light.diffuse[2] * colour[2]),
+        triples = (
+            (colour[0], level, light.diffuse[0]),
+            (light.diffuse[1], level, colour[1]),
+            (level, light.diffuse[2], colour[2]),
         )
+        if single:
+            lit = tuple(rounded(rounded(a * b) * c) for a, b, c in triples)
+        else:
+            lit = tuple(rounded(a * b * c) for a, b, c in triples)
         for i in range(3):
             total[i] = rounded(rounded(rounded(gain * rounded(lit[i] + specular[i])) + material[9 + i]) + total[i])
     return tuple(total), brightest
 
 
-def light_leaf(tree: Tree, leaf: Leaf, lights: list[Light] | None = None) -> int:
+def light_leaf(tree: Tree, leaf: Leaf, lights: list[Light] | None = None, *, single: bool = False) -> int:
     """A leaf's colour after static lighting by the engine's lights that are on (none by default)."""
     lights = lights or []
     flags = tree.lighting.get(8007, 0)
-    total, brightest = _light_sum(tree, leaf, lights)
+    total, brightest = _light_sum(tree, leaf, lights, single)
     colour = leaf.colour
     if flags & 1:
         colour = pack_colour(total)
     if flags & 2:
-        towards_leaf = _normalized(tuple(rounded(leaf.centre[i] - BOX_CENTRE[i]) for i in range(3)))
-        towards_light = _normalized(tuple(rounded(brightest[i] - BOX_CENTRE[i]) for i in range(3)))
-        half = rounded((rounded(math.cos(_angle_to(towards_leaf, towards_light))) + 1.0) * 0.5)
+        towards_leaf = _normalized(tuple(rounded(leaf.centre[i] - BOX_CENTRE[i]) for i in range(3)), single=single)
+        towards_light = _normalized(tuple(rounded(brightest[i] - BOX_CENTRE[i]) for i in range(3)), single=single)
+        cosine = rounded(math.cos(_angle_to(towards_leaf, towards_light, single=single)))
+        half = rounded((rounded(cosine + 1.0) if single else cosine + 1.0) * 0.5)
         ambient = tree.lighting.get(8006, 0.0)
-        level = rounded(ambient + half * (1.0 - ambient))
+        level = rounded(ambient + (rounded(half * rounded(1.0 - ambient)) if single else half * (1.0 - ambient)))
         colour = pack_colour(tuple(rounded(level * value) for value in unpack_colour(colour)), leaf.shade)
     return colour
 
@@ -1646,27 +1696,33 @@ def lod_mode(tree: Tree) -> tuple[int, float]:
     return (1, HALF_FADE_OFFSET) if mode == 2 else (mode, offset)
 
 
-def _fade(lod: dict[int, object], level: float, count: int, offset: float) -> list[tuple[int, float]]:
+def _fade(
+    lod: dict[int, object], level: float, count: int, offset: float, single: bool = False
+) -> list[tuple[int, float]]:
     """The games' fade between two LODs of `count`: one (LOD, alpha), or two while fading."""
+    r = rounded if single else float
+    far = r(1.0 - level)
     step = rounded(1.0 / count)
-    position = rounded((1.0 - level) / step)
+    position = rounded(far / step)
     near = int(position)
     if rounded(position - near) >= 0.5:
         near += 1
-    distance = rounded((1.0 - level) - near * step)
+    distance = rounded(far - r(near * step))
     width = lod.get(9003, rounded(0.07))
     if near in (0, count) or width < abs(distance):
-        return [(min(int((1.0 - level) * count), count - 1), ALPHA_TEST)]
-    blend = rounded(1.0 - (width - distance) / (width + width))
-    spread = 1.0 - offset
+        return [(min(int(r(far * count)), count - 1), ALPHA_TEST)]
+    blend = rounded(1.0 - r(r(width - distance) / r(width + width)))
+    spread = r(1.0 - offset)
     chosen = []
-    for index, part in ((near - 1, rounded(1.0 - (blend - offset) / spread)), (near, rounded(blend / spread))):
+    for index, part in ((near - 1, rounded(1.0 - r(r(blend - offset) / spread))), (near, rounded(blend / spread))):
         fade = rounded(math.pow(rounded(1.0 - min(part, 1.0)), lod.get(9004, rounded(0.7))))
-        chosen.append((index, rounded(fade * (OPAQUE - ALPHA_TEST) + ALPHA_TEST)))
+        chosen.append((index, rounded(r(fade * (OPAQUE - ALPHA_TEST)) + ALPHA_TEST)))
     return chosen
 
 
-def leaf_lod_choice(tree: Tree, level: float, *, billboard: bool = False) -> list[tuple[int, float]]:
+def leaf_lod_choice(
+    tree: Tree, level: float, *, billboard: bool = False, single: bool = False
+) -> list[tuple[int, float]]:
     """The leaf LODs to draw at `level`, each with its alpha-test value: one, or two while fading.
     `billboard`: the engine counts its billboard as one more LOD."""
     lod = tree.lod
@@ -1676,32 +1732,33 @@ def leaf_lod_choice(tree: Tree, level: float, *, billboard: bool = False) -> lis
     if mode == 3:
         return [(0, ALPHA_TEST)]
     if mode != 1:
-        index = round((1.0 - level) * total)  # to nearest, ties to even, as the x87 rounds
+        far = rounded(rounded(1.0 - level) * total) if single else (1.0 - level) * total
+        index = round(far)  # to nearest, ties to even, as the x87 and SSE round
         if index == total:
             index -= 1
         return [(index, ALPHA_TEST)] if index < count else []
-    return [(index, alpha) for index, alpha in _fade(lod, level, total, offset) if index < count]
+    return [(index, alpha) for index, alpha in _fade(lod, level, total, offset, single) if index < count]
 
 
-def _part_lod(level: float, count: int) -> int:
-    index = int((1.0 - level) * count)
+def _part_lod(level: float, count: int, single: bool) -> int:
+    index = int(rounded(rounded(1.0 - level) * count) if single else (1.0 - level) * count)
     return index - 1 if index == count else index
 
 
 def branch_and_frond_choice(
-    tree: Tree, level: float, frond_count: int, *, billboard: bool = False
+    tree: Tree, level: float, frond_count: int, *, billboard: bool = False, single: bool = False
 ) -> tuple[tuple[int, float], tuple[int, float]]:
     """The branch LOD and the frond LOD at `level`, each with its alpha-test value; LOD -1 draws nothing."""
     alpha, hidden = ALPHA_TEST, False
     if billboard:
         total = tree.lod.get(9011, 1) + 1
-        first, alpha = _fade(tree.lod, level, total, lod_mode(tree)[1])[0]
+        first, alpha = _fade(tree.lod, level, total, lod_mode(tree)[1], single)[0]
         if first == total - 1:
             alpha, hidden = OPAQUE, True
         elif first != total - 2:
             alpha = ALPHA_TEST
-    branch = -1 if hidden else _part_lod(level, tree.lod.get(9007, 1))
-    frond = -1 if hidden else _part_lod(level, frond_count)
+    branch = -1 if hidden else _part_lod(level, tree.lod.get(9007, 1), single)
+    frond = -1 if hidden else _part_lod(level, frond_count, single)
     return (branch, alpha), (frond, alpha)
 
 
@@ -1722,13 +1779,19 @@ def leaf_arrays(
     tree = order.tree
     scale = leaf_lod_scale(tree, level)
     dynamic = not tree.lighting.get(8004)
-    colours = [light_leaf(tree, leaf, lights) if tree.lighting.get(8004) else leaf.colour for leaf in leaves]
+
+    def corners(entry: int) -> tuple[float, ...]:
+        return leaf_corners(tree, entry, scale, single=order.single_precision)
+
+    lit = tree.lighting.get(8004)
+    single = order.single_precision
+    colours = [light_leaf(tree, leaf, lights, single=single) if lit else leaf.colour for leaf in leaves]
     return {
         "entries": bytes(leaf.entry for leaf in leaves),
         "cards": bytes((order.leaf_groups * leaf.entry + leaf.group) & 0xFF for leaf in leaves),
         "centres": b"".join(struct.pack("<3f", *leaf.centre) for leaf in leaves),
         "texcoords": b"".join(struct.pack("<8f", *leaf_texcoords(tree, leaf.entry)) for leaf in leaves),
-        "corners": b"".join(struct.pack("<16f", *leaf_corners(tree, leaf.entry, scale)) for leaf in leaves),
+        "corners": b"".join(struct.pack("<16f", *corners(leaf.entry)) for leaf in leaves),
         "colours": b"".join(struct.pack("<I", colour) for colour in colours),
         "normals": b"".join(struct.pack("<3f", *leaf.normal) for leaf in leaves) if dynamic else b"",
         "binormals": struct.pack("<3f", X87_NAN, X87_NAN, X87_NAN) * len(leaves) if dynamic else b"",
@@ -1740,6 +1803,7 @@ def leaf_arrays(
 def frond_lods(order: GrowthOrder) -> list[list[Guide]]:
     """The guides each frond LOD draws, in order; key draws continue the generator after the leaf LODs."""
     fronds = order.tree.fronds
+    r = rounded if order.single_precision else float
     guides = list(order.guides)
     total, largest = 0.0, 0.0
     for guide in guides:
@@ -1748,9 +1812,9 @@ def frond_lods(order: GrowthOrder) -> list[list[Guide]]:
     squared = rounded(largest * largest)
     big, rest = [], []
     for guide in guides:
-        if guide.weight <= (1.0 - fronds.get(13013, 0.0)) * largest:
+        if guide.weight <= r(r(1.0 - fronds.get(13013, 0.0)) * largest):
             u = order.uniform(0.0, fronds.get(13012, 0.0))
-            guide.key = rounded((1.0 - u) * guide.weight + rounded(squared * u))
+            guide.key = rounded(r(r(1.0 - u) * guide.weight) + rounded(squared * u))
             rest.append(guide)
         else:
             big.append(guide)
@@ -1763,11 +1827,12 @@ def frond_lods(order: GrowthOrder) -> list[list[Guide]]:
             share = fronds.get(13010, 1.0)
         else:
             fraction = rounded(level / (count - 1))
-            share = rounded((fronds.get(13011, 0.0) - fronds.get(13010, 1.0)) * fraction + fronds.get(13010, 1.0))
+            spread = r(r(fronds.get(13011, 0.0) - fronds.get(13010, 1.0)) * fraction)
+            share = rounded(spread + fronds.get(13010, 1.0))
         kept, reached = [], 0.0
-        if 0.0 < share * total:
+        if 0.0 < r(share * total):
             for guide in ordered:
-                if not reached <= share * total:
+                if not reached <= r(share * total):
                     break
                 reached = rounded(guide.weight + reached)
                 kept.append(guide)
@@ -1775,17 +1840,18 @@ def frond_lods(order: GrowthOrder) -> list[list[Guide]]:
     return levels
 
 
-def leaf_reach(tree: Tree, leaf_map: int) -> float:
+def leaf_reach(tree: Tree, leaf_map: int, *, single: bool = False) -> float:
     """The largest approximate distance from a leaf map's card pivot to its corners."""
     width, height = leaf_size(tree, 2 * leaf_map)
     origin = leaf_origin(tree, 2 * leaf_map)
     px, py = rounded(origin[0] * width), rounded(origin[1] * height)
 
     def root(a: float, b: float) -> float:
-        return approximate_root(rounded((a * a + b * b) + 0.0))
+        return approximate_root(_dot(((a, a), (b, b), (0.0, 0.0)), single))
 
+    right, top = (rounded(width - px), rounded(height - py)) if single else (width - px, height - py)
     reach = 0.0
-    for candidate in (root(-py, -px), root(width - px, -py), root(width - px, height - py), root(height - py, -px)):
+    for candidate in (root(-py, -px), root(right, -py), root(right, top), root(top, -px)):
         reach = max(reach, candidate)
     return reach
 
@@ -1796,7 +1862,7 @@ def tree_bounds(order: GrowthOrder, leaf_levels: list[list[Leaf]]) -> tuple[floa
     points = [vertex.position for vertex in order.vertices]
     for leaves in leaf_levels:
         for leaf in leaves:
-            reach = leaf_reach(order.tree, leaf.entry // 2)
+            reach = leaf_reach(order.tree, leaf.entry // 2, single=order.single_precision)
             x, y, z = leaf.centre
             points += [
                 (rounded(x + reach), y, z),
@@ -1810,7 +1876,7 @@ def tree_bounds(order: GrowthOrder, leaf_levels: list[list[Leaf]]) -> tuple[floa
     high = [max(p[i] for p in points) for i in range(3)]
 
     def corner(a: float, b: float) -> float:
-        return approximate_root(rounded((a * a + b * b) + 0.0))
+        return approximate_root(_dot(((a, a), (b, b), (0.0, 0.0)), order.single_precision))
 
     radius = corner(low[1], low[0])
     for candidate in (corner(high[1], low[0]), corner(low[1], high[0]), corner(high[0], high[1])):
@@ -1818,30 +1884,33 @@ def tree_bounds(order: GrowthOrder, leaf_levels: list[list[Leaf]]) -> tuple[floa
     return (*low, *high, rounded(radius + radius))
 
 
-def _project_on_axis(point: Vector, centre: Vector, half: float, axis: Vector) -> float:
+def _project_on_axis(point: Vector, centre: Vector, half: float, axis: Vector, single: bool) -> float:
     low = [rounded(centre[i] - rounded(half * axis[i])) for i in range(3)]
     high = [rounded(rounded(half * axis[i]) + centre[i]) for i in range(3)]
     foot = low
     if low != high:
-        along = _normalized(tuple(rounded(high[i] - low[i]) for i in range(3)))
+        along = _normalized(tuple(rounded(high[i] - low[i]) for i in range(3)), single=single)
         offset = [rounded(point[i] - low[i]) for i in range(3)]
-        t = rounded((offset[0] * along[0] + offset[1] * along[1]) + offset[2] * along[2])
+        t = _dot(zip(offset, along, strict=True), single)
         foot = [rounded(low[i] + rounded(t * along[i])) for i in range(3)]
-    e = [foot[i] - low[i] for i in range(3)]
-    return rounded(approximate_root(rounded((e[2] * e[2] + e[0] * e[0]) + e[1] * e[1])) / (half + half))
+    e = _difference(foot, low, single)
+    distance = approximate_root(_squares(e, single))
+    return rounded(distance / (rounded(half + half) if single else half + half))
 
 
-def self_shadow_coordinates(points: list[Vector], bounds: tuple[float, ...], shadow: dict[int, object]) -> list[float]:
+def self_shadow_coordinates(
+    points: list[Vector], bounds: tuple[float, ...], shadow: dict[int, object], *, single: bool = False
+) -> list[float]:
     """Each point's (u, v) on the self-shadow map: its place along 18002 and 18003 across the tree's box."""
     low, high = bounds[:3], bounds[3:6]
-    d = [high[i] - low[i] for i in range(3)]
-    half = rounded(approximate_root(rounded((d[1] * d[1] + d[0] * d[0]) + d[2] * d[2])) * 0.5)
+    d = _difference(high, low, single)
+    half = rounded(approximate_root(_dot(((d[1], d[1]), (d[0], d[0]), (d[2], d[2])), single)) * 0.5)
     centre = tuple(rounded(rounded(high[i] + low[i]) * 0.5) for i in range(3))
     coordinates = []
     for point in points:
         coordinates += [
-            _project_on_axis(point, centre, half, shadow[18002]),
-            _project_on_axis(point, centre, half, shadow[18003]),
+            _project_on_axis(point, centre, half, shadow[18002], single),
+            _project_on_axis(point, centre, half, shadow[18003], single),
         ]
     return coordinates
 
@@ -2006,23 +2075,36 @@ def x_rotation(angle: float) -> Matrix:
     return (1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c)
 
 
-def _through(m: Matrix, p: Vector) -> Vector:
-    return (
-        rounded((m[3] * p[1] + m[0] * p[0]) + m[6] * p[2]),
-        rounded((m[4] * p[1] + m[1] * p[0]) + m[7] * p[2]),
-        rounded((m[5] * p[1] + m[2] * p[0]) + m[8] * p[2]),
-    )
+def _through(m: Matrix, p: Vector, *, single: bool = False) -> Vector:
+    return tuple(_dot(((m[3 + i], p[1]), (m[i], p[0]), (m[6 + i], p[2])), single) for i in range(3))
+
+
+def _difference(a: Vector, b: Vector, single: bool) -> list[float]:
+    """a - b; rounded per component in single precision, else kept for the sum of squares."""
+    return [rounded(a[i] - b[i]) if single else a[i] - b[i] for i in range(3)]
+
+
+def _squares(d: list[float], single: bool, double_order: tuple[int, ...] = (2, 0, 1)) -> float:
+    """Oblivion sums the squares in `double_order`; Fallout 3 sums them x, y, z."""
+    order = (0, 1, 2) if single else double_order
+    return _dot(((d[i], d[i]) for i in order), single)
+
+
+def _arc_coordinate(length: float, total: float, single: bool) -> float:
+    share = rounded(length / total) if single else length / total
+    return rounded(share * ARC_LENGTH_SCALE)
 
 
 def frond_profile(order: GrowthOrder, guide: Guide) -> tuple[list[Vector], list[Vector]]:
     """The extrusion profile of a guide, points and normals: 13006 points from one edge to the middle,
     mirrored; the curve 13005 gives the height. Each reading takes its draw."""
     curve = order.frond_curve
+    single = order.single_precision
     count = order.tree.fronds.get(13006, 2)
     base = rounded(curve.read(0.0, order.generator) * guide.size)
     points = []
     for i in range(count):
-        t = rounded(1.0 - i / (count - 1.0))
+        t = rounded(1.0 - (rounded(i / (count - 1.0)) if single else i / (count - 1.0)))
         y = rounded(-t * guide.size)
         z = rounded(curve.read(t, order.generator) * guide.size - base)
         points.append((0.0, y, z))
@@ -2041,15 +2123,18 @@ def frond_profile(order: GrowthOrder, guide: Guide) -> tuple[list[Vector], list[
         elif j == last:
             theta = rounded(angle(points[j - 1], points[j]) + HALF_PI)
         else:
-            theta = rounded((angle(points[j - 1], points[j]) + angle(points[j], points[j + 1])) * 0.5 + HALF_PI)
+            both = angle(points[j - 1], points[j]) + angle(points[j], points[j + 1])
+            middle = rounded(rounded(both) * 0.5) if single else both * 0.5
+            theta = rounded(middle + HALF_PI)
         c, s = rounded(math.cos(theta)), rounded(math.sin(theta))
-        inverse = rounded(1.0 / rounded(math.sqrt(rounded((c * c + 0.0) + s * s))))
+        inverse = rounded(1.0 / rounded(math.sqrt(_dot(((c, c), (0.0, 0.0), (s, s)), single))))
         normals.append((rounded(0.0 * inverse), rounded(c * inverse), rounded(s * inverse)))
     return points, normals
 
 
 def frond_extrusion(order: GrowthOrder, guides: list[Guide]) -> list[FrondVertex]:
     """The vertices of extruded fronds, guide by guide in the order of frond LOD 0."""
+    single = order.single_precision
     vertices: list[FrondVertex] = []
     for guide in guides:
         profile, normals = frond_profile(order, guide)
@@ -2058,29 +2143,27 @@ def frond_extrusion(order: GrowthOrder, guides: list[Guide]) -> list[FrondVertex
         m = len(guide.points)
         for k, point in enumerate(guide.points):
             v = rounded(k / (m - 1.0)) if m > 1 else 0.0
-            here = multiply(turn, point.frame)
-            before = multiply(turn, guide.points[k - 1].frame) if k else here
+            here = multiply(turn, point.frame, single=single)
+            before = multiply(turn, guide.points[k - 1].frame, single=single) if k else here
             for j, (p, n) in enumerate(zip(profile, normals, strict=True)):
-                a, b = _through(here, p), _through(before, p)
+                a, b = _through(here, p, single=single), _through(before, p, single=single)
                 s = tuple(rounded(b[i] + a[i]) for i in range(3))
                 position = tuple(rounded(point.position[i] + rounded(s[i] * 0.5)) for i in range(3))
-                along = _normalized(s)
-                na, nb = _through(here, n), _through(before, n)
-                normal = _normalized(tuple(rounded(rounded(nb[i] + na[i]) * 0.5) for i in range(3)))
-                across = _normalized(_cross(normal, along))
+                along = _normalized(s, single=single)
+                na, nb = _through(here, n, single=single), _through(before, n, single=single)
+                normal = _normalized(tuple(rounded(rounded(nb[i] + na[i]) * 0.5) for i in range(3)), single=single)
+                across = _normalized(_cross(normal, along, single=single), single=single)
                 u = rounded(j / (count - 1.0))
                 vertices.append(FrondVertex(position, (u, v), normal, along, across))
         for j in range(count):
             lengths = [0.0]
             for k in range(1, m):
                 p, q = vertices[first + k * count + j].position, vertices[first + (k - 1) * count + j].position
-                d = [q[i] - p[i] for i in range(3)]
-                lengths.append(
-                    rounded(approximate_root(rounded((d[2] * d[2] + d[0] * d[0]) + d[1] * d[1])) + lengths[-1])
-                )
+                d = _difference(q, p, single)
+                lengths.append(rounded(approximate_root(_squares(d, single)) + lengths[-1]))
             for k in range(1, m):
                 vertex = vertices[first + k * count + j]
-                vertex.texcoord = (vertex.texcoord[0], rounded(lengths[k] / lengths[-1] * ARC_LENGTH_SCALE))
+                vertex.texcoord = (vertex.texcoord[0], _arc_coordinate(lengths[k], lengths[-1], single))
     return vertices
 
 
@@ -2123,8 +2206,17 @@ BLADE_SPREAD = 180.0  # degrees shared out between a guide's blades
 ACROSS_MINIMUM = rounded(0.1)
 
 
+def _blade_across(e: Vector, n: Vector, single: bool) -> Vector:
+    """e x n, with the products in the order the games write them."""
+    terms = ((e[1] * n[2], e[2] * n[1]), (n[0] * e[2], e[0] * n[2]), (n[1] * e[0], e[1] * n[0]))
+    if single:
+        return tuple(rounded(rounded(a) - rounded(b)) for a, b in terms)
+    return tuple(rounded(a - b) for a, b in terms)
+
+
 def frond_blades(order: GrowthOrder, guides: list[Guide]) -> list[FrondVertex]:
     """The vertices of bladed fronds: per guide, per blade, two per guide point."""
+    single = order.single_precision
     blades = order.tree.fronds.get(13004, 1)
     step = rounded(BLADE_SPREAD / blades)
     vertices: list[FrondVertex] = []
@@ -2136,13 +2228,13 @@ def frond_blades(order: GrowthOrder, guides: list[Guide]) -> list[FrondVertex]:
             first = len(vertices)
             sides: list[Vector] = []
             for k, point in enumerate(guide.points):
-                frame = multiply(turn, guide.points[k if k < m - 1 else k - 1].frame)
+                frame = multiply(turn, guide.points[k if k < m - 1 else k - 1].frame, single=single)
                 e = (frame[3], frame[4], frame[5])
                 sides.append(e)
                 p, z = point.position, guide.size
                 origin = guide.points[1].position if k == 0 else p
                 d = tuple(rounded(origin[i] - guide.points[0].position[i]) for i in range(3))
-                normal = _normalized(d)
+                normal = _normalized(d, single=single)
                 ze = [rounded(z * e[i]) for i in range(3)]
                 if k == 0:
                     left = tuple(rounded(ze[i] + p[i]) for i in range(3))
@@ -2153,15 +2245,9 @@ def frond_blades(order: GrowthOrder, guides: list[Guide]) -> list[FrondVertex]:
                     c = [rounded(p[i] - zp[i]) for i in range(3)]
                     left = tuple(rounded(rounded(rounded(p[i] + ze[i]) + a[i]) * 0.5) for i in range(3))
                     right = tuple(rounded(rounded(rounded(p[i] - ze[i]) + c[i]) * 0.5) for i in range(3))
-                across = (
-                    rounded(e[1] * normal[2] - e[2] * normal[1]),
-                    rounded(normal[0] * e[2] - e[0] * normal[2]),
-                    rounded(normal[1] * e[0] - e[1] * normal[0]),
-                )
-                size = approximate_root(
-                    rounded((across[0] * across[0] + across[1] * across[1]) + across[2] * across[2])
-                )
-                across = _normalized(across) if ACROSS_MINIMUM <= size else normal
+                across = _blade_across(e, normal, single)
+                size = approximate_root(_dot(zip(across, across, strict=True), single))
+                across = _normalized(across, single=single) if ACROSS_MINIMUM <= size else normal
                 v = rounded(k / (m - 1.0)) if m > 1 else 0.0
                 vertices.append(FrondVertex(left, (1.0, v), normal, e, across))
                 vertices.append(FrondVertex(right, (0.0, v), normal, e, across))
@@ -2171,13 +2257,12 @@ def frond_blades(order: GrowthOrder, guides: list[Guide]) -> list[FrondVertex]:
                     # the games measure every blade along the guide's first one
                     a = vertices[guide_first + 2 * (k - 1) + side].position
                     b = vertices[guide_first + 2 * k + side].position
-                    d = [b[i] - a[i] for i in range(3)]
-                    lengths.append(
-                        rounded(approximate_root(rounded((d[2] * d[2] + d[1] * d[1]) + d[0] * d[0])) + lengths[-1])
-                    )
+                    d = _difference(b, a, single)
+                    squares = _squares(d, single, double_order=(2, 1, 0))
+                    lengths.append(rounded(approximate_root(squares) + lengths[-1]))
                 for k in range(1, m - 1):
                     vertex = vertices[first + 2 * k + side]
-                    vertex.texcoord = (vertex.texcoord[0], rounded(lengths[k] / lengths[-1] * ARC_LENGTH_SCALE))
+                    vertex.texcoord = (vertex.texcoord[0], _arc_coordinate(lengths[k], lengths[-1], single))
     return vertices
 
 
@@ -2208,8 +2293,14 @@ def frond_geometry(order: GrowthOrder, levels: list[list[Guide]]) -> tuple[list[
     return vertices, strips
 
 
-def wind_matrix_times(matrix: tuple[float, ...], c: Vector) -> Vector:
+def wind_matrix_times(matrix: tuple[float, ...], c: Vector, *, single: bool = False) -> Vector:
     """The engine's 4 x 4 wind matrix applied to a point, as a row vector with the translation."""
+    if single:
+        orders = (((4, 1), (0, 0), (8, 2)), ((1, 0), (5, 1), (9, 2)), ((2, 0), (6, 1), (10, 2)))
+        return tuple(
+            rounded(_dot(((matrix[m], c[k]) for m, k in order), True) + matrix[12 + i])
+            for i, order in enumerate(orders)
+        )
     return (
         rounded(((matrix[4] * c[1] + matrix[0] * c[0]) + matrix[8] * c[2]) + matrix[12]),
         rounded(((matrix[1] * c[0] + matrix[5] * c[1]) + matrix[9] * c[2]) + matrix[13]),
@@ -2217,11 +2308,20 @@ def wind_matrix_times(matrix: tuple[float, ...], c: Vector) -> Vector:
     )
 
 
-def leaf_centre_in_wind(leaf: Leaf, matrices: list[tuple[float, ...]], start: int, count: int) -> Vector:
+def leaf_centre_in_wind(
+    leaf: Leaf, matrices: list[tuple[float, ...]], start: int, count: int, *, single: bool = False
+) -> Vector:
     """A leaf's centre moved by its wind matrix on the CPU, scaled by 1 - its wind weight."""
     weight = rounded(1.0 - leaf.wind_weight)
-    moved = wind_matrix_times(matrices[leaf_wind_matrix(leaf, start, count)], leaf.centre)
+    moved = wind_matrix_times(matrices[leaf_wind_matrix(leaf, start, count)], leaf.centre, single=single)
     c = leaf.centre
+    if single:
+        d = [rounded(moved[i] - c[i]) for i in range(3)]
+        return (
+            rounded(rounded(weight * d[0]) + c[0]),
+            rounded(c[1] + rounded(weight * d[1])),
+            rounded(c[2] + rounded(d[2] * weight)),
+        )
     return (
         rounded(weight * (moved[0] - c[0]) + c[0]),
         rounded(c[1] + weight * (moved[1] - c[1])),

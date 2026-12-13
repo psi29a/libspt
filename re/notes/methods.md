@@ -106,6 +106,23 @@ What took Fallout 3 from "same counts" to bit-exact:
   `__main__` block above later definitions ran the old code).
 - Compare model and experiment helpers on random inputs to find which one
   the port got wrong.
+- When one value is an ulp off and the code reads the same as the model,
+  hook the instruction that combines the inputs and dump them: the fronds'
+  profile angles were right, one profile height wasn't (its curve was parsed
+  in double), and that height came from x87 code inside SSE code.
+- SSE2 C library routines (MSVC's cos, sin) take and return xmm0; reading the
+  stack at their entry gives garbage.
+- When a sum of squares is off, try every order: Fallout 3 sums x², y², z²
+  where Oblivion's code sums z², x², y².
+- One emulator per file: the game's heap is the emulator's and is never
+  freed; about 100 trees exhaust it.
+- To find a global of the other build (lights, wind matrices, flags), find
+  its function first: list the calls of a shared caller (Compute) in both
+  builds and pair them by order, or switch the feature on with its global
+  left null and see where the emulator crashes.
+- Hook memory reads of the image's data sections during one call, and diff
+  two runs that differ in one setting: what only one run reads is the
+  setting's code path.
 
 ## Turn a finding into an oracle
 

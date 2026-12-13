@@ -33,8 +33,15 @@ That is Oblivion's build, and the formulas here are Oblivion's. Fallout 3's
 build of the same code uses SSE: every product, quotient, sum and difference
 is rounded to single precision on its own, in the order the formula is
 written, left to right. [decompiled] Grown that way, every shipped file comes
-out as Fallout 3 grows it, bit for bit: branch vertex positions and leaf
-centres. [oracle: spt-fo3-growth] Oblivion's results differ from Fallout 3's
+out as Fallout 3 grows it, bit for bit: every branch vertex array, the leaves
+of every leaf LOD with all their arrays, the branch LOD strips, the bounds,
+the wind arrays, the leaf wind on the CPU, static leaf lighting, the
+self-shadow coordinates, the LOD choice, SetWindStrength, and the fronds of
+the frond test files. [oracle: spt-fo3-growth] [oracle: spt-fo3-branch-lods]
+[oracle: spt-fo3-leaf-lods] [oracle: spt-fo3-wind]
+[oracle: spt-fo3-self-shadow] [oracle: spt-fo3-lod-choice]
+[oracle: spt-fo3-wind-strength] [oracle: spt-fo3-leaf-cpu-wind]
+[oracle: spt-fo3-leaf-lighting] [oracle: spt-fo3-fronds] Oblivion's results differ from Fallout 3's
 in the last bits, at most about 10⁻⁵ of the tree's size, and where a
 truncation or a comparison sits right at the edge the structure differs too:
 fo3/euonymusbush01 grows one more trunk child (see *Children*).
@@ -42,7 +49,7 @@ fo3/euonymusbush01 grows one more trunk child (see *Children*).
 ### Fallout 3's arithmetic
 
 Rounding every step is the rule. These are the places where it needs more
-than that. [decompiled] [oracle: spt-fo3-growth]
+than that. [decompiled] [oracle: spt-fo3-growth] [oracle: spt-fo3-fronds]
 
 - Uniform draws (*low* + *r*·(*high* − *low*)) are still computed in double
   and rounded once, as in Oblivion. A curve reading adds its variance draw
@@ -68,6 +75,14 @@ than that. [decompiled] [oracle: spt-fo3-growth]
 - Flares: the random *between* draw is rounded(rounded(*r*·rounded(*high* −
   *low*)) + *low*), and a flare's angle is rounded(rounded(*between*·*i*) +
   phase).
+- A frond profile's height is computed on the x87 as in Oblivion:
+  rounded(reading · size − base), the product not rounded on its own.
+  [oracle: spt-fo3-fronds]
+- A guide's length, the arc lengths along extruded and bladed fronds, the
+  self-shadow distance along an axis and a positional light's distance sum
+  the squares in the order *x*², *y*², *z*², whatever order Oblivion uses
+  there. [oracle: spt-fo3-fronds] [oracle: spt-fo3-self-shadow]
+  [oracle: spt-fo3-leaf-lighting]
 - Fallout 3's pow, cos, sin and arccos are its C library's SSE2 routines.
   Their double results differ from correctly rounded ones in the last bit
   (pow: 40 of 146 calls in fo3/sugarmaple01). Every result is rounded to
@@ -546,7 +561,7 @@ is not stable; matching it matters when keys tie. With *a* before *b* when
    the smaller side by these rules and go on with the larger one. A range of
    more than 32 with no budget left is heap-sorted (no shipped tree gets
    there); 2 to 32 items are insertion-sorted.
-2. Partition of [*f*, *l*): *m* = *f* + ⌊(*l* − *f*)/2⌋. The median of
+2. Partition of \[*f*, *l*): *m* = *f* + ⌊(*l* − *f*)/2⌋. The median of
    three orders the items at positions *x*, *y*, *z* by swapping: *x* and
    *y* when *y* goes before *x*; then *y* and *z* when *z* goes before *y*,
    and after that *x* and *y* again when needed. With more than 40 items
@@ -554,7 +569,7 @@ is not stable; matching it matters when keys tie. With *a* before *b* when
    *s*, *f* + 2*s*), (*m* − *s*, *m*, *m* + *s*), (*l* − 1 − 2*s*, *l* − 1 −
    *s*, *l* − 1), then (*f* + *s*, *m*, *l* − 1 − *s*); otherwise on (*f*,
    *m*, *l* − 1).
-3. The pivot range starts as [*m*, *m* + 1) and grows over neighbours equal
+3. The pivot range starts as \[*m*, *m* + 1) and grows over neighbours equal
    to the pivot on both sides. Then, scanning up from its end, items equal
    to the pivot are swapped onto the range's end and the scan stops at the
    first item that goes before the pivot; scanning down from its start, the
@@ -660,7 +675,7 @@ rounded(*p* · *L*); see above): [decompiled] [oracle: spt-leaves]
 **The collision test.** 3008 picks it: 0, no test; 1, against the leaves
 already accepted on *B*; 2, against every leaf already accepted in the tree.
 With *e* = rounded(3007 · max(width, height)) of the candidate's map, the
-candidate is dropped when some earlier leaf at *Q* has *Q*ₖ − *e* < *C*ₖ <
+candidate is dropped when some earlier leaf at *Q* has *Q*ₖ − *e* < *C*ₖ \<
 *Q*ₖ + *e* for all three *k*, sums in double (Fallout 3: rounded). A dropped
 leaf takes no further draws. [decompiled] [oracle: spt-leaves]
 [oracle: spt-fo3-growth]
@@ -726,7 +741,7 @@ only, in order. A merged leaf copies the first leaf's values, except:
 
 - centre: *T*ₖ = rounded(second + first) per component; *x* and *y* are
   rounded(*T* · 0.5); *z* = rounded(rounded(*h* · *S* · 0.5 · (4004ᵧ −
-  0.5)) + rounded(*T*_z · 0.5)), with *h* the first leaf's map height and
+  0.5)) + rounded(*T*\_z · 0.5)), with *h* the first leaf's map height and
   4004 its origin, the product in double;
 - colour: per channel rounded(rounded(first + second) · 0.5) of the unpacked
   colours, packed without a shade.
@@ -946,8 +961,8 @@ of *M*; *ze* = rounded(*z* · *e*ₖ) per component. [decompiled] [oracle: spt-f
 - Texture coordinates: left (1, *v*), right (0, *v*), *v* = rounded(*k* /
   (*m* − 1)); then for *k* = 1 … *m* − 2, *v* = rounded(*L*ₖ / *L* ·
   0.999000012874603) along that edge, with the lengths (√̃ of rounded((*Δz²*
-  + *Δy²*) + *Δx²*), summed) measured on the guide's first blade, for every
-  blade.
+  - *Δy²*) + *Δx²*), summed) measured on the guide's first blade, for every
+    blade.
 
 Vertices go guide by guide, blade by blade, point by point, left then right.
 A blade's strip is its 2*m* vertices in order; frond LODs only drop guides.
@@ -1003,14 +1018,15 @@ the array is meaningless. [decompiled] [oracle: spt-self-shadow]
 
 The wind matrices are the engine's: 4 × 4 floats each, a point *c* going to
 *Mc* = (rounded(((*M*₄*c_y* + *M*₀*c_x*) + *M*₈*c_z*) + *M*₁₂), rounded(((*M*₁*c_x*
-+ *M*₅*c_y*) + *M*₉*c_z*) + *M*₁₃), rounded(((*M*₂*c_x* + *M*₆*c_y*) + *M*₁₀*c_z*)
-+ *M*₁₄)). When the engine asks for leaf wind on the CPU, each leaf centre
-of each LOD becomes, with *w* = rounded(1 − its wind weight) and *M* its
-wind matrix: (rounded(*w* · (*Mc_x* − *c_x*) + *c_x*), rounded(*c_y* + *w* ·
-(*Mc_y* − *c_y*)), rounded(*c_z* + (*Mc_z* − *c_z*) · *w*)), differences in
-double. Branch vertices move the same way with their own weight and matrix
-arrays when the branch wind method asks for it [decompiled].
-[decompiled] [oracle: spt-leaf-cpu-wind]
+
+- *M*₅*c_y*) + *M*₉*c_z*) + *M*₁₃), rounded(((*M*₂*c_x* + *M*₆*c_y*) + *M*₁₀*c_z*)
+- *M*₁₄)). When the engine asks for leaf wind on the CPU, each leaf centre
+  of each LOD becomes, with *w* = rounded(1 − its wind weight) and *M* its
+  wind matrix: (rounded(*w* · (*Mc_x* − *c_x*) + *c_x*), rounded(*c_y* + *w* ·
+  (*Mc_y* − *c_y*)), rounded(*c_z* + (*Mc_z* − *c_z*) · *w*)), differences in
+  double. Branch vertices move the same way with their own weight and matrix
+  arrays when the branch wind method asks for it [decompiled].
+  [decompiled] [oracle: spt-leaf-cpu-wind]
 
 ### Wind settings
 
@@ -1033,6 +1049,13 @@ same marking for that tree and:
 - the strength becomes *s*. A negative *s* changes nothing.
 
 [decompiled] [oracle: spt-wind-strength]
+
+Fallout 3 rounds every step here and where Compute sets the rates from the
+1011 values, products left to right: rate_y = rounded(rounded(*s* · 8) ·
+*y*), and phase = rounded(rounded(*b* + rounded(*t* · *g*)) − rounded(*t* ·
+rate_y)). For obl/treecpginkgo the starting rate_x then differs from
+Oblivion's in the last bit.
+[oracle: spt-fo3-wind-strength]
 
 The tree's own geometry never reads the phase or the rates; they are there
 for the engine. Oblivion sets the strength to 0 (with −1, −1) before growth,
@@ -1076,7 +1099,13 @@ wind matrices in its own code: they are not part of the tree. [decompiled]
 | Level 16002 = 1 and = 3 | cross-sections evenly spaced, and spaced as *k*³ | [oracle: spt-growth-trace] |
 | Child count with (6012 / size) · length just below a whole number | truncated, not rounded | [decompiled] |
 | The same in Fallout 3 (fo3/euonymusbush01's trunk: 7.99999986) | single precision rounds it up first: 8 children, one more branch and its leaves | [oracle: spt-fo3-growth] |
-| Every shipped file grown by Fallout 3's code | bit for bit with every step rounded to single precision and the exceptions in *Fallout 3's arithmetic*: vertex and leaf counts, branch vertex positions, leaf centres | [oracle: spt-fo3-growth] |
+| Every shipped file grown by Fallout 3's code | bit for bit with every step rounded to single precision and the exceptions in *Fallout 3's arithmetic*: vertex and leaf counts, branch positions, normals, tangents, binormals and texture coordinates, leaf centres, bounds | [oracle: spt-fo3-growth] |
+| Their branch and leaf LODs in Fallout 3 | strips and every per-leaf array bit-exact | [oracle: spt-fo3-branch-lods] [oracle: spt-fo3-leaf-lods] |
+| Their branch and leaf wind arrays in Fallout 3, and fo3/whiteoak01's self-shadow coordinates | bit-exact | [oracle: spt-fo3-wind] [oracle: spt-fo3-self-shadow] |
+| Leaf centres moved by the wind on the CPU in Fallout 3 | bit-exact with every step rounded | [oracle: spt-fo3-leaf-cpu-wind] |
+| Static leaf lighting with two lights on in Fallout 3 | colours bit-exact with every step rounded | [oracle: spt-fo3-leaf-lighting] |
+| The frond test variants in Fallout 3 | every frond LOD's strip and vertex arrays bit-exact | [oracle: spt-fo3-fronds] |
+| fo3/euonymusbush01 with 13006 = 4 in Fallout 3 | the profile heights only match with the x87 form | [oracle: spt-fo3-fronds] |
 | fo3/sugarmaple01's leaves in Fallout 3 | their *x* only matches with (*position* − *first*) and (*last* − *first*) rounded before dividing | [oracle: spt-fo3-growth] |
 | First child of a level other than the trunk | the narrow 0.85 to 0.95 range applies there too | [decompiled] |
 | Next level is the last | children are leaves: no seeding, no narrow range for the first | [decompiled] [oracle: spt-growth-trace] |
@@ -1095,6 +1124,7 @@ wind matrices in its own code: they are not part of the tree. [decompiled]
 | A tree without 16013 | flare seed 444, the most common value in shipped files (96 of 149) | [oracle: spt-missing-blocks] |
 | A tree without 11000 | wind level 1 | [oracle: spt-missing-blocks] |
 | Every shipped tree's 1011 values, then strengths 0, 0.3, 1, 2.5 at growing times, with −1 and given previous values | bit-exact settings | [oracle: spt-wind-strength] |
+| The same in Fallout 3 | bit-exact with every step rounded; in double 253 of 1043 calls differ | [oracle: spt-fo3-wind-strength] |
 | Negative strength | refused; settings unchanged | [decompiled] |
 | A tree without 22000 (2 shipped) | the flag the last tree read left; off in a fresh process | [oracle: spt-missing-blocks] |
 | Every branch LOD of every shipped tree | joined strips bit-exact, except the cases below | [oracle: spt-branch-lods] |
@@ -1120,6 +1150,7 @@ wind matrices in its own code: they are not part of the tree. [decompiled]
 | Leaf wind weights and matrix indices of every LOD, with 5 matrices from 2 | bit-exact | [oracle: spt-leaf-wind] |
 | The boxwood's draws after growth | branch keys, merges, then 3 draws between 0 and 10000 | [oracle: spt-growth-trace] |
 | Branch, frond and leaf LOD choice at 65 LOD levels for 17 trees covering every shipped combination of 9002, 9003, 9004, 9011, without and with the billboard counted | LODs and alpha values bit-exact | [oracle: spt-lod-choice] |
+| The same in Fallout 3 | bit-exact with every step rounded; in double, 290 of the 2210 cases have a leaf alpha one bit off | [oracle: spt-fo3-lod-choice] |
 | 16014 present | the fade window shifts; absent counts as 0 | [oracle: spt-lod-choice] [oracle: spt-missing-blocks] |
 | 9002 = 2 (3 shipped trees) | fades, with offset 0.5 | [oracle: spt-lod-choice] |
 | 9002 = 3 | always LOD 0 | [decompiled] |
@@ -1144,10 +1175,8 @@ wind matrices in its own code: they are not part of the tree. [decompiled]
 - The oracles run the C library's x87 code for cos, sin, arccos and pow; on
   machines with SSE2 Oblivion's C library may switch to its SSE2 versions.
   Both are rounded to float at once, so results should agree [hypothesis].
-- Fallout 3 to the bit beyond branch positions and leaf centres: normals,
-  texture coordinates, leaf LODs, fronds and bounds under single precision
-  have not been compared. Its C library's pow, cos, sin and arccos could flip
-  a float on some file that isn't shipped.
+- Fallout 3's C library's pow, cos, sin, arccos and arctangent could flip a float on some
+  file that isn't shipped.
 - How the engines animate wind (the wind matrices, and what they do with
   the phase and the rates), and light branches and fronds from 8002, 8003,
   8008 and 8009: the tree's own code never reads them.

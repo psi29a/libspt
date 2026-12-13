@@ -264,20 +264,163 @@ def test_branch_vertices_of_every_shipped_tree():
     assert not mismatches
 
 
+def _floats16(values) -> str:
+    return _digest16(b"".join(struct.pack(f"<{len(value)}f", *value) for value in values))
+
+
+def _fallout3_order(data: bytes) -> tuple[GrowthOrder, list]:
+    """A single-precision growth, its branch LOD keys drawn, and its leaf LODs."""
+    tree = read_spt(data)
+    order = GrowthOrder(tree, single_precision=True)
+    order.grow(tree.properties[2005])
+    branches = [s for s, frond in zip(order.sections, order.fronds_grown, strict=True) if not frond]
+    weights = [branch_weight(sections, single=True) for sections in branches]
+    keys = branch_lod_keys(order, weights)
+    return order, [weights, keys, leaf_lods(order)]
+
+
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
 def test_fallout3_growth_of_every_shipped_tree():
-    """Fallout 3's single-precision growth: branch vertex positions and leaf centres, bit for bit."""
+    """Fallout 3's single-precision growth: every branch vertex array, leaf centres and bounds, bit for bit."""
+    arrays = {
+        "positions_sha256": "position",
+        "tangents_sha256": "tangent",
+        "binormals_sha256": "binormal",
+        "texcoords_sha256": "texture",
+    }
+    bounds = ["min_x", "min_y", "min_z", "max_x", "max_y", "max_z", "radius"]
     mismatches = []
     for row in _rows("spt-fo3-growth"):
-        tree = read_spt(_shipped(row["file"]))
+        order, (_, _, levels) = _fallout3_order(_shipped(row["file"]))
+        got = {column: _floats16(getattr(v, field) for v in order.vertices) for column, field in arrays.items()}
+        got["normals_sha256"] = _vectors16(order.normals)
+        got["centres_sha256"] = _vectors16(leaf.centre for leaf in order.leaves)
+        got["vertices"], got["leaves"] = str(len(order.vertices)), str(len(order.leaves))
+        got |= dict(zip(bounds, (float_bits(v).lower() for v in tree_bounds(order, levels)), strict=True))
+        if any(row[column].lower() != value for column, value in got.items()):
+            mismatches.append(row["file"])
+    assert not mismatches
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_fallout3_lods_of_every_shipped_tree():
+    """Fallout 3's branch LOD strips and every leaf LOD array."""
+    branch_rows, leaf_rows = _rows("spt-fo3-branch-lods"), _rows("spt-fo3-leaf-lods")
+    mismatches = []
+    for file in sorted({row["file"] for row in branch_rows}):
+        order, (weights, keys, levels) = _fallout3_order(_shipped(file))
+        tree = order.tree
+        first_vertices, count = [], 0
+        for level, sections in zip(order.branch_levels, order.sections, strict=True):
+            first_vertices.append(count)
+            count += len(sections) * (tree.levels[level][6008] + 1)
+        chosen = lod_branches(weights, tree.lod, keys)
+        for row in (row for row in branch_rows if row["file"] == file):
+            joined: list[int] = []
+            for i in chosen[int(row["lod"])]:
+                segments = tree.levels[order.branch_levels[i]][6008]
+                strip = branch_strip(first_vertices[i], segments, len(order.sections[i]))
+                joined += [joined[-1], strip[0]] if joined else []
+                joined += strip
+            if _digest16(struct.pack(f"<{len(joined)}H", *joined)) != row["indices_sha256"]:
+                mismatches.append((file, "branch", row["lod"]))
+        for row in (row for row in leaf_rows if row["file"] == file):
+            level = int(row["lod"])
+            leaves = levels[level] if level < len(levels) else []
+            got = {f"{name}_sha256": _digest16(data) for name, data in leaf_arrays(order, leaves, level).items()}
+            got["leaves"] = str(len(leaves))
+            if any(row[key] != got[key] for key in row if key not in ("file", "lod")):
+                mismatches.append((file, "leaf", level))
+    assert not mismatches
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_fallout3_wind_and_self_shadow():
+    """Branch and leaf wind arrays of every shipped tree, and fo3/whiteoak01's self-shadow coordinates."""
+    rows = _rows("spt-fo3-wind")
+    mismatches = []
+    for file in sorted({row["file"] for row in rows}):
+        tree = read_spt(_shipped(file))
         order = GrowthOrder(tree, single_precision=True)
         order.grow(tree.properties[2005])
-        positions = b"".join(struct.pack("<3f", *vertex.position) for vertex in order.vertices)
-        centres = b"".join(struct.pack("<3f", *leaf.centre) for leaf in order.leaves)
-        got = (len(order.vertices), len(order.leaves), _digest16(positions), _digest16(centres))
-        want = (int(row["vertices"]), int(row["leaves"]), row["positions_sha256"], row["centres_sha256"])
-        if got != want:
-            mismatches.append(row["file"])
+        weights, matrices = branch_wind_arrays(order, 2, 5)
+        got = {-1: (len(weights), _digest16(struct.pack(f"<{len(weights)}f", *weights)), _digest16(matrices))}
+        branch_lod_keys(order, [branch_weight(sections, single=True) for sections in order.sections])
+        for level, leaves in enumerate(leaf_lods(order)):
+            wind = leaf_arrays(order, leaves, level)["wind_weights"]
+            indices = bytes(leaf_wind_matrix(leaf, 2, 5) for leaf in leaves)
+            got[level] = (len(leaves), _digest16(wind), _digest16(indices))
+        for row in (row for row in rows if row["file"] == file):
+            want = (int(row["count"]), row["weights_sha256"], row["matrices_sha256"])
+            if got.get(int(row["lod"]), (0, _digest16(b""), _digest16(b""))) != want:
+                mismatches.append((file, row["lod"]))
+    for row in _rows("spt-fo3-self-shadow"):
+        order, (_, _, levels) = _fallout3_order(_shipped(row["file"]))
+        bounds = tree_bounds(order, levels)
+        points = [vertex.position for vertex in order.vertices]
+        coordinates = self_shadow_coordinates(points, bounds, order.tree.shadow, single=True)
+        if _digest16(struct.pack(f"<{len(coordinates)}f", *coordinates)) != row["coordinates_sha256"]:
+            mismatches.append((row["file"], "self-shadow"))
+    assert not mismatches
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_fallout3_leaf_cpu_wind():
+    matrices = [tuple(rounded(value) for value in matrix) for matrix in CHOSEN_WIND_MATRICES]
+    rows = _rows("spt-fo3-leaf-cpu-wind")
+    mismatches = []
+    for file in sorted({row["file"] for row in rows}):
+        _, (_, _, levels) = _fallout3_order(_shipped(file))
+        for row in (row for row in rows if row["file"] == file):
+            leaves = levels[int(row["lod"])] if int(row["lod"]) < len(levels) else []
+            centres = b"".join(
+                struct.pack("<3f", *leaf_centre_in_wind(leaf, matrices, 2, 5, single=True)) for leaf in leaves
+            )
+            if (str(len(leaves)), _digest16(centres)) != (row["leaves"], row["centres_sha256"]):
+                mismatches.append((file, row["lod"]))
+    assert not mismatches
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_fallout3_leaf_lighting():
+    lights = [_as_floats(light) for light in ORACLE_LIGHTS]
+    rows = _rows("spt-fo3-leaf-lighting")
+    mismatches = []
+    for file in sorted({row["file"] for row in rows}):
+        order, (_, _, levels) = _fallout3_order(_shipped(file))
+        for row in (row for row in rows if row["file"] == file):
+            level = int(row["lod"])
+            leaves = levels[level] if level < len(levels) else []
+            colours = leaf_arrays(order, leaves, level, lights)["colours"]
+            if (str(len(leaves)), _digest16(colours)) != (row["leaves"], row["colours_sha256"]):
+                mismatches.append((file, level))
+    assert not mismatches
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_fallout3_frond_geometry():
+    rows = _rows("spt-fo3-fronds")
+    grown: dict[tuple[str, str], tuple] = {}
+    mismatches = []
+    for row in rows:
+        key = (row["file"], row["variant"])
+        if key not in grown:
+            order, _ = _fallout3_order(patch_fronds(_shipped(row["file"]), _frond_variant(row["variant"])))
+            grown[key] = frond_geometry(order, frond_lods(order))
+        vertices, strips = grown[key]
+        indices = strips[int(row["lod"])]
+        got = {
+            "vertices": str(len(vertices)),
+            "indices": str(len(indices)),
+            "indices_sha256": _digest16(struct.pack(f"<{len(indices)}H", *indices)),
+            "positions_sha256": _vectors16(v.position for v in vertices),
+            "normals_sha256": _vectors16(v.normal for v in vertices),
+            "binormals_sha256": _vectors16(v.across for v in vertices),
+            "tangents_sha256": _vectors16(v.along for v in vertices),
+            "texcoords_sha256": _digest16(b"".join(struct.pack("<2f", *v.texcoord) for v in vertices)),
+        }
+        if any(row[k] != value for k, value in got.items()):
+            mismatches.append((*key, row["lod"]))
     assert not mismatches
 
 
@@ -395,6 +538,26 @@ def test_lod_choice():
     assert not mismatches
 
 
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_fallout3_lod_choice():
+    trees: dict[str, Tree] = {}
+    mismatches = []
+    for row in _rows("spt-fo3-lod-choice"):
+        tree = trees.get(row["file"]) or trees.setdefault(row["file"], read_spt(_shipped(row["file"])))
+        level, billboard = _trace_value(row["lod_level"]), row["billboard"] == "1"
+        frond_count = tree.fronds.get(13009, 1)
+        branch, frond = branch_and_frond_choice(tree, level, frond_count, billboard=billboard, single=True)
+        leaves = leaf_lod_choice(tree, level, billboard=billboard, single=True)
+        got = [(str(lod), float_bits(alpha).lower()) for lod, alpha in (branch, frond, *leaves)]
+        want = [(row["branch_lod"], row["branch_alpha"]), (row["frond_lod"], row["frond_alpha"])]
+        want += [
+            (row[f"{k}_leaf_lod"], row[f"{k}_leaf_alpha"]) for k in ("first", "second") if row[f"{k}_leaf_lod"] != ""
+        ]
+        if got != want:
+            mismatches.append((row["file"], row["billboard"], row["lod_level"]))
+    assert not mismatches
+
+
 # The oracle's lights (re/libspt_re/spt_oracles.py, CHOSEN_LIGHTS), as floats.
 ORACLE_LIGHTS = [
     Light((0.3, 0.5, 0.8), (0.9, 0.8, 0.7), (0.2, 0.3, 0.4), positional=0.0),
@@ -454,6 +617,26 @@ def test_wind_strength():
                 rounded(float(row[column])) for column in ("time", "strength", "previous_strength", "previous_phase")
             )
             settings = set_wind_strength(settings, time, strength, previous_strength, previous_phase)
+        values = (settings.phase, settings.strength, settings.x, settings.y, settings.rate_y, settings.rate_x)
+        expected = tuple(row[column] for column in ("phase", "strength_after", "x", "y", "rate_y", "rate_x"))
+        if tuple(float_bits(value) for value in values) != expected:
+            mismatches.append((row["file"], row["call"]))
+    assert not mismatches
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_fallout3_wind_strength():
+    """Fallout 3's SetWindStrength rounds every step."""
+    mismatches = []
+    settings = None
+    for row in _rows("spt-fo3-wind-strength"):
+        if row["call"] == "":
+            settings = general_wind_settings(read_spt(_shipped(row["file"])), single=True)
+        else:
+            time, strength, previous_strength, previous_phase = (
+                rounded(float(row[column])) for column in ("time", "strength", "previous_strength", "previous_phase")
+            )
+            settings = set_wind_strength(settings, time, strength, previous_strength, previous_phase, single=True)
         values = (settings.phase, settings.strength, settings.x, settings.y, settings.rate_y, settings.rate_x)
         expected = tuple(row[column] for column in ("phase", "strength_after", "x", "y", "rate_y", "rate_x"))
         if tuple(float_bits(value) for value in values) != expected:

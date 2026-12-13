@@ -155,6 +155,32 @@ index in a local (initialised 0 before the loop), first-child range with
 `0x00d8a1b0`, sin `0x00d8a370`. Found by counting call targets during
 pine01's growth (73 branches, 295 sections) and `ret` sizes.
 
+Beyond positions (oracles `spt-fo3-growth`, `-branch-lods`, `-leaf-lods`,
+`-self-shadow`, `-wind`, `-fronds`): the tree object and its branch and leaf
+meshes are laid out as Oblivion's (bounds at tree +0x40, meshes +4/+8, wind
+bytes and settings offsets the same); the inner tree object isn't (its LOD
+counts aren't at +0x70/+0xc0), so the oracles take 9007/9011/13009 from the
+file. Compute ends with `srand(time(0))` (`0x00c6eea0`, srand `0x00d8695b`)
+on every tree; LOD draws use the library generator, so they don't depend on
+the clock (checked with two clocks). The rand-seeded-once object of the
+constructor: flag `0x01324f38` (`0x00c7e930`). Extrusion: one cos/sin per
+vertex at `0x00c761d0` (x rotation of the guide offset, rebuilt per vertex),
+profile `0x00c775a0` (heights with x87 `fmul`/`fsub` on the curve reading in
+st0, angles via x87 atan2 `0x00d86930`, then cvtpd2ps, addss, mulss 0.5,
+addss π/2, cos/sin `0x00c77931`). The SSE2 cos/sin take and return xmm0, not
+the stack. Distances that Oblivion sums z², x², y² (guide length, frond arc
+lengths, self-shadow) FO3 sums x², y², z². SetWindStrength's helper
+`0x00c70270` reads the wind time at `0x01324ea0`; the 1011 values are applied
+by `0x00c70200` (thiscall on the settings, argument inner tree +0xe4, called
+from Compute at `0x00c62023`). LOD choice: the billboard-counts flag is the
+byte `0x01324e61` (read by the branch `0x00c63371`, frond `0x00c638df` and
+leaf `0x00c63c83` choices); the LOD level float is at inner tree +0x14 as in
+Oblivion. CPU leaf wind reads the engine's wind matrix pointer at
+`0x01324ea8` (`0x00c72553`; null crashes at `0x00c7255c`). Static lighting `0x00c626b0` (Compute's call before
+the wind apply, as Oblivion's `0x0078c370`) → `0x00c708c0`: lights table
+`0x01200858` (8 × 0x40, in .data), on flags `0x01324ee0`; the light distance
+sums x², y², z².
+
 New Vegas (`FalloutNV.exe`, Steam): its `.text` is encrypted by SteamStub
 (one function prologue in the section); not read.
 
