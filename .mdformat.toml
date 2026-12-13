@@ -4,6 +4,7 @@
 
 wrap = "keep"
 end_of_line = "lf"
+number = true
 
 [plugin.tables]
 compact_tables = true

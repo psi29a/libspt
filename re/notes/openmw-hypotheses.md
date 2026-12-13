@@ -182,18 +182,18 @@ The runtime draws every random number from one generator \[decompiled\]: Robert 
   - V′ = D·s₁c₂ + U·s₁s₂ + V·c₁
 - **Bending a frame by gravity *g*, with the gravity profile at t:**
   1. Let *a* be the angle in degrees between *D* and straight down (−Z).
-  1. Let *f* = 1 − |90 − a| / 90. This is 1 for a horizontal branch and 0 for a vertical one.
-  1. Let *k* = −2 · (gravity profile evaluated with variance at t − 0.5). This consumes one draw.
-  1. The axis is D × (−Z), normalised. If it has zero length, nothing more happens, but the draw in step 3 has already been made.
-  1. Rotate the frame about the axis by k · g · a · f degrees.
+  2. Let *f* = 1 − |90 − a| / 90. This is 1 for a horizontal branch and 0 for a vertical one.
+  3. Let *k* = −2 · (gravity profile evaluated with variance at t − 0.5). This consumes one draw.
+  4. The axis is D × (−Z), normalised. If it has zero length, nothing more happens, but the draw in step 3 has already been made.
+  5. Rotate the frame about the axis by k · g · a · f degrees.
 
 ### The tree
 
 1. Base size = size · 10; variance = size variance · 10.
-1. Seed the generator with the file's seed (2005).
-1. The tree's size is a draw in [base − variance, base + variance].
-1. Seed the generator with the file's seed again.
-1. If there is at least one level and the size is positive, grow the trunk as a branch with:
+2. Seed the generator with the file's seed (2005).
+3. The tree's size is a draw in [base − variance, base + variance].
+4. Seed the generator with the file's seed again.
+5. If there is at least one level and the size is positive, grow the trunk as a branch with:
    - level 0;
    - origin at (0, 0, 0);
    - position t = 0 on its parent;
@@ -215,67 +215,67 @@ The inputs are:
 
 All curves are those of level *n*. The steps, in order:
 
-1. **Length:** the length curve with variance at *t*, times the tree's size.
-1. **Roll:** a draw in [−180, 180].
-1. **Start angle:** the start angle curve with variance at *t*.
-1. **Gravity:** the gravity curve with variance at *t*.
-1. **Radius scale:** the radius curve with variance at *t*, times the tree's size.
-1. **Flexibility:** consume the flexibility curve with variance at *t*.
-1. **Radius limit:** this applies only if the branch has a parent radius. Evaluate the radius profile with variance at 0 and multiply by the radius scale. If that is over 0.85 times the parent radius, set the radius scale to 0.85 times the parent radius. Without a parent radius, no draw happens here.
-1. **No segments:** if the length segment count is below 1, the branch ends here, with no geometry and no children.
-1. **Texture scales** (no draws):
-   - **U scale:** the U tiling if U is absolute, otherwise U tiling · radius scale · 2π.
-   - **V scale:** the V tiling if V is absolute, otherwise (length / tree size) · V tiling.
-   - **Twist:** the level's trunk tiling twist, negated if the seed counter is odd.
-   - **V offset:** roll + 0.5 + t if the level's random V offset is set, otherwise 0.
-1. **Segment spacing:** *pack* is the level's segments pack (default 1). Ring *i* of *N* lies at fraction (i / N)^pack along the branch.
-1. **Ring 0:**
-   1. Yaw: one disturbance draw at 0.
-   1. Pitch: one disturbance draw at 0.
-   1. Position: the attachment point.
-   1. Frame: the parent's frame, rotated by the roll about the parent's direction, then turned by (start angle + pitch, yaw).
-   1. Radius: the radius profile with variance at 0, times the radius scale.
-   1. Consume the flexibility profile with variance at 0.
-   1. Bend the frame by gravity at 0.
-1. **Rings 1 to N**, each at fraction *f* as in step 10. Note that the draws come in a different order than in ring 0:
-   1. Radius: the radius profile with variance at *f*, times the radius scale.
-   1. Consume the flexibility profile with variance at *f*.
-   1. Frame: the previous ring's frame, bent by gravity at *f*.
-   1. Yaw: one disturbance draw at *f*.
-   1. Pitch: one disturbance draw at *f*.
-   1. Turn the frame by (pitch, yaw).
-   1. Distance along the branch: *f* · length.
-   1. Position: the previous ring's position, plus the previous ring's *D* times the difference in distance.
-1. **Children:** the last level only describes the stalk between a twig and its leaves, so a branch at the last level has no children. A branch at the second-to-last level grows leaves. Any other branch grows branches.
-   - **Count:** ⌊generation frequency · length / tree size⌋. [OpenMW: at most 200000 children per tree, against broken files]
-   - **For each child:**
-     1. Branch children only: add 3 to the seed counter and seed the generator with it.
-     1. **Position on this branch:**
-        - The first branch child: a draw in [first + 0.85 · (last − first), first + 0.95 · (last − first)], so that the branch doesn't end bare.
-        - Every other child, and every leaf: a draw in [first, last].
-     1. Branch children only: seed the generator with the counter again, then consume one draw in [0, 100].
-     1. **Attachment point:**
-        - Distance along this branch = position · length, clamped to [0, length].
-        - The ring below is the last ring whose successor's distance is at most that, but never the final ring.
-        - Interpolate the point and the radius linearly between that ring and the next.
-     1. **The child's own *t*:** (position − first) / (last − first), or 1 if first equals last.
-     1. **Grow it:**
-        - A branch: at level *n* + 1, with the ring below's frame, that frame's *D* as the parent direction, the interpolated radius and the current seed counter.
-        - A leaf: as below, with the ring below's frame and this branch's origin as the twig origin.
+01. **Length:** the length curve with variance at *t*, times the tree's size.
+02. **Roll:** a draw in [−180, 180].
+03. **Start angle:** the start angle curve with variance at *t*.
+04. **Gravity:** the gravity curve with variance at *t*.
+05. **Radius scale:** the radius curve with variance at *t*, times the tree's size.
+06. **Flexibility:** consume the flexibility curve with variance at *t*.
+07. **Radius limit:** this applies only if the branch has a parent radius. Evaluate the radius profile with variance at 0 and multiply by the radius scale. If that is over 0.85 times the parent radius, set the radius scale to 0.85 times the parent radius. Without a parent radius, no draw happens here.
+08. **No segments:** if the length segment count is below 1, the branch ends here, with no geometry and no children.
+09. **Texture scales** (no draws):
+    - **U scale:** the U tiling if U is absolute, otherwise U tiling · radius scale · 2π.
+    - **V scale:** the V tiling if V is absolute, otherwise (length / tree size) · V tiling.
+    - **Twist:** the level's trunk tiling twist, negated if the seed counter is odd.
+    - **V offset:** roll + 0.5 + t if the level's random V offset is set, otherwise 0.
+10. **Segment spacing:** *pack* is the level's segments pack (default 1). Ring *i* of *N* lies at fraction (i / N)^pack along the branch.
+11. **Ring 0:**
+    1. Yaw: one disturbance draw at 0.
+    2. Pitch: one disturbance draw at 0.
+    3. Position: the attachment point.
+    4. Frame: the parent's frame, rotated by the roll about the parent's direction, then turned by (start angle + pitch, yaw).
+    5. Radius: the radius profile with variance at 0, times the radius scale.
+    6. Consume the flexibility profile with variance at 0.
+    7. Bend the frame by gravity at 0.
+12. **Rings 1 to N**, each at fraction *f* as in step 10. Note that the draws come in a different order than in ring 0:
+    1. Radius: the radius profile with variance at *f*, times the radius scale.
+    2. Consume the flexibility profile with variance at *f*.
+    3. Frame: the previous ring's frame, bent by gravity at *f*.
+    4. Yaw: one disturbance draw at *f*.
+    5. Pitch: one disturbance draw at *f*.
+    6. Turn the frame by (pitch, yaw).
+    7. Distance along the branch: *f* · length.
+    8. Position: the previous ring's position, plus the previous ring's *D* times the difference in distance.
+13. **Children:** the last level only describes the stalk between a twig and its leaves, so a branch at the last level has no children. A branch at the second-to-last level grows leaves. Any other branch grows branches.
+    - **Count:** ⌊generation frequency · length / tree size⌋. [OpenMW: at most 200000 children per tree, against broken files]
+    - **For each child:**
+      1. Branch children only: add 3 to the seed counter and seed the generator with it.
+      2. **Position on this branch:**
+         - The first branch child: a draw in [first + 0.85 · (last − first), first + 0.95 · (last − first)], so that the branch doesn't end bare.
+         - Every other child, and every leaf: a draw in [first, last].
+      3. Branch children only: seed the generator with the counter again, then consume one draw in [0, 100].
+      4. **Attachment point:**
+         - Distance along this branch = position · length, clamped to [0, length].
+         - The ring below is the last ring whose successor's distance is at most that, but never the final ring.
+         - Interpolate the point and the radius linearly between that ring and the next.
+      5. **The child's own *t*:** (position − first) / (last − first), or 1 if first equals last.
+      6. **Grow it:**
+         - A branch: at level *n* + 1, with the ring below's frame, that frame's *D* as the parent direction, the interpolated radius and the current seed counter.
+         - A leaf: as below, with the ring below's frame and this branch's origin as the twig origin.
 
 ### A leaf
 
 The curves come from the last level. The leaf settings come from the header's leaf data.
 
 1. **Stalk length:** the last level's length curve with variance at *t*, times the tree's size, but at least 0.01.
-1. **Frame:** start from the ring's frame. Rotate it by a draw in [−180, 180] about its *D*, then turn it by (60°, 0). The 60° bud angle isn't in the file.
-1. **Position:** the attachment point plus *D* times the stalk length.
-1. **No leaf maps:** if there are none, stop. The draws above have still been made.
-1. **Map choice:** with more than one map, the map index is ⌊a draw in \[0, count)⌋, capped at count − 1. No draw happens with a single map.
-1. **Placement collision:** this applies in mode 1 or 2.
+2. **Frame:** start from the ring's frame. Rotate it by a draw in [−180, 180] about its *D*, then turn it by (60°, 0). The 60° bud angle isn't in the file.
+3. **Position:** the attachment point plus *D* times the stalk length.
+4. **No leaf maps:** if there are none, stop. The draws above have still been made.
+5. **Map choice:** with more than one map, the map index is ⌊a draw in \[0, count)⌋, capped at count − 1. No draw happens with a single map.
+6. **Placement collision:** this applies in mode 1 or 2.
    - The minimum spacing is max(map size x, map size y) · base size · placement tolerance.
    - The leaf is dropped if an earlier leaf lies closer than that spacing on all three axes. Mode 1 compares only with the earlier leaves of the same twig; mode 2 compares with every earlier leaf of the tree.
-1. **Normal:** from the twig origin to the leaf, normalised, so that a twig's leaves are lit as one rounded clump. If that has zero length, use *D*. [observed]
+7. **Normal:** from the twig origin to the leaf, normalised, so that a twig's leaves are lit as one rounded clump. If that has zero length, use *D*. [observed]
 
 ### Branch geometry
 

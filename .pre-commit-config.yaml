@@ -10,16 +10,17 @@ repos:
     rev: v6.0.0
     hooks:
       - id: trailing-whitespace
+        exclude: ^tests/oracles/.*\.tsv$ # a trailing tab is an empty last field
       - id: end-of-file-fixer
       - id: mixed-line-ending
         args: [--fix=lf]
+      - id: check-added-large-files
+        args: [--maxkb=512, --enforce-all]
       - id: check-yaml
       - id: check-toml
       - id: check-json
       - id: pretty-format-json
         args: [--autofix, --indent=4, --no-sort-keys, --no-ensure-ascii]
-      - id: check-added-large-files
-        args: [--maxkb=512]
       - id: check-executables-have-shebangs
       - id: check-shebang-scripts-are-executable
 
@@ -74,3 +75,10 @@ repos:
     rev: v6.3.0
     hooks:
       - id: reuse
+  - repo: local
+    hooks:
+      - id: forbid-binary
+        name: no binary files (text only, see CLEANROOM.md)
+        entry: binary files are forbidden in this repository
+        language: fail
+        types: [binary]

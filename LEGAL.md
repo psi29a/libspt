@@ -37,12 +37,12 @@ Directive 2009/24/EC on the legal protection of computer programs:
    are not protected expression. A file format such as `.spt`, and what a
    program does with it, may be reimplemented in new code.
 
-1. **Article 5(3): observing, studying and testing.** A person with the right
+2. **Article 5(3): observing, studying and testing.** A person with the right
    to use a program may observe, study and test it while running it, to find
    the ideas and principles behind it. Running the game, and running its
    functions under the emulator, is this.
 
-1. **Article 6: decompilation for interoperability.** A lawful user may
+3. **Article 6: decompilation for interoperability.** A lawful user may
    decompile a program when that is needed to get the information for an
    independently created program to interoperate, if:
 
@@ -54,7 +54,7 @@ Directive 2009/24/EC on the legal protection of computer programs:
    when needed for interoperability, or used for a program substantially
    similar in its expression.
 
-1. **Article 8: a license can't take this away.** Contract terms that forbid
+4. **Article 8: a license can't take this away.** Contract terms that forbid
    what Articles 5(3) and 6 allow are void.
 
 ## How libspt stays inside those lines

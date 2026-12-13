@@ -2,9 +2,11 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import math
+
 import pytest
 
-from libspt_re.emu import TEB, Double, Emu, EmuError, ImportCalledError
+from libspt_re.emu import TEB, WINDOWS_FPU_CONTROL, Double, Emu, EmuError, ImportCalledError, StoppedAtError
 
 # Hand-assembled x86 snippets, so the harness is tested without any game's code.
 ADD_ARGS = bytes.fromhex("8b44240403442408c3")  # mov eax,[esp+4]; add eax,[esp+8]; ret
@@ -83,3 +85,45 @@ def test_float_memory_round_trip():
     address = emu.alloc(4)
     emu.wf32(address, 0.25)
     assert emu.rf32(address) == 0.25
+
+
+def test_replace_function():
+    # main: push 5; call helper; add esp, 4; ret     helper: mov eax, 1; ret
+    code = bytes.fromhex("6a05e80400000083c404c3b801000000c3")
+    emu, base = Emu.from_code(code)
+    seen = []
+
+    def helper(emu: Emu) -> tuple[int, int]:
+        seen.append(emu.stack_arg(0))
+        return 42, 0
+
+    emu.replace_function(base + 11, helper)
+    assert emu.call(base) == 42
+    assert seen == [5]
+
+
+def test_stop_at():
+    # main: push 5; call helper; add esp, 4; ret     helper: mov eax, 1; ret
+    code = bytes.fromhex("6a05e80400000083c404c3b801000000c3")
+    emu, base = Emu.from_code(code)
+    emu.stop_at(base + 11, "helper")
+    with pytest.raises(StoppedAtError) as stopped:
+        emu.call(base)
+    assert stopped.value.name == "helper"
+    assert stopped.value.return_address == base + 7
+
+
+def test_st0_infinity_and_nan():
+    emu, code = Emu.from_code(LOAD_FLOAT)
+    emu.call(code, math.inf)
+    assert emu.st0() == math.inf
+    emu.call(code, -math.inf)
+    assert emu.st0() == -math.inf
+    emu.call(code, math.nan)
+    assert math.isnan(emu.st0())
+
+
+def test_windows_fpu_control_word():
+    # fnstcw [esp+4]; movzx eax, word [esp+4]; ret
+    emu, code = Emu.from_code(bytes.fromhex("d97c24040fb7442404c3"))
+    assert emu.call(code, 0) == WINDOWS_FPU_CONTROL
