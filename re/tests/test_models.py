@@ -5,6 +5,7 @@
 """The models in spt_models agree with the game, through the oracle cases."""
 
 import hashlib
+import math
 import os
 import struct
 from pathlib import Path
@@ -13,6 +14,7 @@ import pytest
 
 from libspt_re.oracle import read_cases
 from libspt_re.spt_models import (
+    FALLOUT3_PAST_TABLE,
     MODULUS,
     CurveError,
     Generator,
@@ -46,7 +48,7 @@ from libspt_re.spt_models import (
     tree_wind_level,
     x87,
 )
-from libspt_re.spt_oracles import CHOSEN_WIND_MATRICES, patch_fronds, without_block
+from libspt_re.spt_oracles import CHOSEN_WIND_MATRICES, TREE_SIZE_CONVERSION, patch_fronds, without_block
 
 ORACLES = Path(__file__).resolve().parents[2] / "tests" / "oracles"
 CURVE_READ_POINTS = tuple(rounded(x) for x in (0.0, 0.1, 0.25, 0.333, 0.5, 0.77, 0.999, 1.0))
@@ -69,6 +71,31 @@ def test_random_numbers():
             generator = Generator(int(seed))
             generator.state = float(int(state))
         assert [float_bits(generator.draw()) for _ in expected] == expected, label
+
+
+def test_fallout3_random_numbers():
+    """Fallout 3's generator: as Oblivion's, but entry 128 is the float after the table, not the state."""
+    sequences: dict[str, list[str]] = {}
+    for row in _rows("spt-fo3-random"):
+        sequences.setdefault(row["seed"], []).append(row["bits"])
+    for label, expected in sequences.items():
+        if label.isdigit():
+            generator = Generator(int(label), [FALLOUT3_PAST_TABLE])
+        else:
+            seed, rest = label.split(", then x=")
+            state, after_table = rest.split(", after table ")
+            generator = Generator(int(seed), [float(after_table)])
+            generator.state = float(int(state))
+        assert [float_bits(generator.draw()) for _ in expected] == expected, label
+
+
+def test_seed_past_the_modulus_is_kept():
+    """Seeded with 2^31 - 1, the games' integer step keeps x there: every step gives 1."""
+    generator = Generator(MODULUS)
+    assert generator.state == MODULUS
+    assert all(entry == 1.0 for entry in generator.table)
+    assert math.isnan(generator.draw())
+    assert Generator(MODULUS, [FALLOUT3_PAST_TABLE]).draw() == FALLOUT3_PAST_TABLE
 
 
 def test_largest_state_steps_without_overflow():
@@ -298,6 +325,48 @@ def test_fallout3_growth_of_every_shipped_tree():
         got["vertices"], got["leaves"] = str(len(order.vertices)), str(len(order.leaves))
         got |= dict(zip(bounds, (float_bits(v).lower() for v in tree_bounds(order, levels)), strict=True))
         if any(row[column].lower() != value for column, value in got.items()):
+            mismatches.append(row["file"])
+    assert not mismatches
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+@pytest.mark.parametrize(("table", "single"), [("spt-seeds", False), ("spt-fo3-seeds", True)])
+def test_growth_with_other_seeds(table: str, single: bool):
+    """Seeds no shipped file uses, including ones whose children's seeds wrap past 2^31 - 1."""
+    mismatches = []
+    for row in _rows(table):
+        order = GrowthOrder(read_spt(_shipped(row["file"])), single_precision=single)
+        order.grow(int(row["seed"]))
+        got = {
+            "vertices": str(len(order.vertices)),
+            "leaves": str(len(order.leaves)),
+            "positions_sha256": _floats16(vertex.position for vertex in order.vertices),
+            "centres_sha256": _vectors16(leaf.centre for leaf in order.leaves),
+        }
+        if any(row[column] != value for column, value in got.items()):
+            mismatches.append((row["file"], row["seed"]))
+    assert not mismatches
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_growth_in_play():
+    """The games' setup multiplies 2006 and 2007 by fTreeSizeConversion (10) before growth."""
+    mismatches = []
+    for row in _rows("spt-in-play"):
+        tree = read_spt(_shipped(row["file"]))
+        for tag in (2006, 2007):
+            tree.properties[tag] = rounded(TREE_SIZE_CONVERSION * tree.properties[tag])
+        order = GrowthOrder(tree)
+        order.grow(tree.properties[2005])
+        got = {
+            "size": float_bits(tree.properties[2006]),
+            "size_variance": float_bits(tree.properties[2007]),
+            "vertices": str(len(order.vertices)),
+            "leaves": str(len(order.leaves)),
+            "positions_sha256": _floats16(vertex.position for vertex in order.vertices),
+            "centres_sha256": _vectors16(leaf.centre for leaf in order.leaves),
+        }
+        if any(row[column] != value for column, value in got.items()):
             mismatches.append(row["file"])
     assert not mismatches
 

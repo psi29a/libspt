@@ -17,6 +17,8 @@ MODULUS = 2**31 - 1
 MULTIPLIER = 16807
 SCALE = 2.0**-31
 TABLE_SIZE = 128
+SCHRAGE_QUOTIENT = MODULUS // MULTIPLIER
+FALLOUT3_PAST_TABLE = 106.0  # what Fallout 3's float after the table holds when the game starts
 CURVE_TABLE_SIZE = 500
 CURVE_READ_STEP = struct.unpack("<f", struct.pack("<f", 1.0 / 499.0))[0]  # 1/499 rounded to a float
 
@@ -39,15 +41,34 @@ def float_bits(value: float) -> str:
     return struct.pack(">f", value).hex()
 
 
+def _int32(value: int) -> int:
+    return (value + 2**31) % 2**32 - 2**31
+
+
+def _schrage_step(x: int) -> int:
+    """x · 16807 mod 2^31 - 1 as the games compute it: in 32-bit integers, which keeps x = 2^31 - 1 there."""
+    result = _int32(x * MULTIPLIER - x // SCHRAGE_QUOTIENT * MODULUS)
+    return result + MODULUS if result < 1 else result
+
+
+def _truncated(value: float) -> int:
+    """Truncation to a 32-bit integer as x86 does it: NaN and values out of range give -2^31."""
+    if math.isnan(value) or not -(2.0**31) <= value < 2.0**31:
+        return -(2**31)
+    return int(value)
+
+
 class Generator:
     """The tree generator's random numbers: Park and Miller's step with a 128-entry shuffle table."""
 
-    def __init__(self, seed: int) -> None:
-        self.state = float(max(seed, 1))
+    def __init__(self, seed: int, past_table: list[float] | None = None) -> None:
+        """`past_table`: Fallout 3's float after the table, shared by every seeding; None for Oblivion's rule."""
+        self.state = float(max(_int32(seed), 1))
         self.table = [self.step() for _ in range(TABLE_SIZE)]
+        self.past_table = past_table
 
     def step(self) -> float:
-        x = int(self.state) * MULTIPLIER % MODULUS
+        x = _schrage_step(int(self.state))
         self.state = float(x)
         return rounded(rounded(float(x)) * SCALE)
 
@@ -56,6 +77,10 @@ class Generator:
         if index < TABLE_SIZE:
             value = self.table[index]
             self.table[index] = self.step()
+            return value
+        if self.past_table is not None:
+            value = self.past_table[0]
+            self.past_table[0] = self.step()
             return value
         # One past the table: the low half of the state's double stands in for entry 128.
         low, high = struct.unpack("<II", struct.pack("<d", self.state))
@@ -1123,6 +1148,7 @@ class GrowthOrder:
         self.normals: list[Vector] = []
         self.branch_start: Callable[[int, int], BranchStart | None] = lambda level, index: None
         self.found_section = 0  # the section the last child grew from
+        self.past_table = [FALLOUT3_PAST_TABLE] if single_precision else None
 
     def emit(self, row: TraceRow) -> None:
         self.rows.append(row)
@@ -1141,9 +1167,9 @@ class GrowthOrder:
 
     def grow(self, seed: int) -> list[TraceRow]:
         properties = self.tree.properties
-        self.generator = Generator(seed)
+        self.generator = Generator(seed, self.past_table)
         size = self.uniform(rounded(properties[2006] - properties[2007]), rounded(properties[2006] + properties[2007]))
-        self.generator = Generator(seed)
+        self.generator = Generator(seed, self.past_table)
         self.library_random = LibraryRandom(flare_seed(self.tree), single=self.single_precision)
         self.next_wind_input = seed
         self.branch(0, seed, 0.0, size)
@@ -1335,17 +1361,17 @@ class GrowthOrder:
         values = self.tree.levels[level]
         first, last = values[6010], values[6011]
         if self.single_precision:
-            count = int(rounded(rounded(values[6012] / size) * length))
+            count = _truncated(rounded(rounded(values[6012] / size) * length))
         else:
-            count = int(values[6012] / size * length)
+            count = _truncated(values[6012] / size * length)
         leaves = level + 1 >= len(self.tree.levels) - 1
         self.found_section = 0
         for child in range(count):
             if leaves:
                 low, high = first, last
             else:
-                seed += 3
-                self.generator = Generator(seed)
+                seed = _int32(seed + 3)
+                self.generator = Generator(seed, self.past_table)
                 low, high = first, last
                 if child == 0:
                     low = _lerp(first, last, FIRST_CHILD_LOW, self.single_precision)
@@ -1360,7 +1386,7 @@ class GrowthOrder:
             if leaves:
                 self.leaf(level + 1, x, size, self.child_start(level, made, start, rounded(position * length), x))
             else:
-                self.generator = Generator(seed)
+                self.generator = Generator(seed, self.past_table)
                 self.uniform(0.0, 100.0)
                 self.branch(
                     level + 1, seed, x, size, self.child_start(level, made, start, rounded(position * length), x)

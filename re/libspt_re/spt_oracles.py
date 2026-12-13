@@ -22,7 +22,7 @@ from unicorn.x86_const import UC_X86_REG_EBP, UC_X86_REG_ECX, UC_X86_REG_ESP
 from libspt_re.emu import Emu, StoppedAtError
 from libspt_re.exe import GameExe
 from libspt_re.oracle import write_cases
-from libspt_re.spt_models import FIELD_TYPES, Stream, read_spt
+from libspt_re.spt_models import FIELD_TYPES, Stream, float_bits, read_spt, rounded
 
 ALLOCATE = 0x00401F00
 FREE = 0x00401F20
@@ -415,8 +415,8 @@ def _digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()[:16]
 
 
-def grow(readers: GameReaders, data: bytes) -> int:
-    """Load and grow the tree with the file's own seed, as the game does; return the tree object."""
+def grow(readers: GameReaders, data: bytes, seed: int = 1) -> int:
+    """Load and grow the tree, by default with the file's own seed, as the game does; return the tree object."""
     emu = readers.emu
     # As in a game that has grown a tree before: LOD draws continue from growth instead of the clock.
     emu.write(SEEDED_FROM_CLOCK, b"\x01")
@@ -426,7 +426,7 @@ def grow(readers: GameReaders, data: bytes) -> int:
     emu.write(buffer, data)
     if not emu.call(LOAD_TREE, buffer, len(data), ecx=tree) & 0xFF:
         raise ValueError("the game's reader refused the file")
-    if not emu.call(COMPUTE, 0, 1, 1, ecx=tree, instruction_limit=4_000_000_000) & 0xFF:
+    if not emu.call(COMPUTE, 0, seed & 0xFFFFFFFF, 1, ecx=tree, instruction_limit=4_000_000_000) & 0xFF:
         raise ValueError("the game's growth failed")
     return tree
 
@@ -483,6 +483,62 @@ def branch_lods(readers: GameReaders, name: str, data: bytes) -> list[list[objec
         lengths = struct.unpack(f"<{strips}H", emu.read(words[2], 2 * strips)) if strips else ()
         indices = b"".join(emu.read(emu.r32(words[3] + 4 * i), 2 * length) for i, length in enumerate(lengths))
         rows.append([name, lod, strips, len(indices) // 2, _digest(indices)])
+    return rows
+
+
+SET_TREE_SIZE = 0x0078B0E0  # thiscall (float size, float variance): what growth draws the size from
+GET_TREE_SIZE = 0x00787060  # thiscall (float *size, float *variance)
+TREE_SIZE_CONVERSION = 10.0  # the game setting fTreeSizeConversion: the games' setup multiplies 2006 and 2007 by it
+
+
+def in_play(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
+    """Growth with the size the games' setup gives a placed tree: 2006 and 2007 times fTreeSizeConversion."""
+    emu = readers.emu
+    emu.write(SEEDED_FROM_CLOCK, b"\x01")
+    tree = readers.zeroed(TREE_OBJECT_SIZE)
+    emu.call(TREE_CONSTRUCTOR, ecx=tree)
+    buffer = emu.alloc(len(data))
+    emu.write(buffer, data)
+    if not emu.call(LOAD_TREE, buffer, len(data), ecx=tree) & 0xFF:
+        raise ValueError("the game's reader refused the file")
+    sizes = readers.zeroed(8)
+    emu.call(GET_TREE_SIZE, sizes, sizes + 4, ecx=tree)
+    size, variance = (rounded(TREE_SIZE_CONVERSION * value) for value in struct.unpack("<2f", emu.read(sizes, 8)))
+    emu.call(SET_TREE_SIZE, size, variance, ecx=tree)
+    if not emu.call(COMPUTE, 0, 1, 1, ecx=tree, instruction_limit=4_000_000_000) & 0xFF:
+        raise ValueError("the game's growth failed")
+    out = readers.zeroed(GEOMETRY_OUT_SIZE)
+    emu.call(GET_GEOMETRY, out, GEOMETRY_BRANCHES, 0, -1, -1, ecx=tree)
+    words = struct.unpack("<16I", emu.read(out, 64))
+    vertices = words[4] & 0xFFFF
+    out = readers.zeroed(GEOMETRY_OUT_SIZE)
+    emu.call(GET_GEOMETRY, out, GEOMETRY_LEAVES, -1, -1, 0, ecx=tree)
+    table = struct.unpack("<17I", emu.read(out + 0x78, 0x44))
+    count = table[3] if table[0] & 0xFF else 0
+    positions, centres = _vectors(emu, words[9], vertices), _vectors(emu, table[6], count)
+    return [[name, float_bits(size), float_bits(variance), vertices, count, _digest(positions), _digest(centres)]]
+
+
+# A seed no shipped file uses; one whose children's seeds pass 2^31 - 1 and wrap; the one the step keeps.
+SEED_CASES = (7, 2_147_483_600, 2_147_483_647)
+
+
+def seeds(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
+    """Growth with seeds other than the file's own: branch positions and leaf centres."""
+    emu = readers.emu
+    rows: list[list[object]] = []
+    for seed in SEED_CASES:
+        tree = grow(readers, data, seed)
+        out = readers.zeroed(GEOMETRY_OUT_SIZE)
+        emu.call(GET_GEOMETRY, out, GEOMETRY_BRANCHES, 0, -1, -1, ecx=tree)
+        words = struct.unpack("<16I", emu.read(out, 64))
+        vertices = words[4] & 0xFFFF
+        out = readers.zeroed(GEOMETRY_OUT_SIZE)
+        emu.call(GET_GEOMETRY, out, GEOMETRY_LEAVES, -1, -1, 0, ecx=tree)
+        table = struct.unpack("<17I", emu.read(out + 0x78, 0x44))
+        count = table[3] if table[0] & 0xFF else 0
+        positions, centres = _vectors(emu, words[9], vertices), _vectors(emu, table[6], count)
+        rows.append([name, seed, vertices, count, _digest(positions), _digest(centres)])
     return rows
 
 
@@ -1087,6 +1143,11 @@ ORACLES: dict[str, tuple[list[str], Callable[[GameReaders, str, bytes], list[lis
         ],
         leaf_lods,
     ),
+    "spt-in-play": (
+        ["file", "size", "size_variance", "vertices", "leaves", "positions_sha256", "centres_sha256"],
+        in_play,
+    ),
+    "spt-seeds": (["file", "seed", "vertices", "leaves", "positions_sha256", "centres_sha256"], seeds),
     "spt-leaves": (
         ["file", "leaves", "min_x", "min_y", "min_z", "max_x", "max_y", "max_z", "centres_sha256"],
         leaves,

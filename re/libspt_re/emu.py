@@ -101,6 +101,7 @@ class Emu:
         self._handlers: dict[str, ImportHandler] = {}
         self._next_thunk = THUNKS
         self._heap_top = HEAP
+        self.fpu_control = WINDOWS_FPU_CONTROL  # the x87 control word each call starts with
         self._pending_error: EmuError | None = None
         self._returned = False
         for base, size in ((THUNKS, THUNKS_SIZE), (STACK, STACK_SIZE), (HEAP, HEAP_SIZE)):
@@ -239,7 +240,7 @@ class Emu:
         esp -= 4
         self.w32(esp, RETURN_ADDRESS)
         self.uc.reg_write(UC_X86_REG_ESP, esp)
-        self.uc.reg_write(UC_X86_REG_FPCW, WINDOWS_FPU_CONTROL)
+        self.uc.reg_write(UC_X86_REG_FPCW, self.fpu_control)
         if ecx is not None:
             self.uc.reg_write(UC_X86_REG_ECX, ecx & 0xFFFFFFFF)
         if edx is not None:

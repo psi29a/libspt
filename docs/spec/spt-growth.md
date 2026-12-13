@@ -46,6 +46,26 @@ in the last bits, at most about 10⁻⁵ of the tree's size, and where a
 truncation or a comparison sits right at the edge the structure differs too:
 fo3/euonymusbush01 grows one more trunk child (see *Children*).
 
+### The x87's precision in the games
+
+"Double" above is the x87 unit at 53-bit precision, the setting a Windows
+thread starts with and the one the oracles use. Both games create their
+Direct3D 9 device without the flag that keeps the x87's precision, so
+Direct3D sets the creating thread to 24-bit precision; neither game sets it
+back. [decompiled] At 24 bits every x87 sum, product and quotient is rounded
+to single precision, and the results change in the last bits: grown that way
+in the emulator, obl/shrubazaleafa moves by up to 4.3 · 10⁻⁶ and
+obl/treescotchpineforest by up to 1.2 · 10⁻⁴; Fallout 3's x87 steps (the
+uniform draw, frond heights) change its trees too. [observed]
+
+Both games reach growth two ways: a queued loading task (`QueuedTreeModel`),
+and the tree form's own call (`TESObjectTREE`). [decompiled] Which thread
+runs each in play isn't known. The queued task presumably runs on a loader
+thread at 53 bits, and the direct call on the main thread, which created the
+device, at 24 bits. If so, the same tree can come out in two versions, a few
+millionths of its size apart. [hypothesis] The formulas here, and the
+oracles, are the 53-bit version.
+
 ### Fallout 3's arithmetic
 
 Rounding every step is the rule. These are the places where it needs more
@@ -95,7 +115,7 @@ All randomness in growth comes from one generator. [decompiled]
 
 ### State
 
-- *x*, a whole number from 1 to 2³¹ − 2, kept as a double.
+- *x*, a whole number from 1 to 2³¹ − 1, kept as a double.
 - A table of 128 floats.
 
 ### Step
@@ -105,6 +125,13 @@ Each **step** truncates *x* to an integer, replaces *x* with
 The first rounding turns *x* into a float; the second rounds the product.
 [decompiled] [oracle: spt-random]
 
+The games compute the product in 32-bit integers: with *q* = *x* / 127773
+truncated, *x* becomes 16807 · *x* − *q* · (2³¹ − 1), wrapped to a signed
+32-bit integer, plus 2³¹ − 1 when that isn't positive. For *x* from 1 to
+2³¹ − 2 that is the product mod 2³¹ − 1. For *x* = 2³¹ − 1, which only
+seeding with 2³¹ − 1 gives, *x* stays 2³¹ − 1 and every *r* is 1.
+[decompiled] [oracle: spt-seeds] [oracle: spt-fo3-seeds]
+
 *r* is in (0, 1\], not (0, 1): when *x* is above 2147483584, rounding it to a
 float gives 2³¹, and *r* is exactly 1. [oracle: spt-random]
 
@@ -112,7 +139,7 @@ float gives 2³¹, and *r* is exactly 1. [oracle: spt-random]
 
 Seeding with an integer *s*:
 
-1. *x* = *s*, but at least 1.
+1. *x* = *s*, but at least 1; *s* is a signed 32-bit integer.
 2. Fill the table: 128 steps, in order, the *k*-th result into entry *k*.
 
 [decompiled] [oracle: spt-random]
@@ -137,6 +164,15 @@ then use the state itself as entry 128: [oracle: spt-random]
 
 An implementation that wants identical trees keeps the state as a double and
 does the same; it happens for 62 of the 2³¹ − 2 states, about once in 35 million draws.
+
+Fallout 3 keeps *x* before the table, not after it, so its entry 128 is the
+float that follows the table: a value of another object, 106 from the game's
+start. The draw returns that float and the refill step's result is written
+over it; *x* isn't changed. Seeding fills entries 0 to 127 only, so the float
+carries over from one seeding, and one tree, to the next: once an entry-128
+draw has happened in the process, the next tree's result depends on it. A
+library takes 106 at the start of every growth. [decompiled]
+[oracle: spt-fo3-random]
 
 A **uniform draw** between *a* and *b* is rounded(draw · (*b* − *a*) + *a*).
 [decompiled] [oracle: spt-curves]
@@ -261,6 +297,27 @@ Some values use only a curve's variance, shaped by the curve:
 
 [decompiled] [oracle: spt-curves]
 
+## What the games set before growth
+
+A placed tree isn't grown from the file alone. Both games' tree setup
+changes a few of the loaded tree's values first, the same way in each:
+[decompiled]
+
+- **Size.** 2006 and 2007 become rounded(*c* · 2006) and rounded(*c* ·
+  2007), *c* the game setting `fTreeSizeConversion`, 10 in both games. So
+  the trees in play are about ten times the size the file gives, and
+  everything that reads 2006 (the size draw, the leaf sizes) reads the new
+  value. [decompiled] [oracle: spt-in-play]
+- **LOD distances.** 2003 (near) becomes rounded(*m* · 2048) and 2001 (far)
+  rounded(*m* · 16384), *m* the INI setting `fLODMultTrees` (1.2 unless the
+  INI says otherwise); 2048 and 16384 are the game settings
+  `fTreeNearDistanceBase` and `fTreeFarDistanceBase`. The file's 2001 and
+  2003 aren't used in play. [decompiled]
+- **Leaf groups.** 2 when the tree has three leaf maps or fewer, else 1
+  (*Leaf placement*). [decompiled]
+
+Then they grow it with the seed of *The tree's seed*.
+
 ## Growth: the first steps
 
 In order: [decompiled]
@@ -275,7 +332,8 @@ In order: [decompiled]
    (see *Growth: a branch*).
 
 Results of the whole growth, for every shipped file grown with its own seed:
-[oracle: spt-branches] [oracle: spt-leaves].
+[oracle: spt-branches] [oracle: spt-leaves]; and with three other seeds:
+[oracle: spt-seeds] [oracle: spt-fo3-seeds].
 
 ## Growth: a branch
 
@@ -358,6 +416,10 @@ a frame *M* with direction *d* and the gravity axis *G* = (0, 0, −1):
 The games take cos, sin and arccos from the C library through the x87 unit;
 results are rounded to float right away, so a correctly rounded double
 function gives the same floats except in the rarest ties. [decompiled]
+Oblivion's C library has two versions of cos, sin, arccos and pow: x87 code,
+which the oracles ran, and SSE2 code, which it takes on any processor with
+SSE2. Grown with the SSE2 versions, every shipped file gives the same branch
+arrays and leaves, bit for bit. [decompiled] [observed]
 
 ### Branch geometry
 
@@ -591,7 +653,10 @@ Frond LOD uses the same sort on its keys. [decompiled]
 The number of children is (field 6012 / size) · length, truncated, computed
 in double. Fallout 3 computes it in single precision: rounded(rounded(6012 /
 size) · length), truncated; for fo3/euonymusbush01's trunk that is 8 where
-the double gives 7.99999986, so 7. [decompiled] [oracle: spt-fo3-growth] Children are branches of the next level, except when the next
+the double gives 7.99999986, so 7. [decompiled] [oracle: spt-fo3-growth]
+The truncation is x86's: a count that isn't a number (Oblivion's size is a
+NaN for seed 2³¹ − 1) or doesn't fit in 32 bits gives −2³¹, so no children.
+[oracle: spt-seeds] Children are branches of the next level, except when the next
 level is the last one: then they are leaves. [decompiled]
 [oracle: spt-growth-trace]
 
@@ -600,7 +665,7 @@ child in turn:
 
 | Step | Branch child | Leaf |
 | -- | -- | -- |
-| 1 | the seed goes up by 3, and the generator is seeded with it | no seeding |
+| 1 | the seed goes up by 3, as a signed 32-bit integer, and the generator is seeded with it | no seeding |
 | 2 | position *p*: a uniform draw between *a* and *b*; for the first child between rounded((*b* − *a*) · *c₁* + *a*) and rounded((*b* − *a*) · *c₂* + *a*) | position *p*: a uniform draw between *a* and *b* |
 | 3 | *x* = rounded((*p* − *a*) / (*b* − *a*)), or 1 when *a* = *b* | the same |
 | 4 | the generator is seeded with the same seed again, and one uniform draw between 0 and 100 is thrown away | a reading of the leaf level's 6004 at *x*, then a uniform draw between −180 and 180 |
@@ -628,7 +693,10 @@ is then larger than 1). The fraction *t* = rounded((*λ* − distanceᵢ) /
 0.949999988079071), used in double. The seed in step 1 is the branch's own:
 the first child gets the branch's seed + 3, the second + 6, and so on, so
 each child's draws are independent of what its siblings drew.
-[decompiled] [oracle: spt-growth-trace]
+[decompiled] [oracle: spt-growth-trace] Past 2³¹ − 1 the seed wraps to a
+negative number, which seeding takes as 1: a tree seeded with 2147483600 has
+children seeded with 1 from its sixteenth child of the trunk on.
+[oracle: spt-seeds] [oracle: spt-fo3-seeds]
 
 ### Leaf placement
 
@@ -685,8 +753,8 @@ values: [decompiled] [oracle: spt-leaf-lods] [oracle: spt-growth-trace]
 
 1. Group: a uniform draw between 0 and 10000, truncated to an integer,
    modulo the number of leaf groups. That number isn't in the file; it is an
-   engine setting, 3 unless the game changes it (Oblivion sets 2 with three
-   leaf maps or fewer, else 1).
+   engine setting, 3 unless the game changes it; both games set 2 with three
+   leaf maps or fewer, else 1. [decompiled]
 2. Shade *h*: 1 when 3009 is off. Otherwise, with *e* the branch's depth
    (below), *t* = rounded((1 − *e*) · *x* + *e*), *t*³ = rounded(*t* · *t* ·
    *t*), and *h* = rounded(*t*³ + rounded(1 − 3010) · (1 − *t*³)). The shade
@@ -828,7 +896,8 @@ format for which field sets what. [decompiled]
 The games pick the LODs to draw from the tree's LOD level *λ*: 1 near, 0
 far, rounded(1 − (√̃*s* − near) / (far − near)) clamped to 0…1, with *s* the
 rounded squared distance from the camera and near and far the tree's 2003
-and 2001. Each part comes with an alpha-test value: 84, the games'
+and 2001 (in play, the games' own values: *What the games set before
+growth*). Each part comes with an alpha-test value: 84, the games'
 alpha-test setting, for a LOD drawn alone, rising toward 255 as a LOD fades
 out. [decompiled] [oracle: spt-lod-choice]
 
@@ -1072,6 +1141,10 @@ wind matrices in its own code: they are not part of the tree. [decompiled]
 | Seed 2³¹ − 2, the largest | no overflow in the step | [oracle: spt-random] |
 | State whose next step gives *x* = 2147483520 | *r* just below 1, index 127, normal draw | [oracle: spt-random] |
 | State whose next step gives *x* = 2147483646 | index 128: −∞, then the state's low half is overwritten; next 7 draws bit-exact | [oracle: spt-random] |
+| Fallout 3: the same seeds and states | the same numbers, except index 128: 106, then the refill is written over the float after the table and the state is kept; next 7 draws bit-exact | [oracle: spt-fo3-random] |
+| Seed 2³¹ − 1 | *x* stays 2³¹ − 1, every step gives 1; Oblivion's first draw is a NaN (the state's low half), Fallout 3's is 106 | [decompiled] [oracle: spt-seeds] [oracle: spt-fo3-seeds] |
+| Every shipped file grown with seeds 7, 2147483600 (children's seeds wrap) and 2³¹ − 1 | bit-exact branch positions and leaf centres | [oracle: spt-seeds] [oracle: spt-fo3-seeds] |
+| Every shipped file grown with 2006 and 2007 times 10, as in play | bit-exact branch positions and leaf centres | [oracle: spt-in-play] |
 | Tree seed 0 | a seed between 2 and 1000000 is picked; result not reproducible | [decompiled] |
 | Tree seed 1 | the seed there is stays | [decompiled] |
 | Straight-line curve (two points, directions along the line) | table *y* = table *x*; bit-exact table | [oracle: spt-curves] |
@@ -1167,21 +1240,26 @@ wind matrices in its own code: they are not part of the tree. [decompiled]
 
 ## Open questions
 
+- Which thread grows a tree in play, and so whether the game's x87 runs at
+  53 or 24 bits for it (*The x87's precision in the games*). Answering it
+  needs the running game.
 - New Vegas: whether it chooses seeds and computes like Fallout 3 (its code
   can't be read without removing its copy protection).
 - A tree without 22000 gets the flag of the tree read before it, so the
   game's result depends on load order. A library should take it as off, as
   in a fresh process.
-- The oracles run the C library's x87 code for cos, sin, arccos and pow; on
-  machines with SSE2 Oblivion's C library may switch to its SSE2 versions.
-  Both are rounded to float at once, so results should agree [hypothesis].
-- Fallout 3's C library's pow, cos, sin, arccos and arctangent could flip a float on some
-  file that isn't shipped.
+- Fallout 3's C library's pow, cos, sin, arccos and arctangent could flip a
+  float on some file that isn't shipped; none did on the shipped files or on
+  80 growths with other seeds.
+- Oblivion also hands the tree values from its game record (branch and
+  leaf dimming, leaf angles), which INI settings can override; which of the
+  tree's values they replace isn't known yet.
 - How the engines animate wind (the wind matrices, and what they do with
   the phase and the rates), and light branches and fronds from 8002, 8003,
   8008 and 8009: the tree's own code never reads them.
-- The leaf group count: the games set it (Oblivion: 2 with three leaf maps
-  or fewer, else 1; 3 by default); it changes the cards and the number of
-  phase draws, no positions. A library needs its own rule.
+- The leaf group count: the games set it (both: 2 with three leaf maps or
+  fewer, else 1; 3 by default); it changes the cards and the number of phase
+  draws, no positions. A library that grows trees as the games do uses the
+  games' rule; why they chose it isn't known.
 - What the generator does after seeding from the clock beyond picking the
   seed: irrelevant for reproducible trees.

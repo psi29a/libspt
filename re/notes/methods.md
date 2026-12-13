@@ -224,6 +224,17 @@ establishes it. Don't infer layout from files alone.
   running game: the first clock seeding happens in every oracle run, but only
   once in the game. Set the flag before growth so draws continue as they do
   for every tree after the first.
+- Shipped files exercise few seeds. Growing every file with seeds no file
+  uses (an ordinary one, one near 2^31 so children's seed + 3 wraps, and
+  2^31 - 1) found the 32-bit seed arithmetic and Fallout 3's entry 128.
+  `spt-seeds`, `spt-fo3-seeds`.
+- An emulator runs only the static initialisers you call. Data that sits
+  next to the code's own (a table's entry one past the end) may belong to an
+  object the game builds at start: find its writers with `spt-inspect refs`,
+  then call the initialiser that constructs it (`INIT_AFTER_TABLE`).
+- The oracle scripts write each table whole from the directories given: a
+  run on one game's folder drops every other game's rows. Pass `--only` for
+  the tables you mean to write, with every folder they cover.
 - `pgrep -f` and `pkill -f` match their own shell's command line when the
   pattern appears in it: wait on a PID, not on a pattern.
 - Never rewrite a spec range by slicing between two headings: sections added

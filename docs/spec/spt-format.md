@@ -75,47 +75,48 @@ end tag straight after its opening tag) is an error too. [decompiled]
 | Tag | Value | Meaning | Sources |
 | -- | -- | -- | -- |
 | 2000 | string | branch texture file name | [decompiled] [file] |
-| 2001 | float | far LOD distance [hypothesis] | [decompiled] [oracle: spt-tree-properties] |
+| 2001 | float | far LOD distance: where the lowest detail is reached (spt-growth.md, *Choosing LODs*) | [decompiled] [oracle: spt-tree-properties] [oracle: spt-lod-choice] |
 | 2002 | byte | not used by the game | [decompiled] |
-| 2003 | float | near LOD distance [hypothesis] | [decompiled] [oracle: spt-tree-properties] |
+| 2003 | float | near LOD distance: up to where the highest detail is kept. In play the games replace 2001 and 2003 with their own settings (spt-growth.md, *What the games set before growth*) | [decompiled] [oracle: spt-tree-properties] [oracle: spt-lod-choice] |
 | 2004 | int | not used by the game | [decompiled] |
 | 2005 | int | random seed; see below | [decompiled] [oracle: spt-tree-properties] |
-| 2006 | float | size [hypothesis] | [decompiled] [oracle: spt-tree-properties] |
-| 2007 | float | size variance [hypothesis] | [decompiled] [oracle: spt-tree-properties] |
+| 2006 | float | size: the tree's size is a uniform draw in 2006 ± 2007, and lengths and radii scale with it. In play the games multiply 2006 and 2007 by 10 first | [decompiled] [oracle: spt-tree-properties] [oracle: spt-growth-trace] [oracle: spt-in-play] |
+| 2007 | float | size variance | [decompiled] [oracle: spt-tree-properties] [oracle: spt-growth-trace] |
 | 1014 | level list | see *Levels* | [decompiled] [oracle: spt-blocks] |
 
 The seed: 0 means the game picks a seed itself, 1 means the seed already in
 use is kept, any other value is the seed. [decompiled] No shipped file uses 0
-or 1. [oracle: spt-tree-properties]
+or 1. [oracle: spt-tree-properties] The picked seed comes from the clock, so
+it can't be reproduced (spt-growth.md, *The tree's seed*). [decompiled]
 
 ### Levels
 
 Tag 1014 is followed by an int, the number of levels, then that many level
 entries, then tag 1015. Anything other than 1015 after the last level is an
-error. The first level is the trunk [hypothesis]. [decompiled] [oracle: spt-blocks]
+error. The first level is the trunk, the last one the leaves. [decompiled] [oracle: spt-blocks] [oracle: spt-growth-trace]
 
 A level entry starts with tag 1016 and ends with 1017:
 
 | Tag | Value | Meaning | Sources |
 | -- | -- | -- | -- |
-| 6000 | curve | disturbance [hypothesis] | [decompiled] |
-| 6001 | curve | gravity [hypothesis] | [decompiled] |
-| 6002 | curve | flexibility [hypothesis] | [decompiled] |
-| 6003 | curve | flexibility profile [hypothesis] | [decompiled] |
-| 6004 | curve | length [hypothesis] | [decompiled] |
-| 6005 | curve | radius [hypothesis] | [decompiled] |
-| 6006 | curve | radius profile [hypothesis] | [decompiled] |
-| 6007 | curve | start angle [hypothesis] | [decompiled] |
-| 6017 | curve | gravity profile [hypothesis] | [decompiled] |
-| 6008 | int | segments around the branch [hypothesis] | [decompiled] |
-| 6009 | int | segments along the branch [hypothesis] | [decompiled] |
-| 6010 | float | first generation position [hypothesis] | [decompiled] |
-| 6011 | float | last generation position [hypothesis] | [decompiled] |
-| 6012 | float | generation frequency [hypothesis] | [decompiled] |
-| 6013 | float | texture tiling across [hypothesis] | [decompiled] |
-| 6014 | float | texture tiling along [hypothesis] | [decompiled] |
-| 6015 | flag | 6013 is absolute, not relative to the branch [hypothesis] | [decompiled] |
-| 6016 | flag | 6014 is absolute [hypothesis] | [decompiled] |
+| 6000 | curve | disturbance: its spreads turn the branch at each cross-section | [decompiled] [oracle: spt-cross-sections] |
+| 6001 | curve | gravity: how far the branch bends toward straight down | [decompiled] [oracle: spt-cross-sections] |
+| 6002 | curve | flexibility: scales the wind weight along the wind level | [decompiled] [oracle: spt-cross-sections] |
+| 6003 | curve | flexibility profile: 6002 along the branch | [decompiled] [oracle: spt-cross-sections] |
+| 6004 | curve | length, times the size | [decompiled] [oracle: spt-cross-sections] |
+| 6005 | curve | radius, times the size | [decompiled] [oracle: spt-cross-sections] |
+| 6006 | curve | radius profile: the radius along the branch | [decompiled] [oracle: spt-cross-sections] |
+| 6007 | curve | start angle from the parent, in degrees | [decompiled] [oracle: spt-cross-sections] |
+| 6017 | curve | gravity profile: the bend along the branch | [decompiled] [oracle: spt-cross-sections] |
+| 6008 | int | segments around the branch | [decompiled] [oracle: spt-branches] |
+| 6009 | int | segments along the branch: 6009 + 1 cross-sections | [decompiled] [oracle: spt-cross-sections] |
+| 6010 | float | first position of children along the branch, 0 to 1 | [decompiled] [oracle: spt-growth-trace] |
+| 6011 | float | last position of children along the branch | [decompiled] [oracle: spt-growth-trace] |
+| 6012 | float | children per length, divided by the size | [decompiled] [oracle: spt-growth-trace] |
+| 6013 | float | texture tiling around the branch | [decompiled] [oracle: spt-branches] |
+| 6014 | float | texture tiling along the branch | [decompiled] [oracle: spt-branches] |
+| 6015 | flag | 6013 is absolute, not relative to the branch's radius | [decompiled] [oracle: spt-branches] |
+| 6016 | flag | 6014 is absolute, not relative to the branch's length | [decompiled] [oracle: spt-branches] |
 
 All sizes in this table are confirmed by [oracle: spt-blocks].
 
@@ -166,7 +167,7 @@ value (tag 1010 in the files). [decompiled] [file]
 | Tag | Value | Default | Meaning | Sources |
 | -- | -- | -- | -- | -- |
 | 4000 | flag | false | blossom | [decompiled] [oracle: spt-leaves] |
-| 4001 | vector | 0.8, 0.8, 0.8 | colour [hypothesis] | [decompiled] |
+| 4001 | vector | 0.8, 0.8, 0.8 | colour, before shading (spt-growth.md, *Leaf placement*) | [decompiled] [oracle: spt-leaf-lods] |
 | 4002 | float | 0.2 | colour variance (a draw between −4002 and 4002 added to 4001) and the weight of the outward direction in the leaf's normal | [decompiled] [oracle: spt-leaf-lods] |
 | 4003 | string |  | texture file name | [decompiled] [file] |
 | 4004 | vector | x 0.5, y 1 | the card's origin, as shares of its width and height | [decompiled] [oracle: spt-leaf-lods] |
@@ -450,8 +451,10 @@ Running out of data inside this block is an error. [decompiled]
 
 ## Open questions
 
-- What most fields mean, where the tables say nothing or [hypothesis]. They
-  matter to growth, and the growth specification will settle the ones it uses.
+- What the fields mean where the tables say nothing or [hypothesis]. The
+  ones growth and geometry use are settled by the growth specification;
+  10003, 10004, the collision objects and the materials are not.
 - The 8-byte value of 7006: whether it is one 64-bit number or two 32-bit
-  ones.
-- The seed the game picks for a seed of 0.
+  ones. It doesn't change what a reader keeps: the low half of a
+  little-endian 64-bit number and the first of two 32-bit numbers are the
+  same 4 bytes. [decompiled]

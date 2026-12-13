@@ -18,12 +18,13 @@ import hashlib
 import os
 import struct
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 from libspt_re.emu import TEB, Emu
 from libspt_re.exe import ExeNotFoundError, GameExe
 from libspt_re.oracle import write_cases
-from libspt_re.spt_models import read_spt
+from libspt_re.spt_models import Tree, read_spt
 from libspt_re.spt_oracles import (
     BRANCH_MESH,
     BRANCH_WIND_ON,
@@ -34,12 +35,17 @@ from libspt_re.spt_oracles import (
     CHOSEN_MATRIX_COUNT,
     CHOSEN_MATRIX_START,
     CHOSEN_WIND_MATRICES,
+    EDGE_STEPS,
     FROND_VARIANTS,
     LEAF_CHOICE_FILES,
     LEAF_CHOICE_LEVELS,
     LEAF_MESH,
     LEAF_WIND_ON,
     LEAF_WIND_SETTINGS,
+    MODULUS,
+    RANDOM_COUNT,
+    RANDOM_SEEDS,
+    SEED_CASES,
     WIND_MATRIX_COUNT,
     WIND_MATRIX_START,
     WIND_METHOD,
@@ -56,6 +62,12 @@ NEW = 0x0057AA10  # C++ operator new (size)
 DELETE = 0x0057AA30
 REGISTER_AT_EXIT = 0x00D79708
 INIT_CURVE_CACHE = 0x00576A80  # static initializer of the global curve cache
+INIT_AFTER_TABLE = 0x00576BD0  # static initializer whose object writes the float after the generator's table
+SEED_RANDOM = 0x00C7E9B0  # seed the generator; -1 seeds it from the clock
+NEXT_RANDOM = 0x00C80B50  # thiscall: next number from the shuffle table
+RANDOM_OBJECT = 0x01200A90
+RANDOM_STATE = 0x01324F58  # the generator's x, a double, right before its 128-entry table
+AFTER_TABLE = 0x01325160  # the float the draw reads as entry 128
 INIT_THREAD_DATA = 0x00D93798  # C runtime: fill in a thread's data (data, locale)
 THREAD_LOCALE = 0x01329690
 GET_THREAD_DATA = 0x00D9396A
@@ -120,6 +132,7 @@ class Fallout3:
         emu.w32(TLS_INDEX, 0)
         emu.w32(TEB + TEB_TLS_ARRAY, array)
         emu.call(INIT_CURVE_CACHE)
+        emu.call(INIT_AFTER_TABLE)
         thread_data = self.zeroed(THREAD_DATA_SIZE)
         emu.call(INIT_THREAD_DATA, thread_data, THREAD_LOCALE)
         emu.replace_function(GET_THREAD_DATA, lambda _e: (thread_data, 0))
@@ -133,8 +146,8 @@ class Fallout3:
     def zeroed(self, size: int) -> int:
         return self._zeroed(self.emu, size)
 
-    def grow(self, data: bytes, *, wind: bool = False, cpu_wind: bool = False) -> int:
-        """Load and grow the tree with the file's own seed; return the tree object.
+    def grow(self, data: bytes, *, wind: bool = False, cpu_wind: bool = False, seed: int = 1) -> int:
+        """Load and grow the tree, by default with the file's own seed; return the tree object.
 
         `wind`: with the branch and leaf wind arrays switched on, for the engine's chosen matrices.
         `cpu_wind`: with the leaf wind applied on the CPU, with the oracle's wind matrices.
@@ -165,7 +178,7 @@ class Fallout3:
                 emu.write(mesh + on, b"\x01")
                 emu.write(emu.r32(mesh + settings) + WIND_MATRIX_START, bytes([CHOSEN_MATRIX_START]))
                 emu.write(emu.r32(mesh + settings) + WIND_MATRIX_COUNT, bytes([CHOSEN_MATRIX_COUNT]))
-        if not emu.call(COMPUTE, 0, 1, 1, ecx=tree, instruction_limit=4_000_000_000) & 0xFF:
+        if not emu.call(COMPUTE, 0, seed & 0xFFFFFFFF, 1, ecx=tree, instruction_limit=4_000_000_000) & 0xFF:
             raise ValueError("the game's growth failed")
         return tree
 
@@ -209,6 +222,43 @@ def growth(fallout3: Fallout3, name: str, tree: int) -> list[object]:
         _digest(_array(emu, table[6], leaves, 12)),
         *(f"{value:08x}" for value in bounds),
     ]
+
+
+def seeds(exe: GameExe, name: str, data: bytes) -> list[list[object]]:
+    """Growth with seeds other than the file's own, each in a fresh process: branch positions and leaf centres."""
+    rows: list[list[object]] = []
+    for seed in SEED_CASES:
+        fallout3 = Fallout3(exe)
+        row = growth(fallout3, name, fallout3.grow(data, seed=seed))
+        rows.append([name, seed, row[1], row[2], row[3], row[8]])
+    return rows
+
+
+def random_numbers(exe: GameExe) -> list[list[object]]:
+    """The generator's first numbers for a few seeds, and draws past the table, as in spt-random."""
+    emu = Fallout3(exe).emu
+    rows: list[list[object]] = []
+
+    def draw() -> float:
+        emu.call(NEXT_RANDOM, ecx=RANDOM_OBJECT)
+        return struct.unpack("<f", struct.pack("<f", emu.st0()))[0]
+
+    for seed in RANDOM_SEEDS:
+        emu.call(SEED_RANDOM, seed)
+        rows += [
+            [seed, index, struct.pack(">f", value).hex(), repr(value)]
+            for index, value in enumerate(draw() for _ in range(RANDOM_COUNT))
+        ]
+    for step_result in EDGE_STEPS:
+        emu.call(SEED_RANDOM, 12345)
+        state = step_result * pow(16807, -1, MODULUS) % MODULUS
+        emu.write(RANDOM_STATE, struct.pack("<d", float(state)))
+        label = f"12345, then x={state}, after table {struct.unpack('<f', emu.read(AFTER_TABLE, 4))[0]!r}"
+        rows += [
+            [label, index, struct.pack(">f", value).hex(), repr(value)]
+            for index, value in enumerate(draw() for _ in range(8))
+        ]
+    return rows
 
 
 def branch_lods(fallout3: Fallout3, name: str, tree: int, count: int) -> list[list[object]]:
@@ -437,7 +487,25 @@ TABLES = {
     "spt-fo3-leaf-lighting": ["file", "lod", "leaves", "colours_sha256"],
     "spt-fo3-leaf-cpu-wind": ["file", "lod", "leaves", "centres_sha256"],
     "spt-fo3-fronds": ["file", "variant", "lod", "vertices", "indices", "indices_sha256", *ARRAYS],
+    "spt-fo3-seeds": ["file", "seed", "vertices", "leaves", "positions_sha256", "centres_sha256"],
+    "spt-fo3-random": ["seed", "index", "bits", "value"],
 }
+
+
+def _per_file_tables(tree: Tree) -> dict[str, Callable[[GameExe, str, bytes], list[list[object]]]]:
+    """The tables each grown in their own emulators, for the files they apply to."""
+    leaf_lod_count = tree.lod.get(9011, 1)
+    tables: dict[str, Callable[[GameExe, str, bytes], list[list[object]]]] = {
+        "spt-fo3-wind": lambda exe, name, data: wind(exe, name, data, leaf_lod_count),
+        "spt-fo3-wind-strength": wind_strength,
+        "spt-fo3-leaf-cpu-wind": lambda exe, name, data: leaf_cpu_wind(exe, name, data, leaf_lod_count),
+        "spt-fo3-lod-choice": lod_choice,
+        "spt-fo3-fronds": fronds,
+        "spt-fo3-seeds": seeds,
+    }
+    if tree.lighting.get(8004):
+        tables["spt-fo3-leaf-lighting"] = lambda exe, name, data: leaf_lighting(exe, name, data, leaf_lod_count)
+    return tables
 
 
 def main() -> None:
@@ -469,18 +537,11 @@ def main() -> None:
             rows["spt-fo3-leaf-lods"] += leaf_lods(fallout3, name, tree, lod.get(9011, 1))
             if any(tree_data.shadow.get(18002, (0.0, 0.0, 0.0))):
                 rows["spt-fo3-self-shadow"].append(self_shadow(fallout3, name, tree))
-        if "spt-fo3-wind" in only:
-            rows["spt-fo3-wind"] += wind(exe, name, data, lod.get(9011, 1))
-        if "spt-fo3-wind-strength" in only:
-            rows["spt-fo3-wind-strength"] += wind_strength(exe, name, data)
-        if "spt-fo3-leaf-lighting" in only and tree_data.lighting.get(8004):
-            rows["spt-fo3-leaf-lighting"] += leaf_lighting(exe, name, data, lod.get(9011, 1))
-        if "spt-fo3-leaf-cpu-wind" in only:
-            rows["spt-fo3-leaf-cpu-wind"] += leaf_cpu_wind(exe, name, data, lod.get(9011, 1))
-        if "spt-fo3-lod-choice" in only:
-            rows["spt-fo3-lod-choice"] += lod_choice(exe, name, data)
-        if "spt-fo3-fronds" in only:
-            rows["spt-fo3-fronds"] += fronds(exe, name, data)
+        for table, run in _per_file_tables(tree_data).items():
+            if table in only:
+                rows[table] += run(exe, name, data)
+    if "spt-fo3-random" in only:
+        rows["spt-fo3-random"] = random_numbers(exe)
     for table, columns in TABLES.items():
         if table not in only:
             continue

@@ -181,6 +181,22 @@ the wind apply, as Oblivion's `0x0078c370`) → `0x00c708c0`: lights table
 `0x01200858` (8 × 0x40, in .data), on flags `0x01324ee0`; the light distance
 sums x², y², z².
 
+Generator (oracles `spt-fo3-random`, `spt-fo3-seeds`): seed `0x00c7e9b0`
+(-1: clock; else at least 1, `cmovg` at `0x00c7ea33`, then the table fill
+`0x00c80e10` from the integer), seed from a double `0x00c80d40`, draw
+`0x00c80b50` (thiscall, object `0x01200a90`; SSE2 Schrage step as
+Oblivion's, `cvtpd2ps`, `mulss` 2^-31, `mulss` 128, `cvttss2si`). The state
+double is at `0x01324f58`, before the table `0x01324f60`, so index 128 reads
+`0x01325160`: the first float of a static object's cache, written by
+`0x00c80600` (constructed by the static initialiser `0x00576bd0`, global
+`0x01324f3c`; count at `0x0132516c`) as 106.0. The draw returns it and stores
+the refill there; the state isn't patched. A zero state throws (Newran's
+"not initialised"). Seeds: children's seed + 3 is a 32-bit add (wraps past
+2^31 - 1, then clamps to 1); a seed of 2^31 - 1 keeps x at 2^31 - 1 (the
+Schrage step gives 0, plus the modulus). Oblivion's seed `0x0078ea30` clamps
+at `0x0078ead2`; its step `0x007a6cd0` and fill `0x007a6d30` do the same
+integer step.
+
 New Vegas (`FalloutNV.exe`, Steam): its `.text` is encrypted by SteamStub
 (one function prologue in the section); not read.
 
@@ -197,9 +213,17 @@ New Vegas (`FalloutNV.exe`, Steam): its `.text` is encrypted by SteamStub
 - TESObjectTREE vtable `0x00a44fb4` (from RTTI, `.?AVTESObjectTREE@@`).
 - `0x00560600` grows it: constructor, load, setters, Compute(0, seed, 1).
   Setters, in order: leaf rocking groups 2 (3 leaf maps or fewer) else 1, a flag
-  at settings+0x14 = 1, SetTreeSize(global `0x00b39e18` × size, × variance),
-  `0x0078bbf0(0, 1, 1)`, SetLocalMatrices(0, 4), +0x18 = 1, wind methods 0,
-  lighting methods 0, `0x007871d0` (two INI products), then Compute.
+  at settings+0x14 = 1, SetTreeSize `0x0078b0e0` (→ `0x007a2420`, inner
+  +0x4c, +0x50) with size and variance from `0x00787060` times the game
+  setting fTreeSizeConversion (`0x00b39e18`, default 10.0, built by
+  `0x009f8f50`), `0x0078bbf0(0.0, -1.0, -1.0)`, SetLocalMatrices(0, 4),
+  +0x18 = 1, wind methods 0, lighting methods 0, LOD limits `0x007871d0`
+  (→ `0x007a24d0`: near inner +0x44, far +0x40) = fLODMultTrees:LOD
+  (`0x00b0760c`, exe default 1.2) × fTreeNearDistanceBase (`0x00b39e08`,
+  2048\) and × fTreeFarDistanceBase (`0x00b39e10`, 16384), then Compute.
+  Fallout 3's setup `0x006ce730` reads the same settings (value table at
+  `0x01105060`…`0x01105078`, read at `0x006ce8ae`, `0x006ce949`,
+  `0x006ce954`). Oracle `spt-in-play`.
 
 ## Growth
 
@@ -461,3 +485,45 @@ via `0x0078c4d0`. Game: SetTime from `0x0055fa78` (time += frame delta
 matrix array `0x00b42a10` (count) / `0x00b42a14` (pointer) is sized by
 SetNumWindMatrices `0x0078bd90` and never written by tree code. Oracle
 `spt-wind-strength`, models `general_wind_settings`, `set_wind_strength`.
+
+## The FPU in the running games
+
+- Direct3D: Oblivion's `NiDX9Renderer::Initialize` (`0x0076a1c0`) calls
+  CreateDevice (slot 0x40 of the IDirect3D9 at `0x00b42154`) with the flags
+  at renderer +0x5c4, zeroed in the constructor (`0x007641e9`) and set by
+  `0x007623d0` to 0x50, 0x40, 0x80 or 0x20 only: never
+  D3DCREATE_FPU_PRESERVE (2) or MULTITHREADED (4). Fallout 3: flags at
+  +0x5cc, set by `0x00d49e90`, the same. So the creating thread's x87 goes
+  to 24-bit precision. The C runtime's start-up `0x0099076f` sets 53 bits
+  before that; the game's 467 `fldcw` only switch rounding for truncation
+  (`or 0xc00`).
+- Growth callers: Oblivion `0x0055f800` from `QueuedTreeModel` slot 1
+  (`0x004346a0`, vtable `0x00a36c14`) and `TESObjectTREE` /
+  `TESBoundTreeObject` slot 59 (`0x004b2980`); Fallout 3 `0x006ca880` from
+  `QueuedTreeModel` slot 1 (`0x00642c40`) and `TESObjectTREE` slot 83
+  (`0x00739290`). `bUseMultiThreadedTrees:BackgroundLoad` (Oblivion, value
+  `0x00b0523c`, default 1) is registered but no code reads it.
+- At 24 bits (`Emu.fpu_control = 0x007F`) growth changes in the last bits in
+  both games (`re/work/obl_pc24_diff.py`: shrubazaleafa up to 4.3e-6,
+  treescotchpineforest up to 1.2e-4).
+- Oblivion's C library maths (`cos` `0x00986000`, `pow` `0x00985b70`, …)
+  take SSE2 routines (`0x009955a0`, `0x00993f20`) when `0x00baabdc` is set
+  (by the runtime initialiser `0x0098c763` from a CPU check `0x0099cad7`:
+  set on any SSE2 machine), MXCSR masks all exceptions and the x87 control
+  word's low 7 bits are 0x7f (true at 53 and 24 bits). The emulator leaves
+  it 0, so the oracles ran the x87 routines; with it set (and MXCSR 0x1f80)
+  every file was checked against `spt-branches` and `spt-leaves`.
+
+## Lead: the tree record's values in play (not finished)
+
+After growth Oblivion's `0x00560b20`… (a function after the setup above)
+reads INI settings `fTreeForceBranchDimming`, `fTreeForceLeafDimming`,
+`fTreeForceCS`, `fTreeForceMinBudAngle`, `fTreeForceMaxBudAngle`,
+`fTreeForceLLA` (`[SpeedTree]`, values at `0x00b12600`…`0x00b12628`, all
+-1 by default) and `fTreeLODExponent` (`0x00b125f8`, 1.0). A value outside
+0…1 falls back to the tree form's own (vtable slots 0x14c, 0x154, 0x134:
+the TREE record's data, presumably its CNAM); a value in 0…1 then goes to
+`0x007870e0` (inner +0x8c) or `0x00787100` (inner +0x88). Which file fields
+those inner slots hold, and what reads them, isn't known: +0x88 is 0.05 in
+obl/shrubazaleafa and 0.6 in obl/treescotchpineforest after loading, +0x8c
+0 in both.
