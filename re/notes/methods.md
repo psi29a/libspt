@@ -88,6 +88,25 @@ Check a match by its arguments and the calls it makes before trusting it.
 A build encrypted by its copy protection (New Vegas: one function prologue
 in `.text`) is left alone.
 
+## Match another build's arithmetic to the bit
+
+What took Fallout 3 from "same counts" to bit-exact:
+
+- Find the per-branch and per-section functions by counting call targets
+  during one growth (hook every `call rel32` site in the tree code's range)
+  and matching the counts to the known branch and section numbers; confirm
+  with the `ret` size.
+- Dump the game's own intermediate arrays (cross-sections, curve tables,
+  readings, leaf arguments) and compare with the model in order; fix the
+  first difference only, then compare again.
+- Read the instructions, not the decompiler, for operand types and order:
+  an x87 `fdiv` into a double between SSE code is easy to miss in C.
+- Monkeypatch the model in a scratch script to try a rounding rule before
+  changing the model; check the scratch script's own load order (a
+  `__main__` block above later definitions ran the old code).
+- Compare model and experiment helpers on random inputs to find which one
+  the port got wrong.
+
 ## Turn a finding into an oracle
 
 - One function in `spt_oracles.py` per oracle, registered in `ORACLES`

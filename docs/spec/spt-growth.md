@@ -30,13 +30,49 @@ below that says so is checked bit for bit against the game.
 Converting a number to an integer truncates toward zero. [decompiled]
 
 That is Oblivion's build, and the formulas here are Oblivion's. Fallout 3's
-build of the same code uses SSE: every operation is rounded to single
-precision, and its C library's cos, sin, arccos and pow are different
-routines. [decompiled] Grown by Fallout 3, its own shipped trees differ from
-Oblivion's results in the last bits, at most about 10⁻⁵ of the tree's size.
-Where a truncation sits right at a whole number, the structure differs too:
-see *Children* and the leaves' collision test. [oracle: spt-fo3-growth] Reproducing Fallout 3 to the bit
-would need every formula worked out again for single precision.
+build of the same code uses SSE: every product, quotient, sum and difference
+is rounded to single precision on its own, in the order the formula is
+written, left to right. [decompiled] Grown that way, every shipped file comes
+out as Fallout 3 grows it, bit for bit: branch vertex positions and leaf
+centres. [oracle: spt-fo3-growth] Oblivion's results differ from Fallout 3's
+in the last bits, at most about 10⁻⁵ of the tree's size, and where a
+truncation or a comparison sits right at the edge the structure differs too:
+fo3/euonymusbush01 grows one more trunk child (see *Children*).
+
+### Fallout 3's arithmetic
+
+Rounding every step is the rule. These are the places where it needs more
+than that. [decompiled] [oracle: spt-fo3-growth]
+
+- Uniform draws (*low* + *r*·(*high* − *low*)) are still computed in double
+  and rounded once, as in Oblivion. A curve reading adds its variance draw
+  to the rounded value in double, without rounding the draw first.
+- Curve readings: the table index is trunc(rounded(*x*·499)); the spread's is
+  trunc(rounded(rounded(*x*·499) + 0.5)).
+- The curve table and the Bézier evaluation round every step. The
+  difference of two table values is rounded before it is multiplied by the
+  fraction.
+- In the cross-section loop the turn's first angle (the second spread) is
+  divided by 57.29578 in double and kept in double for cos and sin. Every
+  other angle, section 0's turn included, is divided in single precision.
+- The gravity bend computes its angle in this order:
+  rounded(upright · (((2·(*profile* − 0.5))·(−1)·*gravity*)·*degrees*)),
+  then divides by 57.29578. Its axis is normalised with the squares summed in
+  the order *y*², *x*², *z*².
+- A child's *x* is rounded(*position* − *first*) / rounded(*last* − *first*),
+  rounded.
+- When no cross-section lies past a child's distance along its parent, the
+  child grows from the section the previous child of the same branch found.
+  Oblivion takes section 0. The first child of each branch starts from
+  section 0.
+- Flares: the random *between* draw is rounded(rounded(*r*·rounded(*high* −
+  *low*)) + *low*), and a flare's angle is rounded(rounded(*between*·*i*) +
+  phase).
+- Fallout 3's pow, cos, sin and arccos are its C library's SSE2 routines.
+  Their double results differ from correctly rounded ones in the last bit
+  (pow: 40 of 146 calls in fo3/sugarmaple01). Every result is rounded to
+  float at once, and on the shipped files that never changes the float.
+  [observed]
 
 ## Random numbers
 
@@ -1040,7 +1076,8 @@ wind matrices in its own code: they are not part of the tree. [decompiled]
 | Level 16002 = 1 and = 3 | cross-sections evenly spaced, and spaced as *k*³ | [oracle: spt-growth-trace] |
 | Child count with (6012 / size) · length just below a whole number | truncated, not rounded | [decompiled] |
 | The same in Fallout 3 (fo3/euonymusbush01's trunk: 7.99999986) | single precision rounds it up first: 8 children, one more branch and its leaves | [oracle: spt-fo3-growth] |
-| Every shipped file grown by Fallout 3's code | same vertex and leaf counts with the child count and collision test in single precision; 3 Oblivion files keep a one- or two-leaf difference from leaf centres that differ in the last bits | [oracle: spt-fo3-growth] |
+| Every shipped file grown by Fallout 3's code | bit for bit with every step rounded to single precision and the exceptions in *Fallout 3's arithmetic*: vertex and leaf counts, branch vertex positions, leaf centres | [oracle: spt-fo3-growth] |
+| fo3/sugarmaple01's leaves in Fallout 3 | their *x* only matches with (*position* − *first*) and (*last* − *first*) rounded before dividing | [oracle: spt-fo3-growth] |
 | First child of a level other than the trunk | the narrow 0.85 to 0.95 range applies there too | [decompiled] |
 | Next level is the last | children are leaves: no seeding, no narrow range for the first | [decompiled] [oracle: spt-growth-trace] |
 | Cross-sections of every branch of two trees, from the tree's seed alone | direction, position, radius, frame, distance and wind weight bit-exact; children's start values bit-exact | [oracle: spt-cross-sections] |
@@ -1107,7 +1144,10 @@ wind matrices in its own code: they are not part of the tree. [decompiled]
 - The oracles run the C library's x87 code for cos, sin, arccos and pow; on
   machines with SSE2 Oblivion's C library may switch to its SSE2 versions.
   Both are rounded to float at once, so results should agree [hypothesis].
-- Fallout 3 to the bit: everything beyond the child count.
+- Fallout 3 to the bit beyond branch positions and leaf centres: normals,
+  texture coordinates, leaf LODs, fronds and bounds under single precision
+  have not been compared. Its C library's pow, cos, sin and arccos could flip
+  a float on some file that isn't shipped.
 - How the engines animate wind (the wind matrices, and what they do with
   the phase and the rates), and light branches and fronds from 8002, 8003,
   8008 and 8009: the tree's own code never reads them.

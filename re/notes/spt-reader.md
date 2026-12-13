@@ -137,6 +137,24 @@ if absent); list at form +0x60, count +0x66; slot 0x190 (`0x0076ef40`) the
 random entry via `0x009da450`, or 0 for an empty list. Same as Oblivion.
 Tree form constructor at `0x0076e0aa` stores the type.
 
+Growth to the bit (model `GrowthOrder(single_precision=True)`, oracle
+`spt-fo3-growth`, all 149 files): branch generator `0x00c7add0` (ret 0x34,
+called once per branch; branch object: sections array +0x14, count +0x18),
+section loop inlined (bend, turn and products, no helper calls; the second
+spread is divided by x87 `fdiv` into a double at `0x00c7c216`), section 0
+uses the standalone axis rotation `0x00c7e2a0` (left-multiplies) and turn
+`0x00c7e5c0` (both angles divss). Ring per section `0x00c7a8e0` (flare loop
+inside, pow `0x00d813d0`), flare setup `0x00c7d7a0` (rand `0x00d8693a`),
+leaf `0x00c7d080` (10 args; tilt constant `0x0101fce8` = double of float
+60/57.29578). Curves: reading `0x00c6c1f0`, spread `0x00c6c7f0`, uniform
+`0x00c7e990` (x87, unrounded in st0), table `0x00c6bc70(500)` with Bézier
+inlined, parse `0x00c6c360`; curve object table at +0x30. Children: count
+`cvttss2si` at `0x00c7c774`, section lookup `0x00c7c840` keeps the last found
+index in a local (initialised 0 before the loop), first-child range with
+0.85 `0x00f529ec` / 0.95 `0x00f661bc`. Math: acos `0x00d89c90`, cos
+`0x00d8a1b0`, sin `0x00d8a370`. Found by counting call targets during
+pine01's growth (73 branches, 295 sections) and `ret` sizes.
+
 New Vegas (`FalloutNV.exe`, Steam): its `.text` is encrypted by SteamStub
 (one function prologue in the section); not read.
 

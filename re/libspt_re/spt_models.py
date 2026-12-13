@@ -10,7 +10,7 @@ They show the specification's formulas are enough to get the game's numbers bit 
 import itertools
 import math
 import struct
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
 MODULUS = 2**31 - 1
@@ -75,8 +75,11 @@ class Curve:
     maximum: float
     variance: float
     table: list[tuple[float, float]]
+    single: bool = False  # Fallout 3's build: every step rounded to float
 
     def read(self, x: float, generator: Generator) -> float:
+        if self.single:
+            return self._read_single(x, generator)
         index = int(x * 499.0)
         if index == CURVE_TABLE_SIZE - 1:
             y = self.table[index][1]
@@ -87,8 +90,22 @@ class Curve:
         value = rounded((self.maximum - self.minimum) * y + self.minimum)
         return rounded(value + generator.uniform(-self.variance, self.variance))
 
+    def _read_single(self, x: float, generator: Generator) -> float:
+        index = int(rounded(x * 499.0))
+        if index == CURVE_TABLE_SIZE - 1:
+            y = self.table[index][1]
+        else:
+            fraction = rounded(rounded(x - rounded(index * CURVE_READ_STEP)) / CURVE_READ_STEP)
+            y0, y1 = self.table[index][1], self.table[index + 1][1]
+            y = rounded(rounded(rounded(y1 - y0) * fraction) + y0)
+        value = rounded(rounded(rounded(self.maximum - self.minimum) * y) + self.minimum)
+        # The draw is added unrounded: uniform's result stays on the x87 stack.
+        low, high = -self.variance, self.variance
+        return rounded(value + (generator.draw() * (high - low) + low))
+
     def spread(self, x: float, generator: Generator) -> float:
-        y = self.table[int(x * 499.0 + 0.5)][1]
+        place = rounded(rounded(x * 499.0) + 0.5) if self.single else x * 499.0 + 0.5
+        y = self.table[int(place)][1]
         return generator.uniform(rounded(-self.variance * y), rounded(y * self.variance))
 
 
@@ -105,11 +122,13 @@ def _divide(numerator: float, denominator: float) -> float:
     return math.copysign(math.inf, numerator) * math.copysign(1.0, denominator)
 
 
-def _lerp(p: float, q: float, u: float) -> float:
+def _lerp(p: float, q: float, u: float, single: bool = False) -> float:
+    if single:
+        return rounded(rounded(rounded(q - p) * u) + p)
     return rounded(p + u * (q - p))
 
 
-def parse_curve(text: str) -> Curve:
+def parse_curve(text: str, *, single: bool = False) -> Curve:
     tokens = text.split()
     if not tokens or tokens[0] != "BezierSpline" or len(tokens) < 6 or tokens[4] != "{":
         raise CurveError("the game fails on this curve")
@@ -120,7 +139,7 @@ def parse_curve(text: str) -> Curve:
     points = []
     for k in range(count):
         x, y, dx, dy, length = (rounded(float(token)) for token in tokens[6 + 5 * k : 11 + 5 * k])
-        norm = rounded(math.sqrt(rounded(rounded(dx * dx) + dy * dy)))
+        norm = rounded(math.sqrt(rounded(rounded(dx * dx) + (rounded(dy * dy) if single else dy * dy))))
         if norm != 0:
             dx, dy = rounded(dx / norm), rounded(dy / norm)
         points.append(((x, y), (dx, dy), length))
@@ -147,8 +166,8 @@ def parse_curve(text: str) -> Curve:
         a, b, c, d = control[3 * k : 3 * k + 4]
         result = []
         for axis in range(2):
-            ab, bc, cd = _lerp(a[axis], b[axis], u), _lerp(b[axis], c[axis], u), _lerp(c[axis], d[axis], u)
-            result.append(_lerp(_lerp(ab, bc, u), _lerp(bc, cd, u), u))
+            ab, bc, cd = (_lerp(p[axis], q[axis], u, single) for p, q in ((a, b), (b, c), (c, d)))
+            result.append(_lerp(_lerp(ab, bc, u, single), _lerp(bc, cd, u, single), u, single))
         return result[0], result[1]
 
     samples = [bezier(rounded(j / CURVE_TABLE_SIZE)) for j in range(CURVE_TABLE_SIZE)]
@@ -161,9 +180,13 @@ def parse_curve(text: str) -> Curve:
                 found = m
                 break
         (x0, y0), (x1, y1) = samples[found], samples[found + 1]
-        table.append((x, rounded(x87(y0 + rounded(_divide(x - x0, x1 - x0)) * (y1 - y0)))))
+        if single:
+            fraction = rounded(_divide(rounded(x - x0), rounded(x1 - x0)))
+            table.append((x, rounded(x87(rounded(x87(fraction * rounded(y1 - y0))) + y0))))
+        else:
+            table.append((x, rounded(x87(y0 + rounded(_divide(x - x0, x1 - x0)) * (y1 - y0)))))
     table.append(points[-1][0])
-    return Curve(minimum, maximum, variance, table)
+    return Curve(minimum, maximum, variance, table, single)
 
 
 # The file format, as docs/spec/spt-format.md describes it.
@@ -549,33 +572,53 @@ Vector = tuple[float, float, float]
 Matrix = tuple[float, ...]
 
 
-def multiply(a: Matrix, b: Matrix) -> Matrix:
-    return tuple(
-        rounded((a[3 * i] * b[j] + a[3 * i + 1] * b[3 + j]) + a[3 * i + 2] * b[6 + j])
-        for i in range(3)
-        for j in range(3)
-    )
+def _dot(pairs: Iterable[tuple[float, float]], single: bool) -> float:
+    """A sum of products in the given order: x87 rounds once at the end, SSE every step."""
+    total: float | None = None
+    for a, b in pairs:
+        product = rounded(a * b) if single else a * b
+        total = product if total is None else total + product
+        if single:
+            total = rounded(total)
+    return rounded(total)
 
 
-def transform(m: Matrix, v: Vector) -> Vector:
+def multiply(a: Matrix, b: Matrix, *, single: bool = False) -> Matrix:
+    return tuple(_dot(((a[3 * i + k], b[3 * k + j]) for k in range(3)), single) for i in range(3) for j in range(3))
+
+
+def transform(m: Matrix, v: Vector, *, single: bool = False) -> Vector:
     """Each row of `m` dotted with `v`."""
-    return tuple(rounded((m[3 * i] * v[0] + m[3 * i + 1] * v[1]) + m[3 * i + 2] * v[2]) for i in range(3))
+    return tuple(_dot(((m[3 * i + k], v[k]) for k in range(3)), single) for i in range(3))
 
 
-def direction(m: Matrix) -> Vector:
+def direction(m: Matrix, *, single: bool = False) -> Vector:
     """The up axis carried by `m`: UP as a row vector times `m`."""
-    return tuple(rounded((m[j] * UP[0] + m[3 + j] * UP[1]) + m[6 + j] * UP[2]) for j in range(3))
+    return tuple(_dot(((m[3 * k + j], UP[k]) for k in range(3)), single) for j in range(3))
 
 
-def _cos_sin(angle: float) -> tuple[float, float]:
-    radians = rounded(angle / DEGREES)
+def _cos_sin(angle: float, *, in_double: bool = False) -> tuple[float, float]:
+    radians = angle / DEGREES if in_double else rounded(angle / DEGREES)
     return rounded(math.cos(radians)), rounded(math.sin(radians))
 
 
-def axis_rotation(angle: float, axis: Vector) -> Matrix:
-    c, s = _cos_sin(angle)
+def axis_rotation(angle: float, axis: Vector, *, single: bool = False, radians: float | None = None) -> Matrix:
+    """`radians`, when given, replaces angle / DEGREES."""
+    if radians is None:
+        c, s = _cos_sin(angle)
+    else:
+        c, s = rounded(math.cos(radians)), rounded(math.sin(radians))
     t = rounded(1.0 - c)
     x, y, z = axis
+    if single:
+        r = rounded
+        tx, ty, tz = r(x * t), r(y * t), r(z * t)
+        txy, txz, tyz = r(tx * y), r(tx * z), r(ty * z)
+        return (
+            r(r(tx * x) + c), r(r(s * z) + txy), r(txz - r(s * y)),
+            r(txy - r(s * z)), r(r(ty * y) + c), r(r(s * x) + tyz),
+            r(r(s * y) + txz), r(tyz - r(s * x)), r(r(tz * z) + c),
+        )  # fmt: skip
     tx, ty, tz = t * x, t * y, t * z
     txy, txz, tyz = tx * y, tx * z, ty * z
     return (
@@ -585,8 +628,9 @@ def axis_rotation(angle: float, axis: Vector) -> Matrix:
     )  # fmt: skip
 
 
-def turn(first: float, second: float) -> Matrix:
-    c1, s1 = _cos_sin(first)
+def turn(first: float, second: float, *, first_in_double: bool = False) -> Matrix:
+    """`first_in_double`: Fallout 3's section loop divides the first angle on the x87, keeping a double."""
+    c1, s1 = _cos_sin(first, in_double=first_in_double)
     c2, s2 = _cos_sin(second)
     return (
         rounded(c1 * c2), rounded(c1 * s2), -s1,
@@ -595,12 +639,19 @@ def turn(first: float, second: float) -> Matrix:
     )  # fmt: skip
 
 
-def _angle_to(v: Vector, w: Vector) -> float:
-    dot = rounded((v[0] * w[0] + v[1] * w[1]) + v[2] * w[2])
+def _angle_to(v: Vector, w: Vector, *, single: bool = False) -> float:
+    dot = _dot(zip(v, w, strict=True), single)
     return rounded(math.acos(min(max(dot, -1.0), 1.0)))
 
 
-def _cross(v: Vector, w: Vector) -> Vector:
+def _cross(v: Vector, w: Vector, *, single: bool = False) -> Vector:
+    if single:
+        r = rounded
+        return (
+            x87(r(r(v[1] * w[2]) - r(v[2] * w[1]))),
+            x87(r(r(v[2] * w[0]) - r(v[0] * w[2]))),
+            x87(r(r(v[0] * w[1]) - r(v[1] * w[0]))),
+        )
     return (
         x87(rounded(v[1] * w[2] - v[2] * w[1])),
         x87(rounded(v[2] * w[0] - v[0] * w[2])),
@@ -608,19 +659,28 @@ def _cross(v: Vector, w: Vector) -> Vector:
     )
 
 
-def _normalized(v: Vector) -> Vector:
-    inverse = rounded(_divide(1.0, rounded(math.sqrt(rounded((v[0] * v[0] + v[1] * v[1]) + v[2] * v[2])))))
+def _normalized(v: Vector, *, single: bool = False) -> Vector:
+    """`single`: as Fallout 3's gravity bend has it, the squares summed y, x, z."""
+    squares = _dot(((v[1], v[1]), (v[0], v[0]), (v[2], v[2])), True) if single else _dot(zip(v, v, strict=True), False)
+    inverse = rounded(_divide(1.0, rounded(math.sqrt(squares))))
     return (x87(rounded(v[0] * inverse)), x87(rounded(v[1] * inverse)), x87(rounded(inverse * v[2])))
 
 
-def bend_toward_gravity(frame: Matrix, gravity: float, profile: float) -> Matrix:
+def bend_toward_gravity(frame: Matrix, gravity: float, profile: float, *, single: bool = False) -> Matrix:
     """`gravity`: the level's 6001 at the branch's x; `profile`: its 6017 at the cross-section."""
-    d = direction(frame)
-    degrees = rounded(_angle_to(d, GRAVITY) * DEGREES)
-    upright = rounded(1.0 - rounded(abs(rounded(90.0 - degrees))) * ONE_OVER_90)
+    d = direction(frame, single=single)
+    degrees = rounded(_angle_to(d, GRAVITY, single=single) * DEGREES)
+    axis = _normalized(_cross(d, GRAVITY, single=single), single=single)
+    off_level = rounded(abs(rounded(90.0 - degrees))) * ONE_OVER_90
+    upright = rounded(1.0 - (rounded(off_level) if single else off_level))
+    if single:
+        r = rounded
+        pull = r(profile - 0.5)
+        radians = r(r(upright * r(r(r(r(pull + pull) * -1.0) * gravity) * degrees)) / DEGREES)
+        return multiply(frame, axis_rotation(0.0, axis, single=True, radians=radians), single=True)
     pull = rounded((profile - 0.5) * 2.0 * -1.0)
     angle = rounded(pull * gravity * degrees * upright)
-    return multiply(frame, axis_rotation(angle, _normalized(_cross(d, GRAVITY))))
+    return multiply(frame, axis_rotation(angle, axis))
 
 
 @dataclass
@@ -658,8 +718,9 @@ RAND_MAX = 32767.0
 class LibraryRandom:
     """The C library's rand(), which the games seed with the tree's seed for flares."""
 
-    def __init__(self, seed: int) -> None:
+    def __init__(self, seed: int, *, single: bool = False) -> None:
         self.state = seed & 0xFFFFFFFF
+        self.single = single
 
     def next(self) -> int:
         self.state = (self.state * 214013 + 2531011) & 0xFFFFFFFF
@@ -670,6 +731,8 @@ class LibraryRandom:
 
     def between(self, low: float, high: float) -> float:
         fraction = self.fraction()
+        if self.single:
+            return rounded(rounded(fraction * rounded(high - low)) + low)
         return rounded(low + fraction * rounded(high - low))
 
 
@@ -682,7 +745,7 @@ class Flare:
     length_falloff: float  # 16012
     amplitude: float
 
-    def at(self, angle: float, x: float) -> float:
+    def at(self, angle: float, x: float, *, single: bool = False) -> float:
         own = self.angle
         if abs(rounded(angle - own)) > PI:
             if own <= angle:
@@ -693,6 +756,9 @@ class Flare:
         left = rounded(self.length - x)
         if not distance < self.width or not left > 0.0:
             return 0.0
+        if single:
+            across = rounded(rounded(rounded(1.0 - rounded(distance / self.width)) ** self.falloff) * self.amplitude)
+            return rounded(across * rounded(rounded(left / self.length) ** self.length_falloff))
         across = rounded(rounded(1.0 - distance / self.width) ** self.falloff) * self.amplitude
         return rounded(rounded(rounded(left / self.length) ** self.length_falloff) * across)
 
@@ -706,7 +772,8 @@ def make_flares(extras: dict[int, object], source: LibraryRandom) -> list[Flare]
     flares = []
     for i in range(count):
         low = rounded(step * extras[16004])
-        angle = rounded(source.between(low, step) * i + phase)
+        turned = source.between(low, step) * i
+        angle = rounded((rounded(turned) if source.single else turned) + phase)
         if angle > TWO_PI:
             angle = rounded(angle - TWO_PI)
         width = rounded(
@@ -737,12 +804,24 @@ class Vertex:
     texture: tuple[float, float]
 
 
-def _around(frame: Matrix, angle: float) -> Vector:
+def _around(frame: Matrix, angle: float, single: bool) -> Vector:
     c, s = rounded(math.cos(angle)), rounded(math.sin(angle))
+    if single:
+        return tuple(_dot(((frame[3 + i], c), (frame[6 + i], s)), True) for i in range(3))
     return tuple(rounded(s * frame[6 + i] + c * frame[3 + i]) for i in range(3))
 
 
-def ring(section: CrossSection, segments: int, x: float, flares: list[Flare], texture: TextureMapping) -> list[Vertex]:
+def ring(
+    section: CrossSection,
+    segments: int,
+    x: float,
+    flares: list[Flare],
+    texture: TextureMapping,
+    *,
+    single: bool = False,
+) -> list[Vertex]:
+    if single:
+        return _ring_single(section, segments, x, flares, texture)
     step = rounded(1.0 / segments)
     u = 0.0
     vertices = []
@@ -753,8 +832,8 @@ def ring(section: CrossSection, segments: int, x: float, flares: list[Flare], te
             rounded(x * texture.twist + rounded(u * texture.around)),
             rounded(texture.along * (x + texture.offset)),
         )
-        normal = _around(frame, angle)
-        tangent = _around(frame, rounded(HALF_PI + angle))
+        normal = _around(frame, angle, False)
+        tangent = _around(frame, rounded(HALF_PI + angle), False)
         binormal = (
             rounded(tangent[1] * normal[2] - tangent[2] * normal[1]),
             rounded(tangent[2] * normal[0] - tangent[0] * normal[2]),
@@ -768,6 +847,36 @@ def ring(section: CrossSection, segments: int, x: float, flares: list[Flare], te
             position = tuple(rounded(r * normal[i] + section.position[i]) for i in range(3))
         else:
             position = tuple(rounded((normal[i] * r) * scale + section.position[i]) for i in range(3))
+        vertices.append(Vertex(position, tangent, binormal, coordinates))
+        u = rounded(step + u)
+    return vertices
+
+
+def _ring_single(
+    section: CrossSection, segments: int, x: float, flares: list[Flare], texture: TextureMapping
+) -> list[Vertex]:
+    """Fallout 3's ring: as `ring`, every step rounded to float."""
+    step = rounded(1.0 / segments)
+    u = 0.0
+    vertices = []
+    frame, r = section.frame, section.radius
+    for _ in range(segments + 1):
+        angle = rounded(u * TWO_PI)
+        coordinates = (
+            rounded(rounded(u * texture.around) + rounded(x * texture.twist)),
+            rounded(rounded(x + texture.offset) * texture.along),
+        )
+        normal = _around(frame, angle, True)
+        tangent = _around(frame, rounded(HALF_PI + angle), True)
+        binormal = _cross(tangent, normal, single=True)
+        total = 0.0
+        for flare in flares:
+            total = rounded(flare.at(angle, x, single=True) + total)
+        scale = rounded(total + 1.0)
+        if scale == 1.0:
+            position = tuple(rounded(rounded(r * normal[i]) + section.position[i]) for i in range(3))
+        else:
+            position = tuple(rounded(rounded(rounded(r * normal[i]) * scale) + section.position[i]) for i in range(3))
         vertices.append(Vertex(position, tangent, binormal, coordinates))
         u = rounded(step + u)
     return vertices
@@ -983,7 +1092,10 @@ class GrowthOrder:
         self.wind_inputs: list[int] = []  # per branch: the input of its leaves' wind matrix
         self.fronds_grown: list[bool] = []  # per branch: grown as a frond guide, not as a branch
         self.guides: list[Guide] = []
-        self.curves = [{tag: parse_curve(level[tag]) for tag in (*range(6000, 6008), 6017)} for level in tree.levels]
+        self.curves = [
+            {tag: parse_curve(level[tag], single=single_precision) for tag in (*range(6000, 6008), 6017)}
+            for level in tree.levels
+        ]
         self.rows: list[TraceRow] = []
         self.sections: list[list[CrossSection]] = []
         self.starts: list[BranchStart] = []
@@ -991,6 +1103,7 @@ class GrowthOrder:
         self.vertices: list[Vertex] = []
         self.normals: list[Vector] = []
         self.branch_start: Callable[[int, int], BranchStart | None] = lambda level, index: None
+        self.found_section = 0  # the section the last child grew from
 
     def emit(self, row: TraceRow) -> None:
         self.rows.append(row)
@@ -1012,7 +1125,7 @@ class GrowthOrder:
         self.generator = Generator(seed)
         size = self.uniform(rounded(properties[2006] - properties[2007]), rounded(properties[2006] + properties[2007]))
         self.generator = Generator(seed)
-        self.library_random = LibraryRandom(flare_seed(self.tree))
+        self.library_random = LibraryRandom(flare_seed(self.tree), single=self.single_precision)
         self.next_wind_input = seed
         self.branch(0, seed, 0.0, size)
         return self.rows
@@ -1039,8 +1152,8 @@ class GrowthOrder:
             radius = rounded(limit)
         first_spread = self.spread(level, 6000, 0.0)
         second_spread = self.spread(level, 6000, 0.0)
-        frame = multiply(axis_rotation(rotation, transform(start.frame, start.axis)), start.frame)
-        frame = multiply(turn(rounded(second_spread + start_angle), first_spread), frame)
+        single = self.single_precision
+        frame = self.turned_start(start, rotation, rounded(second_spread + start_angle), first_spread)
         sections = values[6009] + 1
         exponent = self.tree.level_extras[level][16002]
         made: list[CrossSection] = []
@@ -1048,14 +1161,14 @@ class GrowthOrder:
         distance = 0.0
         for k in range(sections):
             at = rounded(rounded(k / (sections - 1)) ** exponent) if k > 0 else 0.0
-            step = rounded(at * length - distance)
+            step = rounded(rounded(at * length) - distance) if single else rounded(at * length - distance)
             section_radius = rounded(self.read(level, 6006, at) * radius)
             flex = rounded(self.read(level, 6003, at) * flexibility)
-            frame = bend_toward_gravity(frame, gravity, self.read(level, 6017, at))
+            frame = bend_toward_gravity(frame, gravity, self.read(level, 6017, at), single=single)
             if k > 0:
                 first_spread = self.spread(level, 6000, at)
                 second_spread = self.spread(level, 6000, at)
-                frame = multiply(turn(second_spread, first_spread), frame)
+                frame = multiply(turn(second_spread, first_spread, first_in_double=single), frame, single=single)
                 previous = made[-1]
                 position = tuple(
                     rounded(previous.position[i] + rounded(previous.direction[i] * step)) for i in range(3)
@@ -1064,13 +1177,22 @@ class GrowthOrder:
             else:
                 position = start.position
             weight = self.wind_weight(level, start, flex, at)
-            made.append(CrossSection(direction(frame), position, section_radius, frame, distance, weight))
+            made.append(
+                CrossSection(direction(frame, single=single), position, section_radius, frame, distance, weight)
+            )
             if not frond:
-                rings.append(ring(made[-1], values[6008], at, flares, texture))
+                rings.append(ring(made[-1], values[6008], at, flares, texture, single=single))
                 self.vertices += rings[-1]
         self.finish_sections(made, rings, radius=radius, frond=frond, incoming_wind=start.wind_weight)
         self.children(level, seed, size, length, made=made, start=start)
         self.current = parent
+
+    def turned_start(self, start: BranchStart, rotation: float, first: float, second: float) -> Matrix:
+        """The parent's frame, rotated about the axis it hands over, then turned."""
+        single = self.single_precision
+        axis = transform(start.frame, start.axis, single=single)
+        frame = multiply(axis_rotation(rotation, axis, single=single), start.frame, single=single)
+        return multiply(turn(first, second), frame, single=single)
 
     def finish_sections(
         self, made: list[CrossSection], rings: list[list[Vertex]], *, radius: float, frond: bool, incoming_wind: float
@@ -1135,10 +1257,11 @@ class GrowthOrder:
         wind_level = tree_wind_level(self.tree)
         if level < wind_level:
             return 1.0
+        single = self.single_precision
         if level == wind_level:
-            return rounded(1.0 - flex * at)
+            return rounded(1.0 - (rounded(flex * at) if single else flex * at))
         if self.tree.properties.get(22000):
-            return rounded(start.wind_weight + (0.0 - start.wind_weight) * flex)
+            return _lerp(start.wind_weight, 0.0, flex, single)
         return 0.0
 
     def texture_mapping(
@@ -1155,22 +1278,24 @@ class GrowthOrder:
     def child_start(
         self, level: int, made: list[CrossSection], start: BranchStart, along: float, x: float
     ) -> BranchStart:
-        index = 0
+        single = self.single_precision
+        # Past the last section: Oblivion takes the first, Fallout 3 the one its previous child found.
+        index = self.found_section if single else 0
         for j in range(1, len(made)):
             if made[j].distance > along:
-                index = j - 1
+                index = self.found_section = j - 1
                 break
         here, there = made[index], made[index + 1]
-        fraction = rounded((along - here.distance) / (there.distance - here.distance))
-        position = tuple(
-            rounded(rounded(rounded(there.position[i] - here.position[i]) * fraction) + here.position[i])
-            for i in range(3)
-        )
+        if single:
+            fraction = rounded(rounded(along - here.distance) / rounded(there.distance - here.distance))
+        else:
+            fraction = rounded((along - here.distance) / (there.distance - here.distance))
+        position = tuple(_lerp(here.position[i], there.position[i], fraction, True) for i in range(3))
         wind_weight = start.wind_weight
         if level == tree_wind_level(self.tree) or self.tree.properties.get(22000):
-            wind_weight = rounded(here.wind_weight + (there.wind_weight - here.wind_weight) * fraction)
-        radius = rounded(here.radius + (there.radius - here.radius) * fraction)
-        factor = rounded(start.position_factor + (1.0 - start.position_factor) * x)
+            wind_weight = _lerp(here.wind_weight, there.wind_weight, fraction, single)
+        radius = _lerp(here.radius, there.radius, fraction, single)
+        factor = _lerp(start.position_factor, 1.0, x, single)
         if level + 1 <= 1:
             factor = rounded(factor * factor)
         return BranchStart(position, here.frame, here.direction, wind_weight, radius, factor)
@@ -1185,6 +1310,7 @@ class GrowthOrder:
         else:
             count = int(values[6012] / size * length)
         leaves = level + 1 >= len(self.tree.levels) - 1
+        self.found_section = 0
         for child in range(count):
             if leaves:
                 low, high = first, last
@@ -1193,10 +1319,15 @@ class GrowthOrder:
                 self.generator = Generator(seed)
                 low, high = first, last
                 if child == 0:
-                    low = rounded((last - first) * FIRST_CHILD_LOW + first)
-                    high = rounded((last - first) * FIRST_CHILD_HIGH + first)
+                    low = _lerp(first, last, FIRST_CHILD_LOW, self.single_precision)
+                    high = _lerp(first, last, FIRST_CHILD_HIGH, self.single_precision)
             position = self.uniform(low, high)
-            x = 1.0 if first == last else rounded((position - first) / (last - first))
+            if first == last:
+                x = 1.0
+            elif self.single_precision:
+                x = rounded(rounded(position - first) / rounded(last - first))
+            else:
+                x = rounded((position - first) / (last - first))
             if leaves:
                 self.leaf(level + 1, x, size, self.child_start(level, made, start, rounded(position * length), x))
             else:
@@ -1213,8 +1344,10 @@ class GrowthOrder:
         distance = rounded(self.read(level, 6004, x) * size)
         distance = rounded(max(distance / self.tree.levels[level][6009], MIN_LEAF_DISTANCE))
         angle = self.uniform(-180.0, 180.0)
-        frame = multiply(axis_rotation(angle, transform(at.frame, at.axis)), at.frame)
-        outward = direction(multiply(y_rotation(LEAF_TILT), frame))
+        single = self.single_precision
+        axis = transform(at.frame, at.axis, single=single)
+        frame = multiply(axis_rotation(angle, axis, single=single), at.frame, single=single)
+        outward = direction(multiply(y_rotation(LEAF_TILT), frame, single=single), single=single)
         centre = tuple(rounded(at.position[i] + rounded(outward[i] * distance)) for i in range(3))
         outward = _normalized(tuple(rounded(centre[i] - at.position[i]) for i in range(3)))
         base = self.sections[self.leaf_ancestor(self.current)][0].position

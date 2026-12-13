@@ -264,25 +264,19 @@ def test_branch_vertices_of_every_shipped_tree():
     assert not mismatches
 
 
-# Oblivion files whose leaf collisions fall within Fallout 3's last-bit differences in leaf centres,
-# which the model (Oblivion's arithmetic otherwise) doesn't reproduce.
-FALLOUT3_CENTRE_LIMITED = {
-    "obl/treequakingaspenfreesu.spt",
-    "obl/treesilverbirchforestfa.spt",
-    "obl/treesilverbirchforestsu.spt",
-}
-
-
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
-def test_fallout3_branch_and_leaf_counts():
-    """Fallout 3 counts children and tests leaf collisions in single precision: same branches and
-    leaves as its own growth, for every Fallout 3 tree and nearly every other."""
+def test_fallout3_growth_of_every_shipped_tree():
+    """Fallout 3's single-precision growth: branch vertex positions and leaf centres, bit for bit."""
     mismatches = []
-    for row in (row for row in _rows("spt-fo3-growth") if row["file"] not in FALLOUT3_CENTRE_LIMITED):
+    for row in _rows("spt-fo3-growth"):
         tree = read_spt(_shipped(row["file"]))
         order = GrowthOrder(tree, single_precision=True)
         order.grow(tree.properties[2005])
-        if (len(order.vertices), len(order.leaves)) != (int(row["vertices"]), int(row["leaves"])):
+        positions = b"".join(struct.pack("<3f", *vertex.position) for vertex in order.vertices)
+        centres = b"".join(struct.pack("<3f", *leaf.centre) for leaf in order.leaves)
+        got = (len(order.vertices), len(order.leaves), _digest16(positions), _digest16(centres))
+        want = (int(row["vertices"]), int(row["leaves"]), row["positions_sha256"], row["centres_sha256"])
+        if got != want:
             mismatches.append(row["file"])
     assert not mismatches
 
