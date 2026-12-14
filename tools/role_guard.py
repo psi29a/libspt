@@ -42,7 +42,7 @@ def is_oracle(path: str) -> bool:
 
 
 def is_library(path: str) -> bool:
-    return path.startswith(("include/", "src/"))
+    return path.startswith(("include/", "src/", "docs/library/"))
 
 
 def research_may(path: str) -> bool:

@@ -29,17 +29,34 @@ code, and you never will in this session. Read
 - `.spt` files from games are not test data in git. Build test input in the
   test, or from a writer in the tests.
 
-## 3. When the specification isn't enough
+## 3. Plan the documentation with the code
+
+The library is written for OpenMW to use, so the implementation plan
+includes thorough documentation of libspt as part of the work, not after it:
+
+- the public API: every type and function, what it takes, what it gives back,
+  ownership and lifetimes, errors, and which game's arithmetic it follows;
+- how an engine uses it, step by step, the way OpenMW will: load a `.spt`,
+  apply what the games set before growth, grow, take branch, frond and leaf
+  geometry and LODs, choose a LOD, and drive wind;
+- what stays the engine's job (rendering, shaders, wind animation) and what
+  the specification says about it;
+- a worked example that builds and runs in the tests.
+
+Write it in `docs/library/`, from the specification and the library's own code only.
+
+## 4. When the specification isn't enough
 
 Stop and say exactly what is missing or contradictory. The person opens an
 issue, and a research session answers it with a specification change. Don't
 guess, and don't take hints that bypass the specification.
 
-## 4. Finish
+## 5. Finish
 
 - `cmake --preset dev && cmake --build --preset dev && ctest --preset dev`
   must pass, clang-tidy included.
 - Commit with `Role: implementation`. Touch only `include/`, `src/`,
-  `tests/` (not `tests/oracles/`), and the CMake files for those.
+  `tests/` (not `tests/oracles/`), `docs/library/`, and the CMake files for
+  those.
 - Export this session's log, then `uv run tools/record_session.py implementation <log> <commits>`. This log may be attached to the pull
   request.

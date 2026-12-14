@@ -315,8 +315,20 @@ changes a few of the loaded tree's values first, the same way in each:
   2003 aren't used in play. [decompiled]
 - **Leaf groups.** 2 when the tree has three leaf maps or fewer, else 1
   (*Leaf placement*). [decompiled]
+- **Lighting.** Branch, leaf and frond lighting all dynamic: 8004 becomes 0
+  whatever the file says, so leaves hand out normals and their colours
+  aren't statically lit. [decompiled]
+- **Wind.** Branch, leaf and frond wind all computed by the engine on the
+  GPU (wind data handed out; *Branch wind data*, *Leaf placement*); the wind
+  strength set to 0 with the previous strength and phase left as they are
+  (*Wind settings*). [decompiled]
+- **The tree record's values.** Leaf dimming replaces 3010, and branch
+  dimming shades the branch colours (spt-in-play.md, *The tree record's
+  values*). [decompiled] [oracle: spt-record-dimming]
 
-Then they grow it with the seed of *The tree's seed*.
+Then they grow it with the seed of *The tree's seed*. What the games do
+with the grown tree, and the global settings they make at start, are in
+[spt-in-play.md](spt-in-play.md). [decompiled]
 
 ## Growth: the first steps
 
@@ -1251,12 +1263,10 @@ wind matrices in its own code: they are not part of the tree. [decompiled]
 - Fallout 3's C library's pow, cos, sin, arccos and arctangent could flip a
   float on some file that isn't shipped; none did on the shipped files or on
   80 growths with other seeds.
-- Oblivion also hands the tree values from its game record (branch and
-  leaf dimming, leaf angles), which INI settings can override; which of the
-  tree's values they replace isn't known yet.
-- How the engines animate wind (the wind matrices, and what they do with
-  the phase and the rates), and light branches and fronds from 8002, 8003,
-  8008 and 8009: the tree's own code never reads them.
+- 8002, 8003, 8008 and 8009: neither the tree's own code nor the games
+  read them (the games set every lighting method to dynamic and draw with
+  their own lighting; spt-in-play.md). How the engines animate wind is in
+  spt-in-play.md.
 - The leaf group count: the games set it (both: 2 with three leaf maps or
   fewer, else 1; 3 by default); it changes the cards and the number of phase
   draws, no positions. A library that grows trees as the games do uses the

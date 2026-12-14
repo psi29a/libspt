@@ -22,6 +22,7 @@ from libspt_re.spt_models import (
     Light,
     Tree,
     branch_and_frond_choice,
+    branch_colours,
     branch_lod_keys,
     branch_strip,
     branch_weight,
@@ -48,7 +49,13 @@ from libspt_re.spt_models import (
     tree_wind_level,
     x87,
 )
-from libspt_re.spt_oracles import CHOSEN_WIND_MATRICES, TREE_SIZE_CONVERSION, patch_fronds, without_block
+from libspt_re.spt_oracles import (
+    CHOSEN_WIND_MATRICES,
+    IN_PLAY_DIMMING,
+    TREE_SIZE_CONVERSION,
+    patch_fronds,
+    without_block,
+)
 
 ORACLES = Path(__file__).resolve().parents[2] / "tests" / "oracles"
 CURVE_READ_POINTS = tuple(rounded(x) for x in (0.0, 0.1, 0.25, 0.333, 0.5, 0.77, 0.999, 1.0))
@@ -368,6 +375,62 @@ def test_growth_in_play():
         }
         if any(row[column] != value for column, value in got.items()):
             mismatches.append(row["file"])
+    assert not mismatches
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_in_play_arrays():
+    """Everything the games set before growth: size, dynamic lighting, leaf groups and the record's dimming."""
+    branch_dimming, leaf_dimming = (rounded(value) for value in IN_PLAY_DIMMING)
+    mismatches = []
+    for row in _rows("spt-in-play-arrays"):
+        tree = read_spt(_shipped(row["file"]))
+        for tag in (2006, 2007):
+            tree.properties[tag] = rounded(TREE_SIZE_CONVERSION * tree.properties[tag])
+        tree.lighting[8004] = 0
+        tree.leaf[3010] = leaf_dimming
+        order = GrowthOrder(tree)
+        order.leaf_groups = 2 if len(tree.leaf_maps) <= 3 else 1
+        order.grow(tree.properties[2005])
+        colours = branch_colours(order, branch_dimming)
+        branch_lod_keys(order, [branch_weight(sections) for sections in order.sections])
+        leaves = leaf_lods(order)[0] if order.leaves else []
+        arrays = leaf_arrays(order, leaves, 0) if leaves else {}
+        got = {
+            "vertices": str(len(order.vertices)),
+            "leaves": str(len(leaves)),
+            "positions_sha256": _floats16(vertex.position for vertex in order.vertices),
+            "branch_colours_sha256": _digest16(struct.pack(f"<{len(colours)}I", *colours)),
+            "centres_sha256": _digest16(arrays.get("centres", b"")),
+            "cards_sha256": _digest16(arrays.get("cards", b"")),
+            "leaf_colours_sha256": _digest16(arrays.get("colours", b"")),
+            "leaf_normals_sha256": _digest16(arrays.get("normals", b"")),
+        }
+        if any(row[column] != value for column, value in got.items()):
+            mismatches.append((row["file"], [column for column, value in got.items() if row[column] != value]))
+    assert not mismatches
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_record_dimming():
+    """The tree record's leaf dimming replaces 3010; its branch dimming shades the branch colours."""
+    mismatches = []
+    for row in _rows("spt-record-dimming"):
+        tree = read_spt(_shipped(row["file"]))
+        tree.leaf[3010] = rounded(float(row["leaf_dimming"]))
+        order = GrowthOrder(tree)
+        order.grow(tree.properties[2005])
+        colours = branch_colours(order, rounded(float(row["branch_dimming"])))
+        branch_lod_keys(order, [branch_weight(sections) for sections in order.sections])
+        leaves = leaf_lods(order)[0] if order.leaves else []
+        got = {
+            "vertices": str(len(order.vertices)),
+            "leaves": str(len(leaves)),
+            "branch_colours_sha256": _digest16(struct.pack(f"<{len(colours)}I", *colours)),
+            "leaf_colours_sha256": _digest16(leaf_arrays(order, leaves, 0)["colours"] if leaves else b""),
+        }
+        if any(row[column] != value for column, value in got.items()):
+            mismatches.append((row["file"], row["branch_dimming"], [c for c, v in got.items() if row[c] != v]))
     assert not mismatches
 
 

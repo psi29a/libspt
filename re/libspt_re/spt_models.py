@@ -1046,6 +1046,27 @@ def pack_colour(colour: Vector, shade: int | None = None) -> int:
     return 0xFF000000 | channels[2] << 16 | channels[1] << 8 | channels[0]
 
 
+def branch_colours(order: "GrowthOrder", dimming: float) -> list[int]:
+    """Branch vertex colours with the branch dimming the games take from the tree record (0 in the file)."""
+    colours: list[int] = []
+    first_children = order.tree.levels[0][6010]
+    for factor, x, level, count in order.ring_inputs:
+        shade_start = factor
+        if level == 0:
+            if x == 0.0:
+                shade_start = 0.0
+            elif x >= first_children:
+                shade_start = rounded(-first_children / (1.0 - first_children)) if first_children != 1.0 else -math.inf
+            else:
+                shade_start = 1.0
+        shade = rounded((1.0 - shade_start) * x + shade_start)
+        if level == 0:
+            shade = rounded(shade * shade)
+        value = rounded(dimming * shade + (1.0 - dimming))
+        colours += [pack_colour((value, value, value))] * count
+    return colours
+
+
 def unpack_colour(colour: int) -> Vector:
     return tuple(rounded(((colour >> shift) & 0xFF) / 255.0) for shift in (0, 8, 16))
 
@@ -1145,6 +1166,7 @@ class GrowthOrder:
         self.starts: list[BranchStart] = []
         self.branch_levels: list[int] = []
         self.vertices: list[Vertex] = []
+        self.ring_inputs: list[tuple[float, float, int, int]] = []
         self.normals: list[Vector] = []
         self.branch_start: Callable[[int, int], BranchStart | None] = lambda level, index: None
         self.found_section = 0  # the section the last child grew from
@@ -1226,11 +1248,15 @@ class GrowthOrder:
                 CrossSection(direction(frame, single=single), position, section_radius, frame, distance, weight)
             )
             if not frond:
-                rings.append(ring(made[-1], values[6008], at, flares, texture, single=single))
-                self.vertices += rings[-1]
+                self.add_ring(rings, ring(made[-1], values[6008], at, flares, texture, single=single), start, at, level)
         self.finish_sections(made, rings, radius=radius, frond=frond, incoming_wind=start.wind_weight)
         self.children(level, seed, size, length, made=made, start=start)
         self.current = parent
+
+    def add_ring(self, rings: list[list[Vertex]], made: list[Vertex], start: BranchStart, x: float, level: int) -> None:
+        rings.append(made)
+        self.vertices += made
+        self.ring_inputs.append((start.position_factor, x, level, len(made)))
 
     def turned_start(self, start: BranchStart, rotation: float, first: float, second: float) -> Matrix:
         """The parent's frame, rotated about the axis it hands over, then turned."""

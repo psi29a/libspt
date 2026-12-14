@@ -1,0 +1,217 @@
+# The engine around SpeedTree in play (Oblivion, research notes)
+
+Addresses are Oblivion's unless marked. How each was found is in the text;
+scratch scripts are in `re/work/` (not in git).
+
+## One grown tree per TREE record
+
+- `0x0055f800` (placed tree) → `0x0055ed30(out, form, seed)`: cache per form
+  from `0x0055ec20` (map `0x0055e000`, vector of **one** model, `*puVar4 = 1`).
+  The loop at `0x55eda5` runs while index < 1 (`cmp eax, 1` at `0x55ee34`):
+  slot empty → build a new model (`0x00560960`, 0x58 bytes); slot holds a
+  model whose seed (model +0x48) equals the wanted seed → share it;
+  otherwise → **share the existing model anyway** (`0x55ee1d`). So every
+  reference of one TREE form shows the tree grown for the first reference
+  that asked, whatever its own seed.
+- Fallout 3: `0x006cae90` (critical section `0x01224124`), one slot per form
+  (`0x006cafe0`), seed compared at model +0x40 (`piVar7[0x10]`), mismatch →
+  the existing model. Same rule.
+- Record loader `0x004bad20` (TESObjectTREE, vtable `0x00a44fb4`): CNAM 32
+  bytes → form +0x58…+0x77; BNAM 8 bytes → +0x78; SNAM → seed list +0x48
+  (zero seeds skipped, `cmp [edi], 0` at `0x4baed3`); ICON → +0x3c (leaf
+  texture, string at +0x40); MODL → +0x24.
+- Getters (vtable slots): 0x134 +0x58, 0x13c +0x5c, 0x144 +0x60, 0x14c +0x64,
+  0x154 +0x68, 0x15c +0x6c (`fild`: an int), 0x164 +0x70, 0x16c +0x74.
+
+## The record's values (`0x00560ac0`, BSTreeModel slot 3, before Compute)
+
+`0x00560600` calls slot 3 (`*param_1 + 0xc`) before `Compute` (`0x0078cca0`),
+so these apply to growth. INI settings (`[SpeedTree]`, value then name
+pointer): fTreeForceLLA `0x00b12600`, fTreeForceCS `0x00b12608`,
+fTreeForceBranchDimming `0x00b12610`, fTreeForceLeafDimming `0x00b12618`,
+fTreeForceMinBudAngle `0x00b12620`, fTreeForceMaxBudAngle `0x00b12628`, all
+−1; fTreeLODExponent `0x00b125f8` (1.0). 90.0 at `0x00a430cc`.
+
+| Setting | Else from | Valid | Goes to | Effect |
+| -- | -- | -- | -- | -- |
+| fTreeForceBranchDimming | CNAM[3] (+0x64) | 0…1 | inner +0x8c (`0x007870e0`) | branch colours (below) |
+| fTreeForceLeafDimming | CNAM[4] (+0x68) | 0…1 | inner +0x88 (`0x00787100`) = field 3010 | leaf shading |
+| fTreeForceCS | CNAM[0] (+0x58) | ≥ 0 | model +0x44 → STLSPData +0xc → c17.y | leaf normal bend |
+| fTreeForceMin/MaxBudAngle | CNAM[1], CNAM[2] (+0x5c, +0x60) | 0 ≤ min ≤ max ≤ 90, both read from the record if either INI value is out | inner +0xb4, +0xb8 (`0x00787160`, `0x00787180`) | none: nothing reads them |
+
+Leaf data object = inner +0x84 (`[0x00b429b8]`): +0 3009, +4 3010, +8 branch
+dimming (no file field, 0), +0xc 3008, +0x20 3007, +0x24 3000, +0x28 3002,
++0x2c 3001, +0x30/+0x34 the two angles. Found with Unicorn write and read
+hooks (`re/work/inner_writes.py`, `inner_reads.py`, `who_reads.py`): during
+Compute and every geometry, wind, lighting and LOD call the oracles make,
++0xb4/+0xb8 are never read; +0x8c is read only in the ring builder; +0x88
+at `0x791c34` (leaf shading).
+
+fTreeForceLLA and fTreeLODExponent: referenced only by their registration
+(`0x009f9211`, `0x009f91b1`) and static init; never read. fTreeWindVariance
+(game setting `0x00b39e20`, default 0.05 from `0x00a43328`): same.
+
+Then the slot loads textures: `Textures\Trees\Branches\` + the 2000 name with
+its extension replaced by `dds`; `Textures\Trees\Leaves\` + the form's ICON;
+and a third (composite) through `0x004b9c40`.
+
+## Branch colours (ring builder `0x0078feb0`)
+
+Colour per ring = d · s + (1 − d), d = inner +0x8c, s = ((1 − p) · x + p),
+squared when the ring's level (arg 11) is 0; constant 1 when
+`[0x00b429b8]` is null. x = the section's x (arg 3), p = arg 4:
+
+- level > 0: the branch's position factor (generator arg 6);
+- trunk, first section: 0 (`0x792e41` stores 0, `eax` = level);
+- trunk, later sections (`0x793409`…): 1 when x < 6010 of level 0 (the
+  fcompp at `0x79341f`, unordered also gives 1), else 6010 · (−1, double at
+  `0x00a3d360`) / (1 − 6010).
+  Packed with alpha 1 through `0x00796230` → `0x007944c0` into mesh +0x58;
+  handed out as branch geometry word 5. Checked on all 149 files with d = 0.5
+  and 0.15 (`re/work/branch_dim_all.py`): 298 of 298 equal.
+
+The engine's branch mesh (`0x005616f0`, BSTreeModel) builds NiTriStripsData
+(`0x00719cb0`) with no colour array, and no branch shader declares a colour
+input: branch dimming changes nothing on screen in Oblivion. It also
+replaces NaN normals (the `__isnan` loop) with `0x00b258e8` = (0, 0, 1)
+(NiPoint3 in .data).
+
+## Engine wind driver (`0x0055e060`, from `0x0055fa50` each frame)
+
+Not SpeedTreeRT code: it sits with the game's tree manager, reads game
+settings and the weather's wind speed (tree manager +0x1c), and builds
+matrices with D3DX.
+
+Per frame (`0x0055fa50`): time += frame delta (`0x00b33e9c`), SetTime; SetCamera
+(`0x0078d140`) with the camera position (+0x88…) and −(+0x64, +0x70, +0x7c);
+the wind speed from the sky (`0x00b333a0` +0x5c → +0xc0, 0 inside); then:
+
+For i in 0…3:
+
+1. phase[i] (`0x00b39f00`) = rounded(phase[i] + dt); if speed ≠ 0:
+   phase[i] = rounded(phase[i] · prevSpeed / speed) (prevSpeed `0x00b39f10`,
+   set to the speed on the first call and after the loop).
+2. w = rounded(speed · 20.0) (double `0x00a46e48`).
+3. a = sin(rounded(rounded(F[i][0] · w) · phase[i])), b =
+   cos(rounded(rounded(F[i][1] · w) · phase[i])) (CRT sin `0x00986300`, cos
+   `0x00986000`), F at `0x00b12538`: (0.15, 0.17), (0.25, 0.15), (0.19,
+   0.05), (0.15, 0.22).
+4. i = 2: sum = |a| + |b| (float steps).
+5. `0x007f1760(i, A · a, A · b)` with A = rounded(speed · 0.61) (double
+   `0x00a65198`): D3DXMatrixRotationYawPitchRoll(yaw, pitch, 0), transposed,
+   stored at `0x00b467b8` + 64 i ("WindMatrices", c18…c33 for leaves and
+   fronds, c38… for branches).
+
+Then `0x007f0210(rockAmount, rustleAmount, rockStep, rustleStep)`:
+rockAmount = ((1 − RAS) + RAS · sum · 0.5) · speed → `0x00b46778`;
+rustleAmount = (RuAS · sum · 0.5 + (1 − RuAS)) · speed → `0x00b46788`;
+rock time `0x00b4672c` += RTS · dt · (RSS · sum · 0.5 + (1 − RSS));
+rustle time `0x00b46730` += dt · RuTS · (sum · RuSS · 0.5 + (1 − RuSS)).
+Game settings (`0x009f8f80`…`0x009f90b0`, value at the address):
+fLeafRockTimeScale `0x00b39e28` (2.0), fLeafRustleTimeScale `0x00b39e30`
+(0.5), fLeafRockSpeedSwayInfluence `0x00b39e38` (1), fLeafRustleSpeedSway…
+`0x00b39e40` (1), fLeafRockAmountSway… `0x00b39e48` (1), fLeafRustleAmountSway…
+`0x00b39e50` (1). The exact x87 order is in the disassembly at `0x55e1af`.
+
+## Leaf shader (`SpeedTreeLeafShader`, `0x007f0250`…, data `STLSPData`)
+
+Constant registration `0x007f0840`…`0x007f09bc` (+ `0x007f16f0`): c0–3
+WorldViewProjTranspose, c5 Ambient, c6/c7 Diff colours, c8 FogParam, c9
+FogColor, c10 Tree Dimmer (`0x00b42ea8`, only when `0x00b43070`), c11–c16
+"grouped constants" from `0x00b46738` (6 registers: LightVector, LightPos,
+BillboardRight `0x00b46758`, BillboardUp `0x00b46768`, RockParams
+`0x00b46778`, RustleParams `0x00b46788`), c17 TreeData `0x00b467a0`, c18–c33
+WindMatrices `0x00b467b8`, c34–c81 leaf data (48 registers, copied per draw
+from STLSPData).
+
+STLSPData (`0x007f1810`, RTTI `.?AVSTLSPData@@`, built in `0x005622b0`): +0xc
+model +0x44 (CS), +0x10 wind settings +0x3c (field 21000, reader
+`0x78e1bd`), +0x14 +0x40 (21001, `0x78e1a7`), +0x18 form slot 0x164 (CNAM[6],
+rock speed), +0x1c slot 0x16c (CNAM[7], rustle speed), 0x300-byte leaf table
+(48 vec4) filled per frame by `0x007f18a0` from SpeedTree's
+GetLeafBillboardTable (`0x0078c280` → `0x00798300`) in `0x00560220`.
+
+Per draw (`0x007f0bc0`): `0x00b4677c` = STLSPData +0x18 · rock time,
+`0x00b4678c` = +0x1c · rustle time, `0x00b46780` = +0x14, `0x00b46790` = +0x10,
+`0x00b467a4` = +0xc. So c15 = (rockAmount, rockSpeed · rockTime, 21001, 0),
+c16 = (rustleAmount, rustleSpeed · rustleTime, 21000, 0), c17 = (0, CS, 0, 0).
+
+Leaf vertices (`0x005622b0`, per leaf LOD): GetGeometry(leaves, LOD); four
+vertices per leaf, all at the leaf centre, same normal; texture coordinates
+from the card (reversed when the tree has two leaf maps with different
+textures, `bVar7`); blend = (wind weight, 4 · wind matrix byte, (corner +
+4 · entry) + shade, size[LOD]); corner k runs 2, 3, 0, 1; shade = colour
+byte 1 / 255 (`0x00a3ddd8`), 1.0 replaced by `0x00a65520`; size[LOD] = 1 +
+LOD · inner +0x24 (`0x0078a740`, GetLeafLodSizeAdjustments). Indices per
+leaf: u+3, u+1, u+2, u, u+1, u+3.
+
+Shaders: `Data\Shaders\shaderpackage0NN.sdp` (count, then 256-byte name,
+size, D3D9 bytecode). Disassembled with vkd3d-shader
+(`re/work/d3dasm.py`, `re/work/dump_st.py`), interpreted by
+`re/work/vsinterp.py`. STLEAF000.vso (package 010–019): rock =
+c15.x · c15.z · sin(π (v3.z / 48 + c15.y)); rustle likewise with c16. The
+corner c = v3.w · leafdata[round(v3.z)]; offset = (cos r · c.y − sin r ·
+c.z) · R′ + (sin r · c.y + cos r · c.z) · U′, R′, U′ = BillboardRight, Up with
+their x, y turned by the rustle angle; position = v0 + offset; then
+position + (W[v3.y] · position − position) · v3.x. Normal = normalise(
+normalise(c) · c17.y + v1); light = clamp(n · c11) · c6 · c10.x + c5,
+times frac(v3.z) (the shade). Checked against `re/work/leaf_vs_check.py`
+to the shader's sine approximation (5e-7).
+
+Branch vertex shader (STB2000.vso): position + (W[floor(v5.y)] · position −
+position) · v5.x; no colour input. Frond shaders take a colour.
+
+Card index, not entry: the engine's per-leaf byte is the GetGeometry leaf
+table word 5 (card = groups · entry + group); the corner table is
+`[tree+8]` (`0x0078c280` → `0x00798300`: memcpy of [obj+0x10] for
+[obj+0x1c] · [obj+8] · 0x80 bytes), written by `0x00798c0d`… during the
+leaf GetGeometry, and is the LOD-0 corners (S = 1) for every card whatever
+LOD was asked (checked at LODs 0, 1, 2). 48 registers = 12 cards = the
+games' group rule (2 groups for ≤ 3 maps, else 1).
+
+The address register: vs_1_1 `mov a0.x` floors; Fallout 3's vs_2_0 does
+`frc` + `add` before `mova` (round), i.e. floor as well. So the shade h
+(≤ 0.99) never moves the corner index.
+
+Fallout 3: leaf mesh builder `0x006cd6a0` (same packing; cap 0.99 at
+`0x00f63f50` when the shade ≥ 1). Record values `0x006cbaa0` (same rule;
+form slots 0x1ac branch dimming, 0x1b4 leaf dimming, 0x194 CS, 0x19c/0x1a4
+angles; INI values `0x01105114`, `0x01105120`, `0x01105108`, `0x0110512c`,
+`0x01105138`; 90 at `0x00f668a8`). fTreeForceLLA and fTreeLODExponent have
+no code references. Wind driver `0x006cb220`: same as Oblivion but sin and
+cos come from 512-entry tables `0x01325c20` / `0x01326420` filled by
+`0x00cacc80` (u += 0.012271846644580364 as float, sin/cos in double,
+stored as float), index = cvttss2si(((speed · 20) · F) · phase · 81.4873…)
+& 0x1ff, SSE single precision; |x| by `andps 0x7fffffff`. Matrices
+`0x00bac180` (D3DX, same), leaf values `0x00bad810` (globals `0x013203b0`,
+`0x013203c0`, `0x01320360`, `0x01320364`). Game settings at `0x01105084`…
+(value at +4 after a vtable, name at +8): same names and defaults.
+
+Pixel shaders (Oblivion): STLEAF2000.pso = texture.rgb · t1.rgb, alpha =
+texture alpha; STLEAF2001.pso adds fog lerp with t2. Branch STB100x.pso:
+the game's ambient / normal-map diffuse / point-light passes (BaseMap,
+NormalMap, attenuation maps). STB2000.vso: wind as for leaves, no colour.
+
+Distant billboard (`0x004ba780`, from LOD-land code `0x00437600`,
+`0x00437e60`): built when not (0 < BNAM[0] ≤ 200, double `0x00a37478`) and
+not (0 < BNAM[1] ≤ 350, `0x00a44f64`); quad `0x004ba3c0`: h = BNAM[1], or
+1400 (`0x00a451d0`) when ≤ 0; vertices (−h/2, 0, 0), (−h/2, up h), (h/2,
+up h), (h/2, 0, 0) with "up" z or y by a flag; normals (0, 1, 0); texture
+coordinates (1, 1), (1, 0), (0, 0), (0, 1). Texture `0x004b9c40`:
+"Textures\\Trees\\Billboards" + the MODL path up to its '.', + ".dds"
+(Oblivion's MODL paths start with '', e.g. `\Dbush16.spt`).
+
+Canopy shadow: `Data\Textures\Trees\CanopyShadow.dds` loaded by
+`0x0055fdf0` / `0x00560110` for the land and grass (iCanopyShadowScale
+`0x00b12630` 512, fCanopyShadowGrassMult `0x00b12638` 1.0, copied each frame
+in `0x0055fa50`); not tree geometry.
+
+Per-frame LOD (`0x00560220`, BSTreeModel slot 1): SetCamera from the node
+(+0x88…), ComputeLodLevel (`0x0078bfb0`) then GetLodLevel unless
+bForceFullLOD (`0x00b125f0`, copied to the tree manager +0x23 at
+`0x0055e8a8`), which sets LOD 1.0 (`0x0078c110`); then GetLodValues
+(`0x00787dc0`) for per-LOD alphas (vtable 0xd0, 0xd4 of the node).
+
+CNAM[5] (int, getter slot 0x15c): many records hold 0xcdcdcdcd there
+(uninitialised in the editor); its one virtual call through slot 0x15c
+(`0x005ed845`) is on another class's object. No tree use found.
