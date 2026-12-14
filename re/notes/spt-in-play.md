@@ -242,9 +242,9 @@ general lighting pixel shaders. Oblivion's tree code loads only the branch
 texture (`0x00560ac0`). The tree node builder (`0x005610c0`) passes the
 branch geometry to the general set-up `0x007b8940` → `0x007b7fc0`, which
 loads normal maps in `0x007d1920` / `0x007d8160` through the name helper
-`0x007b4160` (strip the extension, cut at the last '_' after the last '\',
-add the suffix "_n" at `0x00a3cf00` and the extension; "Data\" prefix
-unless the path starts '\', has ':' second, or starts "data"). "%s_n.dds"
+`0x007b4160` (strip the extension, cut at the last '\_' after the last '',
+add the suffix "\_n" at `0x00a3cf00` and the extension; "Data" prefix
+unless the path starts '', has ':' second, or starts "data"). "%s_n.dds"
 (`0x0046ff20`) is only face/hair preloading.
 Fallout 3 loads the base texture and its "\_n" normal map (`0x006cbaa0`,
 suffix `0x00f46638`). Fallout 3's classes: SpeedTreeShaderPPLightingProperty,
