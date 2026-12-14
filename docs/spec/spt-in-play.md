@@ -132,6 +132,25 @@ vertex is moved by wind on the GPU: with *P* the position, *w* the wind
 weight and *M* the vertex's wind matrix (spt-growth.md, *Branch wind data*):
 *P* + (*M* · *P* − *P*) · *w*. [game]
 
+Branches are lit the way both games light any other object with per-pixel
+lighting: the branch shading is built on the games' general lighting shader,
+and only the vertex step (the wind above) is the tree's own. [decompiled]
+[game] So, per pixel, with the normal map in the tangent space the library
+hands out (its normal, tangent and binormal per vertex):
+
+- an ambient pass: the branch texture times the ambient colour;
+- the sun: the branch texture times (the normal-map normal · the light
+  direction, clamped to 0…1) times the light's colour, added to the ambient;
+- each nearby point light likewise, with the light's attenuation, and a
+  specular term from the normal map's alpha;
+- fog, and on cards that have them, shadows, by the same rules as every
+  other object. [game]
+
+No colour from the branch vertices is used. Fallout 3 loads the branch's
+normal map itself (*Textures*); Oblivion's tree code loads only the branch
+texture and its lighting takes the normal map from the same name with `_n`
+added, as for its other objects. [decompiled] [hypothesis]
+
 ## Drawing leaves
 
 The engines build their own leaf meshes from the leaf geometry of each leaf
@@ -174,6 +193,9 @@ the LOD's size factor, *R* and *U* the camera's right and up vectors, *z* =
    light = clamp(normal · light direction, 0, 1) · diffuse · sun dimmer +
    ambient; its red, green and blue are multiplied by *h*.
 
+Per pixel, a leaf is the leaf texture's colour times that light, with the
+texture's alpha; one variant then blends toward the fog colour. [game]
+
 The shaders compute sin(π *x*) through a fraction: Fallout 3 as
 sin(2π · frac(0.499999583 · *x* + 0.5) − π), Oblivion as cos(2π ·
 frac(0.499999553 · *x* + 0.25) − π) with a polynomial for the cosine; the
@@ -201,7 +223,10 @@ starts with a backslash) up to its first dot, then `.dds`. [decompiled] [game]
 ## Collision and physics
 
 The library hands collision objects back as the file has them, not scaled by
-the tree's size. [decompiled] Oblivion and Fallout 3 build the tree's
+the tree's size. [decompiled] The games read them only when the INI setting
+`bTreeTops` (`[HAVOK]`) is on; it is off in the executables and in the INI
+files both games ship, so by default no physics shape comes from the tree
+file. [decompiled] [game] With it on, Oblivion and Fallout 3 build the tree's
 physics shapes from them, scaling every position and size by `fTreeSizeConversion` (10, as
 the tree itself) times the reference's scale, then by the physics unit 0.14287672936916351 (Oblivion
 a double, Fallout 3 the float nearest it): [decompiled]
@@ -211,6 +236,12 @@ a double, Fallout 3 the float nearest it): [decompiled]
   raised by *r* to the position raised by (second size − *r*);
 - type 2, a box: half the three sizes, its centre the position raised by
   half the third size.
+
+That is for a tree with one collision object. With more than one, every
+object must be a sphere: the spheres (centre and radius, scaled as above)
+become one shape made of all of them, and any other type is left out
+(Oblivion warns "Multiple bounding volumes around a tree must all be
+spheres."; Fallout 3 skips it silently). [decompiled]
 
 The user data string can carry `~CF` and a digit, which replaces the game
 setting `iCollFreq` for the tree's physics in Oblivion (Fallout 3 doesn't
@@ -263,6 +294,8 @@ writing *m*(*X*) = *s* · *X* · 0.5 + (1 − *X*): [decompiled] [game]
 | A NaN branch normal | drawn as (0, 0, 1) | [decompiled] |
 | Leaf vertex with *h* = 0.99 | still the corner ⌊*corner* + 4 × *card*⌋ | [game] |
 | Leaf shader on random inputs | position within the shaders' sine error (3·10⁻⁷ Fallout 3, 4·10⁻⁴ Oblivion), colour exact | [game] |
+| `bTreeTops` off (the default) | the collision objects aren't read | [decompiled] [game] |
+| Two collision objects, a sphere and a capsule | one shape of the sphere only | [decompiled] |
 | A file with 12000, grown at 10 × its size | the library's collision objects unchanged; the game's shapes 10 × the reference's scale × the physics unit | [decompiled] |
 | The game's geometry requests | branches and leaves only, never fronds or the library's billboards | [decompiled] |
 | Record BNAM 270 × 270 (a bush) | no distant billboard | [decompiled] [game] |
@@ -276,12 +309,10 @@ writing *m*(*X*) = *s* · *X* · 0.5 + (1 − *X*): [decompiled] [game]
   both games, in every package, moves leaves exactly as *Drawing leaves*
   says; they differ only in lighting: fog, one point light, and the
   packages for older cards leave out the sun dimmer. [game]
-- Fronds' shaders, and how the branch and leaf pixel shaders light (they
-  use the games' usual per-pixel lighting with normal maps; leaves are the
-  texture times the vertex light above, alpha from the texture), aren't
-  specified in detail.
+- Fronds' shaders aren't specified: the games never draw fronds.
+- The exact per-pixel formulas of the games' general lighting (shared with
+  every lit object, not tree code), and where Oblivion finds a branch's
+  normal map.
 - The record's sixth value: no use on trees was found.
-- How several collision objects combine into one physics shape (a list of
-  the shapes above, as far as read).
 - Fallout 3's distant trees use its own LOD system (files listed per
   worldspace); not read.

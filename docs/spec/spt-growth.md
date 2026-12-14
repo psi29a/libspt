@@ -58,13 +58,27 @@ in the emulator, obl/shrubazaleafa moves by up to 4.3 · 10⁻⁶ and
 obl/treescotchpineforest by up to 1.2 · 10⁻⁴; Fallout 3's x87 steps (the
 uniform draw, frond heights) change its trees too. [observed]
 
-Both games reach growth two ways: a queued loading task (`QueuedTreeModel`),
-and the tree form's own call (`TESObjectTREE`). [decompiled] Which thread
-runs each in play isn't known. The queued task presumably runs on a loader
-thread at 53 bits, and the direct call on the main thread, which created the
-device, at 24 bits. If so, the same tree can come out in two versions, a few
-millionths of its size apart. [hypothesis] The formulas here, and the
-oracles, are the 53-bit version.
+Which thread grows a tree, in Oblivion: [decompiled]
+
+- The Direct3D device is created on the main thread, during start-up, right
+  after the game's window. So the main thread runs the x87 at 24 bits.
+- A tree is grown in one of two places. A queued loading task grows it on
+  one of the game's file-loading worker threads; the loading of a
+  reference's 3D grows it directly when no grown tree is cached for the
+  record yet, on whichever thread loads that reference (the main thread for
+  references loaded straight away, a worker thread for queued ones).
+- The worker threads are made by the game and never change the x87's
+  precision, so they keep the precision a new Windows thread starts with,
+  53 bits. [hypothesis: Windows' default for a new thread]
+
+So a tree streamed in with the world is grown at 53 bits, as the formulas
+here and the oracles have it; a tree grown on the main thread, which
+happens only when its reference is loaded straight away and its record has
+no grown tree yet, comes out at 24 bits, a few millionths of its size
+apart. Since a record keeps one grown tree (spt-in-play.md), whichever comes
+first decides for every reference of it. [decompiled] Fallout 3 has the
+same two places; its threads weren't traced, and its growth runs in SSE
+single precision anyway, so only its few x87 steps can differ.
 
 ### Fallout 3's arithmetic
 
@@ -309,8 +323,9 @@ changes a few of the loaded tree's values first, the same way in each:
   everything that reads 2006 (the size draw, the leaf sizes) reads the new
   value. [decompiled] [oracle: spt-in-play]
 - **LOD distances.** 2003 (near) becomes rounded(*m* · 2048) and 2001 (far)
-  rounded(*m* · 16384), *m* the INI setting `fLODMultTrees` (1.2 unless the
-  INI says otherwise); 2048 and 16384 are the game settings
+  rounded(*m* · 16384), *m* the INI setting `fLODMultTrees` (`[LOD]`; 1.2
+  in Oblivion's executable and in the INI it ships, while Fallout 3's
+  shipped INI sets 0.5 over its executable's 1.2); 2048 and 16384 are the game settings
   `fTreeNearDistanceBase` and `fTreeFarDistanceBase`. The file's 2001 and
   2003 aren't used in play. [decompiled]
 - **Leaf groups.** 2 when the tree has three leaf maps or fewer, else 1
@@ -1252,9 +1267,8 @@ wind matrices in its own code: they are not part of the tree. [decompiled]
 
 ## Open questions
 
-- Which thread grows a tree in play, and so whether the game's x87 runs at
-  53 or 24 bits for it (*The x87's precision in the games*). Answering it
-  needs the running game.
+- Windows' starting x87 precision for a new thread (53 bits) is assumed,
+  not observed; and Fallout 3's loading threads weren't traced.
 - New Vegas: whether it chooses seeds and computes like Fallout 3 (its code
   can't be read without removing its copy protection).
 - A tree without 22000 gets the flag of the tree read before it, so the

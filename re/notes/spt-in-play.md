@@ -215,3 +215,64 @@ bForceFullLOD (`0x00b125f0`, copied to the tree manager +0x23 at
 CNAM[5] (int, getter slot 0x15c): many records hold 0xcdcdcdcd there
 (uninitialised in the editor); its one virtual call through slot 0x15c
 (`0x005ed845`) is on another class's object. No tree use found.
+
+## Collision in practice
+
+`0x00565510` (from the node builder `0x005610c0`) is the only caller of the
+collision count `0x00787d90` and runs only when bTreeTops:HAVOK
+(`0x00b1274c`) is 1; it is 0 in the exe and in Oblivion_default.ini, and
+Fallout 3 (`0x0110517c`, `0x006cf9f0`) the same. One object: sphere
+(`0x00532090` radius, wrapped in a transform `0x00563af0`), capsule
+(`0x00563bb0`), box (`0x00564bf0`, transform). Several: spheres only, others
+skipped with "Multiple bounding volumes around a tree must all be spheres."
+(Fallout 3 silently), into bhkMultiSphereShape (`0x00563a30` →
+`0x008b76e0`). Scale `local_108` = fTreeSizeConversion · reference scale,
+times 0.1428767293691635 (`0x00a39088`; Fallout 3 float `0x00f410f0`).
+
+fLODMultTrees: Fallout 3's exe default 1.2 (`0x011ff6f4`), Fallout_default.ini
+0.5; the quality presets don't set it.
+
+## Branch lighting
+
+SpeedTreeBranchShader (vtable `0x00a9459c`) derives from ShadowLightShader
+(RTTI hierarchy: BSShader, NiD3DDefaultShader …): the general per-pixel
+lighting. Its own shaders are STB1%03i.vso/.pso (`0x00810491`, `0x00810881`)
+and STB2%03i.vso (`0x00810583`); the STB2 vertex shaders pair with the
+general lighting pixel shaders. Oblivion's tree code loads only the branch
+texture (`0x00560ac0`); "%s_n.dds" (`0x0046ff20`) is used by face and hair
+preloading, so where the branch normal map comes from isn't settled.
+Fallout 3 loads the base texture and its "\_n" normal map (`0x006cbaa0`,
+suffix `0x00f46638`). Fallout 3's classes: SpeedTreeShaderPPLightingProperty,
+SpeedTreeBranchShaderProperty.
+
+## Fallout 3 distant trees
+
+TreeTypes.lst reader `0x005c3ec0` (count, 32-byte records into the array
+`0x010fd810`, count `0x010fd814`, per-type mesh `0x005c42a0`); atlas
+TreeSwampLOD.dds when the worldspace name starts "DLC4", else
+TreeDeadLOD.dds. Block file: BGSDistantTreeBlock ctor `0x005c2b20` (path
+"Data\\Meshes\\Landscape\\LOD%s\\Trees%s.Level%i.X%i.Y%i.DTL"), load task
+BGSDistantTreeBlockLoadTask (vtable `0x00f4b814`), reader `0x005c5480`:
+count, then (type, count, 32-byte trees) per group, each to `0x005c3730`
+(types by position, `param_2 < count`; +0x18 overwritten with the group,
++0x1c the hidden flag). Hide by form ID: `0x005c53c0`, `0x005c5340` (callers
+`0x005c7a90`, `0x005c7d50`). Instance constants `0x00b80220`: (x, y, z,
+scale or 0 when hidden) and (cos rot, sin rot) (cos `0x00d8a1b0`, sin
+`0x00d8a370`). Shaders DISTTREE.vso / .pso / DISTTREESil.pso
+(BSDistantTreeShader). Mesh: two crossed quads, half width = width · 0.5
+(`0x00f3ed74`), corners and texture coordinates as in the spec, indices
+(0, 1, 2), (1, 3, 2), per-vertex instance index = vertex / 8.
+
+## Threads (Oblivion)
+
+Device: `0x00498340` creates the window (CreateWindowExA) then calls
+`0x0076bd40` → `0x0076a1c0`; called from start-up `0x004052f0`. Threads
+(CreateThread at `0x00410e55`, `0x00430e5a`, `0x0047cffb`, `0x008bafb7`):
+`0x00430de0` runs the thread object's slot 1; BSTaskManagerThread (vtable
+`0x00a36460`) slot 1 `0x00433bc0` pops IO tasks and calls IOManager
+(vtable `0x00a365ac`) slot 16 `0x00434350` = task slot 1 (Run).
+QueuedTreeModel (vtable `0x00a36c14`, made by `0x004376a0` via
+`0x0043b780`) slot 1 `0x004346a0` → `0x0055f800`. TESObjectTREE slot 59
+(`0x004b2980`) → `0x0055f800`, which first checks the tree manager's cache.
+No fldcw or \_controlfp in these threads; iBackgroundLoadTreeMilliseconds
+(in the INI) has no string in the exe; bUseMultiThreadedTrees is never read.
