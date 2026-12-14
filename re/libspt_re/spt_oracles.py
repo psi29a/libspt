@@ -542,6 +542,109 @@ def seeds(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
     return rows
 
 
+# Branch and leaf dimming as the games take them from the tree record (or INI overrides) before growth.
+RECORD_DIMMING_CASES = ((0.5, 0.3), (0.15, 0.85))
+BRANCH_DIMMING, LEAF_DIMMING = 0x8C, 0x88  # in the object the tree points to first; 0x88 is field 3010
+
+
+def record_dimming(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
+    """Branch colours and LOD-0 leaf colours with the record's branch and leaf dimming written before growth."""
+    rows: list[list[object]] = []
+    for branch_dimming, leaf_dimming in RECORD_DIMMING_CASES:
+        readers = GameReaders(readers.exe)
+        emu = readers.emu
+        emu.write(SEEDED_FROM_CLOCK, b"\x01")
+        tree = readers.zeroed(TREE_OBJECT_SIZE)
+        emu.call(TREE_CONSTRUCTOR, ecx=tree)
+        buffer = emu.alloc(len(data))
+        emu.write(buffer, data)
+        if not emu.call(LOAD_TREE, buffer, len(data), ecx=tree) & 0xFF:
+            raise ValueError("the game's reader refused the file")
+        inner = emu.r32(tree)
+        emu.write(inner + BRANCH_DIMMING, struct.pack("<f", branch_dimming))
+        emu.write(inner + LEAF_DIMMING, struct.pack("<f", leaf_dimming))
+        if not emu.call(COMPUTE, 0, 1, 1, ecx=tree, instruction_limit=4_000_000_000) & 0xFF:
+            raise ValueError("the game's growth failed")
+        out = readers.zeroed(GEOMETRY_OUT_SIZE)
+        emu.call(GET_GEOMETRY, out, GEOMETRY_BRANCHES, 0, -1, -1, ecx=tree)
+        words = struct.unpack("<16I", emu.read(out, 64))
+        vertices = words[4] & 0xFFFF
+        out = readers.zeroed(GEOMETRY_OUT_SIZE)
+        emu.call(GET_GEOMETRY, out, GEOMETRY_LEAVES, -1, -1, 0, ecx=tree)
+        table = struct.unpack("<17I", emu.read(out + 0x78, 0x44))
+        count = table[3] if table[0] & 0xFF else 0
+        rows.append(
+            [
+                name,
+                branch_dimming,
+                leaf_dimming,
+                vertices,
+                count,
+                _digest(emu.read(words[5], 4 * vertices) if vertices else b""),
+                _digest(emu.read(table[9], 4 * count) if count else b""),
+            ]
+        )
+    return rows
+
+
+# The rest of the games' setup before growth (spt-growth.md, What the games set before growth), all thiscall.
+SET_NUM_WIND_MATRICES = 0x0078BD80  # static (int); the games set 4 once at start
+SET_LEAF_GROUPS = 0x0078B700  # (int)
+SET_LOCAL_MATRICES = 0x0078BE70  # (int first, int count)
+SET_LIGHTING_METHODS = (0x0078B320, 0x0078B440, 0x0078B560)  # branch, leaf, frond (int)
+SET_WIND_METHODS = (0x0078B950, 0x0078B820, 0x0078BAA0)  # branch, leaf, frond (int)
+SET_BRANCH_DIMMING, SET_LEAF_DIMMING = 0x007870E0, 0x00787100  # (float)
+IN_PLAY_DIMMING = (0.5, 0.7)  # branch and leaf dimming of most Oblivion tree records
+
+
+def in_play_arrays(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
+    """The whole setup the games make before growth, then branch colours and LOD-0 leaf arrays."""
+    emu = readers.emu
+    emu.write(SEEDED_FROM_CLOCK, b"\x01")
+    emu.call(SET_NUM_WIND_MATRICES, 4)
+    tree = readers.zeroed(TREE_OBJECT_SIZE)
+    emu.call(TREE_CONSTRUCTOR, ecx=tree)
+    buffer = emu.alloc(len(data))
+    emu.write(buffer, data)
+    if not emu.call(LOAD_TREE, buffer, len(data), ecx=tree) & 0xFF:
+        raise ValueError("the game's reader refused the file")
+    maps = len(read_spt(data).leaf_maps)
+    emu.call(SET_LEAF_GROUPS, 2 if maps <= 3 else 1, ecx=tree)
+    sizes = readers.zeroed(8)
+    emu.call(GET_TREE_SIZE, sizes, sizes + 4, ecx=tree)
+    size, variance = (rounded(TREE_SIZE_CONVERSION * value) for value in struct.unpack("<2f", emu.read(sizes, 8)))
+    emu.call(SET_TREE_SIZE, size, variance, ecx=tree)
+    emu.call(SET_LOCAL_MATRICES, 0, 4, ecx=tree)
+    for setter in (*SET_WIND_METHODS, *SET_LIGHTING_METHODS):
+        emu.call(setter, 0, ecx=tree)
+    branch_dimming, leaf_dimming = IN_PLAY_DIMMING
+    emu.call(SET_BRANCH_DIMMING, branch_dimming, ecx=tree)
+    emu.call(SET_LEAF_DIMMING, leaf_dimming, ecx=tree)
+    if not emu.call(COMPUTE, 0, 1, 1, ecx=tree, instruction_limit=4_000_000_000) & 0xFF:
+        raise ValueError("the game's growth failed")
+    out = readers.zeroed(GEOMETRY_OUT_SIZE)
+    emu.call(GET_GEOMETRY, out, GEOMETRY_BRANCHES, 0, -1, -1, ecx=tree)
+    words = struct.unpack("<16I", emu.read(out, 64))
+    vertices = words[4] & 0xFFFF
+    out = readers.zeroed(GEOMETRY_OUT_SIZE)
+    emu.call(GET_GEOMETRY, out, GEOMETRY_LEAVES, -1, -1, 0, ecx=tree)
+    table = struct.unpack("<17I", emu.read(out + 0x78, 0x44))
+    count = table[3] if table[0] & 0xFF else 0
+    return [
+        [
+            name,
+            vertices,
+            count,
+            _digest(_vectors(emu, words[9], vertices)),
+            _digest(emu.read(words[5], 4 * vertices) if vertices else b""),
+            _digest(_vectors(emu, table[6], count)),
+            _digest(emu.read(table[5], count) if count else b""),
+            _digest(emu.read(table[9], 4 * count) if count else b""),
+            _digest(_vectors(emu, table[10], count)),
+        ]
+    ]
+
+
 def leaves(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
     """The highest-detail leaves: how many, where their centres are, and digests of the tables."""
     emu = readers.emu
@@ -1148,6 +1251,32 @@ ORACLES: dict[str, tuple[list[str], Callable[[GameReaders, str, bytes], list[lis
         in_play,
     ),
     "spt-seeds": (["file", "seed", "vertices", "leaves", "positions_sha256", "centres_sha256"], seeds),
+    "spt-in-play-arrays": (
+        [
+            "file",
+            "vertices",
+            "leaves",
+            "positions_sha256",
+            "branch_colours_sha256",
+            "centres_sha256",
+            "cards_sha256",
+            "leaf_colours_sha256",
+            "leaf_normals_sha256",
+        ],
+        in_play_arrays,
+    ),
+    "spt-record-dimming": (
+        [
+            "file",
+            "branch_dimming",
+            "leaf_dimming",
+            "vertices",
+            "leaves",
+            "branch_colours_sha256",
+            "leaf_colours_sha256",
+        ],
+        record_dimming,
+    ),
     "spt-leaves": (
         ["file", "leaves", "min_x", "min_y", "min_z", "max_x", "max_y", "max_z", "centres_sha256"],
         leaves,

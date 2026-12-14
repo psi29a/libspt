@@ -275,14 +275,15 @@ coordinates. A count of zero or less has no quads. [decompiled]
 | Tag | Value | Meaning | Sources |
 | -- | -- | -- | -- |
 | 10002 | quad list | leaf maps' texture coordinates, in the order of the leaf map list | [decompiled] [oracle: spt-leaf-lods] |
-| 10003 | quad list | billboards [hypothesis] | [decompiled] |
-| 10004 | quad list | fronds [hypothesis] | [decompiled] |
+| 10003 | quad list | read only for the library's own billboard geometry, which neither game asks for; billboards [hypothesis]. Shipped files have 0 or 1 quad | [decompiled] [file] |
+| 10004 | quad list | fronds [hypothesis]; empty in every shipped file | [decompiled] [file] |
 | 10005 | string |  | [decompiled] |
 | 10006 | flag |  | [decompiled] |
 | 10007 | flag |  | [decompiled] |
 
 The game negates every second number of 10003's quads (the second coordinate
-of each corner) when one of its own settings is on. [decompiled] Running out
+of each corner) when its texture flip setting is on; Oblivion turns it on at
+start (spt-in-play.md). [decompiled] Running out
 of data inside this block is an error. [decompiled]
 
 ### 11000: wind, ends with 11001
@@ -372,8 +373,8 @@ spt-growth.md). [decompiled] [oracle: spt-growth-trace] [oracle: spt-branches]
 | -- | -- | -- |
 | 16013 | int: the seed of the flares' random numbers (spt-growth.md, *Flares*) | [decompiled] [oracle: spt-branches] |
 | 16014 | float: offset of a leaf LOD fade; 0 when absent | [decompiled] [oracle: spt-lod-choice] |
-| 21000 | float | [decompiled] |
-| 21001 | float | [decompiled] |
+| 21000 | float: scale of the engines' leaf rustle angle (spt-in-play.md, *Drawing leaves*); growth never reads it | [decompiled] [game] |
+| 21001 | float: scale of the engines' leaf rock angle (spt-in-play.md); growth never reads it | [decompiled] [game] |
 | 22000 | flag; the game keeps it as a setting for all trees. Off: branches other than the trunk get wind weight 0 (spt-growth.md, *Branch geometry*) | [decompiled] [oracle: spt-cross-sections] |
 
 ### 18000: shadow, ends with 18001
@@ -389,7 +390,7 @@ spt-growth.md). [decompiled] [oracle: spt-growth-trace] [oracle: spt-branches]
 
 | Tag | Value | Sources |
 | -- | -- | -- |
-| 19002 | string | [decompiled] |
+| 19002 | string: user data. Oblivion looks in it for `~CF` followed by a digit, which replaces its game setting `iCollFreq` for the tree's physics; every shipped file has an empty string | [decompiled] [file] |
 
 The game reads no value for any other tag in this block. A reader that wants
 to read every file the game reads does the same; no shipped file has another
@@ -452,8 +453,11 @@ Running out of data inside this block is an error. [decompiled]
 ## Open questions
 
 - What the fields mean where the tables say nothing or [hypothesis]. The
-  ones growth and geometry use are settled by the growth specification;
-  10003, 10004, the collision objects and the materials are not.
+  ones growth and geometry use are settled by the growth specification, and
+  spt-in-play.md settles what the engines use. 10003 and 10004 only feed
+  geometry the games never ask for; the collision objects (12000) and the
+  materials 8003 and 8009 are read and then used by neither growth nor the
+  games' drawing that was read.
 - The 8-byte value of 7006: whether it is one 64-bit number or two 32-bit
   ones. It doesn't change what a reader keeps: the low half of a
   little-endian 64-bit number and the first of two 32-bit numbers are the

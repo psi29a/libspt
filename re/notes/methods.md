@@ -243,3 +243,30 @@ establishes it. Don't infer layout from files alone.
 - A plain `uv sync` removes the `ghidra` group, so `spt-ghidra` fails with "No
   module named 'pyghidra'". After adding a script entry, sync with
   `uv sync --group ghidra`.
+- To learn what a value from outside the file changes, write it into the
+  tree object between load and growth and hook memory reads on its slot
+  across every oracle path (`re/work/inner_reads.py`, `who_reads.py`). No
+  reads anywhere is evidence the value does nothing; a read in one function
+  is where to look. Then patch the value in the emulator and compare the
+  arrays the game hands out (the record's dimming: `spt-record-dimming`).
+- The library's surface that an engine uses: every `call` from outside the
+  library's address range into it (`re/work/api_calls.txt`). Name them from
+  the error strings inside them ("CSpeedTreeRT::…"). Parts and LODs the
+  game asks for are in the pushes before each GetGeometry call.
+- The games' shaders are D3D9 bytecode in `Data\Shaders\shaderpackage*.sdp`
+  (u32 version, count, size; then per entry a 256-byte name, u32 size, the
+  bytecode). vkd3d-shader disassembles them (`re/work/d3dasm.py` through
+  ctypes, source type 3 → target 3; the CTAB comment gives constant names
+  and registers). The engine's registrations of its constants (name,
+  register, count, address) say which global feeds which register. Check a
+  formula read from a shader by interpreting the instructions on random
+  inputs (`re/work/vsinterp.py`, `leaf_vs_random.py`); in vs_1_1 a move into
+  a0 floors, in vs_2_0 `mova` rounds.
+- Setting objects: INI settings are 8 bytes (value, then a pointer to the
+  name "name:Section"); Oblivion's game settings the same, built by static
+  initialisers; Fallout 3's game settings are 12 bytes (vtable, value,
+  name). `re/work/setting_refs.py` finds a setting's code references from
+  its name.
+- A setup the games make once at start (the number of wind matrices) is easy
+  to miss in an emulator and can fault far away (a division by a zero
+  count). Call the tree manager's start-up setters before growth.
