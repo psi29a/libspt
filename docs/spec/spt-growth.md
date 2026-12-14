@@ -69,7 +69,11 @@ Which thread grows a tree, in Oblivion: [decompiled]
   references loaded straight away, a worker thread for queued ones).
 - The worker threads are made by the game and never change the x87's
   precision, so they keep the precision a new Windows thread starts with,
-  53 bits. [hypothesis: Windows' default for a new thread]
+  53 bits. [hypothesis] Microsoft documents no starting value for a new
+  thread; mingw-w64's thread library and users of other compilers report
+  that Windows starts each thread with control word 0x027F, 53-bit
+  precision. \[docs: mingw-w64 winpthreads commit 295fafcf "Call \_fpreset()
+  for new threads"; forum.dlang.org post e0tg44, 2006\]
 
 So a tree streamed in with the world is grown at 53 bits, as the formulas
 here and the oracles have it; a tree grown on the main thread, which
