@@ -1,0 +1,111 @@
+# Fallout 3's distant trees
+
+|  |  |
+| -- | -- |
+| Specification version | 1 |
+| Games | Fallout 3 |
+
+Fallout 3 draws trees beyond the loaded cells from its own files, not from
+`.spt` trees: a list of tree types per worldspace and blocks of placed trees,
+each drawn as two crossed textured quads. This document covers both files
+and how the game draws them. Oblivion's distant trees are the billboards in
+spt-in-play.md.
+
+## Versions
+
+| Version | Change |
+| -- | -- |
+| 1 | First version |
+
+## Sources
+
+Tags as in [README.md](README.md). [file] facts were checked on every such
+file Fallout 3 ships (`Fallout - Meshes.bsa`): four type lists and 75 block
+files, all for the worldspaces `wasteland`, `dcworld09`, `dcworld18` and
+`washmontop`. [game] facts about drawing come from the game's compiled
+shaders.
+
+## Files
+
+All numbers little-endian; an int is 32 bits, a float an IEEE single.
+
+- `Meshes\Landscape\LOD\<worldspace>\Trees\TreeTypes.lst`: the tree types.
+- `Meshes\Landscape\LOD\<worldspace>\Trees\<worldspace>.Level<n>.X<x>.Y<y>.DTL`:
+  the trees of one block of the worldspace's distant land, *n* its level
+  (the shipped files use 4 and 8) and (*x*, *y*) its corner. [decompiled]
+  [file]
+- The texture: one atlas for every type,
+  `Textures\Landscape\Trees\TreeSwampLOD.dds` for a worldspace whose name
+  starts with `DLC4`, else `Textures\Landscape\Trees\TreeDeadLOD.dds`.
+  [decompiled]
+
+### TreeTypes.lst
+
+An int, the number of types, then that many records of 32 bytes:
+[decompiled] [file]
+
+| Offset | Value | Meaning |
+| -- | -- | -- |
+| 0 | int | the type's number; equal to its position in the shipped files, and the game looks types up by position |
+| 4 | float | width |
+| 8 | float | height |
+| 12 | 2 floats | texture coordinates (*u*₀, *v*₀) of the type's rectangle on the atlas: the top-left |
+| 20 | 2 floats | (*u*₁, *v*₁): the bottom-right |
+| 28 | int | 0 in the files; the game puts its own data there |
+
+Bytes after the last record are ignored (the Wasteland list has 32).
+[decompiled] [file]
+
+### The .DTL block file
+
+An int, the number of groups. Each group: an int, the tree type (a position
+in the type list; a type past the end is skipped), an int, the number of
+trees, then that many records of 32 bytes: [decompiled] [file]
+
+| Offset | Value | Meaning |
+| -- | -- | -- |
+| 0 | 3 floats | position (*x*, *y*, *z*) |
+| 12 | float | rotation about the vertical axis, radians |
+| 16 | float | scale |
+| 20 | int | form ID of the tree's reference |
+| 24 | int | not used: the game overwrites it |
+| 28 | 4 bytes | not used: the first is the game's "hidden" flag, cleared on load (the files hold 0, 255, 255, 255) |
+
+A type may appear in more than one group of a file. Bytes after the last
+group are ignored; 37 of the 75 shipped files have some. [decompiled] [file]
+
+## Drawing
+
+[decompiled] [game]
+
+1. Each type is two crossed quads with *w* = width / 2 and *h* = height:
+   (−*w*, 0, *h*), (*w*, 0, *h*), (−*w*, 0, 0), (*w*, 0, 0) and (0, −*w*, *h*),
+   (0, *w*, *h*), (0, −*w*, 0), (0, *w*, 0), with texture coordinates
+   (*u*₀, *v*₀), (*u*₁, *v*₀), (*u*₀, *v*₁), (*u*₁, *v*₁) for the four
+   corners of each quad, and triangles (0, 1, 2) and (1, 3, 2) of each quad.
+2. Each tree: the type's corners times the tree's scale, turned about the
+   vertical axis (*x*′ = cos *r* · *x* − sin *r* · *y*, *y*′ = sin *r* · *x* +
+   cos *r* · *y*, *z* unchanged), then moved to the tree's position.
+3. A tree whose reference is loaded nearby is hidden (drawn with scale 0);
+   the game finds it by the form ID.
+4. Colour: the texture's colour times (ambient + the sun's diffuse colour ·
+   the z of the sun's direction), the same for every tree; fog as for other
+   objects, blending toward the fog colour by the fog amount. The output's
+   alpha is the texture's. A second pixel shader draws a silhouette: the
+   vertex colour blended toward fog, with the texture's alpha.
+
+## Test cases
+
+| Case | Expected | Source |
+| -- | -- | -- |
+| Every shipped .DTL file read as above | every group and tree within the file | [file] |
+| Wasteland's type list, 292 bytes for 8 types | the last 32 bytes ignored | [file] [decompiled] |
+| A tree whose reference is loaded | not drawn | [decompiled] |
+| A worldspace named DLC4… | the swamp atlas | [decompiled] |
+
+## Open questions
+
+- When the game loads which level of blocks (distance and level choice
+  belong to its distant-land system, not to the tree files).
+- What the extra bytes after the groups were for; the game doesn't read
+  them.
