@@ -147,9 +147,13 @@ hands out (its normal, tangent and binormal per vertex):
   other object. [game]
 
 No colour from the branch vertices is used. Fallout 3 loads the branch's
-normal map itself (*Textures*); Oblivion's tree code loads only the branch
-texture and its lighting takes the normal map from the same name with `_n`
-added, as for its other objects. [decompiled] [hypothesis]
+normal map itself (*Textures*). Oblivion's tree code loads only the branch
+texture; the general shading set-up then takes its normal map as for any
+object: the texture's path without its extension, cut at the last
+underscore in the file name if there is one, then `_n` and the extension
+(`Data\` put in front unless the path starts with a backslash, a drive or
+`data`). [decompiled] 44 of the 46 branch textures Oblivion ships have one;
+no shipped name has an underscore. [game]
 
 ## Drawing leaves
 
@@ -311,8 +315,7 @@ writing *m*(*X*) = *s* · *X* · 0.5 + (1 − *X*): [decompiled] [game]
   packages for older cards leave out the sun dimmer. [game]
 - Fronds' shaders aren't specified: the games never draw fronds.
 - The exact per-pixel formulas of the games' general lighting (shared with
-  every lit object, not tree code), and where Oblivion finds a branch's
-  normal map.
+  every lit object, not tree code).
 - The record's sixth value: no use on trees was found.
 - Fallout 3's distant trees use its own LOD system (files listed per
   worldspace); not read.
