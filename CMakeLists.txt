@@ -90,6 +90,7 @@ endif()
 
 if(LIBSPT_BUILD_FUZZER)
     target_compile_options(spt PRIVATE -fsanitize=fuzzer-no-link,address,undefined)
+    target_link_options(spt INTERFACE -fsanitize=fuzzer-no-link,address,undefined)
     foreach(fuzzer readtree growtree)
         add_executable(spt-fuzz-${fuzzer} tests/fuzz/fuzz_${fuzzer}.cpp)
         target_compile_options(spt-fuzz-${fuzzer} PRIVATE -fsanitize=fuzzer,address,undefined)

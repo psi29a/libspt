@@ -391,6 +391,7 @@ namespace
     TEST(ReadBlocks, LeafLodsAreOnlyReadRightAfterTheHeader)
     {
         expectStopsAt(wind(), leafLods(1));
+        expectStopsAt(leafLods(1), leafLods(1));
     }
 
     TEST(ReadBlocks, GlobalCompositeMapNeedsACompositeMap)

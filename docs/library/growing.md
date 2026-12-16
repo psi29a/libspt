@@ -18,7 +18,7 @@ is described in [spt-growth.md](../spec/spt-growth.md).
 | `mLeafGroupCount` | 3 | how many groups leaves are spread over |
 | `mBranchDimming` | 0 | 0 to 1: how much darker branches get toward their base |
 | `mStaticLights` | none | the lights for static leaf lighting; the games don't use it |
-| `mLimits` | 1 000 000 vertices, 50 000 leaves | growth stops with an error past these |
+| `mLimits` | 1 000 000 vertices, 50 000 leaves | growth stops with an error past these; the vertex limit also holds for the cross-sections of fronds |
 
 The limits protect against damaged files. The largest shipped tree has 56 355
 branch vertices and fewer than 2 000 leaves.
@@ -102,6 +102,11 @@ A `Leaf` is a card that faces the camera, placed at `mCentre`.
   drawn. `mLeaves` has two entries while one LOD fades into the next.
   `countsBillboard` adds a billboard after the last leaf LOD, as both games do:
   when it is reached, nothing else is drawn.
+- Like the games, `chooseLods` goes by the file alone, so `mFronds` can name a
+  LOD of a tree that grew no fronds. Check that `Tree::mFronds` has vertices
+  before using it.
+- It throws `GrowthError` for a fade width, exponent or offset that gives no
+  usable alpha-test value.
 
 Draw each part with its `mAlphaTest`, from 0 to 255. It is 84 normally, and
 rises as a LOD fades out.

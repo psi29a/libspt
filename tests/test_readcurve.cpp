@@ -13,6 +13,7 @@
 
 #include <cstddef>
 #include <initializer_list>
+#include <limits>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -95,6 +96,11 @@ namespace
         EXPECT_EQ(minimumOf("1.00000005960464477539062500001"), 1.f);
     }
 
+    TEST(ReadCurve, TheLargestFloatIsRead)
+    {
+        EXPECT_EQ(minimumOf("3.40282347e38"), std::numeric_limits<float>::max());
+    }
+
     TEST(ReadCurve, WithoutPoints)
     {
         for (const std::string_view text : { "", "bezierspline 1 2 3 { 1 1 1 1 1 1 }", "BezierSpline 1 2 3",
@@ -107,7 +113,7 @@ namespace
         for (const std::string_view text : { "BezierSpline", "BezierSpline 1 2", "BezierSpline 1 2 3 {",
                  "BezierSpline 1 2 3 { -1 1 1 1 1 1 }", "BezierSpline 1 2 3 { 2 1 1 1 1 1 }",
                  "BezierSpline 1 2 3 { 1 1111111 1 1 1", "BezierSpline 1 2 3 { 2147483647 1 1 1 1 1 }",
-                 "BezierSpline 1 2 3 { 99999999999 1 1 1 1 1 }", "BezierSpline 1e999 2 3" })
+                 "BezierSpline 1 2 3 { 99999999999 1 1 1 1 1 }", "BezierSpline 1e999 2 3", "BezierSpline 1e39 2 3" })
             EXPECT_THROW(readCurve(text), ReadError) << text;
     }
 
