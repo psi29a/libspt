@@ -1,0 +1,136 @@
+// SPDX-FileCopyrightText: 2026 The libspt contributors
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "digest.hpp"
+#include "oraclefile.hpp"
+#include "shippedfiles.hpp"
+#include "sptwriter.hpp"
+
+#include "../src/bytereader.hpp"
+#include "../src/curvetable.hpp"
+#include "../src/curvetext.hpp"
+#include "../src/randomgenerator.hpp"
+
+#include <spt/game.hpp>
+#include <spt/growtherror.hpp>
+#include <spt/treefile.hpp>
+
+#include <gtest/gtest.h>
+
+#include <array>
+#include <bit>
+#include <cstddef>
+#include <cstdint>
+#include <format>
+#include <optional>
+#include <span>
+#include <string>
+
+namespace
+{
+    using Spt::Curve;
+    using Spt::CurveTable;
+    using Spt::RandomGenerator;
+    using SptTest::OracleCase;
+    using SptTest::ShippedFiles;
+
+    constexpr std::int32_t sTag = 6004;
+
+    Curve parse(const std::string& text)
+    {
+        const SptTest::SptWriter data = SptTest::SptWriter().string(text);
+        Spt::ByteReader reader(data.data());
+        return Spt::readCurve(reader);
+    }
+
+    // Found by trying: the oracle doesn't say where it reads the curves. A match on every curve confirms it.
+    constexpr std::array sReadPositions{ 0.f, 0.1f, 0.25f, 0.333f, 0.5f, 0.77f, 0.999f, 1.f };
+    constexpr std::int32_t sReadSeed = 12345;
+
+    std::string bitsOf(float value)
+    {
+        // The oracle's NaNs come from the x87 in two forms
+        return value != value ? "nan" : std::format("{:08x}", std::bit_cast<std::uint32_t>(value));
+    }
+
+    std::string withoutNanForms(std::string bits)
+    {
+        for (const char* const nan : { "ffc00000", "7fc00000" })
+            for (std::size_t at = bits.find(nan); at != std::string::npos; at = bits.find(nan, at))
+                bits.replace(at, 8, "nan");
+        return bits;
+    }
+
+    template <class Read>
+    std::string joined(std::size_t count, Read&& read)
+    {
+        std::string text;
+        for (std::size_t i = 0; i < count; ++i)
+            text += (i == 0 ? "" : ",") + bitsOf(read(i));
+        return text;
+    }
+
+    void compareWithOracle(const Curve& curve, const OracleCase& oracle)
+    {
+        const CurveTable<double> table(curve, sTag);
+        SptTest::Digest digest;
+        for (const Spt::Vector2& entry : table.getEntries())
+            digest.add(entry.mX).add(entry.mY);
+        EXPECT_EQ(digest.get(), oracle.at("table_sha256"));
+        EXPECT_EQ(joined(10, [&](std::size_t index) { return table.getEntries().at(50 * index).mY; }),
+            withoutNanForms(oracle.at("every_50th_y")));
+
+        RandomGenerator random(Spt::Game::Oblivion);
+        random.seed(sReadSeed);
+        EXPECT_EQ(joined(sReadPositions.size(),
+                      [&](std::size_t index) { return table.read(sReadPositions.at(index), random); }),
+            withoutNanForms(oracle.at("evaluations")));
+        EXPECT_EQ(joined(sReadPositions.size(),
+                      [&](std::size_t index) { return table.readSpread(sReadPositions.at(index), random); }),
+            withoutNanForms(oracle.at("spreads")));
+    }
+
+    TEST(CurveTable, AgreesWithTheOracle)
+    {
+        for (const OracleCase& oracle : SptTest::readOracle("spt-curves"))
+        {
+            SCOPED_TRACE(oracle.at("text"));
+            const Curve curve = parse(SptTest::unescape(oracle.at("text")));
+            if (oracle.at("table_size") == "500")
+                compareWithOracle(curve, oracle);
+        }
+    }
+
+    TEST_F(ShippedFiles, CurvesAreTheOracles)
+    {
+        for (const OracleCase& oracle : SptTest::readOracle("spt-file-curves"))
+        {
+            SCOPED_TRACE(oracle.at("file") + " " + oracle.at("offset"));
+            const std::span<const std::byte> data = load(oracle.at("file"));
+            Spt::ByteReader reader(data.subspan(std::stoul(oracle.at("offset"))));
+            compareWithOracle(Spt::readCurve(reader), oracle);
+        }
+    }
+
+    TEST(CurveTable, CantBeReadWithoutPointsOrOutside0To1)
+    {
+        RandomGenerator random(Spt::Game::Oblivion);
+        EXPECT_THROW(CurveTable<double>(std::nullopt, sTag).read(0, random), Spt::GrowthError);
+        EXPECT_THROW(CurveTable<double>(Curve(), sTag).readSpread(0, random), Spt::GrowthError);
+        const CurveTable<double> table(parse("BezierSpline 0 1 0 { 2 0 0 1 1 0.3 1 1 1 1 0.3 }"), sTag);
+        EXPECT_THROW(table.read(1.1f, random), Spt::GrowthError);
+        EXPECT_THROW(table.read(-0.1f, random), Spt::GrowthError);
+    }
+
+    TEST(CurveTable, ReadingTakesADrawEvenWithoutVariance)
+    {
+        const CurveTable<double> table(parse("BezierSpline 0 1 0 { 2 0 0 1 1 0.3 1 1 1 1 0.3 }"), sTag);
+        RandomGenerator random(Spt::Game::Oblivion);
+        random.seed(sReadSeed);
+        RandomGenerator expected = random;
+        table.read(0.5f, random);
+        expected.draw();
+        EXPECT_EQ(random.draw(), expected.draw());
+    }
+}

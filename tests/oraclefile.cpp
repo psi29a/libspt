@@ -15,6 +15,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 namespace SptTest
@@ -61,6 +62,16 @@ namespace SptTest
                 oracleCase.emplace(columns[i], values[i]);
         }
         return cases;
+    }
+
+    std::string unescape(std::string text)
+    {
+        for (const auto& [escaped, character] : { std::pair{ "\\t", "\t" }, { "\\n", "\n" }, { "\\r", "\r" } })
+        {
+            for (std::size_t at = text.find(escaped); at != std::string::npos; at = text.find(escaped, at))
+                text.replace(at, 2, character);
+        }
+        return text;
     }
 
     float floatFromBits(const std::string& hexBits)

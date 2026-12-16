@@ -1,0 +1,211 @@
+// SPDX-FileCopyrightText: 2026 The libspt contributors
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#ifndef LIBSPT_ARITHMETIC_HPP
+#define LIBSPT_ARITHMETIC_HPP
+
+#include <spt/treefile.hpp>
+
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <numbers>
+#include <type_traits>
+
+// The games' arithmetic (docs/spec/spt-growth.md, "Arithmetic"). Formulas are templates on Real, the type
+// they are computed in before a result is stored as a float: double for Oblivion, float for Fallout 3.
+// The order of operations matters: results are compared with the games' bit for bit.
+namespace Spt
+{
+    template <class Real>
+    inline constexpr bool sIsFallout3 = std::is_same_v<Real, float>;
+
+    inline constexpr float sDegreesPerRadian = 57.295780181884766f;
+    inline constexpr float sPi = std::numbers::pi_v<float>;
+    inline constexpr float sTwoPi = 2 * sPi;
+    inline constexpr float sHalfPi = sPi / 2;
+
+    using Matrix3 = std::array<float, 9>;
+
+    inline float rounded(double value)
+    {
+        return static_cast<float>(value);
+    }
+
+    // What x86 gives for a number that doesn't fit, NaN included, is the smallest integer
+    inline std::int32_t truncated(double value)
+    {
+        if (!(value > -2147483649.0 && value < 2147483648.0))
+            return std::numeric_limits<std::int32_t>::min();
+        return static_cast<std::int32_t>(value);
+    }
+
+    inline std::int32_t wrappingSum(std::int32_t left, std::int32_t right)
+    {
+        return std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(left) + std::bit_cast<std::uint32_t>(right));
+    }
+
+    inline float approximateSquareRoot(float value)
+    {
+        constexpr std::int32_t halfExponentBias = 532676608;
+        return std::bit_cast<float>((std::bit_cast<std::int32_t>(value) >> 1) + halfExponentBias);
+    }
+
+    inline float power(float base, float exponent)
+    {
+        return rounded(std::pow(static_cast<double>(base), static_cast<double>(exponent)));
+    }
+
+    struct SineCosine
+    {
+        explicit SineCosine(double radians)
+            : mSine(rounded(std::sin(radians)))
+            , mCosine(rounded(std::cos(radians)))
+        {
+        }
+
+        float mSine;
+        float mCosine;
+    };
+
+    inline SineCosine sineCosineOfDegrees(float degrees)
+    {
+        return SineCosine(rounded(static_cast<double>(degrees) / static_cast<double>(sDegreesPerRadian)));
+    }
+
+    template <class Operation>
+    Vector3 forEachComponent(const Vector3& left, const Vector3& right, Operation&& operation)
+    {
+        return {
+            .mX = operation(left.mX, right.mX), .mY = operation(left.mY, right.mY), .mZ = operation(left.mZ, right.mZ)
+        };
+    }
+
+    inline Vector3 sum(const Vector3& left, const Vector3& right)
+    {
+        return forEachComponent(left, right, [](float one, float two) { return one + two; });
+    }
+
+    inline Vector3 difference(const Vector3& left, const Vector3& right)
+    {
+        return forEachComponent(left, right, [](float one, float two) { return one - two; });
+    }
+
+    inline Vector3 scaled(const Vector3& vector, float factor)
+    {
+        return { .mX = vector.mX * factor, .mY = vector.mY * factor, .mZ = vector.mZ * factor };
+    }
+
+    template <class Real>
+    float dot(const Vector3& left, const Vector3& right)
+    {
+        return rounded(
+            (Real(left.mX) * Real(right.mX) + Real(left.mY) * Real(right.mY)) + Real(left.mZ) * Real(right.mZ));
+    }
+
+    template <class Real>
+    float differenceOfProducts(float left1, float right1, float left2, float right2)
+    {
+        return rounded(Real(left1) * Real(right1) - Real(left2) * Real(right2));
+    }
+
+    template <class Real>
+    Vector3 cross(const Vector3& left, const Vector3& right)
+    {
+        return { .mX = differenceOfProducts<Real>(left.mY, right.mZ, left.mZ, right.mY),
+            .mY = differenceOfProducts<Real>(left.mZ, right.mX, left.mX, right.mZ),
+            .mZ = differenceOfProducts<Real>(left.mX, right.mY, left.mY, right.mX) };
+    }
+
+    inline Vector3 scaledToLength1(const Vector3& vector, float lengthSquared)
+    {
+        const float length = std::sqrt(lengthSquared);
+        return scaled(vector, 1.f / length);
+    }
+
+    template <class Real>
+    Vector3 normalised(const Vector3& vector)
+    {
+        return scaledToLength1(vector, dot<Real>(vector, vector));
+    }
+
+    template <class Real>
+    float interpolated(float from, float upTo, float fraction)
+    {
+        return rounded(Real(from) + (Real(upTo) - Real(from)) * Real(fraction));
+    }
+
+    inline Vector3 rowOf(const Matrix3& matrix, std::size_t row)
+    {
+        return { .mX = matrix[3 * row], .mY = matrix[3 * row + 1], .mZ = matrix[3 * row + 2] };
+    }
+
+    inline Vector3 columnOf(const Matrix3& matrix, std::size_t column)
+    {
+        return { .mX = matrix[column], .mY = matrix[3 + column], .mZ = matrix[6 + column] };
+    }
+
+    template <class Real>
+    Matrix3 multiplied(const Matrix3& left, const Matrix3& right)
+    {
+        Matrix3 result{};
+        for (std::size_t row = 0; row < 3; ++row)
+            for (std::size_t column = 0; column < 3; ++column)
+                result[3 * row + column] = dot<Real>(rowOf(left, row), columnOf(right, column));
+        return result;
+    }
+
+    template <class Real>
+    Vector3 applied(const Matrix3& matrix, const Vector3& vector)
+    {
+        return { .mX = dot<Real>(rowOf(matrix, 0), vector),
+            .mY = dot<Real>(rowOf(matrix, 1), vector),
+            .mZ = dot<Real>(rowOf(matrix, 2), vector) };
+    }
+
+    // A row vector times the matrix
+    template <class Real>
+    Vector3 appliedFromLeft(const Vector3& vector, const Matrix3& matrix)
+    {
+        return { .mX = dot<Real>(columnOf(matrix, 0), vector),
+            .mY = dot<Real>(columnOf(matrix, 1), vector),
+            .mZ = dot<Real>(columnOf(matrix, 2), vector) };
+    }
+
+    template <class Real>
+    Vector3 directionOf(const Matrix3& frame)
+    {
+        return appliedFromLeft<Real>({ .mX = 1, .mY = 0, .mZ = 0 }, frame);
+    }
+
+    template <class Real>
+    Matrix3 rotationAbout(const Vector3& axis, float degrees)
+    {
+        const SineCosine angle = sineCosineOfDegrees(degrees);
+        const Real x = axis.mX;
+        const Real y = axis.mY;
+        const Real z = axis.mZ;
+        const Real sine = angle.mSine;
+        const Real cosine = angle.mCosine;
+        const Real rest = 1.f - angle.mCosine;
+        const Real restX = rest * x;
+        const Real restY = rest * y;
+        const Real restZ = rest * z;
+        return { rounded(restX * x + cosine), rounded(z * sine + restX * y), rounded(restX * z - y * sine),
+            rounded(restX * y - z * sine), rounded(restY * y + cosine), rounded(restY * z + x * sine),
+            rounded(restX * z + y * sine), rounded(restY * z - x * sine), rounded(restZ * z + cosine) };
+    }
+
+    inline Matrix3 turn(const SineCosine& first, const SineCosine& second)
+    {
+        return { first.mCosine * second.mCosine, first.mCosine * second.mSine, -first.mSine, -second.mSine,
+            second.mCosine, 0.f, first.mSine * second.mCosine, first.mSine * second.mSine, first.mCosine };
+    }
+}
+
+#endif

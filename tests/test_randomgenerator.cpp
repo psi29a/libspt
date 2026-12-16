@@ -1,0 +1,67 @@
+// SPDX-FileCopyrightText: 2026 The libspt contributors
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "oraclefile.hpp"
+
+#include "../src/randomgenerator.hpp"
+
+#include <spt/game.hpp>
+
+#include <gtest/gtest.h>
+
+#include <bit>
+#include <cstddef>
+#include <cstdint>
+#include <format>
+#include <string>
+#include <string_view>
+
+namespace
+{
+    using Spt::Game;
+    using Spt::RandomGenerator;
+    using SptTest::OracleCase;
+
+    void compareWithOracle(std::string_view name, Game game)
+    {
+        RandomGenerator random(game);
+        for (const OracleCase& oracle : SptTest::readOracle(name))
+        {
+            const std::string& start = oracle.at("seed");
+            SCOPED_TRACE(start + " draw " + oracle.at("index"));
+            if (oracle.at("index") == "0")
+            {
+                random = RandomGenerator(game);
+                random.seed(std::stoi(start));
+                constexpr std::string_view stateLabel = "x=";
+                const std::size_t state = start.find(stateLabel);
+                if (state != std::string::npos)
+                    random.setState(std::stod(start.substr(state + stateLabel.size())));
+            }
+            EXPECT_EQ(std::format("{:08x}", std::bit_cast<std::uint32_t>(random.draw())), oracle.at("bits"));
+        }
+    }
+
+    TEST(RandomGenerator, OblivionsDrawsAreTheOracles)
+    {
+        compareWithOracle("spt-random", Game::Oblivion);
+    }
+
+    TEST(RandomGenerator, Fallout3sDrawsAreTheOracles)
+    {
+        compareWithOracle("spt-fo3-random", Game::Fallout3);
+    }
+
+    TEST(RandomGenerator, SeedsBelow1Are1)
+    {
+        for (const std::int32_t seed : { 0, -5 })
+        {
+            RandomGenerator random(Game::Oblivion);
+            random.seed(seed);
+            RandomGenerator expected(Game::Oblivion);
+            expected.seed(1);
+            EXPECT_EQ(random.draw(), expected.draw());
+        }
+    }
+}

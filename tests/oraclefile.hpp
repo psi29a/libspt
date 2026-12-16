@@ -16,6 +16,8 @@ namespace SptTest
 
     std::vector<OracleCase> readOracle(std::string_view name);
 
+    std::string unescape(std::string text);
+
     float floatFromBits(const std::string& hexBits);
 }
 
