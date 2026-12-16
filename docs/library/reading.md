@@ -20,7 +20,7 @@ Spt::TreeFile readTree(std::span<const std::byte> data, const Spt::ReadSettings&
   values the games set before growth.
 
 ```cpp
-std::optional<Spt::TreeFile> loadTree(std::span<const std::byte> bytes, std::string& log)
+std::optional<Spt::TreeFile> readOrLog(std::span<const std::byte> bytes, std::string& log)
 {
     try
     {
@@ -244,13 +244,14 @@ branch.
 
 Game files aren't in the repository. With `LIBSPT_TEST_DATA` naming a folder
 that holds them as `obl/*.spt`, `si/*.spt` and `fo3/*.spt` (lower-case names),
-the tests read all 149 and compare them with the oracles. Without it, those
+the tests read and grow all 149 and compare them with the oracles. Without it, those
 tests are skipped.
 
-The fuzzer needs Clang:
+The fuzzers, one for reading and one for growing what was read, need Clang:
 
 ```sh
 cmake -B build/fuzz -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DLIBSPT_BUILD_FUZZER=ON
-cmake --build build/fuzz --target spt-fuzz-readtree
+cmake --build build/fuzz --target spt-fuzz-readtree spt-fuzz-growtree
 build/fuzz/spt-fuzz-readtree -max_total_time=60 <corpus folder>
+build/fuzz/spt-fuzz-growtree -max_total_time=60 <corpus folder>
 ```

@@ -2,22 +2,32 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "require.hpp"
+#include "sampletree.hpp"
 #include "sptwriter.hpp"
 
+#include <spt/game.hpp>
+#include <spt/gamesetup.hpp>
+#include <spt/growtherror.hpp>
+#include <spt/growtree.hpp>
+#include <spt/lodchoice.hpp>
 #include <spt/readtree.hpp>
+#include <spt/tree.hpp>
 #include <spt/treefile.hpp>
 
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <span>
 #include <string>
+#include <utility>
 
 namespace
 {
     // The example in docs/library/reading.md
-    std::optional<Spt::TreeFile> loadTree(std::span<const std::byte> bytes, std::string& log)
+    std::optional<Spt::TreeFile> readOrLog(std::span<const std::byte> bytes, std::string& log)
     {
         try
         {
@@ -33,7 +43,7 @@ namespace
     TEST(ReadingExample, LoadsATree)
     {
         std::string log;
-        const std::optional<Spt::TreeFile> tree = loadTree(SptTest::headerWithLevels(2).data(), log);
+        const std::optional<Spt::TreeFile> tree = readOrLog(SptTest::headerWithLevels(2).data(), log);
         EXPECT_TRUE(tree.has_value());
         EXPECT_TRUE(log.empty());
     }
@@ -41,7 +51,61 @@ namespace
     TEST(ReadingExample, LogsWhatIsWrong)
     {
         std::string log;
-        EXPECT_FALSE(loadTree(SptTest::SptWriter().number(5).data(), log).has_value());
+        EXPECT_FALSE(readOrLog(SptTest::SptWriter().number(5).data(), log).has_value());
         EXPECT_EQ(log, "Can't read tree data: expected tag 1000, found 5 (byte 0)");
+    }
+
+    // The example in docs/library/README.md
+    struct LoadedTree
+    {
+        Spt::TreeFile mFile;
+        Spt::Tree mTree;
+    };
+
+    LoadedTree growForPlay(Spt::TreeFile file, std::int32_t seed, const Spt::GameSetup& setup)
+    {
+        LoadedTree loaded;
+        loaded.mFile = std::move(file);
+
+        Spt::GrowthSettings settings;
+        settings.mGame = Spt::Game::Oblivion;
+        settings.mSeed = seed;
+        Spt::applyGameSetup(setup, loaded.mFile, settings);
+        loaded.mTree = Spt::growTree(loaded.mFile, settings);
+        return loaded;
+    }
+
+    LoadedTree loadTree(std::span<const std::byte> bytes, std::int32_t seed, const Spt::GameSetup& setup)
+    {
+        return growForPlay(Spt::readTree(bytes), seed, setup);
+    }
+
+    Spt::LodChoice chooseForCamera(const LoadedTree& tree, const Spt::Vector3& position, const Spt::Vector3& camera)
+    {
+        constexpr bool countsBillboard = true;
+        const float level = Spt::getLodLevel(tree.mFile, position, camera, Spt::Game::Oblivion);
+        return Spt::chooseLods(tree.mFile, level, countsBillboard, Spt::Game::Oblivion);
+    }
+
+    TEST(EngineExample, GrowsATreeAndChoosesItsLods)
+    {
+        const Spt::GameSetup setup{ .mBranchDimming = 0.5f, .mLeafDimming = 0.7f };
+        const LoadedTree tree = growForPlay(SptTest::makeSampleTree(), 12, setup);
+        EXPECT_EQ(tree.mTree.mSeed, 12);
+
+        const Spt::LodChoice near = chooseForCamera(tree, {}, { .mX = 100, .mY = 0, .mZ = 0 });
+        ASSERT_TRUE(near.mBranches.has_value());
+        EXPECT_EQ(SptTest::require(near.mBranches).mLod, 0u);
+        ASSERT_FALSE(near.mLeaves.empty());
+        EXPECT_FALSE(tree.mTree.mLeafLods.at(near.mLeaves.front().mLod).mLeaves.empty());
+
+        const Spt::LodChoice far = chooseForCamera(tree, {}, { .mX = 100000, .mY = 0, .mZ = 0 });
+        EXPECT_FALSE(far.mBranches.has_value());
+        EXPECT_TRUE(far.mLeaves.empty());
+    }
+
+    TEST(EngineExample, RefusesATreeWithoutWhatGrowthNeeds)
+    {
+        EXPECT_THROW(loadTree(SptTest::headerWithLevels(2).data(), 12, {}), Spt::GrowthError);
     }
 }
