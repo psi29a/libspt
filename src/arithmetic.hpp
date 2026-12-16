@@ -201,6 +201,26 @@ namespace Spt
             rounded(restX * z + y * sine), rounded(restY * z - x * sine), rounded(restZ * z + cosine) };
     }
 
+    // Oblivion adds the squares in different orders in different places; the caller names the first two.
+    // Fallout 3 always takes x, y, z where this is used.
+    enum class FirstSquares : std::uint8_t
+    {
+        ZThenX,
+        ZThenY,
+    };
+
+    template <class Real>
+    float approximateDistance(const Vector3& from, const Vector3& upTo, FirstSquares order = FirstSquares::ZThenX)
+    {
+        const Real x = Real(upTo.mX) - Real(from.mX);
+        const Real y = Real(upTo.mY) - Real(from.mY);
+        const Real z = Real(upTo.mZ) - Real(from.mZ);
+        Real squares = (x * x + y * y) + z * z;
+        if (!sIsFallout3<Real>)
+            squares = order == FirstSquares::ZThenX ? (z * z + x * x) + y * y : (z * z + y * y) + x * x;
+        return approximateSquareRoot(rounded(squares));
+    }
+
     inline Matrix3 turn(const SineCosine& first, const SineCosine& second)
     {
         return { first.mCosine * second.mCosine, first.mCosine * second.mSine, -first.mSine, -second.mSine,

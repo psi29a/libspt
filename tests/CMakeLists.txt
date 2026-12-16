@@ -19,17 +19,20 @@ include(GoogleTest)
 
 add_executable(
     spt-tests
+    digest.cpp
     oraclefile.cpp
+    sampletree.cpp
+    shippedfiles.cpp
+    test_curvetable.cpp
     test_example.cpp
+    test_growth.cpp
+    test_growtree.cpp
+    test_randomgenerator.cpp
     test_readblocks.cpp
     test_readcurve.cpp
     test_readheader.cpp
     test_shippedfiles.cpp
     test_version.cpp
-    digest.cpp
-    shippedfiles.cpp
-    test_curvetable.cpp
-    test_randomgenerator.cpp
 )
 target_compile_definitions(spt-tests PRIVATE LIBSPT_ORACLE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/oracles")
 target_link_libraries(spt-tests PRIVATE libspt::spt GTest::gtest_main)

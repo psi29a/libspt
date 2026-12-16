@@ -7,7 +7,7 @@ cmake_minimum_required(VERSION 3.25)
 project(libspt VERSION 0.1.0 DESCRIPTION "Read SpeedTree 4 .spt files and grow trees from them" LANGUAGES CXX)
 
 option(LIBSPT_BUILD_TESTS "Build libspt's tests" ${PROJECT_IS_TOP_LEVEL})
-option(LIBSPT_BUILD_FUZZER "Build the .spt reader's fuzzer (Clang only)" OFF)
+option(LIBSPT_BUILD_FUZZER "Build the fuzzers (Clang only)" OFF)
 option(LIBSPT_CLANG_TIDY "Run clang-tidy on every source while building" OFF)
 option(LIBSPT_WERROR "Treat compiler warnings as errors" OFF)
 
@@ -46,13 +46,28 @@ configure_file(cmake/version.hpp.in ${PROJECT_BINARY_DIR}/include/spt/version.hp
 add_library(
     spt
     src/blocks.cpp
+    src/bounds.cpp
+    src/branchgeometry.cpp
     src/bytereader.cpp
+    src/curvetable.cpp
     src/curvetext.cpp
     src/fields.cpp
+    src/flareshape.cpp
+    src/fronds.cpp
+    src/gamesetup.cpp
+    src/growth.cpp
+    src/growtree.cpp
     src/header.cpp
-    src/readtree.cpp
-    src/curvetable.cpp
+    src/leaflighting.cpp
+    src/leafmaps.cpp
+    src/levelvalues.cpp
+    src/lodchoice.cpp
+    src/lods.cpp
+    src/lodsort.cpp
     src/randomgenerator.cpp
+    src/readtree.cpp
+    src/seed.cpp
+    src/wind.cpp
 )
 add_library(libspt::spt ALIAS spt)
 target_include_directories(
@@ -74,9 +89,11 @@ endif()
 
 if(LIBSPT_BUILD_FUZZER)
     target_compile_options(spt PRIVATE -fsanitize=fuzzer-no-link,address,undefined)
-    add_executable(spt-fuzz-readtree tests/fuzz/fuzz_readtree.cpp)
-    target_compile_options(spt-fuzz-readtree PRIVATE -fsanitize=fuzzer,address,undefined)
-    target_link_options(spt-fuzz-readtree PRIVATE -fsanitize=fuzzer,address,undefined)
-    target_link_libraries(spt-fuzz-readtree PRIVATE libspt::spt)
-    libspt_target_checks(spt-fuzz-readtree)
+    foreach(fuzzer readtree growtree)
+        add_executable(spt-fuzz-${fuzzer} tests/fuzz/fuzz_${fuzzer}.cpp)
+        target_compile_options(spt-fuzz-${fuzzer} PRIVATE -fsanitize=fuzzer,address,undefined)
+        target_link_options(spt-fuzz-${fuzzer} PRIVATE -fsanitize=fuzzer,address,undefined)
+        target_link_libraries(spt-fuzz-${fuzzer} PRIVATE libspt::spt)
+        libspt_target_checks(spt-fuzz-${fuzzer})
+    endforeach()
 endif()

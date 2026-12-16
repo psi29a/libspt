@@ -1,0 +1,151 @@
+// SPDX-FileCopyrightText: 2026 The libspt contributors
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "branchgeometry.hpp"
+
+#include "arithmetic.hpp"
+#include "branch.hpp"
+#include "colour.hpp"
+#include "flareshape.hpp"
+#include "levelvalues.hpp"
+
+#include <spt/tree.hpp>
+#include <spt/treefile.hpp>
+
+#include <cstddef>
+#include <cstdint>
+
+namespace Spt
+{
+    namespace
+    {
+        template <class Real>
+        float brightnessOf(const Branch& branch, const CrossSection& section, float firstChildPosition, bool isFirst)
+        {
+            const bool isTrunk = branch.mStart.mLevel == 0;
+            float factor = branch.mStart.mPositionFactor;
+            if (isTrunk && isFirst)
+                factor = 0;
+            else if (isTrunk)
+                factor = section.mX < firstChildPosition
+                    ? 1
+                    : rounded(-Real(firstChildPosition) / (Real(1) - Real(firstChildPosition)));
+            const float brightness = rounded((Real(1) - Real(factor)) * Real(section.mX) + Real(factor));
+            return isTrunk ? brightness * brightness : brightness;
+        }
+
+        template <class Real>
+        Vector3 around(const Matrix3& frame, float angle)
+        {
+            const SineCosine turned(angle);
+            const auto component = [&](std::size_t index) {
+                return rounded(
+                    Real(turned.mSine) * Real(frame[6 + index]) + Real(turned.mCosine) * Real(frame[3 + index]));
+            };
+            return { .mX = component(0), .mY = component(1), .mZ = component(2) };
+        }
+
+        template <class Real>
+        Vector3 surfacePosition(const CrossSection& section, const Vector3& outward, float scale)
+        {
+            const auto component = [&](float out, float centre) {
+                if (scale == 1)
+                    return rounded(Real(section.mRadius) * Real(out) + Real(centre));
+                return rounded((Real(out) * Real(section.mRadius)) * Real(scale) + Real(centre));
+            };
+            return forEachComponent(outward, section.mPosition, component);
+        }
+
+        template <class Real>
+        void addNormals(std::size_t firstVertex, std::size_t sectionCount, std::size_t segments, Geometry& geometry)
+        {
+            const auto position = [&](std::size_t ring, std::size_t vertex) {
+                return geometry.mPositions[firstVertex + ring * (segments + 1) + vertex];
+            };
+            for (std::size_t ring = 0; ring < sectionCount; ++ring)
+            {
+                const std::size_t ringBefore = ring == 0 ? 0 : ring - 1;
+                const std::size_t ringAfter = ring + 1 == sectionCount ? ring : ring + 1;
+                for (std::size_t vertex = 0; vertex <= segments; ++vertex)
+                {
+                    const std::size_t after = vertex == segments ? 1 : vertex + 1;
+                    const std::size_t before = vertex == 0 ? segments - 1 : vertex - 1;
+                    const Vector3 around = normalised<Real>(difference(position(ring, after), position(ring, before)));
+                    const Vector3 along
+                        = normalised<Real>(difference(position(ringAfter, vertex), position(ringBefore, vertex)));
+                    geometry.mNormals.push_back(cross<Real>(around, along));
+                }
+            }
+        }
+    }
+
+    template <class Real>
+    void addBranchVertices(const Branch& branch, const BranchLevel<Real>& level, const FlareShape<Real>& flares,
+        const BranchSurface& surface, Geometry& geometry)
+    {
+        const float tilingAround = level.mTilingAroundIsAbsolute
+            ? level.mTilingAround
+            : rounded(Real(level.mTilingAround) * Real(branch.mRadiusBeforeCheck) * Real(sTwoPi));
+        const float tilingAlong = level.mTilingAlongIsAbsolute
+            ? level.mTilingAlong
+            : rounded(Real(branch.mLength) / Real(surface.mTreeSize) * Real(level.mTilingAlong));
+        const bool hasOddSeed = branch.mStart.mSeed % 2 != 0;
+        const float twist = hasOddSeed ? -level.mTexture.mTwist : level.mTexture.mTwist;
+        const float offset = level.mTexture.mHasRandomOffset
+            ? rounded(Real(branch.mRotation) + Real(0.5) + Real(branch.mStart.mX))
+            : 0.f;
+
+        const std::size_t firstVertex = geometry.mPositions.size();
+        const auto segments = static_cast<std::size_t>(level.mSegmentsAround);
+        const float step = 1.f / static_cast<float>(segments);
+        for (const CrossSection& section : branch.mSections)
+        {
+            const bool isFirst = &section == &branch.mSections.front();
+            const float brightness = brightnessOf<Real>(branch, section, level.mFirstChildPosition, isFirst);
+            const float grey = rounded(Real(surface.mDimming) * Real(brightness) + (Real(1) - Real(surface.mDimming)));
+            const Colour colour = packColour({ .mX = grey, .mY = grey, .mZ = grey });
+            const float windWeight
+                = 1.f - (surface.mUsesWindWeightOfStart ? branch.mStart.mWindWeight : section.mWindWeight);
+
+            float turn = 0;
+            for (std::size_t vertex = 0; vertex <= segments; ++vertex)
+            {
+                const float angle = turn * sTwoPi;
+                const Vector3 outward = around<Real>(section.mFrame, angle);
+                const Vector3 tangent = around<Real>(section.mFrame, angle + sHalfPi);
+                geometry.mPositions.push_back(
+                    surfacePosition<Real>(section, outward, flares.getScale(angle, section.mX)));
+                geometry.mTangents.push_back(tangent);
+                geometry.mBinormals.push_back(cross<Real>(tangent, outward));
+                geometry.mTextureCoordinates.push_back(
+                    { .mX = rounded(Real(section.mX) * Real(twist) + Real(turn * tilingAround)),
+                        .mY = rounded(Real(tilingAlong) * (Real(section.mX) + Real(offset))) });
+                geometry.mColours.push_back(colour);
+                geometry.mWindWeights.push_back(windWeight);
+                geometry.mWindMatrixInputs.push_back(branch.mWindMatrixInput);
+                turn += step;
+            }
+        }
+        addNormals<Real>(firstVertex, branch.mSections.size(), segments, geometry);
+    }
+
+    TriangleStrip makeBranchStrip(const Branch& branch, std::uint32_t segmentsAround)
+    {
+        TriangleStrip strip;
+        const std::uint32_t ringSize = segmentsAround + 1;
+        for (std::uint32_t ring = 0; ring + 1 < branch.mSections.size(); ++ring)
+        {
+            const std::uint32_t first = branch.mFirstVertex + ring * ringSize;
+            for (std::uint32_t vertex = first; vertex < first + ringSize; ++vertex)
+                strip.insert(strip.end(), { vertex + ringSize, vertex });
+            strip.insert(strip.end(), { first + ringSize, first + ringSize });
+        }
+        return strip;
+    }
+
+    template void addBranchVertices(
+        const Branch&, const BranchLevel<float>&, const FlareShape<float>&, const BranchSurface&, Geometry&);
+    template void addBranchVertices(
+        const Branch&, const BranchLevel<double>&, const FlareShape<double>&, const BranchSurface&, Geometry&);
+}

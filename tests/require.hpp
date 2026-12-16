@@ -17,6 +17,14 @@ namespace SptTest
             throw std::logic_error("missing a value");
         return *value;
     }
+
+    template <class T>
+    T& edit(std::optional<T>& value)
+    {
+        if (!value.has_value())
+            throw std::logic_error("missing a value");
+        return *value;
+    }
 }
 
 #endif
