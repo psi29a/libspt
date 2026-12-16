@@ -24,6 +24,7 @@ add_executable(
     sampletree.cpp
     shippedfiles.cpp
     test_curvetable.cpp
+    test_distanttrees.cpp
     test_example.cpp
     test_growth.cpp
     test_growtree.cpp

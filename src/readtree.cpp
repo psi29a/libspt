@@ -30,8 +30,8 @@ namespace Spt
             std::string_view problem, std::size_t offset, const std::optional<std::int32_t>& blockTag)
         {
             if (blockTag.has_value())
-                return std::format("Can't read .spt data: {} (byte {}, block {})", problem, offset, *blockTag);
-            return std::format("Can't read .spt data: {} (byte {})", problem, offset);
+                return std::format("Can't read tree data: {} (byte {}, block {})", problem, offset, *blockTag);
+            return std::format("Can't read tree data: {} (byte {})", problem, offset);
         }
 
         void readVersion(ByteReader& reader)

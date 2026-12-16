@@ -42,6 +42,6 @@ namespace
     {
         std::string log;
         EXPECT_FALSE(loadTree(SptTest::SptWriter().number(5).data(), log).has_value());
-        EXPECT_EQ(log, "Can't read .spt data: expected tag 1000, found 5 (byte 0)");
+        EXPECT_EQ(log, "Can't read tree data: expected tag 1000, found 5 (byte 0)");
     }
 }
