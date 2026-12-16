@@ -17,7 +17,7 @@ if(NOT GTest_FOUND)
 endif()
 include(GoogleTest)
 
-add_executable(spt-tests test_version.cpp)
+add_executable(spt-tests test_readheader.cpp test_version.cpp)
 target_link_libraries(spt-tests PRIVATE libspt::spt GTest::gtest_main)
 libspt_target_checks(spt-tests)
 gtest_discover_tests(spt-tests)
