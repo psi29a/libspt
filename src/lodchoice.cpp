@@ -108,7 +108,7 @@ namespace Spt
                 }
                 else
                 {
-                    const double position = awayFromHighest<Real>(lodLevel) * static_cast<Real>(count);
+                    const Real position = awayFromHighest<Real>(lodLevel) * static_cast<Real>(count);
                     const std::int32_t nearest = std::min(truncated(std::nearbyint(position)), count - 1);
                     result.mLeaves = { { .mLod = static_cast<std::size_t>(nearest), .mAlphaTest = sAlphaTest } };
                 }
