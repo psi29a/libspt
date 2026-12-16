@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include <spt/treefile.hpp>
 #include <spt/distanttrees.hpp>
+#include <spt/treefile.hpp>
 
 #include "bytereader.hpp"
 

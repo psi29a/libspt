@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "require.hpp"
 #include "digest.hpp"
+#include "require.hpp"
 #include "sampletree.hpp"
 
 #include <spt/game.hpp>
@@ -87,8 +87,8 @@ namespace
         }
     };
 
-    INSTANTIATE_TEST_SUITE_P(, Growth, testing::Values(Game::Oblivion, Game::Fallout3),
-        [](const testing::TestParamInfo<Game>& game) {
+    INSTANTIATE_TEST_SUITE_P(
+        , Growth, testing::Values(Game::Oblivion, Game::Fallout3), [](const testing::TestParamInfo<Game>& game) {
             return game.param == Game::Oblivion ? "Oblivion" : "Fallout3";
         });
 
@@ -323,7 +323,8 @@ namespace
         const TreeFile file = makeSampleTree();
         for (const Game game : { Game::Oblivion, Game::Fallout3 })
         {
-            const auto levelAt = [&](float x) { return Spt::getLodLevel(file, {}, { .mX = x, .mY = 0, .mZ = 0 }, game); };
+            const auto levelAt
+                = [&](float x) { return Spt::getLodLevel(file, {}, { .mX = x, .mY = 0, .mZ = 0 }, game); };
             EXPECT_EQ(levelAt(0), 1.f);
             EXPECT_EQ(levelAt(50), 1.f);
             EXPECT_GT(levelAt(300), levelAt(700));
