@@ -7,6 +7,7 @@ cmake_minimum_required(VERSION 3.25)
 project(libspt VERSION 0.1.0 DESCRIPTION "Read SpeedTree 4 .spt files and grow trees from them" LANGUAGES CXX)
 
 option(LIBSPT_BUILD_TESTS "Build libspt's tests" ${PROJECT_IS_TOP_LEVEL})
+option(LIBSPT_BUILD_FUZZER "Build the .spt reader's fuzzer (Clang only)" OFF)
 option(LIBSPT_CLANG_TIDY "Run clang-tidy on every source while building" OFF)
 option(LIBSPT_WERROR "Treat compiler warnings as errors" OFF)
 
@@ -42,7 +43,15 @@ target_compile_options(
 
 configure_file(cmake/version.hpp.in ${PROJECT_BINARY_DIR}/include/spt/version.hpp @ONLY)
 
-add_library(spt src/bytereader.cpp src/curvetext.cpp src/readtree.cpp)
+add_library(
+    spt
+    src/blocks.cpp
+    src/bytereader.cpp
+    src/curvetext.cpp
+    src/fields.cpp
+    src/header.cpp
+    src/readtree.cpp
+)
 add_library(libspt::spt ALIAS spt)
 target_include_directories(
     spt
@@ -57,4 +66,13 @@ libspt_target_checks(spt)
 if(LIBSPT_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
+endif()
+
+if(LIBSPT_BUILD_FUZZER)
+    target_compile_options(spt PRIVATE -fsanitize=fuzzer-no-link,address,undefined)
+    add_executable(spt-fuzz-readtree tests/fuzz/fuzz_readtree.cpp)
+    target_compile_options(spt-fuzz-readtree PRIVATE -fsanitize=fuzzer,address,undefined)
+    target_link_options(spt-fuzz-readtree PRIVATE -fsanitize=fuzzer,address,undefined)
+    target_link_libraries(spt-fuzz-readtree PRIVATE libspt::spt)
+    libspt_target_checks(spt-fuzz-readtree)
 endif()

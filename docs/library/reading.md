@@ -4,40 +4,43 @@
 (`spt/treefile.hpp`). The format is described in
 [spt-format.md](../spec/spt-format.md).
 
-So far libspt reads the version and the header: the tree properties with their
-levels, the leaf data with its leaf maps, and the general wind. The blocks
-after the header aren't read yet.
-
 ## `readTree`
 
 ```cpp
-Spt::TreeFile readTree(std::span<const std::byte> data);
+Spt::TreeFile readTree(std::span<const std::byte> data, const Spt::ReadSettings& settings = {});
 ```
 
 - `data` is the whole file. Finding and loading it, from a folder or a game
   archive, is the engine's job.
 - The result owns everything it holds, so `data` can be freed afterwards.
+- `settings.mFlipBillboardTextures` negates the second texture coordinate of
+  `CompositeMap::mBillboardQuads`, as Oblivion does. It's off by default.
 - There is no global state: files can be read on several threads at once.
 - The result is the same for every game. Nothing is scaled or replaced by the
   values the games set before growth.
 
 ```cpp
-try
+std::optional<Spt::TreeFile> loadTree(std::span<const std::byte> bytes, std::string& log)
 {
-    const Spt::TreeFile tree = Spt::readTree(bytes);
-    if (tree.mProperties.has_value() && tree.mProperties->mSize.has_value())
-        useSize(*tree.mProperties->mSize);
-}
-catch (const Spt::ReadError& error)
-{
-    log(error.what());
+    try
+    {
+        return Spt::readTree(bytes);
+    }
+    catch (const Spt::ReadError& error)
+    {
+        log = error.what();
+        return std::nullopt;
+    }
 }
 ```
+
+`tests/test_example.cpp` builds and runs this example.
 
 ## Errors
 
 `readTree` throws `ReadError`, a `std::runtime_error`, when the data isn't a
-`__IdvSpt_02_` file, has an unknown tag in the header or ends too early. It
+`__IdvSpt_02_` file, has an unknown tag in the header or
+inside a block, or ends inside one. It
 never reads past the end of the data, and checks every length and count
 against the bytes that are left before it allocates memory for them.
 
@@ -49,9 +52,12 @@ against the bytes that are left before it allocates memory for them.
 The specification doesn't yet say what the games do in these cases, and
 libspt reports an error for each:
 
-- a tag that appears twice in one block, or a header block that appears twice;
-- a level or leaf map without fields, or a header without blocks;
-- a negative number of levels, leaf maps or curve points;
+- a tag that appears twice in one block, or a block that appears twice;
+- a level, leaf map, leaf LOD, leaf card, frond texture or 9005 block without
+  fields, a header without blocks, or a 7000 block without LODs;
+- 15000 or 16000 in a tree without levels;
+- a negative number of levels, leaf maps, leaf LODs, frond textures or curve
+  points;
 - a curve whose text ends before all its numbers, or with a number out of
   range.
 
@@ -59,10 +65,13 @@ libspt reports an error for each:
 
 An empty `std::optional` means the file doesn't have that block or field.
 Leaf maps are different: the format gives their fields defaults, so those
-are filled in. The fields the format marks as not used by the games, 5002,
+are filled in. So are the defaults of frond textures and of the single values
+in the table below. The fields the format marks as not used by the games, 5002,
 and the *z* of 4004, 4005 and 5004 are skipped.
 
-`mBytesRead` is where reading stopped: the end of the header.
+`mBytesRead` is where reading stopped. An unknown tag after the header isn't an
+error: like the games, libspt stops there and keeps what it read. Then
+`mBytesRead` is that tag's offset, and less than the size of the data.
 
 Texture names are the file's bytes,
 usually a full path on the author's computer, in no known encoding.
@@ -138,3 +147,110 @@ for the reader: the curve has no points. Such a curve can't be evaluated.
 | -- | -- | -- |
 | `mSettings` | 5004 | wind settings *x* and *y* |
 | `mStrength` | 5005 | wind strength the tree starts with |
+
+### Blocks after the header
+
+| Member | Block | Without it |
+| -- | -- | -- |
+| `mLeafLods` | 7000 | empty; with it, no leaves are grown |
+| `mLeafLighting` | 8000 | empty |
+| `mLod` | 9000 | empty |
+| `mCompositeMap` | 10000 | empty |
+| `mWindLevel` | 11000 | 1: the branch level that gets the full wind weight |
+| `mCollisionObjects` | 12000 | no objects |
+| `mFronds` | 13000 | empty |
+| `mTextureControls` | 15000 | no entries; otherwise one per level |
+| `mFlares` | 16000 | no entries; otherwise one per level |
+| `mFlareSeed` | 16013 | 444 |
+| `mLeafFadeOffset` | 16014 | 0 |
+| `mSelfShadow` | 18000 | empty |
+| `mUserData` | 19000 | empty string |
+| `mLeafRustleScale`, `mLeafRockScale` | 21000, 21001 | empty; scales of the engine's leaf wind angles |
+| `mBranchesAboveWindLevelSway` | 22000 | false. In the games, a file without it takes the value of the file read before |
+
+20000 is checked and skipped: nothing is known to use it.
+
+### `LeafLods` and `LeafCard`
+
+`mCount` is the number the block gives, and replaces `Lod::mLeafLodCount`.
+`mLods` has the LODs that are really there, never more than `mCount` but
+possibly fewer. A `LeafCard` is one finished leaf: `mColour` is red, green,
+blue and a fourth byte, and `mWindWeight` is from 0 to 1.
+
+### `LeafLighting`
+
+| Member | Tag | Meaning |
+| -- | -- | -- |
+| `mMethod` | 8004 | 0: dynamic, otherwise static; the games always use dynamic |
+| `mMaterial` | 8005 | for static lighting; 3 to 5 scale the lights' specular colour, 9 to 11 are added per light |
+| `mDarkestLevel` | 8006 | static lighting's darkest level |
+| `mStaticMethods` | 8007 | bit 1: by the engine's lights, bit 2: by the angle to the brightest |
+
+### `Lod`
+
+| Member | Tag | Meaning |
+| -- | -- | -- |
+| `mChoice` | 9002 | 1: fade between two, 2: the same with fade offset 0.5, 3: always LOD 0, other: one at a time |
+| `mLeafFadeWidth`, `mLeafFadeExponent` | 9003, 9004 | the leaf LOD fade |
+| `mLeafGrowthPerLod` | 9009 | how much leaf cards grow per LOD; 0.5 when absent |
+| `mLeafLodCount`, `mLeafMergeThreshold` | 9011, 9010 | leaf LODs; two leaves merge when a draw is above the threshold. 0 in the file is read as 0.1 |
+| `mBranchLodCount` | 9007 | branch LODs |
+| `mFirstBranchLodShare`, `mLastBranchLodShare` | 9012, 9008 | share of branch weight the first and last LOD keep |
+| `mBranchRandomness`, `mBigBranchMargin` | 9013, 9014 | which branches a LOD keeps |
+
+### `CompositeMap`
+
+`mLeafQuads` (10002) has the texture coordinates of each leaf map, in the
+order of `LeafData::mMaps`. `mBillboardQuads` (10003) isn't used by the games.
+
+### Collision objects
+
+A `CollisionObject` is a `std::variant` of `CollisionSphere`,
+`CollisionCapsule` and `CollisionBox`, in the file's units: not scaled with
+the tree. How the games turn them into physics shapes is in
+[spt-in-play.md](../spec/spt-in-play.md), *Collision and physics*.
+
+### `Fronds`
+
+| Member | Tag | Meaning |
+| -- | -- | -- |
+| `mEnabled` | 13007 | whether fronds are on |
+| `mLevel` | 13002 | branches on this level and above are fronds |
+| `mType`, `mBladeCount` | 13003, 13004 | 0: blades, 1: extrusion |
+| `mProfileCurve`, `mHalfProfilePoints` | 13005, 13006 | the extrusion's profile |
+| `mTextures` | 13008 | frond textures, with their size and offset range |
+| `mLodCount` | 13009 | frond LODs |
+| `mFirstLodShare`, `mLastLodShare` | 13010, 13011 | share of frond weight the first and last LOD keep |
+| `mRandomness`, `mBigFrondMargin` | 13012, 13013 | which fronds a LOD keeps |
+| `mFewestRows`, `mFewestColumns` | 14007, 14008 | the smallest extrusion: `mFewestRows` + 1 rows, 2 · `mFewestColumns` + 1 columns |
+
+### `TextureControl` and `Flares`
+
+A `TextureControl` (15002, 15003) says whether a level's branches get a random
+texture offset, and how far the texture twists around them.
+
+`Flares::mSectionSpacingExponent` (16002) spaces a branch's cross-sections and
+matters even without flares. The other members (16003 to 16012) shape the
+flares: how many, how evenly spread, their width in degrees, amplitude and
+length, each with its variance, and how fast they fade across and along the
+branch.
+
+### `SelfShadow`
+
+`mAxisU` and `mAxisV` (18002, 18003) span the self-shadow map and `mTexture`
+(18005) names it.
+
+## Testing with the games' files
+
+Game files aren't in the repository. With `LIBSPT_TEST_DATA` naming a folder
+that holds them as `obl/*.spt`, `si/*.spt` and `fo3/*.spt` (lower-case names),
+the tests read all 149 and compare them with the oracles. Without it, those
+tests are skipped.
+
+The fuzzer needs Clang:
+
+```sh
+cmake -B build/fuzz -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DLIBSPT_BUILD_FUZZER=ON
+cmake --build build/fuzz --target spt-fuzz-readtree
+build/fuzz/spt-fuzz-readtree -max_total_time=60 <corpus folder>
+```

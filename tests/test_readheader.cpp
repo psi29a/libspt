@@ -22,13 +22,9 @@ namespace
     using Spt::ReadError;
     using Spt::readTree;
     using Spt::TreeFile;
+    using SptTest::fileStart;
     using SptTest::require;
     using SptTest::SptWriter;
-
-    SptWriter fileStart()
-    {
-        return SptWriter().number(1000).string("__IdvSpt_02_");
-    }
 
     SptWriter fileWith(const SptWriter& headerBlocks)
     {
@@ -241,14 +237,6 @@ namespace
         const SptWriter fields = SptWriter().number(1014).number(0).number(1015);
         const TreeFile tree = readTree(fileWith(treeProperties(fields)).data());
         EXPECT_TRUE(require(tree.mProperties).mLevels.empty());
-    }
-
-    TEST(ReadHeader, StopsAfterTheHeader)
-    {
-        SptWriter file = everyHeaderField();
-        const std::size_t headerSize = file.size();
-        file.number(8000);
-        EXPECT_EQ(readTree(file.data()).mBytesRead, headerSize);
     }
 
     TEST(ReadHeaderErrors, FirstTagIsNotTheFileStart)
