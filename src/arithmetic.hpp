@@ -37,12 +37,22 @@ namespace Spt
         return static_cast<float>(value);
     }
 
+    inline float rounded(float value)
+    {
+        return value;
+    }
+
     // What x86 gives for a number that doesn't fit, NaN included, is the smallest integer
     inline std::int32_t truncated(double value)
     {
         if (!(value > -2147483649.0 && value < 2147483648.0))
             return std::numeric_limits<std::int32_t>::min();
         return static_cast<std::int32_t>(value);
+    }
+
+    inline std::int32_t truncated(float value)
+    {
+        return truncated(static_cast<double>(value));
     }
 
     inline std::int32_t wrappingSum(std::int32_t left, std::int32_t right)
