@@ -15,7 +15,6 @@
 #include <initializer_list>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace
@@ -33,16 +32,6 @@ namespace
         return require(require(Spt::readTree(file.data()).mProperties).mLevels.at(0).mLengthCurve);
     }
 
-    std::string unescape(std::string text)
-    {
-        for (const auto& [escaped, character] : { std::pair{ "\\t", "\t" }, { "\\n", "\n" }, { "\\r", "\r" } })
-        {
-            for (std::size_t at = text.find(escaped); at != std::string::npos; at = text.find(escaped, at))
-                text.replace(at, 2, character);
-        }
-        return text;
-    }
-
     float minimumOf(std::string_view number)
     {
         return readCurve("BezierSpline " + std::string(number) + " 0 0").mMinimum;
@@ -55,7 +44,7 @@ namespace
         for (const SptTest::OracleCase& oracle : cases)
         {
             SCOPED_TRACE(oracle.at("text"));
-            const Curve curve = readCurve(unescape(oracle.at("text")));
+            const Curve curve = readCurve(SptTest::unescape(oracle.at("text")));
             const bool hasTable = oracle.at("table_size") == "500";
             EXPECT_EQ(!curve.mPoints.empty(), hasTable);
             if (!hasTable)

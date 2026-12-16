@@ -4,6 +4,7 @@
 
 #include "oraclefile.hpp"
 #include "require.hpp"
+#include "shippedfiles.hpp"
 
 #include <spt/readtree.hpp>
 #include <spt/treefile.hpp>
@@ -12,55 +13,17 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <cstdlib>
-#include <filesystem>
-#include <fstream>
-#include <ios>
-#include <iterator>
 #include <map>
 #include <span>
-#include <stdexcept>
 #include <string>
-#include <string_view>
-#include <vector>
 
 namespace
 {
     using Spt::readTree;
-    using Spt::TreeFile;
     using SptTest::OracleCase;
     using SptTest::readOracle;
     using SptTest::require;
-
-    class ShippedFiles : public testing::Test
-    {
-    protected:
-        void SetUp() override
-        {
-            const char* const folder = std::getenv("LIBSPT_TEST_DATA"); // NOLINT(concurrency-mt-unsafe)
-            if (folder == nullptr || std::string_view(folder).empty())
-                GTEST_SKIP() << "LIBSPT_TEST_DATA doesn't name a folder with the games' .spt files";
-            mFolder = folder;
-        }
-
-        const std::vector<std::byte>& load(const std::string& name)
-        {
-            const auto [found, isNew] = mFiles.try_emplace(name);
-            if (isNew)
-            {
-                std::ifstream file(mFolder / name, std::ios::binary);
-                if (!file)
-                    throw std::runtime_error("can't open " + (mFolder / name).string());
-                std::transform(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>(),
-                    std::back_inserter(found->second), [](char value) { return static_cast<std::byte>(value); });
-            }
-            return found->second;
-        }
-
-    private:
-        std::filesystem::path mFolder;
-        std::map<std::string, std::vector<std::byte>> mFiles;
-    };
+    using SptTest::ShippedFiles;
 
     TEST_F(ShippedFiles, EveryBlockEndsWhereTheOracleSays)
     {

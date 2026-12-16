@@ -51,6 +51,8 @@ add_library(
     src/fields.cpp
     src/header.cpp
     src/readtree.cpp
+    src/curvetable.cpp
+    src/randomgenerator.cpp
 )
 add_library(libspt::spt ALIAS spt)
 target_include_directories(
@@ -62,6 +64,8 @@ target_include_directories(
 )
 target_compile_features(spt PUBLIC cxx_std_20)
 libspt_target_checks(spt)
+# Growth matches the games bit for bit, which a fused multiply-add would break
+target_compile_options(spt PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-ffp-contract=off>)
 
 if(LIBSPT_BUILD_TESTS)
     enable_testing()
