@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "require.hpp"
 #include "sptwriter.hpp"
 
 #include <spt/readtree.hpp>
@@ -13,7 +14,6 @@
 #include <cstdint>
 #include <limits>
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -22,6 +22,7 @@ namespace
     using Spt::ReadError;
     using Spt::readTree;
     using Spt::TreeFile;
+    using SptTest::require;
     using SptTest::SptWriter;
 
     SptWriter fileStart()
@@ -49,8 +50,8 @@ namespace
         SptWriter level;
         level.number(1016);
         for (std::int32_t tag = 6000; tag <= 6007; ++tag)
-            level.number(tag).string("curve " + std::to_string(tag));
-        level.number(6017).string("curve 6017").number(6008).number(8).number(6009).number(9);
+            level.number(tag).string("BezierSpline " + std::to_string(tag) + " 0 0");
+        level.number(6017).string("BezierSpline 6017 0 0").number(6008).number(8).number(6009).number(9);
         for (std::int32_t tag = 6010; tag <= 6014; ++tag)
             level.number(tag).real(static_cast<float>(tag) + 0.5f);
         return level.number(6015).byte(1).number(6016).byte(0).number(1017);
@@ -81,14 +82,6 @@ namespace
         wind.number(5004).vector(0.1f, 0.5f, 9).number(5005).real(0.35f).number(5006).byte(1).number(1012);
 
         return fileWith(treeProperties(properties).append(leaves).append(wind));
-    }
-
-    template <class T>
-    T require(const std::optional<T>& value)
-    {
-        if (!value.has_value())
-            throw std::logic_error("missing a value");
-        return *value;
     }
 
     std::optional<ReadError> errorFrom(const SptWriter& file)
@@ -137,15 +130,15 @@ namespace
         const TreeFile tree = readTree(everyHeaderField().data());
         ASSERT_EQ(require(tree.mProperties).mLevels.size(), 2u);
         const Spt::Level trunk = require(tree.mProperties).mLevels.front();
-        EXPECT_EQ(trunk.mDisturbanceCurve, "curve 6000");
-        EXPECT_EQ(trunk.mGravityCurve, "curve 6001");
-        EXPECT_EQ(trunk.mFlexibilityCurve, "curve 6002");
-        EXPECT_EQ(trunk.mFlexibilityProfileCurve, "curve 6003");
-        EXPECT_EQ(trunk.mLengthCurve, "curve 6004");
-        EXPECT_EQ(trunk.mRadiusCurve, "curve 6005");
-        EXPECT_EQ(trunk.mRadiusProfileCurve, "curve 6006");
-        EXPECT_EQ(trunk.mStartAngleCurve, "curve 6007");
-        EXPECT_EQ(trunk.mGravityProfileCurve, "curve 6017");
+        EXPECT_EQ(require(trunk.mDisturbanceCurve).mMinimum, 6000.f);
+        EXPECT_EQ(require(trunk.mGravityCurve).mMinimum, 6001.f);
+        EXPECT_EQ(require(trunk.mFlexibilityCurve).mMinimum, 6002.f);
+        EXPECT_EQ(require(trunk.mFlexibilityProfileCurve).mMinimum, 6003.f);
+        EXPECT_EQ(require(trunk.mLengthCurve).mMinimum, 6004.f);
+        EXPECT_EQ(require(trunk.mRadiusCurve).mMinimum, 6005.f);
+        EXPECT_EQ(require(trunk.mRadiusProfileCurve).mMinimum, 6006.f);
+        EXPECT_EQ(require(trunk.mStartAngleCurve).mMinimum, 6007.f);
+        EXPECT_EQ(require(trunk.mGravityProfileCurve).mMinimum, 6017.f);
         EXPECT_EQ(trunk.mSegmentsAround, 8);
         EXPECT_EQ(trunk.mSegmentsAlong, 9);
         EXPECT_EQ(trunk.mFirstChildPosition, 6010.5f);

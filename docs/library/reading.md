@@ -51,7 +51,9 @@ libspt reports an error for each:
 
 - a tag that appears twice in one block, or a header block that appears twice;
 - a level or leaf map without fields, or a header without blocks;
-- a negative number of levels or leaf maps.
+- a negative number of levels, leaf maps or curve points;
+- a curve whose text ends before all its numbers, or with a number out of
+  range.
 
 ## What a `TreeFile` holds
 
@@ -62,7 +64,7 @@ and the *z* of 4004, 4005 and 5004 are skipped.
 
 `mBytesRead` is where reading stopped: the end of the header.
 
-Curves are the file's text, unchanged. Texture names are the file's bytes,
+Texture names are the file's bytes,
 usually a full path on the author's computer, in no known encoding.
 
 ### `TreeProperties`
@@ -112,6 +114,23 @@ usually a full path on the author's computer, in no known encoding.
 | `mTexture` | 4003 | empty | texture file name |
 | `mOrigin` | 4004 | 0.5, 1 | the card's origin, as shares of its width and height |
 | `mSize` | 4005 | 0.12, 0.12 | size, as a share of `TreeProperties::mSize` |
+
+### `Curve`
+
+A curve as the file describes it, not yet evaluated.
+
+| Member | Meaning |
+| -- | -- |
+| `mMinimum`, `mMaximum` | the range the curve's *y* from 0 to 1 is scaled to |
+| `mVariance` | how far a random draw may move a reading |
+| `mPoints` | the points, in file order |
+
+A `CurvePoint` has an `mPosition`, an `mDirection` of any length, and an
+`mDirectionLength`, the length the direction is given when the curve is
+evaluated.
+
+A text that doesn't start with `BezierSpline`, or has no `{`, isn't an error
+for the reader: the curve has no points. Such a curve can't be evaluated.
 
 ### `GeneralWind`
 

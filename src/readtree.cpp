@@ -6,6 +6,7 @@
 #include <spt/treefile.hpp>
 
 #include "bytereader.hpp"
+#include "curvetext.hpp"
 #include "tags.hpp"
 
 #include <algorithm>
@@ -82,10 +83,59 @@ namespace Spt
             return entries;
         }
 
-        Vector2 readVectorXY(ByteReader& reader)
+        void readValue(ByteReader& reader, std::int32_t& value)
         {
-            const Vector3 value = reader.readVector();
-            return { .mX = value.mX, .mY = value.mY };
+            value = reader.readInt();
+        }
+
+        void readValue(ByteReader& reader, float& value)
+        {
+            value = reader.readFloat();
+        }
+
+        void readValue(ByteReader& reader, bool& value)
+        {
+            value = reader.readFlag();
+        }
+
+        void readValue(ByteReader& reader, std::string& value)
+        {
+            value = reader.readString();
+        }
+
+        void readValue(ByteReader& reader, Vector3& value)
+        {
+            value = reader.readVector();
+        }
+
+        void readValue(ByteReader& reader, Vector2& value)
+        {
+            const Vector3 vector = reader.readVector();
+            value = { .mX = vector.mX, .mY = vector.mY };
+        }
+
+        void readValue(ByteReader& reader, Curve& value)
+        {
+            value = readCurve(reader);
+        }
+
+        template <class T>
+        bool readInto(ByteReader& reader, T& field)
+        {
+            readValue(reader, field);
+            return true;
+        }
+
+        template <class T>
+        bool readInto(ByteReader& reader, std::optional<T>& field)
+        {
+            return readInto(reader, field.emplace());
+        }
+
+        bool skip(ByteReader& reader, std::size_t size)
+        {
+            reader.skip(size);
+            return true;
         }
 
         Level readLevel(ByteReader& reader)
@@ -97,59 +147,41 @@ namespace Spt
                 switch (tag)
                 {
                     case DisturbanceCurve:
-                        level.mDisturbanceCurve = reader.readString();
-                        return true;
+                        return readInto(reader, level.mDisturbanceCurve);
                     case GravityCurve:
-                        level.mGravityCurve = reader.readString();
-                        return true;
+                        return readInto(reader, level.mGravityCurve);
                     case FlexibilityCurve:
-                        level.mFlexibilityCurve = reader.readString();
-                        return true;
+                        return readInto(reader, level.mFlexibilityCurve);
                     case FlexibilityProfileCurve:
-                        level.mFlexibilityProfileCurve = reader.readString();
-                        return true;
+                        return readInto(reader, level.mFlexibilityProfileCurve);
                     case LengthCurve:
-                        level.mLengthCurve = reader.readString();
-                        return true;
+                        return readInto(reader, level.mLengthCurve);
                     case RadiusCurve:
-                        level.mRadiusCurve = reader.readString();
-                        return true;
+                        return readInto(reader, level.mRadiusCurve);
                     case RadiusProfileCurve:
-                        level.mRadiusProfileCurve = reader.readString();
-                        return true;
+                        return readInto(reader, level.mRadiusProfileCurve);
                     case StartAngleCurve:
-                        level.mStartAngleCurve = reader.readString();
-                        return true;
+                        return readInto(reader, level.mStartAngleCurve);
                     case GravityProfileCurve:
-                        level.mGravityProfileCurve = reader.readString();
-                        return true;
+                        return readInto(reader, level.mGravityProfileCurve);
                     case SegmentsAround:
-                        level.mSegmentsAround = reader.readInt();
-                        return true;
+                        return readInto(reader, level.mSegmentsAround);
                     case SegmentsAlong:
-                        level.mSegmentsAlong = reader.readInt();
-                        return true;
+                        return readInto(reader, level.mSegmentsAlong);
                     case FirstChildPosition:
-                        level.mFirstChildPosition = reader.readFloat();
-                        return true;
+                        return readInto(reader, level.mFirstChildPosition);
                     case LastChildPosition:
-                        level.mLastChildPosition = reader.readFloat();
-                        return true;
+                        return readInto(reader, level.mLastChildPosition);
                     case ChildrenPerLength:
-                        level.mChildrenPerLength = reader.readFloat();
-                        return true;
+                        return readInto(reader, level.mChildrenPerLength);
                     case TilingAround:
-                        level.mTilingAround = reader.readFloat();
-                        return true;
+                        return readInto(reader, level.mTilingAround);
                     case TilingAlong:
-                        level.mTilingAlong = reader.readFloat();
-                        return true;
+                        return readInto(reader, level.mTilingAlong);
                     case TilingAroundIsAbsolute:
-                        level.mTilingAroundIsAbsolute = reader.readFlag();
-                        return true;
+                        return readInto(reader, level.mTilingAroundIsAbsolute);
                     case TilingAlongIsAbsolute:
-                        level.mTilingAlongIsAbsolute = reader.readFlag();
-                        return true;
+                        return readInto(reader, level.mTilingAlongIsAbsolute);
                     default:
                         return false;
                 }
@@ -177,32 +209,24 @@ namespace Spt
                 switch (tag)
                 {
                     case BranchTexture:
-                        properties.mBranchTexture = reader.readString();
-                        return true;
+                        return readInto(reader, properties.mBranchTexture);
                     case FarLodDistance:
-                        properties.mFarLodDistance = reader.readFloat();
-                        return true;
+                        return readInto(reader, properties.mFarLodDistance);
                     case NearLodDistance:
-                        properties.mNearLodDistance = reader.readFloat();
-                        return true;
+                        return readInto(reader, properties.mNearLodDistance);
                     case Seed:
-                        properties.mSeed = reader.readInt();
-                        return true;
+                        return readInto(reader, properties.mSeed);
                     case Size:
-                        properties.mSize = reader.readFloat();
-                        return true;
+                        return readInto(reader, properties.mSize);
                     case SizeVariance:
-                        properties.mSizeVariance = reader.readFloat();
-                        return true;
+                        return readInto(reader, properties.mSizeVariance);
                     case LevelListStart:
                         properties.mLevels = readLevels(reader);
                         return true;
                     case UnusedTreeByte:
-                        reader.skip(sByteSize);
-                        return true;
+                        return skip(reader, sByteSize);
                     case UnusedTreeInt:
-                        reader.skip(sNumberSize);
-                        return true;
+                        return skip(reader, sNumberSize);
                     default:
                         return false;
                 }
@@ -218,29 +242,21 @@ namespace Spt
                 switch (tag)
                 {
                     case LeafMapIsBlossom:
-                        map.mIsBlossom = reader.readFlag();
-                        return true;
+                        return readInto(reader, map.mIsBlossom);
                     case LeafMapColour:
-                        map.mColour = reader.readVector();
-                        return true;
+                        return readInto(reader, map.mColour);
                     case LeafMapColourVariance:
-                        map.mColourVariance = reader.readFloat();
-                        return true;
+                        return readInto(reader, map.mColourVariance);
                     case LeafMapTexture:
-                        map.mTexture = reader.readString();
-                        return true;
+                        return readInto(reader, map.mTexture);
                     case LeafMapOrigin:
-                        map.mOrigin = readVectorXY(reader);
-                        return true;
+                        return readInto(reader, map.mOrigin);
                     case LeafMapSize:
-                        map.mSize = readVectorXY(reader);
-                        return true;
+                        return readInto(reader, map.mSize);
                     case UnusedLeafMapVector:
-                        reader.skip(sVectorSize);
-                        return true;
+                        return skip(reader, sVectorSize);
                     case UnusedLeafMapFloat:
-                        reader.skip(sNumberSize);
-                        return true;
+                        return skip(reader, sNumberSize);
                     default:
                         return false;
                 }
@@ -269,37 +285,28 @@ namespace Spt
                 switch (tag)
                 {
                     case BlossomStart:
-                        leaves.mBlossomStart = reader.readFloat();
-                        return true;
+                        return readInto(reader, leaves.mBlossomStart);
                     case OrientationLevelsUp:
-                        leaves.mOrientationLevelsUp = reader.readInt();
-                        return true;
+                        return readInto(reader, leaves.mOrientationLevelsUp);
                     case BlossomShare:
-                        leaves.mBlossomShare = reader.readFloat();
-                        return true;
+                        return readInto(reader, leaves.mBlossomShare);
                     case CollisionReach:
-                        leaves.mCollisionReach = reader.readFloat();
-                        return true;
+                        return readInto(reader, leaves.mCollisionReach);
                     case CollisionTest:
-                        leaves.mCollisionTest = reader.readInt();
-                        return true;
+                        return readInto(reader, leaves.mCollisionTest);
                     case ShadeByDepth:
-                        leaves.mShadeByDepth = reader.readFlag();
-                        return true;
+                        return readInto(reader, leaves.mShadeByDepth);
                     case ShadingAmount:
-                        leaves.mShadingAmount = reader.readFloat();
-                        return true;
+                        return readInto(reader, leaves.mShadingAmount);
                     case LeafMapListStart:
                         leaves.mMaps = readLeafMaps(reader);
                         return true;
                     case UnusedLeafByte1:
                     case UnusedLeafByte2:
-                        reader.skip(sByteSize);
-                        return true;
+                        return skip(reader, sByteSize);
                     case UnusedLeafFloat1:
                     case UnusedLeafFloat2:
-                        reader.skip(sNumberSize);
-                        return true;
+                        return skip(reader, sNumberSize);
                     default:
                         return false;
                 }
@@ -315,20 +322,16 @@ namespace Spt
                 switch (tag)
                 {
                     case WindSettings:
-                        wind.mSettings = readVectorXY(reader);
-                        return true;
+                        return readInto(reader, wind.mSettings);
                     case WindStrength:
-                        wind.mStrength = reader.readFloat();
-                        return true;
+                        return readInto(reader, wind.mStrength);
                     case UnusedWindVector1:
                     case UnusedWindVector2:
                     case UnusedWindVector3:
                     case UnusedWindVector4:
-                        reader.skip(sVectorSize);
-                        return true;
+                        return skip(reader, sVectorSize);
                     case UnusedWindByte:
-                        reader.skip(sByteSize);
-                        return true;
+                        return skip(reader, sByteSize);
                     default:
                         return false;
                 }
