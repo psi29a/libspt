@@ -335,6 +335,10 @@ namespace Spt
             spaceBladeTextures<Real>(firstVertex, length, geometry);
         }
 
+        std::vector<bool> hasVertices(growth.getGuides().size());
+        for (const std::size_t index : guides.front())
+            hasVertices[index] = true;
+
         for (std::size_t lod = 0; lod < guides.size(); ++lod)
         {
             TriangleStrip& joined = geometry.mLodStrips.emplace_back();
@@ -344,7 +348,7 @@ namespace Spt
             // A LOD keeps the first guides of LOD 0's order, unless its share is larger
             for (const std::size_t index : guides[lod])
             {
-                if (std::ranges::find(guides.front(), index) == guides.front().end())
+                if (!hasVertices[index])
                     throw GrowthError("a frond LOD keeps more fronds than the first");
                 const Branch& branch = growth.getBranches()[growth.getGuides()[index].mBranch];
                 const std::size_t length = branch.mSections.size();

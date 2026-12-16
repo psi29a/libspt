@@ -285,7 +285,25 @@ namespace
         expectRefused([](TreeFile& file, GrowthSettings&) { file.mFlares.front().mCount = sHuge; });
         expectRefused([](TreeFile& file, GrowthSettings&) { edit(file.mLod).mBranchLodCount = sHuge; });
         expectRefused([](TreeFile&, GrowthSettings& settings) { settings.mLimits.mLeaves = 5; });
+        expectRefused([](TreeFile& file, GrowthSettings&) { file.mLeafLods.emplace().mLods.resize(1); });
         expectRefused([](TreeFile&, GrowthSettings& settings) { settings.mLimits.mVertices = 100; });
+    }
+
+    TEST(GrowthErrors, FrondSectionsCountTowardTheLimit)
+    {
+        expectRefused([](TreeFile& file, GrowthSettings& settings) {
+            edit(file.mFronds).mEnabled = true;
+            edit(file.mFronds).mLevel = 0;
+            edit(file.mFronds).mFirstLodShare = 0;
+            edit(file.mFronds).mLastLodShare = 0;
+            settings.mLimits.mVertices = 45;
+        });
+    }
+
+    TEST(GrowthErrors, LeafLevelWithoutSegments)
+    {
+        expectRefused(
+            [](TreeFile& file, GrowthSettings&) { edit(file.mProperties).mLevels.back().mSegmentsAlong = 0; });
     }
 
     TEST(GameSetup, ChangesWhatTheGamesChange)
@@ -330,6 +348,23 @@ namespace
             EXPECT_GT(levelAt(300), levelAt(700));
             EXPECT_EQ(levelAt(5000), 0.f);
         }
+    }
+
+    TEST(LodChoice, UnusableFadesAreRefusedAtEveryLevel)
+    {
+        const auto expectFadeRefused = [](float width, float exponent, float offset) {
+            TreeFile file = makeSampleTree();
+            edit(file.mLod).mLeafFadeWidth = width;
+            edit(file.mLod).mLeafFadeExponent = exponent;
+            file.mLeafFadeOffset = offset;
+            for (const float level : { 0.f, 0.5f, 1.f })
+                EXPECT_THROW(Spt::chooseLods(file, level, false, Game::Oblivion), GrowthError);
+        };
+        expectFadeRefused(0, 1, 0);
+        expectFadeRefused(std::nanf(""), 1, 0);
+        expectFadeRefused(0.1f, -1, 0);
+        expectFadeRefused(0.1f, 1, 1);
+        expectFadeRefused(0.1f, 1, -0.5f);
     }
 
     TEST(LodChoice, AlwaysTheHighest)

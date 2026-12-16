@@ -52,7 +52,8 @@ against the bytes that are left before it allocates memory for them.
 The specification doesn't yet say what the games do in these cases, and
 libspt reports an error for each:
 
-- a tag that appears twice in one block, or a block that appears twice;
+- a tag that appears twice in one block, or a block that appears twice, except
+  7000, below;
 - a level, leaf map, leaf LOD, leaf card, frond texture or 9005 block without
   fields, a header without blocks, or a 7000 block without LODs;
 - 15000 or 16000 in a tree without levels;
@@ -71,7 +72,9 @@ and the *z* of 4004, 4005 and 5004 are skipped.
 
 `mBytesRead` is where reading stopped. An unknown tag after the header isn't an
 error: like the games, libspt stops there and keeps what it read. Then
-`mBytesRead` is that tag's offset, and less than the size of the data.
+`mBytesRead` is that tag's offset, and less than the size of the data. A 7000
+block that isn't straight after the header, such as a second one, counts as an
+unknown tag.
 
 Texture names are the file's bytes,
 usually a full path on the author's computer, in no known encoding.

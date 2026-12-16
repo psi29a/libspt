@@ -142,12 +142,19 @@ namespace Spt
         const std::size_t free = mSettings.mLimits.mVertices - mGeometry.mPositions.size();
         if (sectionCount > free / ringSize || mBranches.size() >= mSettings.mLimits.mVertices)
             throw GrowthError("the tree has more vertices than the limit");
+        const bool isFrond = isFrondLevel(start.mLevel);
+        if (isFrond)
+        {
+            if (sectionCount > mSettings.mLimits.mVertices - mFrondSectionCount)
+                throw GrowthError("the fronds have more cross-sections than the limit");
+            mFrondSectionCount += sectionCount;
+        }
 
         const std::size_t index = mBranches.size();
         {
             Branch branch;
             branch.mStart = start;
-            branch.mIsFrond = isFrondLevel(start.mLevel);
+            branch.mIsFrond = isFrond;
             branch.mWindMatrixInput = start.mWindMatrixInput;
             if (std::cmp_equal(start.mLevel, mFile.mWindLevel))
             {

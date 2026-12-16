@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <charconv>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -44,7 +45,14 @@ namespace Spt
                 return mText.substr(mTokenStart, mPosition - mTokenStart);
             }
 
-            float readFloat() { return static_cast<float>(readNumber<double>(sDigitsAndPoint)); }
+            float readFloat()
+            {
+                const auto number = static_cast<float>(readNumber<double>(sDigitsAndPoint));
+                if (std::isinf(number))
+                    fail("a number in the curve is out of range");
+                return number;
+            }
+
             std::int32_t readInt() { return readNumber<std::int32_t>(sDigits); }
 
             [[noreturn]] void fail(std::string_view problem) const { mFile.fail(problem, mTextOffset + mTokenStart); }

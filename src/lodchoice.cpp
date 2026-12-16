@@ -52,6 +52,10 @@ namespace Spt
             const auto lodCount = static_cast<Real>(count);
             const Real away = awayFromHighest<Real>(lodLevel);
             const float width = require(lod.mLeafFadeWidth, LeafFadeWidth);
+            const float exponent = require(lod.mLeafFadeExponent, LeafFadeExponent);
+            if (!(width > 0 && exponent >= 0 && fadeOffset >= 0 && fadeOffset < 1) || std::isinf(width)
+                || std::isinf(exponent))
+                throw GrowthError("the leaf LODs have no valid fade width, exponent or offset");
             const float share = rounded(Real(1) / lodCount);
             const float position = rounded(away / Real(share));
             std::int32_t nearest = truncated(position);
@@ -63,7 +67,6 @@ namespace Spt
                 const std::int32_t only = std::min(truncated(away * lodCount), count - 1);
                 return { { .mLod = static_cast<std::size_t>(only), .mAlphaTest = sAlphaTest } };
             }
-            const float exponent = require(lod.mLeafFadeExponent, LeafFadeExponent);
             const float progress = rounded(Real(1) - (Real(width) - Real(distance)) / (Real(2) * Real(width)));
             const Real visible = Real(1) - Real(fadeOffset);
             const float first = rounded(Real(1) - (Real(progress) - Real(fadeOffset)) / visible);

@@ -64,6 +64,8 @@ namespace Spt
         : mDistance(level.mLengthCurve, LengthCurve)
         , mSegmentsAlong(require(level.mSegmentsAlong, SegmentsAlong))
     {
+        if (mSegmentsAlong < 1)
+            throw GrowthError("the leaf level has no segments");
     }
 
     template struct BranchLevel<float>;

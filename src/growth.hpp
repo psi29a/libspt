@@ -75,6 +75,7 @@ namespace Spt
         LeafMaps<Real> mLeafMaps;
         RandomGenerator mRandom;
         FlareRandom mFlareRandom;
+        std::size_t mFrondSectionCount = 0;
         std::int32_t mNextWindMatrixInput;
 
         std::vector<Branch> mBranches;

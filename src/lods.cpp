@@ -252,6 +252,8 @@ namespace Spt
         std::vector<std::vector<GrownLeaf>> readLeafLods(const LeafLods& lods, const GrowthSettings& settings)
         {
             std::vector<std::vector<GrownLeaf>> result(checkedLodCount(lods.mCount));
+            if (lods.mLods.size() > result.size())
+                throw GrowthError("the tree has more leaf LODs than their count");
             std::size_t leafCount = 0;
             for (std::size_t i = 0; i < lods.mLods.size(); ++i)
             {
