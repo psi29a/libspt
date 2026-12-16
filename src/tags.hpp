@@ -112,7 +112,7 @@ namespace Spt
 
         LodStart = 9000,
         LodEnd = 9001,
-        LodChoice = 9002,
+        LodChoiceMethod = 9002,
         LeafFadeWidth = 9003,
         LeafFadeExponent = 9004,
         LodCountsStart = 9005,

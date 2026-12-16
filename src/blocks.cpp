@@ -203,7 +203,7 @@ namespace Spt
             readFieldsUntil(reader, LodEnd, [&](std::int32_t tag) {
                 switch (tag)
                 {
-                    case LodChoice:
+                    case LodChoiceMethod:
                         return readInto(reader, lod.mChoice);
                     case LeafFadeWidth:
                         return readInto(reader, lod.mLeafFadeWidth);

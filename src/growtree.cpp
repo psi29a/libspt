@@ -1,0 +1,106 @@
+// SPDX-FileCopyrightText: 2026 The libspt contributors
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include <spt/growtree.hpp>
+
+#include "bounds.hpp"
+#include "branch.hpp"
+#include "fronds.hpp"
+#include "growth.hpp"
+#include "leaflighting.hpp"
+#include "leafmaps.hpp"
+#include "lods.hpp"
+
+#include <spt/game.hpp>
+#include <spt/growtherror.hpp>
+#include <spt/tree.hpp>
+#include <spt/treefile.hpp>
+#include <spt/wind.hpp>
+
+#include <cstddef>
+#include <cstdint>
+#include <utility>
+#include <vector>
+
+namespace Spt
+{
+    namespace
+    {
+        template <class Real>
+        LeafLod finishLeafLod(const std::vector<GrownLeaf>& grown, float sizeFactor, const LeafMaps<Real>& leafMaps)
+        {
+            LeafLod lod;
+            lod.mSizeFactor = sizeFactor;
+            lod.mLeaves.reserve(grown.size());
+            for (const GrownLeaf& leaf : grown)
+            {
+                leafMaps.getMap(leaf.mLeaf.mMapEntry);
+                Leaf& finished = lod.mLeaves.emplace_back(leaf.mLeaf);
+                finished.mWindWeight = 1.f - finished.mWindWeight;
+            }
+            for (std::size_t entry = 0; entry < leafMaps.getEntryCount(); ++entry)
+                lod.mCornersByMapEntry.push_back(leafMaps.getCorners(static_cast<std::int32_t>(entry), sizeFactor));
+            return lod;
+        }
+
+        template <class Real>
+        Tree growWith(const TreeFile& file, const GrowthSettings& settings)
+        {
+            Growth<Real> growth(file, settings);
+            growth.grow();
+
+            Tree tree;
+            tree.mSeed = growth.getSeed();
+            tree.mSize = growth.getSize();
+            tree.mLeafGroupCount = settings.mLeafGroupCount;
+            tree.mLeavesAreStaticallyLit = isStaticallyLit(file);
+            tree.mWind = makeWindState(file, settings.mGame);
+
+            // The order matters: each of these takes draws
+            tree.mBranches = std::move(growth.getGeometry());
+            tree.mBranches.mLodStrips = makeBranchLodStrips(file, growth);
+            std::vector<std::vector<GrownLeaf>> leafLods = makeLeafLods(file, settings, growth);
+            const KeptItems guides = chooseGuides(file, growth);
+            tree.mFronds = makeFronds(file, settings, guides, growth);
+            for (std::int32_t i = 0; i < settings.mLeafGroupCount; ++i)
+                tree.mLeafGroupWindPhases.push_back(growth.getRandom().drawBetween(0, 10000));
+
+            tree.mLeafTextureCoordinatesByMapEntry = growth.getLeafMaps().getTextureCoordinates(file);
+            for (std::size_t i = 0; i < leafLods.size(); ++i)
+            {
+                if (tree.mLeavesAreStaticallyLit)
+                    lightLeaves<Real>(file, settings.mStaticLights, leafLods[i]);
+                const float sizeFactor = file.mLod.has_value() ? getLeafSizeFactor<Real>(*file.mLod, i) : 1.f;
+                tree.mLeafLods.push_back(finishLeafLod(leafLods[i], sizeFactor, growth.getLeafMaps()));
+            }
+
+            tree.mBounds = findBounds(tree, growth.getLeafMaps());
+            if (file.mSelfShadow.has_value())
+            {
+                addSelfShadowCoordinates<Real>(*file.mSelfShadow, tree.mBounds, tree.mBranches);
+                addSelfShadowCoordinates<Real>(*file.mSelfShadow, tree.mBounds, tree.mFronds);
+            }
+            return tree;
+        }
+    }
+
+    Tree growTree(const TreeFile& file, const GrowthSettings& settings)
+    {
+        if (settings.mLeafGroupCount < 1)
+            throw GrowthError("a tree needs at least one leaf group");
+        if (settings.mGame == Game::Fallout3)
+            return growWith<float>(file, settings);
+        return growWith<double>(file, settings);
+    }
+
+    std::uint8_t getLeafCard(const Leaf& leaf, std::int32_t leafGroupCount)
+    {
+        return static_cast<std::uint8_t>(leafGroupCount * leaf.mMapEntry + leaf.mGroup);
+    }
+
+    std::uint8_t getWindMatrix(std::int32_t windMatrixInput, std::int32_t firstMatrix, std::int32_t matrixCount)
+    {
+        return static_cast<std::uint8_t>((windMatrixInput & 0xff) % matrixCount + firstMatrix);
+    }
+}

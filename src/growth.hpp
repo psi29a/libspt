@@ -1,0 +1,90 @@
+// SPDX-FileCopyrightText: 2026 The libspt contributors
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#ifndef LIBSPT_GROWTH_HPP
+#define LIBSPT_GROWTH_HPP
+
+#include "branch.hpp"
+#include "flareshape.hpp"
+#include "leafmaps.hpp"
+#include "levelvalues.hpp"
+#include "randomgenerator.hpp"
+
+#include <spt/growtree.hpp>
+#include <spt/tree.hpp>
+#include <spt/treefile.hpp>
+
+#include <cstddef>
+#include <cstdint>
+#include <vector>
+
+namespace Spt
+{
+    template <class Real>
+    class Growth
+    {
+    public:
+        Growth(const TreeFile& file, const GrowthSettings& settings);
+
+        void grow();
+
+        std::int32_t getSeed() const { return mSeed; }
+        float getSize() const { return mSize; }
+        RandomGenerator& getRandom() { return mRandom; }
+        const std::vector<Branch>& getBranches() const { return mBranches; }
+        const std::vector<Guide>& getGuides() const { return mGuides; }
+        const std::vector<GrownLeaf>& getLeaves() const { return mLeaves; }
+        const LeafMaps<Real>& getLeafMaps() const { return mLeafMaps; }
+        Geometry& getGeometry() { return mGeometry; }
+        const BranchLevel<Real>& getLevel(const Branch& branch) const { return mLevels[branch.mStart.mLevel]; }
+
+    private:
+        struct PlaceOnBranch
+        {
+            Vector3 mPosition;
+            Matrix3 mFrame;
+            Vector3 mAxis;
+            float mRadius;
+            float mWindWeight;
+        };
+
+        void growBranch(const BranchStart& start);
+        void growSections(Branch& branch);
+        void growChildBranches(std::size_t branchIndex, std::int32_t count);
+        void growLeaves(std::size_t branchIndex, std::int32_t count);
+        void growLeaf(std::size_t branchIndex, std::size_t firstLeafOfBranch, std::size_t& section);
+        std::int32_t countChildren(const Branch& branch) const;
+        void addGuide(std::size_t branchIndex);
+
+        PlaceOnBranch findPlace(const Branch& branch, float position, std::size_t& section) const;
+        bool collides(const Vector3& centre, std::int32_t mapEntry, std::size_t firstLeafOfBranch) const;
+        float shadeOf(const Branch& branch, float x) const;
+        float depthAt(const BranchStart& branch, float x) const;
+        Vector3 leafNormal(std::size_t branchIndex, const Vector3& centre, const Vector3& place, float variance) const;
+
+        bool isFrondLevel(std::size_t level) const;
+        float sectionWindWeight(const Branch& branch, float flexibility, float x) const;
+
+        const TreeFile& mFile;
+        const GrowthSettings& mSettings;
+        std::int32_t mSeed;
+        float mSize = 0;
+        std::vector<BranchLevel<Real>> mLevels;
+        LeafLevel<Real> mLeafLevel;
+        LeafMaps<Real> mLeafMaps;
+        RandomGenerator mRandom;
+        FlareRandom mFlareRandom;
+        std::int32_t mNextWindMatrixInput;
+
+        std::vector<Branch> mBranches;
+        std::vector<Guide> mGuides;
+        std::vector<GrownLeaf> mLeaves;
+        Geometry mGeometry;
+    };
+
+    extern template class Growth<float>;
+    extern template class Growth<double>;
+}
+
+#endif
