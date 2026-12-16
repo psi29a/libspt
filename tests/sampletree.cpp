@@ -19,7 +19,8 @@ namespace SptTest
             return { .mMinimum = minimum,
                 .mMaximum = maximum,
                 .mVariance = variance,
-                .mPoints = { { .mPosition = { .mX = 0, .mY = startY }, .mDirection = direction, .mDirectionLength = 0.3f },
+                .mPoints
+                = { { .mPosition = { .mX = 0, .mY = startY }, .mDirection = direction, .mDirectionLength = 0.3f },
                     { .mPosition = { .mX = 1, .mY = endY }, .mDirection = direction, .mDirectionLength = 0.3f } } };
         }
 
