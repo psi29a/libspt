@@ -42,11 +42,17 @@ target_compile_options(
 
 configure_file(cmake/version.hpp.in ${PROJECT_BINARY_DIR}/include/spt/version.hpp @ONLY)
 
-# Header-only until the first implementation adds sources (CLEANROOM.md)
-add_library(spt INTERFACE)
+add_library(spt src/bytereader.cpp src/readtree.cpp)
 add_library(libspt::spt ALIAS spt)
-target_include_directories(spt INTERFACE $<BUILD_INTERFACE:${PROJECT_BINARY_DIR}/include> $<INSTALL_INTERFACE:include>)
-target_compile_features(spt INTERFACE cxx_std_20)
+target_include_directories(
+    spt
+    PUBLIC
+        $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+        $<BUILD_INTERFACE:${PROJECT_BINARY_DIR}/include>
+        $<INSTALL_INTERFACE:include>
+)
+target_compile_features(spt PUBLIC cxx_std_20)
+libspt_target_checks(spt)
 
 if(LIBSPT_BUILD_TESTS)
     enable_testing()
