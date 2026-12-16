@@ -26,17 +26,32 @@ namespace Spt
         float mZ = 0;
     };
 
+    struct CurvePoint
+    {
+        Vector2 mPosition;
+        Vector2 mDirection;
+        float mDirectionLength = 0;
+    };
+
+    struct Curve
+    {
+        float mMinimum = 0;
+        float mMaximum = 0;
+        float mVariance = 0;
+        std::vector<CurvePoint> mPoints;
+    };
+
     struct Level
     {
-        std::optional<std::string> mDisturbanceCurve;
-        std::optional<std::string> mGravityCurve;
-        std::optional<std::string> mFlexibilityCurve;
-        std::optional<std::string> mFlexibilityProfileCurve;
-        std::optional<std::string> mLengthCurve;
-        std::optional<std::string> mRadiusCurve;
-        std::optional<std::string> mRadiusProfileCurve;
-        std::optional<std::string> mStartAngleCurve;
-        std::optional<std::string> mGravityProfileCurve;
+        std::optional<Curve> mDisturbanceCurve;
+        std::optional<Curve> mGravityCurve;
+        std::optional<Curve> mFlexibilityCurve;
+        std::optional<Curve> mFlexibilityProfileCurve;
+        std::optional<Curve> mLengthCurve;
+        std::optional<Curve> mRadiusCurve;
+        std::optional<Curve> mRadiusProfileCurve;
+        std::optional<Curve> mStartAngleCurve;
+        std::optional<Curve> mGravityProfileCurve;
         std::optional<std::int32_t> mSegmentsAround;
         std::optional<std::int32_t> mSegmentsAlong;
         std::optional<float> mFirstChildPosition;

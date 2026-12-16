@@ -42,7 +42,7 @@ target_compile_options(
 
 configure_file(cmake/version.hpp.in ${PROJECT_BINARY_DIR}/include/spt/version.hpp @ONLY)
 
-add_library(spt src/bytereader.cpp src/readtree.cpp)
+add_library(spt src/bytereader.cpp src/curvetext.cpp src/readtree.cpp)
 add_library(libspt::spt ALIAS spt)
 target_include_directories(
     spt
