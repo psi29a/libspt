@@ -17,7 +17,16 @@ if(NOT GTest_FOUND)
 endif()
 include(GoogleTest)
 
-add_executable(spt-tests oraclefile.cpp test_readcurve.cpp test_readheader.cpp test_version.cpp)
+add_executable(
+    spt-tests
+    oraclefile.cpp
+    test_example.cpp
+    test_readblocks.cpp
+    test_readcurve.cpp
+    test_readheader.cpp
+    test_shippedfiles.cpp
+    test_version.cpp
+)
 target_compile_definitions(spt-tests PRIVATE LIBSPT_ORACLE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/oracles")
 target_link_libraries(spt-tests PRIVATE libspt::spt GTest::gtest_main)
 libspt_target_checks(spt-tests)

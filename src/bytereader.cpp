@@ -46,9 +46,9 @@ namespace Spt
         return std::bit_cast<float>(readInt());
     }
 
-    bool ByteReader::readFlag()
+    std::uint8_t ByteReader::readByte()
     {
-        return take(1).front() != std::byte{ 0 };
+        return std::to_integer<std::uint8_t>(take(1).front());
     }
 
     Vector3 ByteReader::readVector()

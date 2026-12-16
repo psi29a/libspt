@@ -29,7 +29,8 @@ namespace Spt
 
         std::int32_t readInt();
         float readFloat();
-        bool readFlag();
+        std::uint8_t readByte();
+        bool readFlag() { return readByte() != 0; }
         Vector3 readVector();
         std::string readString();
         void skip(std::size_t size) { take(size); }

@@ -29,7 +29,12 @@ namespace Spt
         std::optional<std::int32_t> mBlockTag;
     };
 
-    TreeFile readTree(std::span<const std::byte> data);
+    struct ReadSettings
+    {
+        bool mFlipBillboardTextures = false;
+    };
+
+    TreeFile readTree(std::span<const std::byte> data, const ReadSettings& settings = {});
 }
 
 #endif

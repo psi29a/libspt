@@ -56,6 +56,20 @@ namespace SptTest
     private:
         std::vector<std::byte> mData;
     };
+
+    inline SptWriter fileStart()
+    {
+        return SptWriter().number(1000).string("__IdvSpt_02_");
+    }
+
+    inline SptWriter headerWithLevels(std::int32_t levelCount)
+    {
+        SptWriter header = fileStart();
+        header.number(1002).number(1014).number(levelCount);
+        for (std::int32_t i = 0; i < levelCount; ++i)
+            header.number(1016).number(6008).number(3).number(1017);
+        return header.number(1015).number(1003).number(1001);
+    }
 }
 
 #endif
