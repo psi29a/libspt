@@ -30,7 +30,7 @@ namespace Spt
 {
     std::size_t checkedLodCount(std::int32_t count)
     {
-        constexpr std::int32_t mostLods = 256;
+        constexpr std::int32_t mostLods = 32;
         if (count > mostLods)
             throw GrowthError("the tree has too many LODs");
         return static_cast<std::size_t>(std::max(count, 0));

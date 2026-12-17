@@ -36,7 +36,7 @@ namespace Spt
         {
             if (!light.mIsPositional)
                 return 1;
-            const float distance = approximateDistance<Real>(centre, light.mPositionOrDirection);
+            const float distance = approximateDistance<Real>({}, difference(light.mPositionOrDirection, centre));
             const float divisor = rounded(Real(light.mQuadraticAttenuation) * Real(distance) * Real(distance)
                 + Real(light.mConstantAttenuation) + Real(distance) * Real(light.mLinearAttenuation));
             return divisor == 0 ? 1.f : 1.f / divisor;

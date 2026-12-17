@@ -336,8 +336,11 @@ namespace Spt
     template <class Real>
     void Growth<Real>::growLeaves(std::size_t branchIndex, std::int32_t count)
     {
-        if (std::cmp_greater(count, mSettings.mLimits.mLeaves))
-            throw GrowthError("the tree has more leaves than the limit");
+        if (count <= 0)
+            return;
+        if (std::cmp_greater(count, mSettings.mLimits.mTriedLeaves - mTriedLeafCount))
+            throw GrowthError("the tree tries more leaves than the limit");
+        mTriedLeafCount += static_cast<std::size_t>(count);
         const std::size_t firstLeafOfBranch = mLeaves.size();
         std::size_t section = 0;
         for (std::int32_t i = 0; i < count; ++i)

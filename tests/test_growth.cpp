@@ -230,6 +230,32 @@ namespace
         }
     }
 
+    TEST_P(Growth, StaticLightsScaleTheLeafColours)
+    {
+        TreeFile file = makeSampleTree();
+        const std::vector<Leaf> unlit = grow(file).mLeafLods.front().mLeaves;
+        edit(file.mLeafLighting).mMethod = 1;
+        edit(file.mLeafLighting).mDarkestLevel = 1;
+        const Spt::Vector3 half{ .mX = 0.5f, .mY = 0.5f, .mZ = 0.5f };
+        const Spt::Vector3 white{ .mX = 1, .mY = 1, .mZ = 1 };
+        const Spt::Light dim{ .mPositionOrDirection = { .mX = 0, .mY = 0, .mZ = 1 }, .mDiffuse = half };
+        const Spt::Light attenuated{ .mPositionOrDirection = { .mX = 0, .mY = 0, .mZ = 500 },
+            .mIsPositional = true,
+            .mDiffuse = white,
+            .mConstantAttenuation = 2 };
+        for (const Spt::Light& light : { dim, attenuated })
+        {
+            GrowthSettings settings;
+            settings.mGame = GetParam();
+            settings.mStaticLights = { light };
+            const std::vector<Leaf> lit = growTree(file, settings).mLeafLods.front().mLeaves;
+            ASSERT_EQ(lit.size(), unlit.size());
+            for (std::size_t i = 0; i < lit.size(); ++i)
+                for (std::size_t channel = 0; channel < 3; ++channel)
+                    EXPECT_NEAR(lit[i].mColour.at(channel), unlit[i].mColour.at(channel) / 2.0, 1);
+        }
+    }
+
     TEST_P(Growth, BranchDimmingDarkensBranches)
     {
         GrowthSettings settings;
@@ -287,6 +313,25 @@ namespace
         expectRefused([](TreeFile&, GrowthSettings& settings) { settings.mLimits.mLeaves = 5; });
         expectRefused([](TreeFile& file, GrowthSettings&) { file.mLeafLods.emplace().mLods.resize(1); });
         expectRefused([](TreeFile&, GrowthSettings& settings) { settings.mLimits.mVertices = 100; });
+    }
+
+    TEST(GrowthErrors, LeavesWithoutRoomCountTowardTheLimit)
+    {
+        TreeFile file = makeSampleTree();
+        edit(file.mLeaves).mCollisionReach = 1000;
+        ASSERT_EQ(growTree(file).mLeafLods.front().mLeaves.size(), 1u);
+        GrowthSettings settings;
+        settings.mLimits.mTriedLeaves = 10;
+        EXPECT_THROW(growTree(file, settings), GrowthError);
+    }
+
+    TEST(GrowthErrors, FrondStripsAreLimited)
+    {
+        expectRefused([](TreeFile& file, GrowthSettings&) {
+            edit(file.mFronds).mEnabled = true;
+            edit(file.mFronds).mFewestRows = 9999;
+            edit(file.mFronds).mFewestColumns = 4999;
+        });
     }
 
     TEST(GrowthErrors, FrondSectionsCountTowardTheLimit)
@@ -393,6 +438,12 @@ namespace
         Spt::setWindStrength(wind, -1, 5, Game::Oblivion);
         EXPECT_EQ(wind.mStrength, 0.3f);
         EXPECT_EQ(wind.mPhase, 0.f);
+    }
+
+    TEST(Wind, MatricesWrapAroundTheirCount)
+    {
+        EXPECT_EQ(Spt::getWindMatrix(9, 0, 4), 1);
+        EXPECT_THROW(Spt::getWindMatrix(9, 0, 0), GrowthError);
     }
 
     TEST(Wind, MovesByTheMatrixAndTheWeight)

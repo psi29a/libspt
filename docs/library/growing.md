@@ -18,10 +18,17 @@ is described in [spt-growth.md](../spec/spt-growth.md).
 | `mLeafGroupCount` | 3 | how many groups leaves are spread over |
 | `mBranchDimming` | 0 | 0 to 1: how much darker branches get toward their base |
 | `mStaticLights` | none | the lights for static leaf lighting; the games don't use it |
-| `mLimits` | 1 000 000 vertices, 50 000 leaves | growth stops with an error past these; the vertex limit also holds for the cross-sections of fronds |
+| `mLimits` | below | growth stops with an error past these |
 
-The limits protect against damaged files. The largest shipped tree has 56 355
-branch vertices and fewer than 2 000 leaves.
+The limits protect against damaged files:
+
+| `GrowthLimits` | Default | Most in a shipped tree | Meaning |
+| -- | -- | -- | -- |
+| `mVertices` | 1 000 000 | 56 355 | vertices of the branches; also, each on its own, the vertices of the fronds, their cross-sections and the grid of each frond LOD |
+| `mLeaves` | 50 000 | 1 759 | leaves that found room |
+| `mTriedLeaves` | 200 000 | 37 387 | all leaves tried, also those without room |
+
+A tree can have at most 32 LODs of each kind.
 
 ## As the games do it
 
@@ -67,7 +74,7 @@ empty when the file has no self-shadow axes.
 | -- | -- |
 | `mPositions`, `mNormals`, `mBinormals`, `mTangents` | *z* is up, and the trunk starts at the origin |
 | `mTextureCoordinates` | on the branch texture |
-| `mSelfShadowCoordinates` | on the self-shadow texture |
+| `mSelfShadowCoordinates` | on the self-shadow texture. When a composite map has a rectangle for it, the games also map them into that; libspt doesn't, as the specification doesn't say where the rectangle is stored |
 | `mColours` | red, green, blue, 255; white without branch dimming |
 | `mWindWeights` | 0: wind doesn't move the vertex; 1: it moves it fully |
 | `mWindMatrixInputs` | pass to `getWindMatrix` |

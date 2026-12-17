@@ -31,6 +31,7 @@ namespace Spt
     {
         std::size_t mVertices = 1'000'000;
         std::size_t mLeaves = 50'000;
+        std::size_t mTriedLeaves = 200'000;
     };
 
     inline constexpr std::int32_t sPickSeed = 0;
