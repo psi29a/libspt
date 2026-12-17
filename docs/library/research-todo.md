@@ -28,12 +28,17 @@ question once the library uses the answer.
 
 ## Missing behaviour
 
-The library throws an error in these cases. No shipped file has them.
+The library throws an error in these two cases. No shipped file has them.
 
 - What do the games do with a repeated block, an empty block or a negative
   count?
 - What do they do when a value that growth needs is missing?
+
+This one gives no error, but an incomplete result:
+
 - Where does a composite map store the rectangle for self-shadow coordinates?
+  Until that is known, growth returns the coordinates without mapping them into
+  the rectangle.
 
 ## Damaged text in the specification
 
