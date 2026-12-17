@@ -40,3 +40,21 @@ target_compile_definitions(spt-tests PRIVATE LIBSPT_ORACLE_DIR="${CMAKE_CURRENT_
 target_link_libraries(spt-tests PRIVATE libspt::spt GTest::gtest_main)
 libspt_target_checks(spt-tests)
 gtest_discover_tests(spt-tests)
+
+if(LIBSPT_INSTALL)
+    set(LIBSPT_TEST_PREFIX ${CMAKE_CURRENT_BINARY_DIR}/installed)
+    add_test(
+        NAME Package.Installs
+        COMMAND ${CMAKE_COMMAND} --install ${PROJECT_BINARY_DIR} --prefix ${LIBSPT_TEST_PREFIX}
+    )
+    add_test(
+        NAME Package.IsFoundAndLinks
+        COMMAND
+            ${CMAKE_CTEST_COMMAND} --build-and-test ${CMAKE_CURRENT_SOURCE_DIR}/package
+            ${CMAKE_CURRENT_BINARY_DIR}/package --build-generator ${CMAKE_GENERATOR} --build-options
+            -DCMAKE_PREFIX_PATH=${LIBSPT_TEST_PREFIX} -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}
+            -DCMAKE_CXX_FLAGS=${CMAKE_CXX_FLAGS} -DLIBSPT_VERSION=${PROJECT_VERSION} --test-command package
+    )
+    set_tests_properties(Package.Installs PROPERTIES FIXTURES_SETUP InstalledPackage)
+    set_tests_properties(Package.IsFoundAndLinks PROPERTIES FIXTURES_REQUIRED InstalledPackage)
+endif()
