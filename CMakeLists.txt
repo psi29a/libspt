@@ -7,6 +7,7 @@ cmake_minimum_required(VERSION 3.25)
 project(libspt VERSION 0.1.0 DESCRIPTION "Read SpeedTree 4 .spt files and grow trees from them" LANGUAGES CXX)
 
 option(LIBSPT_BUILD_TESTS "Build libspt's tests" ${PROJECT_IS_TOP_LEVEL})
+option(LIBSPT_INSTALL "Add libspt to the install target" ${PROJECT_IS_TOP_LEVEL})
 option(LIBSPT_BUILD_FUZZER "Build the fuzzers (Clang only)" OFF)
 option(LIBSPT_CLANG_TIDY "Run clang-tidy on every source while building" OFF)
 option(LIBSPT_WERROR "Treat compiler warnings as errors" OFF)
@@ -22,7 +23,7 @@ endif()
 
 # clang-tidy runs on libspt's own targets only, not on fetched dependencies
 function(libspt_target_checks target)
-    target_link_libraries(${target} PRIVATE libspt_warnings)
+    target_link_libraries(${target} PRIVATE $<BUILD_INTERFACE:libspt_warnings>)
     if(LIBSPT_CLANG_TIDY)
         set_target_properties(${target} PROPERTIES CXX_CLANG_TIDY ${LIBSPT_CLANG_TIDY_EXE})
     endif()
@@ -84,6 +85,23 @@ target_compile_features(spt PUBLIC cxx_std_20)
 libspt_target_checks(spt)
 # Growth matches the games bit for bit, which a fused multiply-add would break
 target_compile_options(spt PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-ffp-contract=off>)
+
+if(LIBSPT_INSTALL)
+    include(CMakePackageConfigHelpers)
+    include(GNUInstallDirs)
+    set(LIBSPT_PACKAGE_DIR ${CMAKE_INSTALL_LIBDIR}/cmake/libspt)
+    write_basic_package_version_file(${PROJECT_BINARY_DIR}/libspt-config-version.cmake COMPATIBILITY SameMinorVersion)
+    install(TARGETS spt EXPORT libspt)
+    install(
+        DIRECTORY include/spt ${PROJECT_BINARY_DIR}/include/spt
+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+        FILES_MATCHING
+        PATTERN "*.hpp"
+    )
+    install(FILES ${PROJECT_BINARY_DIR}/libspt-config-version.cmake DESTINATION ${LIBSPT_PACKAGE_DIR})
+    install(EXPORT libspt FILE libspt-config.cmake NAMESPACE libspt:: DESTINATION ${LIBSPT_PACKAGE_DIR})
+    install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DOCDIR})
+endif()
 
 if(LIBSPT_BUILD_TESTS)
     enable_testing()

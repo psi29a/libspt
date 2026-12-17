@@ -12,7 +12,20 @@ go in, geometry comes out.
 | [distant-trees.md](distant-trees.md) | Fallout 3's `.lst` and `.DTL` files, and Oblivion's billboards |
 | [research-todo.md](research-todo.md) | What the specification still has to answer |
 
-Link to the CMake target `libspt::spt`. Everything is in the namespace `Spt`.
+Everything is in the namespace `Spt`. Link to the CMake target `libspt::spt`,
+which is there in both ways to use libspt:
+
+- as part of your build, with `add_subdirectory` or `FetchContent`. Tests and
+  install rules are then off;
+- installed, with `cmake --install <build folder>`:
+
+```cmake
+find_package(libspt 0.1 CONFIG REQUIRED)
+target_link_libraries(engine PRIVATE libspt::spt)
+```
+
+While the version starts with 0, a change of its second number can break code
+that uses libspt, so `find_package` only accepts the same one.
 
 ## From a file to a tree on the screen
 
