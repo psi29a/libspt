@@ -47,9 +47,10 @@ Write it in `docs/library/`, from the specification and the library's own code o
 
 ## 4. When the specification isn't enough
 
-Stop and say exactly what is missing or contradictory. The person opens an
-issue, and a research session answers it with a specification change. Don't
-guess, and don't take hints that bypass the specification.
+Stop and say exactly what is missing or contradictory, and write the question
+in `docs/library/research-todo.md`. A research session answers it with a
+specification change. Don't guess, and don't take hints that bypass the
+specification.
 
 ## 5. Finish
 
