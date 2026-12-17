@@ -28,6 +28,7 @@ add_executable(
     test_example.cpp
     test_growth.cpp
     test_growtree.cpp
+    test_inplay.cpp
     test_randomgenerator.cpp
     test_readblocks.cpp
     test_readcurve.cpp

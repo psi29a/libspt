@@ -8,6 +8,9 @@
 #include <spt/growtree.hpp>
 #include <spt/treefile.hpp>
 
+#include <cstdint>
+#include <span>
+
 namespace Spt
 {
     struct GameSetup
@@ -19,6 +22,8 @@ namespace Spt
         float mBranchDimming = -1;
         float mLeafDimming = -1;
     };
+
+    std::int32_t getRecordSeed(std::span<const std::int32_t> treeRecordSeeds, std::uint32_t referenceByteOrRandom);
 
     void applyGameSetup(const GameSetup& setup, TreeFile& file, GrowthSettings& settings);
 }

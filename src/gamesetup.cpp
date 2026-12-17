@@ -12,6 +12,8 @@
 #include <spt/treefile.hpp>
 
 #include <cstddef>
+#include <cstdint>
+#include <span>
 
 namespace Spt
 {
@@ -21,6 +23,13 @@ namespace Spt
         {
             return value >= 0 && value <= 1;
         }
+    }
+
+    std::int32_t getRecordSeed(std::span<const std::int32_t> treeRecordSeeds, std::uint32_t referenceByteOrRandom)
+    {
+        if (treeRecordSeeds.empty())
+            return sPickSeed;
+        return treeRecordSeeds[referenceByteOrRandom % treeRecordSeeds.size()];
     }
 
     void applyGameSetup(const GameSetup& setup, TreeFile& file, GrowthSettings& settings)

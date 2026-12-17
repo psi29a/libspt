@@ -8,8 +8,10 @@
 #include <spt/readtree.hpp> // IWYU pragma: export
 #include <spt/treefile.hpp>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -40,6 +42,25 @@ namespace Spt
 
     std::vector<DistantTreeType> readDistantTreeTypes(std::span<const std::byte> data);
     std::vector<DistantTreeGroup> readDistantTreeBlock(std::span<const std::byte> data);
+
+    struct CrossedQuads
+    {
+        std::array<Vector3, 8> mPositions;
+        std::array<Vector2, 8> mTextureCoordinates;
+    };
+
+    inline constexpr std::array<std::uint16_t, 12> sCrossedQuadsTriangles{ 0, 1, 2, 1, 3, 2, 4, 5, 6, 5, 7, 6 };
+
+    CrossedQuads makeCrossedQuads(const DistantTreeType& type);
+    CrossedQuads placeDistantTree(const CrossedQuads& quads, const DistantTree& tree);
+
+    struct OblivionBillboard
+    {
+        Quad mCorners;
+        Quad mTextureCoordinates;
+    };
+
+    std::optional<OblivionBillboard> makeOblivionBillboard(const Vector2& treeRecordSize);
 }
 
 #endif

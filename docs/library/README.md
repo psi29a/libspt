@@ -8,7 +8,8 @@ go in, geometry comes out.
 | -- | -- |
 | [reading.md](reading.md) | `readTree`: from bytes to a `TreeFile` |
 | [growing.md](growing.md) | `growTree`: from a `TreeFile` to geometry, LODs and bounds |
-| [distant-trees.md](distant-trees.md) | Fallout 3's `.lst` and `.DTL` files |
+| [in-play.md](in-play.md) | texture paths and physics shapes |
+| [distant-trees.md](distant-trees.md) | Fallout 3's `.lst` and `.DTL` files, and Oblivion's billboards |
 | [research-todo.md](research-todo.md) | What the specification still has to answer |
 
 Link to the CMake target `libspt::spt`. Everything is in the namespace `Spt`.
@@ -49,10 +50,10 @@ Spt::LodChoice chooseForCamera(const LoadedTree& tree, const Spt::Vector3& posit
 1. **Read** the file with `readTree`.
 2. **Apply the game's setup** with `applyGameSetup`. Without it the tree is
    the one in the file, about a tenth of the size it has in play.
-3. **Choose a seed.** The tree record has a list of seeds (SNAM) and the
-   reference may have a byte (XSED) that picks one; the rules are in
-   [spt-growth.md](../spec/spt-growth.md), *The tree's seed*. The games keep
-   one grown tree per record, so all its references look the same.
+3. **Choose a seed** with `getRecordSeed`, from the tree record's list of seeds
+   (SNAM) and the reference's byte (XSED), or a random number when the reference
+   has none. The games keep one grown tree per record, so all its references
+   look the same.
 4. **Grow** it with `growTree`, once. This can be done on any thread.
 5. **Upload the geometry.** Branches share one set of vertices, and each LOD is
    a triangle strip into it. Leaves are cards: see *Leaves* in
@@ -67,14 +68,14 @@ Spt::LodChoice chooseForCamera(const LoadedTree& tree, const Spt::Vector3& posit
 
 [spt-in-play.md](../spec/spt-in-play.md) says how the games do each of these:
 
-- finding and loading the textures, from the names in the file and the tree
-  record's ICON (*Textures*);
+- loading the textures; libspt gives their paths ([in-play.md](in-play.md));
 - drawing branches and leaves, with the camera-facing leaf cards (*Drawing
   branches*, *Drawing leaves*);
 - the wind matrices and the rock and rustle of leaves over time (*Wind in the
   engine*);
-- billboards for distant trees in Oblivion (*Distant billboards*);
-- physics shapes from `TreeFile::mCollisionObjects` (*Collision and physics*).
+- drawing distant trees; libspt gives the corners
+  ([distant-trees.md](distant-trees.md));
+- physics; libspt gives the shapes ([in-play.md](in-play.md)).
 
 ## Threads
 
@@ -90,7 +91,9 @@ all 149 shipped files (`tests/oracles/`). Some parts have no such check yet:
 - static leaf lighting with lights on, and `moveByWind`: the oracles don't say
   which lights and matrices they used;
 - files with a 7000 block: no game ships one;
-- `getLodLevel`: the oracles start from the level.
+- `getLodLevel`: the oracles start from the level;
+- texture paths, physics shapes, billboards, distant-tree quads and
+  `getRecordSeed`: written from the specification, with no oracle.
 
 `Game` picks the arithmetic. Oblivion computes in double precision and
 Fallout 3 in single precision, so the same file gives slightly different trees.
