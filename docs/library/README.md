@@ -9,6 +9,7 @@ go in, geometry comes out.
 | [reading.md](reading.md) | `readTree`: from bytes to a `TreeFile` |
 | [growing.md](growing.md) | `growTree`: from a `TreeFile` to geometry, LODs and bounds |
 | [distant-trees.md](distant-trees.md) | Fallout 3's `.lst` and `.DTL` files |
+| [research-todo.md](research-todo.md) | What the specification still has to answer |
 
 Link to the CMake target `libspt::spt`. Everything is in the namespace `Spt`.
 
