@@ -6,12 +6,17 @@ exactly one side.
 
 |  | Research (the dirty side) | Implementation (the clean side) |
 | -- | -- | -- |
-| Reads | the game's executable (Ghidra, Unicorn), `.spt` files, the SpeedTree 4 editor and public documentation, `re/`, `docs/spec/`, `tests/oracles/` | `docs/spec/`, `tests/oracles/`, `include/`, `src/`, `tests/`, `docs/library/`, and `.spt` files and the game's data, not its executable |
+| Reads | the game's executable (Ghidra, Unicorn), `.spt` files, the SpeedTree 4 editor and public documentation, `re/`, `docs/spec/`, `tests/oracles/`, and the questions in `docs/library/research-todo.md` | `docs/spec/`, `tests/oracles/`, `include/`, `src/`, `tests/`, `docs/library/`, and `.spt` files and the game's data, not its executable |
 | Writes | `re/`, `docs/spec/`, `tests/oracles/` | `include/`, `src/`, `tests/` (not `tests/oracles/`), `docs/library/` (the library's documentation) |
 | Never | writes library code | reads `re/`, the executable, decompiled output, a research session's log or memory |
 
-`docs/spec/` and `tests/oracles/` are the only things that cross from one side
-to the other.
+`docs/spec/` and `tests/oracles/` are the only things that cross from research
+to implementation.
+
+Questions go the other way, through `docs/library/research-todo.md`.
+Implementation sessions write it; research sessions read it and never change
+it. An answer is always a change to the specification or an oracle, so it gets
+the same review as everything else that crosses.
 
 ## Sessions
 
@@ -32,9 +37,9 @@ specification. A later, separate session implements from it.
   (`tools/clean_worktree.sh`), with the role told up front ("You are a libspt
   implementation session"). It follows `.claude/skills/implement/SKILL.md`. It
   works from the merged specification only. If the specification is unclear or
-  wrong, it stops and opens an issue: the answer comes back as a specification
-  change from a research session, never as a hint in the implementation
-  session.
+  wrong, it stops and writes the question in `docs/library/research-todo.md`:
+  the answer comes back as a specification change from a research session,
+  never as a hint in the implementation session.
 - **Best: different people.** The strongest clean room has different people on
   each side. When one person runs both, they steer the implementation session
   only through the specification, and the pull request says that one person

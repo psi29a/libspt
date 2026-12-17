@@ -9,6 +9,15 @@ You study the original and write down what it does. You never write library
 code (`include/`, `src/`, `tests/` outside `tests/oracles/`). Read
 [CLEANROOM.md](../../../CLEANROOM.md) first.
 
+## Where the work comes from
+
+Unless the person names a subject, take it from
+`docs/library/research-todo.md`: what the library needs and the specification
+doesn't say yet. Read it, but never write in it. The answer goes into
+`docs/spec/` or `tests/oracles/`, and an implementation session removes the
+question once the library uses the answer. Don't read the rest of
+`docs/library/`.
+
 ## 1. Look where it's free first
 
 Before decompiling anything, check whether the `.spt` files themselves, the

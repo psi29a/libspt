@@ -5,15 +5,28 @@ A libre library for the tree data of Bethesda's games: it reads SpeedTree 4
 draw distant trees from. Written as a documented clean room so that GPL
 engines such as [OpenMW](https://openmw.org) can use it. GPL-3.0-or-later; every file says so ([REUSE](https://reuse.software)).
 
-**Status:** the framework is in place: process, research tools and CI. No
-library code yet: that comes from the specification, once research has
-written it.
+## Status
+
+libspt reads all 149 `.spt` files that Oblivion, Shivering Isles and Fallout 3
+ship, and grows their trees. What the tests compare with the games' own code
+matches bit for bit. OpenMW doesn't use it yet.
+
+| Part | Progress | Still open |
+| -- | -- | -- |
+| Research | 8 of 11 roadmap items (73%) | Skyrim's distant trees, how Fallout 4 draws its distant trees, tree data in NIF meshes |
+| Implementation | 3 of 5 roadmap items (60%) | Skyrim's distant trees, the last oracles |
+| Checked against the games | 32 of 37 oracle files (86%) | leaf lighting and leaf wind on the CPU, the growth trace |
+| OpenMW | 0 of 3 roadmap items | comparing trees, then moving OpenMW to libspt |
+
+The shares count items in the [roadmap](docs/ROADMAP.md), not effort. Questions
+the specification still has to answer are in
+[docs/library/research-todo.md](docs/library/research-todo.md).
 
 ## Games
 
 | Game | Trees | Distant trees |
 | -- | -- | -- |
-| Oblivion, Shivering Isles | 139 `.spt` files | no tree-LOD files; built at run time from billboard images [hypothesis] |
+| Oblivion, Shivering Isles | 139 `.spt` files | no tree-LOD files; billboard images, placed at run time |
 | Fallout 3 | 10 `.spt` files, NIF meshes | `.dtl` per LOD block, `.lst` per worldspace |
 | Fallout: New Vegas | Fallout 3's 10 `.spt` files, NIF meshes | none in its archives |
 | Skyrim, Skyrim SE | NIF meshes, no `.spt` | `.btt` per LOD block, `.lst` per worldspace, `<worldspace>treelod.dds` atlas |
@@ -28,7 +41,8 @@ written it.
 
 - [CLEANROOM.md](CLEANROOM.md): research and implementation are separate
   sessions on separate sides. Only the specification (`docs/spec/`) and
-  oracle results (`tests/oracles/`) cross between them.
+  oracle results (`tests/oracles/`) cross to the implementation side; only
+  questions go back.
 - [LEGAL.md](LEGAL.md): which parts of EU law the project relies on, and
   where its limits are.
 - [AGENTS.md](AGENTS.md): the rules for AI agents, for both roles.
@@ -39,6 +53,7 @@ written it.
 | -- | -- | -- |
 | `docs/spec/` | crosses | The specification the library is written from |
 | `tests/oracles/` | crosses | What the original returned for chosen inputs |
+| `docs/library/` | implementation | [How to use the library](docs/library/README.md), and its questions for research |
 | `re/` | research | Ghidra and Unicorn tooling (uv), research notes |
 | `include/spt/`, `src/` | implementation | The library (C++20) |
 | `tests/` | implementation | GoogleTest tests |
