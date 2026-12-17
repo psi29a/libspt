@@ -21,7 +21,7 @@ extern "C" int LLVMFuzzerTestOneInput(
     {
         Spt::TreeFile file = Spt::readTree(std::as_bytes(std::span(data, size)));
         Spt::GrowthSettings settings;
-        settings.mLimits = { .mVertices = 5000, .mLeaves = 300 };
+        settings.mLimits = { .mVertices = 5000, .mLeaves = 300, .mTriedLeaves = 3000 };
         settings.mGame = size % 2 == 0 ? Spt::Game::Oblivion : Spt::Game::Fallout3;
         if (size % 4 < 2)
             Spt::applyGameSetup({}, file, settings);

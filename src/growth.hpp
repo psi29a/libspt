@@ -76,6 +76,7 @@ namespace Spt
         RandomGenerator mRandom;
         FlareRandom mFlareRandom;
         std::size_t mFrondSectionCount = 0;
+        std::size_t mTriedLeafCount = 0;
         std::int32_t mNextWindMatrixInput;
 
         std::vector<Branch> mBranches;

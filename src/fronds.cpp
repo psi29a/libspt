@@ -232,10 +232,9 @@ namespace Spt
         template <class Real>
         std::size_t reducedCount(std::size_t count, std::int32_t fewest, float detail)
         {
-            constexpr std::int32_t mostReduced = 10000;
             const std::int32_t reduced = truncated(rounded(
                 (static_cast<Real>(count) - static_cast<Real>(fewest)) * Real(detail) + static_cast<Real>(fewest)));
-            if (reduced < 2 || reduced > mostReduced)
+            if (reduced < 2)
                 throw GrowthError("a frond LOD has no valid number of rows or columns");
             return static_cast<std::size_t>(reduced);
         }
@@ -345,6 +344,7 @@ namespace Spt
             const float detail = guides.size() == 1
                 ? 1.f
                 : rounded(Real(1) - static_cast<Real>(lod) / static_cast<Real>(guides.size() - 1));
+            std::size_t gridPointsLeft = settings.mLimits.mVertices;
             // A LOD keeps the first guides of LOD 0's order, unless its share is larger
             for (const std::size_t index : guides[lod])
             {
@@ -364,6 +364,9 @@ namespace Spt
                     throw GrowthError("the fronds have no valid number of rows or columns");
                 const ExtrusionGrid reduced{ .mRows = reducedCount<Real>(length, rows + 1, detail),
                     .mColumns = reducedCount<Real>(width, 2 * columns + 1, detail) };
+                if (reduced.mRows > gridPointsLeft / reduced.mColumns)
+                    throw GrowthError("a frond LOD has more vertices than the limit");
+                gridPointsLeft -= reduced.mRows * reduced.mColumns;
                 joinStrip(joined,
                     makeExtrusionStrip<Real>(firstVertices[index], { .mRows = length, .mColumns = width }, reduced));
             }

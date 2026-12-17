@@ -101,6 +101,8 @@ namespace Spt
 
     std::uint8_t getWindMatrix(std::int32_t windMatrixInput, std::int32_t firstMatrix, std::int32_t matrixCount)
     {
+        if (matrixCount < 1)
+            throw GrowthError("wind needs at least one matrix");
         return static_cast<std::uint8_t>((windMatrixInput & 0xff) % matrixCount + firstMatrix);
     }
 }
