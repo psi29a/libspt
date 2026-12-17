@@ -84,10 +84,10 @@ games do?
     fields, and a header with no blocks. The specification settles this for whole
     blocks only: is it the same error?
 03. A 7000 block without LODs; 15000 or 16000 in a tree without levels.
-04. A negative number of levels, leaf maps, leaf LODs, frond textures or curve
-    points.
-05. A curve text that ends before all its numbers, or has a number that is no
-    number or too large for a float.
+04. A negative number of levels, leaf maps, frond textures, curve points or LODs
+    in a 7000 block.
+05. A curve text that ends before all its numbers, or has a number too large for
+    a float.
 06. A missing value that growth needs: what does each field of 1002, the levels,
     1004, 8000, 9000 and 13000 start as?
 07. A missing curve, or one with a single point: which values does the tree get?
@@ -97,7 +97,9 @@ games do?
 10. Seed 1 in the file and 1 given to growth, so that neither names a seed.
 11. The second 7000 block, or one that isn't straight after the header. The
     library stops reading there.
-12. Where does a composite map store the rectangle for self-shadow coordinates?
+12. A negative number of branch, leaf or frond LODs (9007, 9011, 13009). This
+    gives no error: the library takes it as no LODs.
+13. Where does a composite map store the rectangle for self-shadow coordinates?
     This gives no error: growth returns coordinates that aren't mapped into it.
 
 ## 5. Distant trees of the later games
