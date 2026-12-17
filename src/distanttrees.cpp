@@ -5,10 +5,12 @@
 #include <spt/distanttrees.hpp>
 #include <spt/treefile.hpp>
 
+#include "arithmetic.hpp"
 #include "bytereader.hpp"
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -80,5 +82,71 @@ namespace Spt
                 tree = readTree(reader);
         }
         return groups;
+    }
+
+    CrossedQuads makeCrossedQuads(const DistantTreeType& type)
+    {
+        const float halfWidth = type.mWidth / 2;
+        const float height = type.mHeight;
+        const Vector2 topLeft = type.mTopLeft;
+        const Vector2 bottomRight = type.mBottomRight;
+        const Vector2 topRight{ .mX = bottomRight.mX, .mY = topLeft.mY };
+        const Vector2 bottomLeft{ .mX = topLeft.mX, .mY = bottomRight.mY };
+        return {
+            .mPositions = { {
+                { .mX = -halfWidth, .mY = 0, .mZ = height },
+                { .mX = halfWidth, .mY = 0, .mZ = height },
+                { .mX = -halfWidth, .mY = 0, .mZ = 0 },
+                { .mX = halfWidth, .mY = 0, .mZ = 0 },
+                { .mX = 0, .mY = -halfWidth, .mZ = height },
+                { .mX = 0, .mY = halfWidth, .mZ = height },
+                { .mX = 0, .mY = -halfWidth, .mZ = 0 },
+                { .mX = 0, .mY = halfWidth, .mZ = 0 },
+            } },
+            .mTextureCoordinates
+            = { topLeft, topRight, bottomLeft, bottomRight, topLeft, topRight, bottomLeft, bottomRight },
+        };
+    }
+
+    CrossedQuads placeDistantTree(const CrossedQuads& quads, const DistantTree& tree)
+    {
+        const SineCosine rotation(tree.mRotation);
+        CrossedQuads placed = quads;
+        for (Vector3& position : placed.mPositions)
+        {
+            const Vector3 corner = scaled(position, tree.mScale);
+            const Vector3 turned{ .mX = rotation.mCosine * corner.mX - rotation.mSine * corner.mY,
+                .mY = rotation.mSine * corner.mX + rotation.mCosine * corner.mY,
+                .mZ = corner.mZ };
+            position = sum(turned, tree.mPosition);
+        }
+        return placed;
+    }
+
+    std::optional<OblivionBillboard> makeOblivionBillboard(const Vector2& treeRecordSize)
+    {
+        constexpr float widestWithout = 200;
+        constexpr float highestWithout = 350;
+        constexpr float defaultSide = 1400;
+        const float width = treeRecordSize.mX;
+        const float height = treeRecordSize.mY;
+        if ((width > 0 && width <= widestWithout) || (height > 0 && height <= highestWithout))
+            return std::nullopt;
+        const float side = height <= 0 ? defaultSide : height;
+        const float half = side / 2;
+        return OblivionBillboard{
+            .mCorners = { {
+                { .mX = -half, .mY = 0 },
+                { .mX = -half, .mY = side },
+                { .mX = half, .mY = side },
+                { .mX = half, .mY = 0 },
+            } },
+            .mTextureCoordinates = { {
+                { .mX = 1, .mY = 1 },
+                { .mX = 1, .mY = 0 },
+                { .mX = 0, .mY = 0 },
+                { .mX = 0, .mY = 1 },
+            } },
+        };
     }
 }

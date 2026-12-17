@@ -65,9 +65,11 @@ add_library(
     src/lodchoice.cpp
     src/lods.cpp
     src/lodsort.cpp
+    src/physicsshapes.cpp
     src/randomgenerator.cpp
     src/readtree.cpp
     src/seed.cpp
+    src/textures.cpp
     src/wind.cpp
 )
 add_library(libspt::spt ALIAS spt)
