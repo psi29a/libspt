@@ -27,6 +27,7 @@ add_executable(
     test_distanttrees.cpp
     test_example.cpp
     test_growth.cpp
+    test_growthtrace.cpp
     test_growtree.cpp
     test_inplay.cpp
     test_randomgenerator.cpp
