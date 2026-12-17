@@ -12,6 +12,20 @@
 
 namespace Spt
 {
+    // Lets a test follow growth draw by draw
+    class DrawObserver
+    {
+    public:
+        DrawObserver() = default;
+        DrawObserver(const DrawObserver&) = delete;
+        DrawObserver& operator=(const DrawObserver&) = delete;
+        virtual ~DrawObserver() = default;
+
+        virtual void onDraw(float low, float high) = 0;
+        virtual void onCurveReading(const void* curveTable, float x) = 0;
+        virtual void onCurveSpread(const void* curveTable, float x) = 0;
+    };
+
     class RandomGenerator
     {
     public:
@@ -22,6 +36,9 @@ namespace Spt
 
         void seed(std::int32_t seed);
         void setState(double state) { mState = state; }
+
+        void setObserver(DrawObserver* observer) { mObserver = observer; }
+        DrawObserver* getObserver() const { return mObserver; }
 
         float draw();
 
@@ -36,6 +53,7 @@ namespace Spt
         double mState = 1;
         std::array<float, 128> mTable{};
         float mValueAfterTheTable = 106;
+        DrawObserver* mObserver = nullptr;
     };
 }
 

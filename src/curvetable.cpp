@@ -147,6 +147,8 @@ namespace Spt
     template <class Real>
     float CurveTable<Real>::read(float x, RandomGenerator& random) const
     {
+        if (DrawObserver* const observer = random.getObserver())
+            observer->onCurveReading(this, x);
         constexpr float spacing = 0.0020040080416947603f;
         const std::size_t index = checkedIndex(Real(x) * Real(499));
         float y = mEntries.back().mY;
@@ -166,6 +168,8 @@ namespace Spt
     template <class Real>
     float CurveTable<Real>::readSpread(float x, RandomGenerator& random) const
     {
+        if (DrawObserver* const observer = random.getObserver())
+            observer->onCurveSpread(this, x);
         const float y = mEntries[checkedIndex(Real(x) * Real(499) + Real(0.5))].mY;
         return random.drawBetween(-mVariance * y, y * mVariance);
     }

@@ -59,6 +59,8 @@ namespace Spt
 
     double RandomGenerator::drawUnroundedBetween(float low, float high)
     {
+        if (mObserver != nullptr)
+            mObserver->onDraw(low, high);
         const double lowest = low;
         return static_cast<double>(draw()) * (static_cast<double>(high) - lowest) + lowest;
     }

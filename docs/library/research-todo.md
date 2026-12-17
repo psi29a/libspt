@@ -16,8 +16,6 @@ question once the library uses the answer.
   did the runs use?
 - `spt-fronds` and `spt-fo3-fronds`: what exactly do `guides_sha256` and
   `extra_sha256` hash, in which order?
-- `spt-growth-trace`: what does each column hold for each kind of row? The
-  library isn't compared with it yet.
 
 ## Missing oracles
 
