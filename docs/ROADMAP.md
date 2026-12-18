@@ -50,6 +50,6 @@ geometry and screenshots (CLEANROOM.md, "A/B checks"):
 ## Later
 
 - [ ] macOS and Windows builds and CI
-- [ ] Install rules and a CMake package config
+- [x] Install rules and a CMake package config
 - [ ] Releases with a version scheme
 - [ ] Other games' `.spt` versions (SpeedTree 4.1/4.2 blocks)
