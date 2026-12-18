@@ -101,11 +101,20 @@ Every fact in the specification carries a source tag: [file], [editor],
 session relies on it. Where public documentation or the editor answers a
 question, research uses that and does not decompile.
 
-## A/B checks against OpenMW
+## A/B checks
 
-OpenMW's SpeedTree support (its `speedtree-geometry` branch) grows trees with
-its own code. Comparing the trees libspt grows with OpenMW's, from the same
-files and seeds, is a second check. It's useful when an oracle doesn't cover
-something yet. That code was written before this clean room existed, so it is
-a reference to compare against, never a source to read: an implementation
-session doesn't open it.
+Oracles check single functions. A/B checks compare whole trees: the same files
+and seeds, grown and drawn by libspt and by a reference, compared as geometry
+and screenshots. They are useful where no oracle covers something yet. The
+references are:
+
+- the original game, run under Wine;
+- OpenMW's SpeedTree support (its `speedtree-geometry` branch);
+- [ByroRedux](https://github.com/matiaszanolli/ByroRedux).
+
+Each grows trees with its own code. They are references to compare against,
+never sources to read: an implementation session doesn't open their code or
+run them. A difference goes to research as a question in
+`docs/library/research-todo.md`, and the fix reaches the library through the
+specification. Screenshots and dumps of game data stay local, like the game's
+files.

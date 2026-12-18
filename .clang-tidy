@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # CI runs this on every source (the dev preset); warnings are errors.
-# Naming follows OpenMW, so the code moves into OpenMW unchanged.
 Checks: >
   -*,
   bugprone-*,

@@ -38,11 +38,14 @@ executables of Skyrim and New Vegas can't be studied (CLEANROOM.md).
 - [ ] Readers for the distant-tree files, the same way: never trust counts or sizes from the file (Fallout 3's are done; Skyrim's need a specification first)
 - [ ] Tests against every oracle file (32 of 37; the rest wait for answers in [research-todo.md](library/research-todo.md))
 
-## 4. OpenMW
+## 4. A/B checks
 
-- [ ] A/B: grow the same files and seeds with libspt and with OpenMW's `speedtree-geometry` branch, compare geometry and screenshots
-- [ ] How OpenMW takes libspt: `extern/` copy or FetchContent, the way it takes its other libraries
-- [ ] Rewrite OpenMW's SpeedTree merge request on top of libspt, replacing `components/spt` and the growth code
+Grow the same files and seeds with libspt and with each reference, and compare
+geometry and screenshots (CLEANROOM.md, "A/B checks"):
+
+- [ ] The original game under Wine
+- [ ] OpenMW's `speedtree-geometry` branch
+- [ ] ByroRedux
 
 ## Later
 

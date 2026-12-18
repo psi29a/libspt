@@ -2,21 +2,21 @@
 
 A libre library for the tree data of Bethesda's games: it reads SpeedTree 4
 `.spt` files and grows the trees they describe, and reads the files the games
-draw distant trees from. Written as a documented clean room so that GPL
-engines such as [OpenMW](https://openmw.org) can use it. GPL-3.0-or-later; every file says so ([REUSE](https://reuse.software)).
+draw distant trees from. Written as a documented clean room so that any
+engine or viewer can use it. GPL-3.0-or-later; every file says so ([REUSE](https://reuse.software)).
 
 ## Status
 
 libspt reads all 149 `.spt` files that Oblivion, Shivering Isles and Fallout 3
 ship, and grows their trees. What the tests compare with the games' own code
-matches bit for bit. OpenMW doesn't use it yet.
+matches bit for bit.
 
 | Part | Progress | Still open |
 | -- | -- | -- |
 | Research | 8 of 11 roadmap items (73%) | Skyrim's distant trees, how Fallout 4 draws its distant trees, tree data in NIF meshes |
 | Implementation | 3 of 5 roadmap items (60%) | Skyrim's distant trees, the last oracles |
 | Checked against the games | 32 of 37 oracle files (86%) | leaf lighting and leaf wind on the CPU, the growth trace |
-| OpenMW | 0 of 3 roadmap items | comparing trees, then moving OpenMW to libspt |
+| A/B checks | 0 of 3 roadmap items | the original game under Wine, OpenMW, ByroRedux |
 
 The shares count items in the [roadmap](docs/ROADMAP.md), not effort. Questions
 the specification still has to answer are in
@@ -86,7 +86,7 @@ Enforced in CI, with versions pinned in `.pre-commit-config.yaml`:
 | -- | -- |
 | Python | ruff (format and lint) |
 | `pyproject.toml` | pyproject-fmt |
-| C++ | clang-format, OpenMW's style |
+| C++ | clang-format |
 | CMake | gersemi |
 | Shell | shfmt |
 | Markdown | mdformat, GitHub flavour, wrapping left as written |

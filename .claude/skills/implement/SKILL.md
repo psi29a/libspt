@@ -14,7 +14,7 @@ code, and you never will in this session. Read
 - There must be no `re/` directory in this checkout. If there is, stop: the
   person makes a clean worktree with `tools/clean_worktree.sh`.
 - Don't read anything outside this checkout: no other libspt checkout, no
-  OpenMW SpeedTree code, no Ghidra project, no session logs.
+  other SpeedTree implementation, no Ghidra project, no session logs.
 - Don't search the web for the original's code or for decompiled SpeedTree
   code. Public format notes are fine only if the specification cites them.
 
@@ -31,12 +31,12 @@ code, and you never will in this session. Read
 
 ## 3. Plan the documentation with the code
 
-The library is written for OpenMW to use, so the implementation plan
+The library is written for any engine or viewer to use, so the implementation plan
 includes thorough documentation of libspt as part of the work, not after it:
 
 - the public API: every type and function, what it takes, what it gives back,
   ownership and lifetimes, errors, and which game's arithmetic it follows;
-- how an engine uses it, step by step, the way OpenMW will: load a `.spt`,
+- how an engine or viewer uses it, step by step: load a `.spt`,
   apply what the games set before growth, grow, take branch, frond and leaf
   geometry and LODs, choose a LOD, and drive wind;
 - what stays the engine's job (rendering, shaders, wind animation) and what

@@ -45,8 +45,7 @@ uv run tools/role_guard.py
 ```
 
 The `dev` preset builds with clang-tidy, and its warnings are errors.
-C++20, formatted with `.clang-format` (OpenMW's style, so the code can move
-into OpenMW unchanged). Formatting isn't a matter of taste here: every file
+C++20, formatted with `.clang-format`. Formatting isn't a matter of taste here: every file
 type has one formatter, pinned in `.pre-commit-config.yaml`, and CI rejects
 anything it would change. Run `uvx pre-commit install` once and it formats
 on every commit.

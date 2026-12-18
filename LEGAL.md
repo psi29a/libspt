@@ -1,8 +1,8 @@
 # Legal notes
 
 libspt reads the tree data of Bethesda's games: SpeedTree 4 `.spt` files, from
-which it grows the trees, and the files the games draw distant trees from. Free
-engines such as OpenMW can then show the trees in games their players own,
+which it grows the trees, and the files the games draw distant trees from. Engines
+and viewers can then show the trees in games their players own,
 such as *The Elder Scrolls IV: Oblivion*, *Fallout 3* and *Skyrim*. It is a non-profit project and
 licensed under the GPL-3.0-or-later.
 
