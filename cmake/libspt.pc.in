@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 The libspt contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+prefix=@CMAKE_INSTALL_PREFIX@
+libdir=@LIBSPT_PC_LIBDIR@
+includedir=@LIBSPT_PC_INCLUDEDIR@
+
+Name: libspt
+Description: @PROJECT_DESCRIPTION@ (needs C++20)
+Version: @PROJECT_VERSION@
+Libs: -L${libdir} -lspt
+Cflags: -I${includedir}
