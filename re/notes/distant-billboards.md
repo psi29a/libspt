@@ -21,6 +21,39 @@ Issues #14 and #15. Oblivion unless said otherwise. Oracles:
   comes from uGridDistantCount `0x00b06a90`, not from uGridDistantTreeRange
   `0x00b06a98`, which only picks cells in `0x004837c0`.
 
+## The distant grid (Oblivion)
+
+Oracles: `re/libspt_re/billboard_range.py`.
+
+- `0x004838f0` makes the grid: uGridsToLoad + 2 · uGridDistantCount cells on a
+  side, 16 bytes per cell (made, trees shown, node, cell x, cell y). It sets the
+  fade: start `0x00b2c334`, length `0x00b2c338`, and the values without fog
+  `0x00b34410` and `0x00b34414`.
+- `0x00483d60` updates it. For a cell inside the loaded square it hides the
+  node and removes the cell's billboards (`0x007b3a40`, key from
+  `0x004ef1d0`); outside, `0x004837c0` tests the tree range, and
+  `0x004bd430` requests trees (1), objects (2) or both (4). Its end limits the
+  fade by the fog.
+- The flag `0x00b34420` picks the city settings `0x00b06aa0` and `0x00b06aa8`.
+
+## Which tree blocks load (Fallout 3)
+
+- `0x005c99d0`, on a square of the distant land: level 8 compares the
+  distance with fTreeLoadDistance `0x010fd8dc` and makes (`0x005c2b20`) or
+  destroys (`0x005c30c0`) the tree block; above 8 it goes to the four
+  quarters; below 8 it does nothing. It is the only caller of `0x005c2b20`.
+- `0x005c7d50`, the update of the whole tree, calls it when bUseDistantTrees
+  `0x010fd84c` is set. `0x005c88d0` finds the block at a position, and
+  `0x005c53c0` hides one tree by form ID or remembers it until the block is in.
+
+## Skyrim and Fallout 4
+
+Files only; the executables are protected. Skyrim's distant tree shaders are
+the ones in the 2011 `shaders001.fxp` whose constants are DiffuseDir, the
+three fog values and WorldViewProj, with an instance's position and scale in
+texcoord1 and cos, sin in texcoord2. The package tags them right after the
+blood splatter shaders, in the order of the executable's list of effects.
+
 ## Mipmap bias
 
 - Oblivion: local `0x00b430a8`, LOD `0x00b430a4`. LOD set in `0x007f9410`,

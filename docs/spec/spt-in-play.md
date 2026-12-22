@@ -20,7 +20,7 @@ games needs the rest.
 | -- | -- |
 | 1 | First version |
 | 2 | Distant billboards: placement, lighting, fog, fade, alpha test and mipmap bias |
-| 3 | Oracles for the physics shapes and the billboard sizes, and Fallout 3's for growth in play; the alpha test of grown trees; trees are shared by record, not by file; leaf vertices, texture names, wind over time and wind on turned trees |
+| 3 | Oracles for the physics shapes and the billboards' sizes, fade and cells, and Fallout 3's for growth in play; the alpha test of grown trees; trees are shared by record, not by file; leaf vertices, texture names, wind over time and wind on turned trees |
 
 ## Sources
 
@@ -53,6 +53,9 @@ Tags as in [README.md](README.md). In this document:
 
 - **[oracle: spt-billboard-light]**: Oblivion's own set-up of the light, then
   its compiled billboard shaders, evaluated on 200 chosen inputs.
+
+- **[oracle: spt-billboard-fade]**, **[oracle: spt-billboard-cells]**:
+  Oblivion's distant grid, run on chosen settings, fogs and cells.
 
 - **[oracle: spt-billboard-alpha-test]**: the alpha test Oblivion's code sets
   up for the stand-in billboard.
@@ -349,13 +352,31 @@ direction is (−1, −1, 0.94).
   with alpha 1 until the fade reaches 0. [oracle: spt-billboard-light]
 - The result is alpha-blended (source alpha, one minus source alpha), with an
   alpha test of greater than 0. [decompiled] [hypothesis]
-- Fade end = 4096 · (`uGridDistantCount` + `uGridsToLoad` / 2), start = end −
-  `fFadeDistance` (`[DistantLOD]`): 112,640 and 100,352 with the defaults 25,
-  5 and 12288. With fog, the end is at most the fog's end and the start at
-  most halfway between the fog's start and end. [decompiled] [hypothesis]
-- Trees show in cells at most `uGridDistantTreeRange` + ⌊`uGridsToLoad` / 2⌋
-  cells from the centre along each axis (15 + 2 by default; cities have their
-  own setting, `uGridDistantTreeRangeCity`). [decompiled] [hypothesis]
+- Fade end = 4096 · (`uGridDistantCount` + `uGridsToLoad` / 2), with a half
+  kept, and fade start = end − `fFadeDistance` (`[DistantLOD]`): 112,640 and
+  100,352 with the defaults 25, 5 and 12288. With fog, the end is at most the
+  fog's end and the start at most halfway between the fog's start and end. The
+  fade's length is end − start, which odd settings can make negative.
+  [oracle: spt-billboard-fade]
+
+### Which trees have a billboard
+
+Billboards come and go by whole cells, never tree by tree.
+
+- With *n* the larger of the two distances, in cells along *x* and along *y*,
+  from the centre cell, and *g* = ⌊`uGridsToLoad` / 2⌋: a cell's billboards show
+  when *g* < *n* ≤ *g* + `uGridDistantTreeRange`. That is 3 to 17 cells with the
+  defaults 5 and 15. [oracle: spt-billboard-cells] Cities have their own
+  settings, `uGridDistantTreeRangeCity` and `uGridDistantCountCity` (4 and 4).
+  [decompiled]
+- **So the change to the grown tree happens at the loaded square's border:** when a
+  cell enters it, all its billboards go at once, and each tree's grown form
+  takes over, or the stand-in billboard below while that is still loading.
+  There is no cross-fade. [oracle: spt-billboard-cells] [decompiled]
+- With the defaults and no fog the fade hardly shows. From the middle of the
+  centre cell, the last cells end at 17.5 · 4096 = 71,680 units along an axis,
+  and only the far corners of the square, up to 101,372 units away, pass the
+  fade's start at 100,352. A longer range or fog brings it out.
 
 ### Mipmap bias
 
@@ -487,6 +508,8 @@ sway. [decompiled] [game]
 | Record BNAM 0 × 0 | a billboard of side 1400 | [oracle: spt-billboard-size] |
 | A width of 200 or a height of 350, and the next floats up (200.00002, 350.00003) | no billboard; a billboard when neither size is small | [oracle: spt-billboard-size] |
 | 200 billboards: placement, light, fog, fade and alpha | within single-precision rounding of the formulas | [oracle: spt-billboard-light] |
+| Fade with 8 settings, each without fog and with 5 fogs | start and length exactly as the formula | [oracle: spt-billboard-fade] |
+| Cells around the centre, with loaded squares of 3 and 5 and tree ranges 0, 1, 2 and 9 | billboards only outside the loaded square and within the range | [oracle: spt-billboard-cells] |
 | Billboard texture alpha 0.44 and 0.46 | dropped, kept | [oracle: spt-billboard-light] |
 | Any shipped tree in Tamriel, sun straight overhead | light = 0.9118 · sun colour + ambient | [file] [oracle: spt-billboard-light] |
 | Steady, changing, stopping and starting wind, long frames, other settings | phases, angles, amounts and times bit-exact | [oracle: spt-wind-driver] [oracle: spt-fo3-wind-driver] |

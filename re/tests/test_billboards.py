@@ -102,3 +102,24 @@ def test_shader_modifiers_and_masks():
 def test_other_shader_models_are_refused():
     with pytest.raises(ValueError, match="neither model 2"):
         run_shader(struct.pack("<2I", 0xFFFE0300, 0x0000FFFF), {}, {})
+
+
+def test_fade_distances():
+    _, columns, rows = read_cases(ORACLES / "spt-billboard-fade.tsv")
+    for row in rows:
+        case = {column: _single(text) for column, text in zip(columns, row, strict=True) if text}
+        end = 4096 * (case["distant_count"] + case["grids_to_load"] / 2)
+        start = end - case["fade_distance"]
+        if "fog_end" in case:
+            start = min(start, (case["fog_start"] + case["fog_end"]) / 2)
+            end = min(end, case["fog_end"])
+        assert (case["start"], case["length"]) == (start, end - start)
+
+
+def test_cells_with_billboards():
+    _, columns, rows = read_cases(ORACLES / "spt-billboard-cells.tsv")
+    for row in rows:
+        case = dict(zip(columns, map(int, row), strict=True))
+        farthest = max(abs(case["cells_from_centre_x"]), abs(case["cells_from_centre_y"]))
+        around = case["grids_to_load"] // 2
+        assert case["after"] == (around < farthest <= around + case["tree_range"]), case
