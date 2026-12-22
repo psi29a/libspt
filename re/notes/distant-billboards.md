@@ -39,4 +39,15 @@ Issues #14 and #15. Oblivion unless said otherwise. Oracles:
 - Fallout 3: `0x005c3ec0` makes the property `0x012213fc` (comparison 4,
   reference 128, no blending), put on each block in `0x005c49a0`; applied by
   `0x00bfb770`, a slot of BSDistantTreeShader.
-- Grown trees attach a property per LOD (`0x005610c0`); not read.
+- Grown trees: one alpha property per LOD, made by `0x00561030` (Fallout 3
+  `0x006cc180`): test on, comparison 4, reference 84, no blending. Each frame
+  the values go through `0x00563d90`, `0x00563de0` (by LOD) and `0x00563e30`
+  (Fallout 3 `0x006d04a0`, `0x006d04f0`, `0x006d0450`): 255 sets the shape's
+  hidden flag, anything else clears it and becomes the reference. Only the
+  third is run by the oracle; the other two are the same but for the lookup.
+
+## The `extra_sha256` column of spt-fronds
+
+Word 11 of the frond geometry is the self-shadow array (appended by
+`0x007964f0` from `0x007a51c0`), 8 bytes per vertex; the oracle hashed 4.
+Checked on all ten variants: every value is √̃0 / the box's diagonal.

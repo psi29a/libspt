@@ -1,0 +1,60 @@
+# libspt oracle cases
+# generator: re/libspt_re/physics_shapes.py (spt-fo3-physics-shapes); trees: obl/shrubms14boxwood.spt with a block 12000
+# exe-sha256: c3f97c2255fa041a851c17cf372d69aaadd8694e2dc4230ba556001bbfbd2f3e
+objects	types	positions	sizes	tree_tops	reference_scale	shape	shape_numbers
+sphere	0	0.1 -0.2 1.3	0.7	1	1	sphere	3e124e47,be924e47,3fedbf33,3f80047e
+sphere	0	0.1 -0.2 1.3	0.7	1	0.5	sphere	3d924e47,be124e47,3f6dbf33,3f00047e
+sphere	0	0.1 -0.2 1.3	0.7	1	1.37	sphere	3e48705c,bec8705c,4022db4a,3faf6250
+sphere	0	0.1 -0.2 1.3	0.7	1	2	sphere	3e924e47,bf124e47,406dbf33,4000047e
+sphere	0	0.1 -0.2 1.3	0.7	0	1	none	
+sphere	0	0.1 -0.2 1.3	0.7	0	0.5	none	
+sphere	0	0.1 -0.2 1.3	0.7	0	1.37	none	
+sphere	0	0.1 -0.2 1.3	0.7	0	2	none	
+sphere of radius 0	0	3.3 4.7 0	0	1	1	sphere	4096e0b9,40d6e2f8,00000000,00000000
+sphere of radius 0	0	3.3 4.7 0	0	1	0.5	sphere	4016e0b9,4056e2f8,00000000,00000000
+sphere of radius 0	0	3.3 4.7 0	0	1	1.37	sphere	40ceb3df,41133283,00000000,00000000
+sphere of radius 0	0	3.3 4.7 0	0	1	2	sphere	4116e0b9,4156e2f8,00000000,00000000
+sphere of negative radius	0	1 2 3	-0.45	1	1	sphere	3fb6e1d9,4036e1d9,40892962,bf24980f
+sphere of negative radius	0	1 2 3	-0.45	1	0.5	sphere	3f36e1d9,3fb6e1d9,40092962,bea4980f
+sphere of negative radius	0	1 2 3	-0.45	1	1.37	sphere	3ffa8c73,407a8c73,40bbe956,bf617e67
+sphere of negative radius	0	1 2 3	-0.45	1	2	sphere	4036e1d9,40b6e1d9,41092962,bfa4980f
+capsule	1	0.1 -0.2 0.3	0.35 6.1	1	1	capsule	3e124e47,be924e47,3f6dbf33,3e124e47,be924e47,410a4dff,3f00047e
+capsule	1	0.1 -0.2 0.3	0.35 6.1	1	0.5	capsule	3d924e47,be124e47,3eedbf33,3d924e47,be124e47,408a4dff,3e80047e
+capsule	1	0.1 -0.2 0.3	0.35 6.1	1	1.37	capsule	3e48705c,bec8705c,3fa2db4a,3e48705c,bec8705c,413d7a37,3f2f6250
+capsule	1	0.1 -0.2 0.3	0.35 6.1	1	2	capsule	3e924e47,bf124e47,3fedbf33,3e924e47,bf124e47,418a4dff,3f80047e
+capsule shorter than its two radii	1	1.7 0.9 -0.4	2.3 3.1	1	1	capsule	401b732c,3fa4980f,402dbcf4,401b732c,3fa4980f,3f124e48,40525086
+capsule shorter than its two radii	1	1.7 0.9 -0.4	2.3 3.1	1	0.5	capsule	3f9b732c,3f24980f,3fadbcf4,3f9b732c,3f24980f,3e924e48,3fd25086
+capsule shorter than its two radii	1	1.7 0.9 -0.4	2.3 3.1	1	1.37	capsule	4054f762,3fe17e67,406e056d,4054f762,3fe17e67,3f487060,409010c2
+capsule shorter than its two radii	1	1.7 0.9 -0.4	2.3 3.1	1	2	capsule	409b732c,4024980f,40adbcf4,409b732c,4024980f,3f924e48,40d25086
+capsule of length 0	1	1.7 0.9 -0.4	0.3 0	1	1	capsule	401b732c,3fa4980f,be124e48,401b732c,3fa4980f,bf80047e,3edb756a
+capsule of length 0	1	1.7 0.9 -0.4	0.3 0	1	0.5	capsule	3f9b732c,3f24980f,bd924e48,3f9b732c,3f24980f,bf00047e,3e5b756a
+capsule of length 0	1	1.7 0.9 -0.4	0.3 0	1	1.37	capsule	4054f762,3fe17e67,be48705c,4054f762,3fe17e67,bfaf6250,3f165445
+capsule of length 0	1	1.7 0.9 -0.4	0.3 0	1	2	capsule	409b732c,4024980f,be924e48,409b732c,4024980f,c000047e,3f5b756a
+box	2	0.1 -0.2 0.3	0.7 1.9 5.3	1	1	box	3e124e47,be924e47,4086e02a,3f00047e,3fadbcf4,407251a6
+box	2	0.1 -0.2 0.3	0.7 1.9 5.3	1	0.5	box	3d924e47,be124e47,4006e02a,3e80047e,3f2dbcf4,3ff251a6
+box	2	0.1 -0.2 0.3	0.7 1.9 5.3	1	1.37	box	3e48705c,bec8705c,40b8c795,3f2f6250,3fee056d,40a5fd0c
+box	2	0.1 -0.2 0.3	0.7 1.9 5.3	1	2	box	3e924e47,bf124e47,4106e02a,3f80047e,402dbcf4,40f251a6
+box of negative height	2	-7.7 0.03 12.1	0.7 1.9 -5.3	1	1	box	c130062e,3d2f9122,41580796,3f00047e,3fadbcf4,c07251a6
+box of negative height	2	-7.7 0.03 12.1	0.7 1.9 -5.3	1	0.5	box	c0b0062e,3caf9122,40d80796,3e80047e,3f2dbcf4,bff251a6
+box of negative height	2	-7.7 0.03 12.1	0.7 1.9 -5.3	1	1.37	box	c171272f,3d7086d4,4193faf5,3f2f6250,3fee056d,c0a5fd0c
+box of negative height	2	-7.7 0.03 12.1	0.7 1.9 -5.3	1	2	box	c1b0062e,3daf9122,41d80796,3f80047e,402dbcf4,c0f251a6
+two spheres	0 0	0.1 -0.2 1.3 0.3 0.6 4.9	0.7 1.1	1	1	spheres	3e124e47,be924e47,3fedbf33,3f80047e;3edb756a,3f5b756a,40e007de,3fc92ba2
+two spheres	0 0	0.1 -0.2 1.3 0.3 0.6 4.9	0.7 1.1	1	0.5	spheres	3d924e47,be124e47,3f6dbf33,3f00047e;3e5b756a,3edb756a,406007de,3f492ba2
+two spheres	0 0	0.1 -0.2 1.3 0.3 0.6 4.9	0.7 1.1	1	1.37	spheres	3e48705c,bec8705c,4022db4a,3faf6250;3f165445,3f965445,41197607,4009cd40
+two spheres	0 0	0.1 -0.2 1.3 0.3 0.6 4.9	0.7 1.1	1	2	spheres	3e924e47,bf124e47,406dbf33,4000047e;3f5b756a,3fdb756a,416007de,40492ba2
+two spheres	0 0	0.1 -0.2 1.3 0.3 0.6 4.9	0.7 1.1	0	1	none	
+two spheres	0 0	0.1 -0.2 1.3 0.3 0.6 4.9	0.7 1.1	0	0.5	none	
+two spheres	0 0	0.1 -0.2 1.3 0.3 0.6 4.9	0.7 1.1	0	1.37	none	
+two spheres	0 0	0.1 -0.2 1.3 0.3 0.6 4.9	0.7 1.1	0	2	none	
+sphere, capsule, box, sphere	0 1 2 0	0.1 -0.2 1.3 0.1 -0.2 0.3 0.1 -0.2 0.3 -0.9 0.2 7.3	0.7 0.35 6.1 0.7 1.9 5.3 0.13	1	1	spheres	3e124e47,be924e47,3fedbf33,3f80047e;bfa4980f,3e924e47,4126e149,3e3e328e
+sphere, capsule, box, sphere	0 1 2 0	0.1 -0.2 1.3 0.1 -0.2 0.3 0.1 -0.2 0.3 -0.9 0.2 7.3	0.7 0.35 6.1 0.7 1.9 5.3 0.13	1	0.5	spheres	3d924e47,be124e47,3f6dbf33,3f00047e;bf24980f,3e124e47,40a6e149,3dbe328e
+sphere, capsule, box, sphere	0 1 2 0	0.1 -0.2 1.3 0.1 -0.2 0.3 0.1 -0.2 0.3 -0.9 0.2 7.3	0.7 0.35 6.1 0.7 1.9 5.3 0.13	1	1.37	spheres	3e48705c,bec8705c,4022db4a,3faf6250;bfe17e67,3ec8705c,4164a029,3e824908
+sphere, capsule, box, sphere	0 1 2 0	0.1 -0.2 1.3 0.1 -0.2 0.3 0.1 -0.2 0.3 -0.9 0.2 7.3	0.7 0.35 6.1 0.7 1.9 5.3 0.13	1	2	spheres	3e924e47,bf124e47,406dbf33,4000047e;c024980f,3f124e47,41a6e149,3ebe328e
+capsule and box	1 2	0.1 -0.2 0.3 0.1 -0.2 0.3	0.35 6.1 0.7 1.9 5.3	1	1	spheres	
+capsule and box	1 2	0.1 -0.2 0.3 0.1 -0.2 0.3	0.35 6.1 0.7 1.9 5.3	1	0.5	spheres	
+capsule and box	1 2	0.1 -0.2 0.3 0.1 -0.2 0.3	0.35 6.1 0.7 1.9 5.3	1	1.37	spheres	
+capsule and box	1 2	0.1 -0.2 0.3 0.1 -0.2 0.3	0.35 6.1 0.7 1.9 5.3	1	2	spheres	
+nine spheres	0 0 0 0 0 0 0 0 0	0 -0 0 0.1 -0.3 1.7 0.2 -0.6 3.4 0.3 -0.9 5.1 0.4 -1.2 6.8 0.5 -1.5 8.5 0.6 -1.8 10.2 0.7 -2.1 11.9 0.8 -2.4 13.6	0.05 0.16 0.27 0.38 0.49 0.6 0.71 0.82 0.93	1	1	spheres	00000000,80000000,00000000,3d924e47;3e124e47,bedb756a,401b732c,3e6a16d7;3e924e47,bf5b756a,409b732c,3ec58347;3edb756a,bfa4980f,40e92cc1,3f0afd90;3f124e47,bfdb756a,411b732c,3f33397d;3f36e1d9,c0092962,41424ff6,3f5b756a;3f5b756a,c024980f,41692cc1,3f81d8ab;3f80047e,c04006bc,418804c6,3f95f6a2;3f924e47,c05b756a,419b732c,3faa1498
+nine spheres	0 0 0 0 0 0 0 0 0	0 -0 0 0.1 -0.3 1.7 0.2 -0.6 3.4 0.3 -0.9 5.1 0.4 -1.2 6.8 0.5 -1.5 8.5 0.6 -1.8 10.2 0.7 -2.1 11.9 0.8 -2.4 13.6	0.05 0.16 0.27 0.38 0.49 0.6 0.71 0.82 0.93	1	0.5	spheres	00000000,80000000,00000000,3d124e47;3d924e47,be5b756a,3f9b732c,3dea16d7;3e124e47,bedb756a,401b732c,3e458347;3e5b756a,bf24980f,40692cc1,3e8afd90;3e924e47,bf5b756a,409b732c,3eb3397d;3eb6e1d9,bf892962,40c24ff6,3edb756a;3edb756a,bfa4980f,40e92cc1,3f01d8ab;3f00047e,bfc006bc,410804c6,3f15f6a2;3f124e47,bfdb756a,411b732c,3f2a1498
+nine spheres	0 0 0 0 0 0 0 0 0	0 -0 0 0.1 -0.3 1.7 0.2 -0.6 3.4 0.3 -0.9 5.1 0.4 -1.2 6.8 0.5 -1.5 8.5 0.6 -1.8 10.2 0.7 -2.1 11.9 0.8 -2.4 13.6	0.05 0.16 0.27 0.38 0.49 0.6 0.71 0.82 0.93	1	1.37	spheres	00000000,80000000,00000000,3dc8705c;3e48705c,bf165445,4054f762,3ea059e3;3ec8705c,bf965445,40d4f762,3f074bd8;3f165445,bfe17e67,411fb989,3f3e6abd;3f48705c,c0165445,4154f762,3f7589a4;3f7a8c73,c03be956,41851a9d,3f965445;3f965445,c0617e67,419fb989,3fb1e3b7;3faf6250,c08389bc,41ba5875,3fcd732b;3fc8705c,c0965445,41d4f762,3fe9029e
+nine spheres	0 0 0 0 0 0 0 0 0	0 -0 0 0.1 -0.3 1.7 0.2 -0.6 3.4 0.3 -0.9 5.1 0.4 -1.2 6.8 0.5 -1.5 8.5 0.6 -1.8 10.2 0.7 -2.1 11.9 0.8 -2.4 13.6	0.05 0.16 0.27 0.38 0.49 0.6 0.71 0.82 0.93	1	2	spheres	00000000,80000000,00000000,3e124e47;3e924e47,bf5b756a,409b732c,3eea16d7;3f124e47,bfdb756a,411b732c,3f458347;3f5b756a,c024980f,41692cc1,3f8afd90;3f924e47,c05b756a,419b732c,3fb3397d;3fb6e1d9,c0892962,41c24ff6,3fdb756a;3fdb756a,c0a4980f,41e92cc1,4001d8ab;4000047e,c0c006bc,420804c6,4015f6a2;40124e47,c0db756a,421b732c,402a1498

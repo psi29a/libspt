@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Light Oblivion's distant tree billboards with the game's own code and keep the results as oracle cases.
+"""Light Oblivion's distant billboards, and set up both games' alpha tests, with the games' own code.
 
     uv run --project re spt-billboard-oracles
 
@@ -294,6 +294,54 @@ def fallout3_distant_tree_alpha_test(exe: GameExe) -> list[list[object]]:
     return [_alpha_row("distant trees", emu.r32(alpha + ALPHA_FLAGS), "greater", states[RENDER_STATE_REFERENCE])]
 
 
+LOD_ALPHA_COLUMNS = ["lod_alpha", "drawn", "blending", "alpha_test", "comparison", "reference"]
+LOD_ALPHAS = (84, 85, 128, 200, 254, 255, 84)
+UNTOUCHED = 0x1000  # room for the objects the functions read
+
+
+@dataclass(frozen=True)
+class LodAlphaCode:
+    make_alpha_test: int
+    set_alpha: int
+    get_property: int  # answered with the property just made
+    shape: int  # offset of the drawn shape in the tree's node
+    shape_flags: int  # offset of the shape's flags; bit 0 hides it
+
+
+OBLIVION_LOD_ALPHA = LodAlphaCode(0x00561030, 0x00563E30, 0x00707530, 0xE8, 0x18)
+FALLOUT3_LOD_ALPHA = LodAlphaCode(0x006CC180, 0x006D0450, 0x00C87690, 0xF0, 0x30)
+GREATER = 4  # in the engine's own numbering, the same in both games
+
+
+def lod_alpha_test(emu: Emu, code: LodAlphaCode) -> list[list[object]]:
+    """What a grown tree's part looks like after the game gives it each of LOD_ALPHAS, in order."""
+    alpha = emu.call(code.make_alpha_test)
+    emu.replace_function(code.get_property, lambda _emu: (alpha, 1))
+    node, shape = _zeroed(emu, UNTOUCHED), _zeroed(emu, UNTOUCHED)
+    emu.w32(node + code.shape, shape)
+    rows: list[list[object]] = []
+    for value in LOD_ALPHAS:
+        emu.call(code.set_alpha, value, ecx=node)
+        flags = emu.r32(alpha + ALPHA_FLAGS)
+        if flags >> COMPARISON_SHIFT & 7 != GREATER:
+            raise ValueError(f"unexpected comparison in 0x{flags:x}")
+        drawn = 1 - (emu.r32(shape + code.shape_flags) & 1)
+        rows.append([value, drawn, *_alpha_row("", flags, "greater", flags >> 16 & 0xFF)[1:]])
+    return rows
+
+
+def _write_lod_alpha_test(name: str, exe: GameExe, emu: Emu, code: LodAlphaCode) -> None:
+    rows = lod_alpha_test(emu, code)
+    written = write_cases(
+        name,
+        generator=f"re/libspt_re/billboards.py ({name})",
+        exe_sha256=exe.sha256,
+        columns=LOD_ALPHA_COLUMNS,
+        rows=rows,
+    )
+    print(f"{written}: {len(rows)} cases")
+
+
 def _write_alpha_test(name: str, exe: GameExe, rows: list[list[object]]) -> None:
     written = write_cases(
         name,
@@ -308,8 +356,12 @@ def _write_alpha_test(name: str, exe: GameExe, rows: list[list[object]]) -> None
 def main() -> None:
     fallout3 = locate_fallout3()
     _write_alpha_test("spt-fo3-billboard-alpha-test", fallout3, fallout3_distant_tree_alpha_test(fallout3))
+    fallout3_emu = Emu.from_exe(fallout3)
+    fallout3_emu.replace_function(FO3_ALLOCATE, _allocate)
+    _write_lod_alpha_test("spt-fo3-lod-alpha-test", fallout3, fallout3_emu, FALLOUT3_LOD_ALPHA)
     exe = GameExe.locate()
     _write_alpha_test("spt-billboard-alpha-test", exe, tree_alpha_test(exe))
+    _write_lod_alpha_test("spt-lod-alpha-test", exe, GameReaders(exe).emu, OBLIVION_LOD_ALPHA)
     rows = billboard_light(exe, exe.path.parent / "Data" / "Shaders")
     written = write_cases(
         "spt-billboard-light",

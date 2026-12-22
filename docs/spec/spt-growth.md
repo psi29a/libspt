@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 1 (in progress) |
+| Specification version | 2 (in progress) |
 | Applies to | trees read from `__IdvSpt_02_` files ([spt-format.md](spt-format.md)) |
 | Games | Oblivion, Shivering Isles, Fallout 3, Fallout: New Vegas |
 
@@ -17,6 +17,7 @@ follow in later versions.
 | Version | Change |
 | -- | -- |
 | 1 | Random numbers, curves, the order of growth, branch cross-sections, flares, branch vertex positions |
+| 2 | Corrected: a child past its parent's last cross-section starts from section 0 in Fallout 3 too. New: the 7000 block, seed 1 without a seed, the self-shadow rectangle, LOD fades that divide by 0, values no shipped file has, *Inputs of the oracles* |
 
 ## Arithmetic
 
@@ -106,10 +107,6 @@ than that. [decompiled] [oracle: spt-fo3-growth] [oracle: spt-fo3-fronds]
   the order *y*², *x*², *z*².
 - A child's *x* is rounded(*position* − *first*) / rounded(*last* − *first*),
   rounded.
-- When no cross-section lies past a child's distance along its parent, the
-  child grows from the section the previous child of the same branch found.
-  Oblivion takes section 0. The first child of each branch starts from
-  section 0.
 - Flares: the random *between* draw is rounded(rounded(*r*·rounded(*high* −
   *low*)) + *low*), and a flare's angle is rounded(rounded(*between*·*i*) +
   phase).
@@ -207,10 +204,20 @@ there is, anything else is the seed. [decompiled]
 
 Picking a seed: seed the generator from the clock, take a uniform draw between
 2 and 1000000, and truncate it. [decompiled] Growth with a picked seed can't
-be reproduced, so it has no oracle.
+be reproduced. [oracle: spt-kept-seeds]
+
+A tree starts with seed 1200. So a seed of 1 in the file and 1 given to
+growth, or a file without 2005, grows the tree of seed 1200, whatever tree
+was grown before it. A seed given to growth other than 1 wins over the
+file's, and 0 given to growth picks a seed whatever the file says.
+[oracle: spt-kept-seeds] [oracle: spt-fo3-kept-seeds]
+
+A file with seed −1: Oblivion gives an error when it grows the tree, Fallout
+3 takes a seed from the clock. [oracle: spt-malformed]
+[oracle: spt-fo3-malformed]
 
 Oblivion chooses the seed it gives to growth from its own data:
-[decompiled]
+[decompiled] [oracle: spt-seed-choice]
 
 - A tree grown without a placed reference: 1, so the file's seed.
 - A placed tree: the tree record has a list of seeds, and the reference may
@@ -222,13 +229,27 @@ Oblivion chooses the seed it gives to growth from its own data:
   - If the list is empty: 0, so a seed is picked (above).
 
 Fallout 3 chooses the same way, from its own record and reference data.
-[decompiled] New Vegas's executable is encrypted by its copy protection and
+[oracle: spt-fo3-seed-choice] Both keep a reference's missing byte as 255, so
+a reference whose byte is 255 gets a random entry too, and a random entry is
+the game's random number modulo the length of the list.
+[oracle: spt-seed-choice] [oracle: spt-fo3-seed-choice] New Vegas's executable is encrypted by its copy protection and
 was not read.
 
-The record and reference fields are SNAM (the list, 32-bit seeds) and XSED
-(the byte), as community documentation of the game's data names them. [game]
-[hypothesis] Trees made from one file with different seeds are kept apart.
-[decompiled]
+In the plugin files the list is the tree record's SNAM, 32-bit seeds, and the
+byte the reference's XSED. [file] [decompiled] An XSED may also be 4 bytes
+long; both games then use its first byte. [decompiled] What the main plugins
+hold: [file]
+
+| Plugin | Tree records, seeds in each | Placed trees with a byte |
+| -- | -- | -- |
+| `Oblivion.esm` | 142: 1 to 7 seeds, two test trees none | 128,407 inside the list, 855 past its end; 8,158 have no byte, so a random seed |
+| `Fallout3.esm` | 9: 1 or 5 | all 39,811, every byte 0 |
+| `FalloutNV.esm` | 3: 1 or 5 | 18,415 of 18,418, all inside the list and 0 but one |
+
+The 573 references with 4 bytes are all in `Oblivion.esm`. [file]
+
+One grown tree is kept per record, whatever its file and seed
+(spt-in-play.md, *One grown tree per tree record*).
 
 ## Curves
 
@@ -301,7 +322,15 @@ Equal curve texts give equal tables; the games keep one table per text.
 
 Step 4 draws a number even when the variance is 0. A curve without a table
 (see *Test cases*) returns 0 and draws nothing. [decompiled]
-[oracle: spt-curves]
+[oracle: spt-curves] So does a level's curve that the file doesn't have
+(spt-format.md, *Values a file doesn't give*). [oracle: spt-malformed]
+
+A curve with a single point has a table of values that aren't numbers, and
+so has everything computed from it. The number of children and cross-sections
+stays as the rest of the file gives it. When the curve is the leaf level's
+6004, the leaves' distance *r* (*Leaf placement*) isn't a number either:
+Oblivion takes 0.01 for it, Fallout 3 keeps it. [oracle: spt-malformed]
+[oracle: spt-fo3-malformed]
 
 ### The spread of a curve at *x*
 
@@ -388,6 +417,12 @@ In order:
 6. The children (below).
 
 [decompiled] [oracle: spt-growth-trace]
+
+With 6009 = 0 or less, a branch takes the draws of steps 1 to 4 and then
+ends: it has no cross-sections, no vertices and no children. A ring has 6008
+
+- 1 vertices, also when 6008 is 1 or 0; with fewer than 2 segments the branch
+  has no strips. [oracle: spt-malformed] [oracle: spt-fo3-malformed]
 
 ### Vectors, matrices and rotations
 
@@ -705,7 +740,8 @@ child in turn:
 **Where a child branch starts.** Its parent's cross-sections *i* and *i* + 1
 around *λ* = rounded(*p* · *L*): *i* + 1 is the first section whose
 distance is greater than *λ*; when none is, *i* is 0 (and the fraction below
-is then larger than 1). The fraction *t* = rounded((*λ* − distanceᵢ) /
+is then larger than 1), in both games. [oracle: spt-malformed]
+[oracle: spt-fo3-malformed] The fraction *t* = rounded((*λ* − distanceᵢ) /
 (distanceᵢ₊₁ − distanceᵢ)). Then:
 
 - position: rounded(rounded(rounded(*Pᵢ₊₁* − *Pᵢ*) · *t*) + *Pᵢ*), per component;
@@ -741,7 +777,9 @@ gives two entries, 2*i* and 2*i* + 1: into the blossom list when its 4000
 is set, else into the leaf list, in map order. A leaf records its entry; the
 map is entry / 2. What the low bit chooses is not known yet. Each map's size
 is (rounded(4005ₓ · *S*), rounded(4005ᵧ · *S*)), *S* the tree size 2006 (not
-the drawn size), each a float product. [decompiled] [oracle: spt-leaves]
+the drawn size), each a float product. [decompiled] [oracle: spt-leaves] When
+2006 is 0 or less, the sizes are the map's 4006 as it is.
+[oracle: spt-malformed] [oracle: spt-fo3-malformed]
 
 **The centre.** For a leaf of branch *B* at *x*, with the leaf level's 6004
 and 6009, the tree's drawn size *z*, and the point, frame *F* and direction
@@ -749,7 +787,8 @@ and 6009, the tree's drawn size *z*, and the point, frame *F* and direction
 rounded(*p* · *L*); see above): [decompiled] [oracle: spt-leaves]
 
 1. *r* = rounded(6004(*x*) · *z*), then *r* = rounded(max(*r* / 6009, 0.01)),
-   the division and the comparison in double (0.01 a double);
+   the division and the comparison in double (0.01 a double); with 6009 = 0
+   the division gives infinity, and a leaf infinitely far away;
 2. *a*: the uniform draw between −180 and 180 of step 4 above;
 3. *R* = (rotation about *F* applied to *d*, by *a*) · *F*, as for a branch's
    start frame;
@@ -917,10 +956,18 @@ the corners are (0, *X₁*, *Y₁*, 0), (0, *X₂*, *Y₁*, 0), (0, *X₂*, *Y�
 (0, *X₁*, *Y₂*, 0). The same for every group. [oracle: spt-leaf-lods]
 
 **The 7000 block** replaces all of this growth: when a file has one, no
-leaves are placed (no leaf draws, no 6004 readings for them), its levels
-become the leaf LODs and its count replaces 9011, and nothing is merged.
-Lighting and the arrays above apply to its cards as to grown leaves. See the
-format for which field sets what. [decompiled]
+leaves are placed (no leaf draws, no 6004 readings for them), its LODs become
+the leaf LODs, and nothing is merged. spt-format.md (*7000: leaf LOD*) says
+how many LODs there are and which field sets what.
+[oracle: spt-malformed] [oracle: spt-fo3-malformed]
+
+- The arrays above are filled from the cards as from grown leaves. The
+  corners and texture coordinates belong to entry ⌊card / groups⌋, with
+  *card* = groups · 7011 + 7007, so a group (7007) at or past the number of
+  leaf groups moves on to a later map.
+- With 8004 = 0 the colour is 7006 as it is and the normal 7010 as it is,
+  not normalised.
+- With static lighting, the colour is computed as above from 7006.
 
 ### Choosing LODs
 
@@ -928,7 +975,9 @@ The games pick the LODs to draw from the tree's LOD level *λ*: 1 near, 0
 far, rounded(1 − (√̃*s* − near) / (far − near)) clamped to 0…1, with *s* the
 rounded squared distance from the camera and near and far the tree's 2003
 and 2001 (in play, the games' own values: *What the games set before
-growth*). Each part comes with an alpha-test value: 84, the games'
+growth*). [oracle: spt-lod-level] [oracle: spt-fo3-lod-level] When near and
+far are equal, *λ* is 1 closer than that, 0 further away, and not a number at
+exactly that distance. Each part comes with an alpha-test value: 84, the games'
 alpha-test setting, for a LOD drawn alone, rising toward 255 as a LOD fades
 out. [decompiled] [oracle: spt-lod-choice]
 
@@ -944,6 +993,18 @@ LOD, min((1 − *λ*) · *n* truncated, *n* − 1), alpha 84. Otherwise two: wit
 rounded(1 − (*β* − *o*) / (1 − *o*)) and LOD *k* with *f* = rounded(*β* /
 (1 − *o*)), each *f* capped at 1; alpha rounded(rounded(pow(rounded(1 −
 *f*), 9004)) · (255 − 84) + 84).
+
+When a fade divides by 0, it follows IEEE arithmetic, without an error:
+[oracle: spt-lod-fades] [oracle: spt-fo3-lod-fades]
+
+- 9003 = 0: the fade is only reached where *δ* is exactly 0; *β* isn't a
+  number then, and neither is either *f*.
+- *o* = 1: the divisions by 1 − *o* give plus or minus infinity, or not a
+  number.
+- An *f* that isn't a number is capped at 1 like one that is too large.
+- pow(0, 9004) is 0 for a positive 9004, 1 for 9004 = 0 (so alpha 255) and
+  infinity for a negative one (alpha infinity).
+- With a negative 9003 nothing fades.
 
 **Leaves**, with *n* = 9011, plus 1 when the engine counts its billboard as
 the last LOD (a setting of the games'):
@@ -1109,24 +1170,39 @@ the vertex's foot on the line *LH* is *L* + rounded(*t* · *d*) per
 component, *d* = normalised(rounded(*H* − *L*)), *t* = rounded dot of
 rounded(*V* − *L*) with *d* (the foot is *L* when *L* = *H*); the coordinate
 is rounded(√̃ of rounded((*e_z²* + *e_x²*) + *e_y²*) / (2*s*)), *e* = foot −
-*L*. When the composite map gives a self-shadow rectangle, *u* and *v* are
-mapped into it, and *v* is negated when one of the games' settings is on
-[decompiled]. Only one shipped tree has axes; in the others they are 0 and
+*L*.
+
+**The rectangle.** When the file gives field 20005 (spt-format.md), four
+corners (*u₀*, *v₀*) to (*u₃*, *v₃*), the coordinates are mapped into it:
+rounded(*u₁* + *u* · (*u₀* − *u₁*)) and rounded(*v₂* + *v* · (*v₀* − *v₂*)),
+in double in Oblivion and every step rounded in Fallout 3. So corner 0 is
+where (1, 1) goes, and corner 3 and the other halves of 1 and 2 aren't used.
+A file without 20005 has no such mapping, with or without a 10000 block.
+After that *v* is negated when the games' texture flip setting is on, which
+Oblivion turns on at start (spt-in-play.md); the oracle has both.
+[oracle: spt-self-shadow-rectangle] [oracle: spt-fo3-self-shadow-rectangle]
+
+Only one shipped tree has axes; in the others they are 0 and
 the array is meaningless. [decompiled] [oracle: spt-self-shadow]
 
 ### Wind on the CPU
 
 The wind matrices are the engine's: 4 × 4 floats each, a point *c* going to
-*Mc* = (rounded(((*M*₄*c_y* + *M*₀*c_x*) + *M*₈*c_z*) + *M*₁₂), rounded(((*M*₁*c_x*
+*Mc*, each component rounded once at the end:
 
-- *M*₅*c_y*) + *M*₉*c_z*) + *M*₁₃), rounded(((*M*₂*c_x* + *M*₆*c_y*) + *M*₁₀*c_z*)
-- *M*₁₄)). When the engine asks for leaf wind on the CPU, each leaf centre
-  of each LOD becomes, with *w* = rounded(1 − its wind weight) and *M* its
-  wind matrix: (rounded(*w* · (*Mc_x* − *c_x*) + *c_x*), rounded(*c_y* + *w* ·
-  (*Mc_y* − *c_y*)), rounded(*c_z* + (*Mc_z* − *c_z*) · *w*)), differences in
-  double. Branch vertices move the same way with their own weight and matrix
-  arrays when the branch wind method asks for it [decompiled].
-  [decompiled] [oracle: spt-leaf-cpu-wind]
+| Component | Value |
+| -- | -- |
+| *x* | ((*M*₄*c_y* + *M*₀*c_x*) + *M*₈*c_z*) + *M*₁₂ |
+| *y* | ((*M*₁*c_x* + *M*₅*c_y*) + *M*₉*c_z*) + *M*₁₃ |
+| *z* | ((*M*₂*c_x* + *M*₆*c_y*) + *M*₁₀*c_z*) + *M*₁₄ |
+
+When the engine asks for leaf wind on the CPU, each leaf centre
+of each LOD becomes, with *w* = rounded(1 − its wind weight) and *M* its
+wind matrix: (rounded(*w* · (*Mc_x* − *c_x*) + *c_x*), rounded(*c_y* + *w* ·
+(*Mc_y* − *c_y*)), rounded(*c_z* + (*Mc_z* − *c_z*) · *w*)), differences in
+double. Branch vertices move the same way with their own weight and matrix
+arrays when the branch wind method asks for it [decompiled].
+[decompiled] [oracle: spt-leaf-cpu-wind]
 
 ### Wind settings
 
@@ -1163,6 +1239,111 @@ which growth then replaces with 5005, so only the phase keeps the call. It
 turns off wind on the CPU for branches, fronds and leaves, and fills the
 wind matrices in its own code: they are not part of the tree. [decompiled]
 
+## Inputs of the oracles
+
+What the oracle files don't say themselves. Hashes are the first 16 hex
+digits of a SHA-256 over little-endian bytes, without padding unless stated.
+A tree is grown with the file's own seed unless stated.
+
+- **[oracle: spt-curves]**, **[oracle: spt-file-curves]**: the generator is
+  seeded with 12345. Then the curve is read at *x* = 0, 0.1, 0.25, 0.333, 0.5,
+  0.77, 0.999 and 1 (as floats), then its spread is read at the same eight,
+  without seeding again.
+
+- **[oracle: spt-growth-trace]**: stops after 3000 events per file.
+  obl/shrubms14boxwood is complete with 2446; fo3/pine01 is cut off.
+
+- **[oracle: spt-leaf-lighting]**, **[oracle: spt-fo3-leaf-lighting]**: lights
+  0 and 3 are on, the others off. No value of the tree is changed.
+
+  |  | Light 0 | Light 3 |
+  | -- | -- | -- |
+  | Kind | directional | positional |
+  | *p* | (0.3, 0.5, 0.8) | (10, −5, 20) |
+  | Diffuse | (0.9, 0.8, 0.7) | (0.5, 0.6, 0.7) |
+  | Specular | (0.2, 0.3, 0.4) | (0.1, 0.1, 0.1) |
+  | *a₀*, *a₁*, *a₂* | 1, 0, 0 | 1, 0.01, 0.001 |
+
+- **[oracle: spt-leaf-cpu-wind]**, **[oracle: spt-fo3-leaf-cpu-wind]**: the
+  engine's matrix count is 5 and the first matrix is 2, so leaves use matrices
+  2 to 6. Matrix *i*, elements 0 to 15: (0.99, 0.05*i*, 0, 0, −0.05*i*, 0.99,
+  0, 0, 0, 0, 1.01, 0, 0.1*i*, −0.2, 0.3*i*, 1), each computed in double and
+  rounded.
+
+- **[oracle: spt-leaf-wind]**, **[oracle: spt-branch-wind]**,
+  **[oracle: spt-fo3-wind]**: the same count
+  and first matrix.
+
+- **[oracle: spt-fronds]**: `variant` lists the 13000 fields that were
+  replaced. `guides_sha256` is over the guides of the row's frond LOD, in
+  that LOD's order, 20 bytes each: length (float), size (float), texture (a
+  byte, then three bytes 0), offset (float), weight (float).
+  `extra_sha256` is over the first 4 · `vertices` bytes of the fronds'
+  self-shadow coordinates (*u*, *v* pairs of floats), so only half of the
+  array. These trees have no shadow axes, so every value in it is the same:
+  rounded(√̃0 / (2*s*)), *s* as in *Self-shadow coordinates*.
+
+- **[oracle: spt-fo3-fronds]**: the same variants, without those two columns.
+
+- **[oracle: spt-fo3-in-play-arrays]**, **[oracle: spt-fo3-record-dimming]**,
+  **[oracle: spt-fo3-growth-trace]**, **[oracle: spt-fo3-cross-sections]**:
+  Fallout 3's answers to the same runs as the tables of the same name without
+  `fo3`.
+
+- **[oracle: spt-fo3-missing-blocks]**: the same files as
+  [oracle: spt-missing-blocks]. Instead of a trace, `positions_sha256` and
+  `wind_weights_sha256` are over the branch vertices' positions and wind
+  weights (floats).
+
+- **[oracle: spt-made-up-file]**: a small file of our own, in hexadecimal. No
+  game file's data is in it. It has three levels, three leaf maps and every
+  block, with the fronds off.
+
+- **[oracle: spt-malformed]**, **[oracle: spt-fo3-malformed]**: one row per
+  changed copy of the made-up file.
+
+  - `edits`: what to change, separated by spaces, each *position* :
+    *removed* : *inserted*. At *position* (in the unchanged file, from 0)
+    take out *removed* bytes and put the hexadecimal bytes in their place. The
+    edits are in order of position and don't overlap; apply them from last to
+    first.
+  - `loading` and `growth`: `ok`; `error`, the game's own error; `out of range`, a failed range check that ends Oblivion; `crash`, a read or write
+    where no memory is; `memory`, a request for more memory than there is;
+    `endless`; empty when it wasn't reached.
+  - `undefined`: the columns whose values changed with what was in memory
+    before. They are left empty.
+  - The tree is grown with seed 1 given to growth, so the file's own, with
+    branch dimming 0, and with wind data handed out with matrix count 5 and
+    first matrix 2. The leaf group count is the library's 3.
+  - `branch_lod_indices` and `leaves`: the number of strip indices, or of
+    leaves, of each LOD.
+  - The branch and frond hashes are over the vertices in order, 3 floats for
+    positions and normals, 4 bytes for colours, 2 floats for texture
+    coordinates, a float for a wind weight and a byte for a matrix;
+    `branch_indices_sha256` is over every LOD's joined strip in turn,
+    16 bits an index. The leaf hashes are over all LODs in turn, one array at
+    a time, with the sizes of the table in *Leaf LOD*. `leaves` is `crash`
+    when the game crashes on handing them out.
+
+- **[oracle: spt-starting-values]**, **[oracle: spt-fo3-starting-values]**:
+  `part` numbers the floats of a field with several, `kept` is 0 for a field
+  the game doesn't keep.
+
+- **[oracle: spt-lod-fades]**, **[oracle: spt-fo3-lod-fades]**: the made-up
+  file with 9003, 9004, 16014 (floats as hexadecimal bits, highest byte
+  first) and 9011 replaced; `billboard`: the billboard counted as a LOD. A LOD
+  of −1 or an empty one isn't drawn. The LOD levels −0.25 and 1.25 can't occur
+  in play.
+
+- **[oracle: spt-self-shadow-rectangle]**, and the same for Fallout 3: `edits`
+  as in [oracle: spt-malformed]; `flip`: the texture flip setting;
+  `coordinates_sha256` over the *u*, *v* pairs of every branch vertex;
+  `first_coordinates` the first four pairs, as bits.
+
+- **[oracle: spt-kept-seeds]**, and the same for Fallout 3: the made-up file
+  with its 2005 replaced. `before`: what the same running game grew first.
+  `by the clock`: the result changes with the clock.
+
 ## Test cases
 
 | Case | Expected | Source |
@@ -1177,7 +1358,7 @@ wind matrices in its own code: they are not part of the tree. [decompiled]
 | Every shipped file grown with seeds 7, 2147483600 (children's seeds wrap) and 2³¹ − 1 | bit-exact branch positions and leaf centres | [oracle: spt-seeds] [oracle: spt-fo3-seeds] |
 | Every shipped file grown with 2006 and 2007 times 10, as in play | bit-exact branch positions and leaf centres | [oracle: spt-in-play] |
 | Tree seed 0 | a seed between 2 and 1000000 is picked; result not reproducible | [decompiled] |
-| Tree seed 1 | the seed there is stays | [decompiled] |
+| Tree seed 1 | the seed there is stays; 1200 when there is none | [oracle: spt-kept-seeds] |
 | Straight-line curve (two points, directions along the line) | table *y* = table *x*; bit-exact table | [oracle: spt-curves] |
 | Flat curve (*y* constant) | every entry the same *y* | [oracle: spt-curves] |
 | Three or four points, mixed directions | bit-exact table and readings | [oracle: spt-curves] |
@@ -1192,9 +1373,10 @@ wind matrices in its own code: they are not part of the tree. [decompiled]
 | Reading at *x* = 0, *x* = 1, *x* = 0.999 | first entry, entry 499, interpolation in the last interval | [oracle: spt-curves] |
 | Reading with variance 0 | still takes one draw | [oracle: spt-curves] |
 | Spread at *x* = 0, 0.999, 1 and between entries | nearest entry, not interpolated; one draw | [oracle: spt-curves] |
-| Oblivion: reference byte 7, record list of 3 seeds | entry 1 (7 mod 3) | [decompiled] |
-| Oblivion: reference byte smaller than the list length | entry *b* | [decompiled] |
-| Oblivion: record with no seeds | seed 0: picked, not reproducible | [decompiled] |
+| Reference byte 7, record list of 3 seeds | entry 1 (7 mod 3) | [oracle: spt-seed-choice] [oracle: spt-fo3-seed-choice] |
+| Reference byte 255 | a random entry | [oracle: spt-seed-choice] [oracle: spt-fo3-seed-choice] |
+| Reference byte smaller than the list length | entry *b* | [oracle: spt-seed-choice] [oracle: spt-fo3-seed-choice] |
+| Record with no seeds | seed 0: picked, not reproducible | [oracle: spt-seed-choice] [oracle: spt-fo3-seed-choice] |
 | Every distinct curve in the shipped files (870 of 5378) | bit-exact tables, readings and spreads; directions that aren't round numbers test the length's rounding | [oracle: spt-file-curves] |
 | Order of curve readings, spreads and direct uniform draws while growing two small trees | the same sequence of (kind, level, tag, *x*) and draw ranges | [oracle: spt-growth-trace] |
 | Growth order of two small trees, leaf placement included, from the seed alone | every reading, spread and direct draw in the same order, with bit-exact *x* and ranges | [oracle: spt-growth-trace] |
@@ -1217,7 +1399,7 @@ wind matrices in its own code: they are not part of the tree. [decompiled]
 | Flag 22000 off | wind weight 0 on every branch above the wind level | [oracle: spt-cross-sections] |
 | Wind level 11002 = 1 (most Oblivion and Fallout 3 trees) | branch wind weights 1 on the trunk, the level-*W* rule on its children; leaves interpolate from level-1 parents; matrix inputs count up per level-1 branch | [oracle: spt-leaf-wind] |
 | Child base wider than 0.85 of the parent's radius there | base radius clamped | [decompiled] |
-| A child placed past the last cross-section's distance | section 0 is used and the fraction exceeds 1 | [decompiled] |
+| A child placed past the last cross-section's distance (6010 = 1.5 on level 1 of the made-up file) | section 0 is used and the fraction exceeds 1, in both games, also after a sibling that found another section | [oracle: spt-malformed] [oracle: spt-fo3-malformed] |
 | Direction exactly along gravity | cross product 0: normalising divides by 0; decide whether to match | [decompiled] |
 | Dot product just outside −1…1 from rounding | clamped before arccos | [decompiled] |
 | Branch vertex positions, normals, tangents, binormals and texture coordinates of every shipped tree | bit-exact | [oracle: spt-branches] |
@@ -1258,7 +1440,11 @@ wind matrices in its own code: they are not part of the tree. [decompiled]
 | 16014 present | the fade window shifts; absent counts as 0 | [oracle: spt-lod-choice] [oracle: spt-missing-blocks] |
 | 9002 = 2 (3 shipped trees) | fades, with offset 0.5 | [oracle: spt-lod-choice] |
 | 9002 = 3 | always LOD 0 | [decompiled] |
-| A 7000 block (none shipped) | no leaves grown; its cards are the LODs | [decompiled] |
+| A 7000 block (none shipped) | no leaves grown; its cards are the LODs; bit-exact arrays, also with static lighting | [oracle: spt-malformed] |
+| 9003 = 0, 0.08, −0.1 and 1, with 9004 = 1.5, 0 and −1 and 16014 = 0, 0.5, 1, 2 and −0.5, at 23 LOD levels | LODs and alphas bit-exact | [oracle: spt-lod-fades] [oracle: spt-fo3-lod-fades] |
+| LOD level at, below, between and above near and far, near = far, far below near | bit-exact | [oracle: spt-lod-level] [oracle: spt-fo3-lod-level] |
+| A file with 20005 | self-shadow coordinates mapped into it, bit-exact | [oracle: spt-self-shadow-rectangle] |
+| Some 370 changed copies of the made-up file that both games can grow | every array bit-exact but where the oracle marks it undefined | [oracle: spt-malformed] [oracle: spt-fo3-malformed] |
 | Fronds switched on in shipped trees (10 variants: levels 1 and 2, blades and extrusion, randomness 13012 and big guides 13013) | guides per frond LOD and the branch geometry left bit-exact | [oracle: spt-fronds] |
 | A frond level that is the leaf level (fo3/sycamore01) | no fronds | [decompiled] |
 | Fronds, extruded and bladed (10 variants: 1 to 3 blades, 2 and 4 profile points, frond levels 1 and 2) | vertex arrays and every LOD's strip bit-exact | [oracle: spt-fronds] |

@@ -71,7 +71,10 @@ AFTER_TABLE = 0x01325160  # the float the draw reads as entry 128
 INIT_THREAD_DATA = 0x00D93798  # C runtime: fill in a thread's data (data, locale)
 THREAD_LOCALE = 0x01329690
 GET_THREAD_DATA = 0x00D9396A
+GET_THREAD_DATA_FOR_ERRORS = 0x00D93AC1  # where the math functions set errno
 THREAD_DATA_SIZE = 0x364
+POINTER_KEY = 0x01202954  # what the C runtime hides its handlers with
+MATH_ERROR_HANDLER = 0x0132967C  # start-up code stores a hidden null here: no handler
 TLS_TEMPLATE = (0x01087178, 0x01087424)  # implicit thread-local storage: the template's bytes
 TLS_INDEX = 0x01328F70
 TEB_TLS_ARRAY = 0x2C
@@ -131,11 +134,13 @@ class Fallout3:
         emu.w32(array, block)
         emu.w32(TLS_INDEX, 0)
         emu.w32(TEB + TEB_TLS_ARRAY, array)
+        emu.w32(MATH_ERROR_HANDLER, emu.r32(POINTER_KEY))
         emu.call(INIT_CURVE_CACHE)
         emu.call(INIT_AFTER_TABLE)
         thread_data = self.zeroed(THREAD_DATA_SIZE)
         emu.call(INIT_THREAD_DATA, thread_data, THREAD_LOCALE)
         emu.replace_function(GET_THREAD_DATA, lambda _e: (thread_data, 0))
+        emu.replace_function(GET_THREAD_DATA_FOR_ERRORS, lambda _e: (thread_data, 0))
 
     @staticmethod
     def _zeroed(emu: Emu, size: int) -> int:

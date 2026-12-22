@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 2 |
+| Specification version | 3 |
 | Games | Fallout 3 |
 
 Fallout 3 draws trees beyond the loaded cells from its own files, not from
@@ -17,6 +17,7 @@ spt-in-play.md.
 | -- | -- |
 | 1 | First version |
 | 2 | Alpha test, blending and mipmap bias |
+| 3 | An oracle for the placed corners; the fog |
 
 ## Sources
 
@@ -86,12 +87,14 @@ group are ignored; 37 of the 75 shipped files have some. [decompiled] [file]
    corners of each quad, and triangles (0, 1, 2) and (1, 3, 2) of each quad.
 2. Each tree: the type's corners times the tree's scale, turned about the
    vertical axis (*x*′ = cos *r* · *x* − sin *r* · *y*, *y*′ = sin *r* · *x* +
-   cos *r* · *y*, *z* unchanged), then moved to the tree's position.
+   cos *r* · *y*, *z* unchanged), then moved to the tree's position. Steps 1
+   and 2: [oracle: spt-fo3-distant-tree-corners]
 3. A tree whose reference is loaded nearby is hidden (drawn with scale 0);
    the game finds it by the form ID.
 4. Colour: the texture's colour times (ambient + the sun's diffuse colour ·
-   the z of the sun's direction), the same for every tree; fog as for other
-   objects, blending toward the fog colour by the fog amount. The output's
+   the z of the sun's direction), the same for every tree. It is blended
+   toward the fog colour by (1 − clamp((fog end − *d*) / (fog end − fog
+   start), 0, 1)) ^ fog power, *d* the distance. [game] The output's
    alpha is the texture's. A second pixel shader draws a silhouette: the
    vertex colour blended toward fog, with the texture's alpha.
 5. Alpha test: a pixel is kept when the texture's alpha is **greater than
@@ -108,6 +111,7 @@ group are ignored; 37 of the 75 shipped files have some. [decompiled] [file]
 | Every shipped .DTL file read as above | every group and tree within the file | [file] |
 | Wasteland's type list, 292 bytes for 8 types | the last 32 bytes ignored | [file] [decompiled] |
 | A tree whose reference is loaded | not drawn | [decompiled] |
+| Trees with several rotations and scales, and scale 0 | corners within single-precision rounding; all at the position | [oracle: spt-fo3-distant-tree-corners] |
 | Texture alpha 128 and 129 | dropped, kept | [oracle: spt-fo3-billboard-alpha-test] |
 | A worldspace named DLC4… | the swamp atlas | [decompiled] |
 

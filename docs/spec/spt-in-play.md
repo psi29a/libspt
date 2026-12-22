@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 2 |
+| Specification version | 3 |
 | Games | Oblivion, Shivering Isles, Fallout 3 |
 
 What Oblivion and Fallout 3 do with a `.spt` tree outside the tree's own
@@ -20,6 +20,7 @@ games needs the rest.
 | -- | -- |
 | 1 | First version |
 | 2 | Distant billboards: placement, lighting, fog, fade, alpha test and mipmap bias |
+| 3 | Oracles for the physics shapes and the billboard sizes, and Fallout 3's for growth in play; the alpha test of grown trees; trees are shared by record, not by file; leaf vertices, texture names, wind over time and wind on turned trees |
 
 ## Sources
 
@@ -39,11 +40,25 @@ Tags as in [README.md](README.md). In this document:
   and leaf dimming 0.7, the values of most Oblivion records), then branch
   positions and colours and LOD-0 leaf centres, cards, colours and normals.
 
+- **[oracle: spt-fo3-in-play-arrays]**, **[oracle: spt-fo3-record-dimming]**:
+  the same runs in Fallout 3.
+
+- **[oracle: spt-billboard-size]**: which widths and heights get a billboard,
+  and its corners.
+
+- **[oracle: spt-physics-shapes]**, **[oracle: spt-fo3-physics-shapes]**: each
+  game building its physics shape for a shipped tree with an added block
+  12000, grown at 10 times its size. `sizes` and `positions` are as in the
+  file, objects separated by spaces; `shape_numbers` are floats as bits.
+
 - **[oracle: spt-billboard-light]**: Oblivion's own set-up of the light, then
   its compiled billboard shaders, evaluated on 200 chosen inputs.
 
 - **[oracle: spt-billboard-alpha-test]**: the alpha test Oblivion's code sets
   up for the stand-in billboard.
+
+- **[oracle: spt-lod-alpha-test]**, **[oracle: spt-fo3-lod-alpha-test]**: each
+  game's code giving a part of a grown tree a series of alpha-test values.
 
 ## What the games ask of the library
 
@@ -67,6 +82,8 @@ Tags as in [README.md](README.md). In this document:
   reference of the same record shows that same tree, even when its own seed
   is different, for as long as the game keeps the tree. [decompiled] Both
   games do this. [decompiled]
+- Trees are kept by record, not by file: two records that name the same file
+  have a tree each, grown with their own seeds. [decompiled]
 - So in play, a record's references don't vary in shape, only in where they
   stand, how they turn and how they are scaled. Which seed wins depends on
   which reference loads first. [decompiled]
@@ -121,8 +138,9 @@ play. [decompiled] [game]
 ## Textures
 
 - The library hands texture names out without their folders: the part of
-  2000 and of each 4003 after the last backslash (the files hold the
-  authors' full paths). [decompiled]
+  2000 and of each 4003 after the last slash, forward or backward (the files
+  hold the authors' full paths). [decompiled] For 4003: \[oracle:
+  spt-leaf-drawing\] [oracle: spt-fo3-leaf-drawing]
 - Branches: `Textures\Trees\Branches\` followed by that name with its last
   three characters replaced by `dds`. Fallout 3 also loads a normal map: the
   same name with `_n` before the extension. [decompiled]
@@ -131,8 +149,14 @@ play. [decompiled] [game]
   The leaf texture coordinates (spt-growth.md, *What the games hand out*)
   place each card on it. [decompiled] [game]
 - When the tree's leaf maps don't all name the same texture, the engines
-  take each vertex's *v* from the opposite corner of the card: corner *k*
-  gets (*uₖ*, *v*₃₋ₖ). [decompiled]
+  turn the texture over: vertex *k* of a leaf gets (*uₖ*, *v*₃₋ₖ) instead of
+  (*uₖ*, *vₖ*). The names are compared without their folders and byte for
+  byte, so capitals and the extension count: `Leaves.tga` and `leaves.tga`
+  differ, and so do `Leaves.tga` and `Leaves.dds`. \[oracle:
+  spt-leaf-drawing\] [oracle: spt-fo3-leaf-drawing] 138 of the 149 shipped
+  trees have names that differ. One of them,
+  `obl/treems14willowoakyoungsu.spt`, differs only in the extension; none
+  differs only in capitals or only in the folder. [file]
 
 ## Drawing branches
 
@@ -168,7 +192,7 @@ no shipped name has an underscore. [game]
 ## Drawing leaves
 
 The engines build their own leaf meshes from the leaf geometry of each leaf
-LOD: [decompiled]
+LOD: [oracle: spt-leaf-drawing] [oracle: spt-fo3-leaf-drawing]
 
 - four vertices per leaf, all at the leaf's centre with the leaf's normal;
 - per vertex, four numbers: the leaf's wind weight; 4 × its wind matrix;
@@ -178,7 +202,9 @@ LOD: [decompiled]
   the leaf colour's green byte / 255, capped at 0.99; and the LOD's size
   factor rounded(LOD · 9009 + 1), as in spt-growth.md (*Leaf LOD*,
   merging);
-- texture coordinates from the card's corner;
+- texture coordinates: vertex *k* (0 to 3) gets the leaf's *k*-th pair, or
+  the turned-over pair (*Textures*). So the numbering differs from the
+  corners': vertex 0 has corner 2 and texture pair 0;
 - two triangles per leaf: vertices 3, 1, 2 and 0, 1, 3 of the four.
 
 The shader also gets the corners of every card at LOD 0 (spt-growth.md,
@@ -186,6 +212,24 @@ The shader also gets the corners of every card at LOD 0 (spt-growth.md,
 games' leaf group count (spt-growth.md: 2 groups for three leaf maps or
 fewer, else 1) a tree with up to six maps has at most 12 cards, which is
 what fills those 48. [decompiled]
+
+A tree with more maps has more than 12 cards, and the engines copy only the
+first 12; with fewer, the rest are zeros. The shader still looks up the
+corner by its index, so a leaf on card 12 or later reads constants that
+aren't card corners, and what it draws can't be told from the tree code.
+[decompiled] No shipped tree has more than six maps. [file]
+
+*R* and *U* are the camera's right and up vectors in the world, but the
+shader uses them in the tree's own space, before the reference's rotation
+and scale. [decompiled] [game] On a reference without rotation the cards
+face the camera. On a turned or leaning one the cards turn with it: they
+face the camera's direction turned by the reference's rotation. The engines
+give a tree its reference's full rotation, as they do any other object
+(checked in Oblivion). [decompiled] In `Oblivion.esm` 16,527 of the 141,612
+placed trees lean (bushes, 25 records, most by 5° to 45°) and 3 are turned
+about the vertical; in `Fallout3.esm` none of the 39,811 has any rotation.
+[file] The light's direction and position, unlike the camera's vectors, are
+brought into the tree's space first. [decompiled]
 
 The leaf shader computes, per vertex, with *c* the card corner of index
 ⌊*corner* + 4 × *card* + *h*⌋ (so *h* never changes the corner) scaled by
@@ -223,16 +267,27 @@ distances of *What the games set before growth*; with the INI setting
 `bForceFullLOD` (`[SpeedTree]`, default off) they set LOD 1, the highest
 detail, instead. [decompiled]
 
+Each part comes with an alpha-test value *a* (84 to 255, spt-growth.md,
+*Choosing LODs*). Both games use it the same way:
+[oracle: spt-lod-alpha-test] [oracle: spt-fo3-lod-alpha-test]
+
+- *a* = 255: the part isn't drawn.
+- Otherwise a pixel is kept when its alpha is **greater than** *a* (of 255).
+  Nothing is blended, so two leaf LODs that fade into each other are both
+  drawn with alpha tests only.
+
 ## Distant billboards
 
 The record's BNAM holds two floats, *W* and *H*. [game] Oblivion gives a
 tree a flat billboard for its distant land only when neither 0 < *W* ≤ 200
-nor 0 < *H* ≤ 350 holds. [decompiled] The billboard is a square of side
+nor 0 < *H* ≤ 350 holds. So a width or height of 0 or less counts as a large
+one. [oracle: spt-billboard-size] The billboard is a square of side
 *H* (1400 when *H* ≤ 0), standing on its base and centred: corners (−*H*/2,
 0), (−*H*/2, *H*), (*H*/2, *H*), (*H*/2, 0) across and up, with texture
 coordinates (1, 1), (1, 0), (0, 0), (0, 1), and the texture
 `Textures\Trees\Billboards` followed by the record's model path (MODL, which
 starts with a backslash) up to its first dot, then `.dds`. [decompiled] [game]
+[oracle: spt-billboard-size]
 
 The rest of this section is Oblivion's. Fallout 3's distant trees are in
 [fo3-distant-trees.md](fo3-distant-trees.md).
@@ -329,11 +384,15 @@ files both games ship, so by default no physics shape comes from the tree
 file. [decompiled] [game] With it on, Oblivion and Fallout 3 build the tree's
 physics shapes from them, scaling every position and size by `fTreeSizeConversion` (10, as
 the tree itself) times the reference's scale, then by the physics unit 0.14287672936916351 (Oblivion
-a double, Fallout 3 the float nearest it): [decompiled]
+a double, Fallout 3 the float nearest it). Each number *v* becomes
+rounded(rounded(*v* · unit) · rounded(10 · scale)):
+[oracle: spt-physics-shapes] [oracle: spt-fo3-physics-shapes]
 
 - type 0, a sphere: centre the position, radius the first size;
 - type 1, a capsule: radius *r* the first size, upright, from the position
-  raised by *r* to the position raised by (second size − *r*);
+  raised by *r* to the position raised by (second size − *r*), all of them
+  scaled first: the top is (*z* + length) − *r*, rounded once at 53 bits and
+  after each step at 24 bits and in Fallout 3;
 - type 2, a box: half the three sizes, its centre the position raised by
   half the third size.
 
@@ -341,7 +400,10 @@ That is for a tree with one collision object. With more than one, every
 object must be a sphere: the spheres (centre and radius, scaled as above)
 become one shape made of all of them, and any other type is left out
 (Oblivion warns "Multiple bounding volumes around a tree must all be
-spheres."; Fallout 3 skips it silently). [decompiled]
+spheres."; Fallout 3 skips it silently). With several objects and no sphere
+among them, that shape has no spheres. Sizes of 0 or less are scaled and
+handed on like any other. [oracle: spt-physics-shapes]
+[oracle: spt-fo3-physics-shapes]
 
 The user data string can carry `~CF` and a digit, which replaces the game
 setting `iCollFreq` for the tree's physics in Oblivion (Fallout 3 doesn't
@@ -351,11 +413,12 @@ look); every shipped file has empty user data. [decompiled] [file]
 
 The engines drive wind themselves; the tree's own wind code (spt-growth.md,
 *Wind on the CPU*) isn't used in play. Each frame, with *v* the weather's
-wind speed (0 indoors) and *t* the frame time: [decompiled]
+wind speed (0 indoors) and *t* the frame time: [oracle: spt-wind-driver]
+[oracle: spt-fo3-wind-driver]
 
 1. For each of four wind matrices *i*: its phase φᵢ = rounded(φᵢ + *t*);
    when *v* ≠ 0, φᵢ = rounded(φᵢ · *v*′ / *v*), *v*′ the speed of the last
-   frame (the first frame's own speed at start).
+   frame (the first frame's own speed at start). The phases start at 0.
 2. *w* = rounded(*v* · 20). With the frequencies *F*ᵢ = (0.15, 0.17), (0.25,
    0.15), (0.19, 0.05), (0.15, 0.22): *yaw* = sin(*F*ᵢ,₀ · *w* · φᵢ) and
    *pitch* = cos(*F*ᵢ,₁ · *w* · φᵢ), each product rounded in turn. Oblivion
@@ -372,20 +435,41 @@ Then the leaf values: with the game settings (defaults) `fLeafRockTimeScale`
 (2), `fLeafRustleTimeScale` (0.5) and the four sway influences
 `fLeafRockAmountSwayInfluence`, `fLeafRustleAmountSwayInfluence`,
 `fLeafRockSpeedSwayInfluence`, `fLeafRustleSpeedSwayInfluence` (all 1),
-writing *m*(*X*) = *s* · *X* · 0.5 + (1 − *X*): [decompiled] [game]
+writing *m*(*X*) = *s* · *X* · 0.5 + (1 − *X*): [oracle: spt-wind-driver]
+[oracle: spt-fo3-wind-driver]
 
 - rock amount *A*ᵣ = *m*(rock amount influence) · *v*; rustle amount *A*ᵤ =
   *m*(rustle amount influence) · *v*;
 - rock time += `fLeafRockTimeScale` · *t* · *m*(rock speed influence);
   rustle time += `fLeafRustleTimeScale` · *t* · *m*(rustle speed influence);
 - per tree, *T*ᵣ = the record's rock speed · rock time and *T*ᵤ = the
-  record's rustle speed · rustle time.
+  record's rustle speed · rustle time. [decompiled]
+
+**When the wind stops and starts.** A frame without wind still counts: φ
+goes on growing by *t*, the amounts are 0, the times go on growing, and the
+frame leaves *v*′ = 0. The first windy frame after it therefore multiplies φ
+by 0, so every phase starts again from 0, whatever it was. The same happens
+when the game starts without wind. While the wind only changes, φ · *v* keeps
+its value but for the step of the frame, so the swaying speeds up or slows
+down without a jump. [oracle: spt-wind-driver] \[oracle:
+spt-fo3-wind-driver\]
+
+**Rounding.** Each product and sum is rounded to a float in Fallout 3. In
+Oblivion it follows from the precision the processor is set to; the oracle
+has both 24 and 53 bits. The 0.61 is the float nearest to it, also in
+Oblivion. [oracle: spt-wind-driver] [oracle: spt-fo3-wind-driver]
+
+**Where the wind turns.** There is one set of matrices for all trees, and
+the shaders apply them to positions in the tree's own space, before the
+reference's rotation, scale and place. So a tree sways about its own origin,
+its rotation turns the wind's direction with it, and its scale enlarges the
+sway. [decompiled] [game]
 
 ## Test cases
 
 | Case | Expected | Source |
 | -- | -- | -- |
-| Every shipped tree grown as in play (size, dynamic lighting, leaf groups, dimming 0.5 and 0.7) | branch positions and colours, LOD-0 leaf centres, cards, colours and normals bit-exact | [oracle: spt-in-play-arrays] |
+| Every shipped tree grown as in play (size, dynamic lighting, leaf groups, dimming 0.5 and 0.7) | branch positions and colours, LOD-0 leaf centres, cards, colours and normals bit-exact | [oracle: spt-in-play-arrays] [oracle: spt-fo3-in-play-arrays] |
 | Two references of one record with different seeds | both show the tree grown for the first | [decompiled] |
 | Branch dimming 0.5 and 0.15 with leaf dimming 0.3 and 0.85, all 149 shipped trees | branch colours and LOD-0 leaf colours bit-exact | [oracle: spt-record-dimming] |
 | Trunk with field 6010 = 0.26 (obl/treescotchpineforest) | full brightness below *x* = 0.26, darkest at the first ring past it | [oracle: spt-record-dimming] |
@@ -394,16 +478,25 @@ writing *m*(*X*) = *s* · *X* · 0.5 + (1 − *X*): [decompiled] [game]
 | A NaN branch normal | drawn as (0, 0, 1) | [decompiled] |
 | Leaf vertex with *h* = 0.99 | still the corner ⌊*corner* + 4 × *card*⌋ | [game] |
 | Leaf shader on random inputs | position within the shaders' sine error (3·10⁻⁷ Fallout 3, 4·10⁻⁴ Oblivion), colour exact | [game] |
-| `bTreeTops` off (the default) | the collision objects aren't read | [decompiled] [game] |
-| Two collision objects, a sphere and a capsule | one shape of the sphere only | [decompiled] |
-| A file with 12000, grown at 10 × its size | the library's collision objects unchanged; the game's shapes 10 × the reference's scale × the physics unit | [decompiled] |
+| `bTreeTops` off (the default) | the collision objects aren't read | [oracle: spt-physics-shapes] [game] |
+| Two collision objects, a sphere and a capsule | one shape of the sphere only | [oracle: spt-physics-shapes] [oracle: spt-fo3-physics-shapes] |
+| A sphere, a capsule and a box alone, with reference scales other than 1 | bit-exact numbers | [oracle: spt-physics-shapes] [oracle: spt-fo3-physics-shapes] |
+| A file with 12000, grown at 10 × its size | the library's collision objects unchanged; the game's shapes 10 × the reference's scale × the physics unit | [oracle: spt-physics-shapes] |
 | The game's geometry requests | branches and leaves only, never fronds or the library's billboards | [decompiled] |
 | Record BNAM 270 × 270 (a bush) | no distant billboard | [decompiled] [game] |
-| Record BNAM 0 × 0 | a billboard of side 1400 | [decompiled] |
+| Record BNAM 0 × 0 | a billboard of side 1400 | [oracle: spt-billboard-size] |
+| A width of 200 or a height of 350, and the next floats up (200.00002, 350.00003) | no billboard; a billboard when neither size is small | [oracle: spt-billboard-size] |
 | 200 billboards: placement, light, fog, fade and alpha | within single-precision rounding of the formulas | [oracle: spt-billboard-light] |
 | Billboard texture alpha 0.44 and 0.46 | dropped, kept | [oracle: spt-billboard-light] |
 | Any shipped tree in Tamriel, sun straight overhead | light = 0.9118 · sun colour + ambient | [file] [oracle: spt-billboard-light] |
-| Wind speed 0 | matrices identity (*A* = 0), amounts 0; *s* = | sin 0 |
+| Steady, changing, stopping and starting wind, long frames, other settings | phases, angles, amounts and times bit-exact | [oracle: spt-wind-driver] [oracle: spt-fo3-wind-driver] |
+| Wind 0.4, then three frames without, then 0.7 | the phases are 0 in the first windy frame | [oracle: spt-wind-driver] [oracle: spt-fo3-wind-driver] |
+| A leaf map name that differs only in capitals, or only in the extension | the texture is turned over | [oracle: spt-leaf-drawing] [oracle: spt-fo3-leaf-drawing] |
+| A leaf map name that differs only in the folder, or has a forward slash before the file name | not turned over | [oracle: spt-leaf-drawing] [oracle: spt-fo3-leaf-drawing] |
+| The leaf meshes of nine trees, every LOD | every array bit-exact | [oracle: spt-leaf-drawing] [oracle: spt-fo3-leaf-drawing] |
+| Wind speed 0 | matrices identity (*A* = 0), amounts 0; *s* = 1 (sin 0 = 0, cos 0 = 1) | [decompiled] |
+| Alpha-test value 84, texture alpha 84 and 85 | dropped, kept | [oracle: spt-lod-alpha-test] [oracle: spt-fo3-lod-alpha-test] |
+| Alpha-test value 255 | the part is hidden | [oracle: spt-lod-alpha-test] [oracle: spt-fo3-lod-alpha-test] |
 
 ## Open questions
 
@@ -416,4 +509,3 @@ writing *m*(*X*) = *s* · *X* · 0.5 + (1 − *X*): [decompiled] [game]
 - The exact per-pixel formulas of the games' general lighting (shared with
   every lit object, not tree code).
 - The record's sixth value: no use on trees was found.
-- The alpha test of grown trees' branches and leaves, in either game.

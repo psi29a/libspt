@@ -281,3 +281,64 @@ QueuedTreeModel (vtable `0x00a36c14`, made by `0x004376a0` via
 (`0x004b2980`) → `0x0055f800`, which first checks the tree manager's cache.
 No fldcw or \_controlfp in these threads; iBackgroundLoadTreeMilliseconds
 (in the INI) has no string in the exe; bUseMultiThreadedTrees is never read.
+
+## Wind over time, leaf meshes and rotation (oracles `wind_driver.py`, `leaf_drawing.py`)
+
+Wind driver: the phases, the previous speed and the leaf times are in
+zero-filled data and only the driver writes them, so they start at 0
+(previous speed: the first frame's, by a first-call flag). Fallout 3's
+driver is `0x006cb220` (camera, paused), its manager from `0x006cada0`, speed
+at +0x14, delta `0x0123db7c`, previous speed `0x01224174` (first-call guard
+`0x01224178`), phases `0x0122417c`. The matrix call is replaced and its two
+angles recorded. Oblivion's `0x00a65198` holds the float 0.61 widened to
+double.
+
+Leaf mesh builders `0x005622b0` and `0x006cd6a0` run whole; the mesh classes
+are replaced where they take the arrays: NiTriShapeData `0x0071fb40` /
+`0x00c9e000`, the leaf geometry `0x007f1960` / `0x00bb1e10` (its second
+argument holds the blend data at +8 and the count at +0xc). The texture
+names come from `0x0078a890` / `0x00c64520`. The compare is a plain byte
+compare of every pair. Field 8004 is set to 0 in the file first, as the
+games' setup does; without it there are no normals and the builder reads a
+null pointer.
+
+Card corners: `0x007f18a0` and `0x00bb1be0` copy at most 0xc0 floats and
+clear the rest.
+
+Camera vectors: Oblivion's `0x007f1170` copies the camera's world rotation
+columns (`0x00b43124` +0x68, +0x74, +0x80 up; +0x6c, +0x78, +0x84 right) to
+`0x00b46768` and `0x00b46758`; Fallout 3's copy at `0x00bad1a1` does the same
+from `0x0131a3e8` (+0x6c… and +0x70…) to `0x013203a0` and `0x01320390`. Nothing else
+writes them. Only the light goes through the inverse world matrix
+(`0x007f0100`). The leaf shaders use both before ModelViewProj.
+
+A reference's node: `0x004e4080` writes position (+0x54), rotation (+0x30,
+from `0x004d7af0`: angles x, y, z) and scale (+0x60) for every form type; its
+tree checks (form type 0x1e) don't touch these.
+
+## Rules per tree (oracles `play_rules.py`, `fo3_play.py`)
+
+LOD level: Oblivion `0x007a2440` (camera `0x00b429ac`; in the inner tree:
+level +0x14, far +0x40, near +0x44), Fallout 3 `0x00c6eed0` (camera
+`0x01324ee8`, far +0x3c, near +0x40). Seed choice: `0x004ba060` /
+`0x004ba2a0`, random number `0x0047df80`; Fallout 3 `0x0076f030` /
+`0x0076ef40`, random number `0x009da450`. A reference's byte XSED is read at
+`0x00425b83` and, in Fallout 3, `0x005d5c2f`; both also take a field of four
+bytes and keep the lowest. Billboard or not: `0x004ba780`, its
+mesh `0x004ba3c0`. Distant tree mesh `0x005c42a0`, its instance constants
+`0x00b80220` (c9, c10 of DISTTREE.vso, which also has the fog power).
+
+Fallout 3's tree set-up is `0x006ce730`; leaf groups `0x00c66aa0`; size read
+and written by `0x00c64930` / `0x00c66ea0`; branch lighting and wind
+`0x00c66050` / `0x00c65f40`, `0x00c66540`; leaf wind `0x00c667b0`,
+`0x00c66430`, `0x00c66690`; dimming `0x00c65f20` (branch), `0x00c66670`
+(leaf). It divides by the number of wind matrices (`0x01324ea4`), so the
+oracle sets four through `0x00c668c0`.
+
+## Physics shapes (oracle `physics_shapes.py`)
+
+Builders `0x00565510` and `0x006cf9f0`, stopped where the numbers go to the
+physics engine. fTreeSizeConversion (`0x00b39e18`, `0x01105078`) is filled by
+start-up code that the emulator doesn't run: the oracle sets 10. Object lists
+`0x00789d40` / `0x00c634f0`. Only a capsule's top depends on the x87's
+precision.
