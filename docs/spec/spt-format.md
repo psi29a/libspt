@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 2 |
+| Specification version | 3 |
 | File version covered | `__IdvSpt_02_` |
 | Games | Oblivion, Shivering Isles, Fallout 3, Fallout: New Vegas |
 
@@ -12,6 +12,7 @@
 | -- | -- |
 | 1 | First version: the whole layout of `__IdvSpt_02_` files |
 | 2 | *Values a file doesn't give* and *Files no game ships* are new. Changed: a 7000 block's count gives way to 9011; a repeated 1009, 1014 or 13008 replaces the first; a curve without points is an error; the third numbers of 4004 to 4006 start as 0; 20005 is the self-shadow rectangle; the sizes of 12002 and 12003 are certain |
+| 3 | Every field has a meaning, or is said to be unused. Changed: only 8004 = 1 is static leaf lighting, any other number is dynamic; 7008 counts in static light and starts as 0; 10004 changes the fronds' texture coordinates; 10005 to 10007 are the same three values as 20002 to 20004 |
 
 A change to this document that changes what a reader must do gets a new
 version and a row here. Another file version string gets its own section.
@@ -33,6 +34,20 @@ Tags as in [README.md](README.md). In this document:
   document names only the first, Fallout 3 does the same.
 - **[oracle: spt-starting-values]**, **[oracle: spt-fo3-starting-values]**:
   what each number is when the file doesn't give it.
+- **[oracle: spt-field-effects]**, **[oracle: spt-fo3-field-effects]**: the
+  made-up file with one field changed at a time, fronds on, with leaf lighting
+  dynamic and static: which of the library's outputs change, also those the
+  games never ask for. "No effect" in the tables means that none did.
+- **[oracle: spt-library-billboards]**,
+  **[oracle: spt-fo3-library-billboards]**: the library's own billboards for
+  chosen 10003, 20003 and 20004.
+- **[oracle: spt-card-shades]**, **[oracle: spt-fo3-card-shades]**: 7008 in
+  static light.
+- **[oracle: spt-frond-quads]**, **[oracle: spt-fo3-frond-quads]**: fronds with
+  two textures and 0, 1 and 2 quads in 10004.
+- **[docs: spttools]**: the list of fields in the `FORMAT` file of
+  [spttools](https://github.com/anahuj/spttools) (2008), whose author matched
+  them to the controls of the SpeedTreeCAD editor.
 - **[file]**: seen in the files themselves.
 - **[hypothesis]**: what a field means, where only earlier research suggests
   it. The layout of such a field is still confirmed; its meaning isn't.
@@ -94,9 +109,9 @@ others as the first set them. Lists are replaced as a whole: a second 1014,
 | -- | -- | -- | -- |
 | 2000 | string | branch texture file name | [decompiled] [file] |
 | 2001 | float | far LOD distance: where the lowest detail is reached (spt-growth.md, *Choosing LODs*) | [decompiled] [oracle: spt-tree-properties] [oracle: spt-lod-choice] |
-| 2002 | byte | not used by the game | [decompiled] |
+| 2002 | byte | no effect; the library drops it. 0 in every shipped file | [decompiled] [file] [oracle: spt-field-effects] |
 | 2003 | float | near LOD distance: up to where the highest detail is kept. In play the games replace 2001 and 2003 with their own settings (spt-growth.md, *What the games set before growth*) | [decompiled] [oracle: spt-tree-properties] [oracle: spt-lod-choice] |
-| 2004 | int | not used by the game | [decompiled] |
+| 2004 | int | no effect; dropped. In no shipped file | [decompiled] [file] [oracle: spt-field-effects] |
 | 2005 | int | random seed; see below | [decompiled] [oracle: spt-tree-properties] |
 | 2006 | float | size: the tree's size is a uniform draw in 2006 ± 2007, and lengths and radii scale with it. In play the games multiply 2006 and 2007 by 10 first | [decompiled] [oracle: spt-tree-properties] [oracle: spt-growth-trace] [oracle: spt-in-play] |
 | 2007 | float | size variance | [decompiled] [oracle: spt-tree-properties] [oracle: spt-growth-trace] |
@@ -179,15 +194,20 @@ How a curve is evaluated belongs to the growth specification.
 | 3000 | float | blossom start: leaves at *x* above it may be blossoms | [decompiled] [oracle: spt-leaves] |
 | 3001 | int | 0: the blossom test uses the branch's own *x*, else the leaf's; also how many levels up the leaf's orientation looks | [decompiled] [oracle: spt-leaves] |
 | 3002 | float | blossom share: a leaf past 3000 is a blossom when a draw between 0 and 1 is at most this | [decompiled] [oracle: spt-leaves] |
-| 3003 | byte | not used by the game | [decompiled] |
-| 3004 | float | not used by the game | [decompiled] |
-| 3005 | float | not used by the game | [decompiled] |
-| 3006 | byte | not used by the game | [decompiled] |
+| 3003 | byte | no effect; see below | [decompiled] [oracle: spt-field-effects] |
+| 3004 | float | no effect; see below | [decompiled] [oracle: spt-field-effects] |
+| 3005 | float | no effect; see below | [decompiled] [oracle: spt-field-effects] |
+| 3006 | byte | no effect; see below | [decompiled] [oracle: spt-field-effects] |
 | 3007 | float | collision reach, as a share of the leaf's larger size | [decompiled] [oracle: spt-leaves] |
 | 3008 | int | collision test: 0 none, 1 against the same branch's leaves, 2 against all leaves | [decompiled] [oracle: spt-leaves] |
 | 3009 | flag | leaf shading by depth on | [decompiled] [oracle: spt-leaf-lods] |
 | 3010 | float | leaf shading amount: the darkest shade is 1 − 3010 | [decompiled] [oracle: spt-leaf-lods] |
 | 1009 | leaf map list | see below | [decompiled] |
+
+3003 to 3006 are dropped by the library. The shipped files hold only two sets
+of them: 0, −1, −1, 0 in 138 files, and 1, 0.8, 0.3, 1 in 11 files, all
+shrubs of Oblivion and Shivering Isles. The same 11 have other values in 5000 and 5003. [file] What
+the editor used them for isn't known.
 
 **Leaf map list.** After tag 1009: a 4-byte value the game skips without
 checking (the files have tag 1006 there), then an int, the number of maps.
@@ -205,22 +225,30 @@ is an error. [oracle: spt-malformed]
 | 4004 | vector | 0.5, 1, 0 | the card's origin, as shares of its width and height | [decompiled] [oracle: spt-leaf-lods] |
 | 4005 | vector | 0.12, 0.12, 0 | size, as a share of the tree size 2006 | [decompiled] [oracle: spt-leaves] |
 | 4006 | vector | 10, 10, 0 | the size in units, used only when 2006 is 0 or less; otherwise the scaled 4005 replaces it before growth | [decompiled] [oracle: spt-malformed] |
-| 4007 | float |  | not used by the game | [decompiled] |
+| 4007 | float |  | the card's height divided by its width: the same as the *y* of 4005 over its *x*. No effect; dropped | [decompiled] [file] [oracle: spt-field-effects] |
 
-Defaults apply to a map that doesn't give the field.
+Defaults apply to a map that doesn't give the field. 4007 agrees with 4005 to
+within 1% in every leaf map that has one; one file has none. [file]
 [oracle: spt-starting-values]
 
 ### 1011: general wind, ends with 1012
 
 | Tag | Value | Meaning | Sources |
 | -- | -- | -- | -- |
-| 5000 | vector | not used by the game | [decompiled] |
-| 5001 | vector | not used by the game | [decompiled] |
-| 5002 | vector | kept by the reader; no use found | [decompiled] |
-| 5003 | vector | not used by the game | [decompiled] |
+| 5000 | vector | no effect; dropped. (1, 0, 0) in the 11 files named under 3003, else 0 | [decompiled] [file] [oracle: spt-field-effects] |
+| 5001 | vector | no effect; dropped. Always 0 | [decompiled] [file] [oracle: spt-field-effects] |
+| 5002 | vector | kept, but no effect; see below | [decompiled] [file] [oracle: spt-field-effects] |
+| 5003 | vector | no effect; dropped. (0.5, 0.5, 0) in the same 11 files, else 0 | [decompiled] [file] [oracle: spt-field-effects] |
 | 5004 | vector | wind settings *x* and *y* (spt-growth.md, *Wind settings*) | [decompiled] [oracle: spt-wind-strength] |
 | 5005 | float | wind strength the tree starts with | [decompiled] [oracle: spt-wind-strength] |
-| 5006 | byte | not used by the game | [decompiled] |
+| 5006 | byte | no effect; dropped. Always 1 | [decompiled] [file] [oracle: spt-field-effects] |
+
+5002 has the form of the two rates that the library works out from 5004 and
+5005 (*Wind settings* in spt-growth.md): with *s* = 5005 it is (−180 · *a* ·
+*s*, 180 · *a* · *s*, 8 · *b* · *s*) in every shipped file, 0 when *s* is 0.
+But *a* and *b* are 0.75 and 0.4, 0.75 and 0.5, or 0.5 and 0.5, not the
+file's own 5004. [file] It looks like a value of an older editor that newer
+ones no longer update [hypothesis].
 
 ## 7000: leaf LOD
 
@@ -233,15 +261,15 @@ cards until tag 7003. A card is tag 7004, then fields until tag 7005:
 
 | Tag | Value | When absent | Sources |
 | -- | -- | -- | -- |
-| 7006 | 8 bytes; the game keeps the first 4: the packed colour, handed out as it is | white (4 bytes 255) | [decompiled] [oracle: spt-malformed] |
+| 7006 | 8 bytes; the game keeps the first 4: the packed colour, handed out as it is with dynamic leaf lighting | white (4 bytes 255) | [decompiled] [oracle: spt-malformed] |
 | 7007 | byte: group | 0 | [decompiled] [oracle: spt-malformed] |
-| 7008 | byte: shade; no effect on anything the tree hands out | not known | [decompiled] [oracle: spt-malformed] |
+| 7008 | byte: shade. Used only in static leaf lighting with bit 2 of 8007, where the leaf's colour is packed with it (*Static lighting* in spt-growth.md); 7006 is handed out without it otherwise | 0, so black in that light | [decompiled] [oracle: spt-card-shades] [oracle: spt-field-effects] |
 | 7010 | vector: normal | 0, 0, 0 | [decompiled] [oracle: spt-malformed] |
 | 7011 | byte: map entry | 0 | [decompiled] [oracle: spt-malformed] |
 | 7012 | byte, read as a value from 0 to 1, the byte divided by 255: wind weight | 0 | [decompiled] [oracle: spt-malformed] |
 | 7013 | int: wind matrix input | 0 | [decompiled] [oracle: spt-malformed] |
 | 7015 | vector: centre | 0, 0, 0 | [decompiled] [oracle: spt-malformed] |
-| 7016 | float, not used by the game |  | [decompiled] |
+| 7016 | float; no effect, dropped |  | [decompiled] [oracle: spt-field-effects] |
 
 Each card becomes one leaf of its LOD, with the values above. A 7000 block
 turns off leaf growth: see *The 7000 block* in
@@ -278,26 +306,36 @@ What a field is when it's missing is in *Values a file doesn't give*.
 
 ### 8000: lighting, ends with 8001
 
-A material is 13 floats: three colours of three floats each, a fourth colour
-of three floats, and one more float. [decompiled] Which colour is which is a
-\[hypothesis\]: diffuse, ambient, specular, emissive, shininess. The branch
-material starts as 0.8, 0.2, 0, 0 and 0, OpenGL's own starting values for
-those five in that order, which speaks for it. [oracle: spt-starting-values]
+A material is 13 floats: the diffuse, ambient, specular and emissive colour,
+three floats each, then the shininess. [decompiled] [docs: spttools] The
+branch material starts as 0.8, 0.2, 0, 0 and 0, OpenGL's own starting values
+for those five in that order, and no shininess in the shipped files is above
+128, OpenGL's largest. [oracle: spt-starting-values] [file]
 
-Growing a tree and building its geometry read only 8004 to 8007; with
-the branch lighting switched on in a shipped tree (8002 = 1), branch
-colours stay white. The others are for the engine. [decompiled]
+Only 8004 to 8007 change anything the library hands out. The two other
+lighting styles and materials are kept, but nothing the library hands out
+changes with them. In play the games set all three styles to 0
+(spt-growth.md, *What the games set before growth*), so static lighting never
+shows. [decompiled] [oracle: spt-field-effects]
+[oracle: spt-fo3-field-effects]
+
+A lighting style is 0 for dynamic, where the engine lights the tree by its
+normals, and 1 for static, where the colours already hold the light. Any other
+number is dynamic too. Only the leaves
+have static colours in this version of the library; a branch or frond with
+style 1 has the same colours and normals as with 0.
+[docs: spttools] [oracle: spt-field-effects]
 
 | Tag | Value | Meaning | Sources |
 | -- | -- | -- | -- |
-| 8002 | int, used as a float | branch lighting style [hypothesis]; growth and geometry never read it | [decompiled] |
-| 8003 | material | branch material [hypothesis]; growth and geometry never read it | [decompiled] |
-| 8004 | int, used as a float | leaf lighting: 0 dynamic (normals handed out), otherwise static | [decompiled] [oracle: spt-leaf-lods] |
-| 8005 | material | leaf material for static lighting: 3 to 5 scale the lights' specular colour, 9 to 11 are added per light | [decompiled] [oracle: spt-leaf-lighting] |
+| 8002 | int | branch lighting style; no effect. 0 in every shipped file | [decompiled] [file] [docs: spttools] [oracle: spt-field-effects] |
+| 8003 | material | branch material; no effect | [decompiled] [docs: spttools] [oracle: spt-field-effects] |
+| 8004 | int | leaf lighting style. With 1 the leaves have no normals, and colours by 8005 to 8007 | [decompiled] [docs: spttools] [oracle: spt-leaf-lods] [oracle: spt-field-effects] |
+| 8005 | material | leaf material, for static lighting. Used are floats 3 to 5 (ambient), which scale each light's second colour, and 9 to 11 (emissive), added once per light; counted from 0 | [decompiled] [docs: spttools] [oracle: spt-leaf-lighting] |
 | 8006 | float | static leaf lighting: the darkest level | [decompiled] [oracle: spt-leaf-lods] |
-| 8007 | int, used as a float | static leaf lighting: bit 1 by the engine's lights, bit 2 by the angle to the brightest | [decompiled] [oracle: spt-leaf-lods] |
-| 8008 | int, used as a float | growth and geometry never read it | [decompiled] |
-| 8009 | material | frond material [hypothesis]; growth and geometry never read it | [decompiled] |
+| 8007 | int | static leaf lighting: bit 1 by the engine's lights, bit 2 by the angle to the brightest | [decompiled] [oracle: spt-leaf-lods] |
+| 8008 | int | frond lighting style; no effect. 1 in two shipped files, 0 in the others | [decompiled] [file] [docs: spttools] [oracle: spt-field-effects] |
+| 8009 | material | frond material; no effect | [decompiled] [docs: spttools] [oracle: spt-field-effects] |
 
 ### 9000: LOD, ends with 9001
 
@@ -334,11 +372,39 @@ coordinates. A count of zero or less has no quads. [decompiled]
 | Tag | Value | Meaning | Sources |
 | -- | -- | -- | -- |
 | 10002 | quad list | leaf maps' texture coordinates, in the order of the leaf map list | [decompiled] [oracle: spt-leaf-lods] |
-| 10003 | quad list | read only for the library's own billboard geometry, which neither game asks for; billboards [hypothesis]. Shipped files have 0 or 1 quad | [decompiled] [file] |
-| 10004 | quad list | fronds [hypothesis]; empty in every shipped file | [decompiled] [file] |
-| 10005 | string |  | [decompiled] |
-| 10006 | flag |  | [decompiled] |
-| 10007 | flag |  | [decompiled] |
+| 10003 | quad list | the library's own billboards; see below. Shipped files have 0 or 1 quad | [decompiled] [docs: spttools] [file] [oracle: spt-library-billboards] |
+| 10004 | quad list | frond textures' places, in the order of the frond texture list; see below. Empty in every shipped file | [decompiled] [docs: spttools] [file] [oracle: spt-frond-quads] |
+| 10005 | string | same as 20002; in no shipped file | [decompiled] [file] [oracle: spt-field-effects] |
+| 10006 | flag | same as 20003; in no shipped file | [decompiled] [file] [oracle: spt-field-effects] |
+| 10007 | flag | same as 20004; in no shipped file | [decompiled] [file] [oracle: spt-field-effects] |
+
+A 20000 block comes later and replaces what 10005 to 10007 set.
+[oracle: spt-field-effects]
+
+**10004.** A frond's texture coordinates (*u*, *v*) (spt-growth.md) become
+(*k₂* + *u* · (*k₀* − *k₂*), *k₅* + *v* · (*k₁* − *k₅*)), with *k₀* to *k₇*
+the quad of the frond's texture; Oblivion rounds once at the end, Fallout 3
+after every step. A texture without a quad keeps its own. With
+the texture flip setting on, the second coordinate is negated at the end, as
+it is without a quad. [decompiled] [oracle: spt-frond-quads]
+[oracle: spt-fo3-frond-quads]
+
+**10003.** The library can draw a tree far away as billboards of its own.
+Neither game asks for them, so a reader for these games needs none of this:
+[decompiled] [oracle: spt-library-billboards]
+[oracle: spt-fo3-library-billboards]
+
+- The billboard that faces the camera takes the first quad, or no texture
+  coordinates when there are none.
+- With 20003 on, there is also a flat one, for a view from above. It lies at
+  half the height of the tree's bounding box and has its four corners: (max
+  *x*, max *y*), (min *x*, max *y*), (min *x*, min *y*), (max *x*, min *y*). It
+  takes the last quad; with no quads the library reads outside the list.
+- With 20004 on, the billboard would show the tree from several sides: the
+  first quads are the views, and the camera's horizontal direction picks two
+  neighbours to blend. The library keeps the number of views apart from the
+  file, starts it at 0, and nothing in either game sets it. So 20004 has no
+  effect; the oracle's rows with 4 views were made by setting that number.
 
 The game negates every second number of 10003's quads (the second coordinate
 of each corner) when its texture flip setting is on; Oblivion turns it on at
@@ -434,7 +500,7 @@ spt-growth.md). [decompiled] [oracle: spt-growth-trace] [oracle: spt-branches]
 | -- | -- | -- |
 | 16013 | int: the seed of the flares' random numbers (spt-growth.md, *Flares*) | [decompiled] [oracle: spt-branches] |
 | 16014 | float: offset of a leaf LOD fade; 0 when absent | [decompiled] [oracle: spt-lod-choice] |
-| 21000 | float: scale of the engines' leaf rustle angle (spt-in-play.md, *Drawing leaves*); growth never reads it | [decompiled] [game] |
+| 21000 | float: scale of the engines' leaf rustle angle (spt-in-play.md, *Drawing leaves*); growth never reads it. The editor names 21000 and 21001 the other way round, rock and rustle | [decompiled] [game] [docs: spttools] |
 | 21001 | float: scale of the engines' leaf rock angle (spt-in-play.md); growth never reads it | [decompiled] [game] |
 | 22000 | flag; the game keeps it as a setting for all trees. Off: branches other than the trunk get wind weight 0 (spt-growth.md, *Branch geometry*) | [decompiled] [oracle: spt-cross-sections] |
 
@@ -444,8 +510,8 @@ spt-growth.md). [decompiled] [oracle: spt-growth-trace] [oracle: spt-branches]
 | -- | -- | -- |
 | 18002 | vector: self-shadow map *u* axis | [decompiled] [oracle: spt-self-shadow] |
 | 18003 | vector: self-shadow map *v* axis | [decompiled] [oracle: spt-self-shadow] |
-| 18004 | vector: not used for the coordinates [hypothesis: the light direction] | [decompiled] |
-| 18005 | string: self-shadow texture file name | [file] |
+| 18004 | vector: no effect. In the one shipped file with a shadow it is 18002 × 18003, so the direction the map looks along; 0 in all others | [decompiled] [file] [oracle: spt-field-effects] |
+| 18005 | string: self-shadow texture file name | [file] [docs: spttools] [oracle: spt-field-effects] |
 
 ### 19000: user data, ends with 19001
 
@@ -467,9 +533,9 @@ nothing here, and the tags that follow end reading as unknown tags.
 
 | Tag | Value | Sources |
 | -- | -- | -- |
-| 20002 | string | [decompiled] |
-| 20003 | flag; no effect on the self-shadow coordinates | [decompiled] [oracle: spt-self-shadow-rectangle] |
-| 20004 | flag; likewise | [decompiled] [oracle: spt-self-shadow-rectangle] |
+| 20002 | string: composite texture file name; not empty in 24 files | [decompiled] [file] [docs: spttools] [oracle: spt-field-effects] |
+| 20003 | flag: the library's billboards have a flat one (*10003*); no effect on the self-shadow coordinates | [decompiled] [oracle: spt-self-shadow-rectangle] [oracle: spt-library-billboards] |
+| 20004 | flag: the billboard has views from several sides (*10003*); no effect | [decompiled] [oracle: spt-self-shadow-rectangle] [oracle: spt-library-billboards] |
 | 20005 | 8 floats, four corners of two coordinates: the rectangle the self-shadow coordinates are mapped into (*Self-shadow coordinates* in [spt-growth.md](spt-growth.md)). Without it they aren't mapped | [decompiled] [oracle: spt-self-shadow-rectangle] |
 
 Running out of data inside this block is an error. [decompiled]
@@ -568,6 +634,27 @@ last int or float is cut short, and take the missing bytes from memory. A
 library reports an error for all of them.
 [oracle: spt-malformed] [oracle: spt-fo3-malformed]
 
+## Inputs of the oracles
+
+The tables this document adds to those of spt-growth.md all start from the
+made-up file (`spt-made-up-file`, grown as spt-growth.md says under *Inputs of
+the oracles*):
+
+- `field-effects`: `edits` holds the changes to the file, written as in
+  `spt-malformed`, `changed` the outputs that differ from the last `base` row
+  above. The two lights of `spt-leaf-lighting` are on.
+- `card-shades`: the file with the two-LOD 7000 block that `spt-malformed`
+  has, 9011 = 2, 8004 = 1, 8006 = 1 and 8007 = 2. 7008 is that of the first
+  card, whose colour, 4 bytes, is `first_card_colour`. `junk` is what the
+  memory held before.
+- `frond-quads`: 13007 = 1, the frond texture given twice (count 2), and the
+  first 0, 1 or 2 of these quads in 10004: (0.75, 0.875, 0.25, 0.8125, 0.3125,
+  0.125, 0.6875, 0.0625) and the same with 1 added to each number. `texcoords`
+  holds the first frond LOD's coordinates, pairs of floats.
+- `library-billboards`: number *c* (from 1) of quad *q* (from 1) in 10003 is
+  *q* + *c* / 16. The tree is at its farthest, with the billboard counted as
+  a LOD. Floats are written as their bits, quads as numbers.
+
 ## Test cases
 
 | Case | Expected | Source |
@@ -593,6 +680,10 @@ library reports an error for all of them.
 | Fields 1006, 1007, 1010 holding another number | skipped all the same | [decompiled] |
 | Leaf map without 4001 to 4006 | the defaults | [oracle: spt-malformed] |
 | Frond texture without 14003 to 14006 | the defaults | [oracle: spt-malformed] |
+| 8004 = 0, 1, 2 and −1 | static with 1 only | [oracle: spt-field-effects] [oracle: spt-fo3-field-effects] |
+| Each field said to have no effect, with another value | the same tree, bit for bit | [oracle: spt-field-effects] [oracle: spt-fo3-field-effects] |
+| A 7000 card without 7008, and with 0, 90, 200 and 255, in static light | the colour packed with shade 0 when absent | [oracle: spt-card-shades] [oracle: spt-fo3-card-shades] |
+| Two frond textures with 0, 1 and 2 quads in 10004, flip on and off | the frond's texture coordinates | [oracle: spt-frond-quads] [oracle: spt-fo3-frond-quads] |
 | 9010 = 0 | read as 0.1 | [decompiled] |
 | 10003 quads with the flip setting on and off | every second number negated when on | [decompiled] |
 | Quad count 0 or negative | no quads | [decompiled] |
@@ -612,12 +703,9 @@ library reports an error for all of them.
 
 ## Open questions
 
-- What the fields mean where the tables say nothing or [hypothesis]. The
-  ones growth and geometry use are settled by the growth specification, and
-  spt-in-play.md settles what the engines use. 10003 and 10004 only feed
-  geometry the games never ask for; the collision objects (12000) and the
-  materials 8003 and 8009 are read and then used by neither growth nor the
-  games' drawing that was read.
+- What the editor used 2002, 2004, 3003 to 3006, 5000, 5001, 5003, 5006 and
+  7016 for. The library reads and drops them, so the games can't tell, and
+  public documentation doesn't name them.
 - The 8-byte value of 7006: whether it is one 64-bit number or two 32-bit
   ones. It doesn't change what a reader keeps: the low half of a
   little-endian 64-bit number and the first of two 32-bit numbers are the

@@ -41,6 +41,7 @@ scripts.spt-play-rule-oracles = "libspt_re.play_rules:main"
 scripts.spt-skyrim-oracles = "libspt_re.skyrim_trees:main"
 scripts.spt-starting-value-oracles = "libspt_re.starting_values:main"
 scripts.spt-thread-precision-oracles = "libspt_re.thread_precision:main"
+scripts.spt-unread-field-oracles = "libspt_re.unread_fields:main"
 scripts.spt-wind-driver-oracles = "libspt_re.wind_driver:main"
 
 [dependency-groups]
