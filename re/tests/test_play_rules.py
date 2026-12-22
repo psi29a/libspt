@@ -73,3 +73,19 @@ def test_distant_tree_corners():
         placed = (cosine * x - sine * y, sine * x + cosine * y, up)
         for axis, offset in zip("xyz", placed, strict=True):
             assert value[f"placed_{axis}"] == pytest.approx(value[axis] + value["scale"] * offset, rel=2e-7, abs=2e-4)
+
+
+def test_distant_tree_loading():
+    blocks_loaded = set()
+    for case in _rows("spt-fo3-distant-tree-loading"):
+        value = {column: float(number) for column, number in case.items()}
+        if value["trees_of_level"] != 8:
+            assert case["loaded_after"] == case["loaded_before"], case
+            continue
+        outside = []
+        for axis in "xy":
+            low = value[f"corner_cell_{axis}"] * 4096
+            outside.append(max(low - value[f"viewer_{axis}"], value[f"viewer_{axis}"] - (low + 8 * 4096), 0.0))
+        assert value["loaded_after"] == (math.hypot(*outside) < value["load_distance"]), case
+        blocks_loaded.add(case["loaded_after"])
+    assert blocks_loaded == {"0", "1"}

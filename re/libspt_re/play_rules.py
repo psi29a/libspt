@@ -203,6 +203,65 @@ DISTANT_TREE_COLUMNS = [
 ]
 
 
+LAND_SQUARE_SHOW_TREES = 0x005C99D0  # thiscall on a square of the distant land (viewer's position)
+TREE_BLOCK_LOAD, TREE_BLOCK_LOAD_ARGUMENTS = 0x005C2B20, 4
+TREE_BLOCK_UNLOAD = 0x005C30C0
+TREE_LOAD_DISTANCE = 0x010FD8DC
+TREE_TYPES_READ = 0x012213E8
+LAND_SQUARE_SIZE, SQUARE_LEVEL, SQUARE_TREE_BLOCK, SQUARE_QUARTERS, SQUARE_CENTRE = 0x60, 0x04, 0x18, 0x20, 0x34
+CELL = 4096.0
+TREE_BLOCK_LEVEL = 8
+SQUARE_CORNER = (-16, 8)  # in cells
+LOAD_DISTANCES = (0.0, 25000.0, 40000.0)
+VIEWERS_FROM_CORNER = (
+    *((x, 100.0) for x in (-40000.0, -39999.0, -25000.0, -24999.0, -1.0, 0.0, 16384.0, 32768.0, 32769.0)),
+    *((x, 100.0) for x in (57767.0, 57768.0, 72767.0, 72768.0)),
+    *((100.0, y) for y in (-25000.0, -24999.0, 57767.0, 57768.0)),
+    *((-15000.0, -20000.0), (-14999.0, -20000.0), (-24000.0, -32000.0), (47767.0, 52768.0), (47768.0, 52768.0)),
+)
+SQUARES = ((4, "4"), (8, "8"), (16, "8"), (16, "16"))  # the square's level, and whose trees are looked at
+
+
+def distant_tree_loading(exe: GameExe) -> list[list[object]]:
+    fallout3 = Fallout3(exe)
+    emu = fallout3.emu
+    block = fallout3.zeroed(0x60)
+    emu.replace_function(TREE_BLOCK_LOAD, lambda _e: (block, TREE_BLOCK_LOAD_ARGUMENTS))
+    emu.replace_function(TREE_BLOCK_UNLOAD, lambda _e: (0, 0))
+    emu.write(TREE_TYPES_READ, b"\1")
+    viewer = fallout3.zeroed(12)
+
+    def square(level: int) -> int:
+        made = fallout3.zeroed(LAND_SQUARE_SIZE)
+        emu.w32(made + SQUARE_LEVEL, level)
+        centre = [(corner + level / 2) * CELL for corner in SQUARE_CORNER]
+        emu.write(made + SQUARE_CENTRE, struct.pack("<2f", *centre))
+        return made
+
+    rows: list[list[object]] = []
+    for (level, trees_of), distance, offset in itertools.product(SQUARES, LOAD_DISTANCES, VIEWERS_FROM_CORNER):
+        position = [corner * CELL + along for corner, along in zip(SQUARE_CORNER, offset, strict=True)]
+        emu.wf32(TREE_LOAD_DISTANCE, distance)
+        emu.write(viewer, struct.pack("<3f", *position, 5000.0))
+        for loaded in (0, 1):
+            top = square(level)
+            quarter = square(TREE_BLOCK_LEVEL)
+            if level > TREE_BLOCK_LEVEL:
+                emu.w32(top + SQUARE_QUARTERS, quarter)
+            looked_at = top if int(trees_of) == level else quarter
+            emu.w32(looked_at + SQUARE_TREE_BLOCK, block * loaded)
+            emu.call(LAND_SQUARE_SHOW_TREES, viewer, ecx=top)
+            after = int(emu.r32(looked_at + SQUARE_TREE_BLOCK) != 0)
+            rows.append([level, trees_of, *SQUARE_CORNER, distance, *position, loaded, after])
+    return rows
+
+
+TREE_LOADING_COLUMNS = [
+    *("square_level", "trees_of_level", "corner_cell_x", "corner_cell_y", "load_distance"),
+    *("viewer_x", "viewer_y", "loaded_before", "loaded_after"),
+]
+
+
 def _write(name: str, exe: GameExe, columns: list[str], rows: list[list[object]]) -> None:
     generator = f"re/libspt_re/play_rules.py ({name})"
     written = write_cases(name, generator=generator, exe_sha256=exe.sha256, columns=columns, rows=rows)
@@ -227,6 +286,7 @@ def main() -> None:
     inner = fallout3.zeroed(INNER_TREE_SIZE)
     _write("spt-fo3-lod-level", exe, LOD_LEVEL_COLUMNS, lod_levels(fallout3.emu, FALLOUT3_LOD_LEVEL, inner))
     _write("spt-fo3-distant-tree-corners", exe, DISTANT_TREE_COLUMNS, distant_tree_corners(exe))
+    _write("spt-fo3-distant-tree-loading", exe, TREE_LOADING_COLUMNS, distant_tree_loading(exe))
     record, seeds = fallout3.zeroed(RECORD_SIZE), fallout3.zeroed(4 * len(SEEDS))
     _write("spt-fo3-seed-choice", exe, SEED_COLUMNS, seed_choices(fallout3.emu, FALLOUT3_SEED, record, seeds))
 
