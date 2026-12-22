@@ -1,0 +1,5 @@
+# libspt oracle cases
+# generator: re/libspt_re/billboards.py (spt-fo3-billboard-alpha-test)
+# exe-sha256: c3f97c2255fa041a851c17cf372d69aaadd8694e2dc4230ba556001bbfbd2f3e
+used_for	blending	alpha_test	comparison	reference
+distant trees	0	1	greater	128
