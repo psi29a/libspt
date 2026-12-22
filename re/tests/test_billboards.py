@@ -81,6 +81,17 @@ def test_cases_cover_every_branch():
     assert any(case["light_r"] > case["ambient_r"] for case in cases)
 
 
+@pytest.mark.parametrize("name", ["spt-lod-alpha-test", "spt-fo3-lod-alpha-test"])
+def test_grown_tree_alpha_test(name: str):
+    _, columns, rows = read_cases(ORACLES / f"{name}.tsv")
+    for row in rows:
+        case = dict(zip(columns, row, strict=True))
+        assert case["drawn"] == str(int(case["lod_alpha"] != "255"))
+        assert (case["blending"], case["alpha_test"], case["comparison"]) == ("0", "1", "greater")
+        if case["drawn"] == "1":
+            assert case["reference"] == case["lod_alpha"]
+
+
 def test_shader_modifiers_and_masks():
     version, constant_0, output = 0xFFFF0200, 0xA0E40000, 0x000F0800
     negated_saturated_move = [version, 0x02000001, output | 1 << 20, constant_0 | 1 << 24, 0x0000FFFF]
@@ -89,5 +100,5 @@ def test_shader_modifiers_and_masks():
 
 
 def test_other_shader_models_are_refused():
-    with pytest.raises(ValueError, match="not model 2"):
-        run_shader(struct.pack("<2I", 0xFFFE0101, 0x0000FFFF), {}, {})
+    with pytest.raises(ValueError, match="neither model 2"):
+        run_shader(struct.pack("<2I", 0xFFFE0300, 0x0000FFFF), {}, {})

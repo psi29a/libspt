@@ -1,0 +1,31 @@
+# libspt oracle cases
+# generator: re/libspt_re/made_up_extras.py (spt-fo3-kept-seeds)
+# exe-sha256: c3f97c2255fa041a851c17cf372d69aaadd8694e2dc4230ba556001bbfbd2f3e
+file_seed	growth_seed	before	growth	positions_sha256
+1	1	nothing	ok	fb046a84233721fd
+1	1	a tree grown with 99	ok	fb046a84233721fd
+1	1	a tree grown with 12345	ok	fb046a84233721fd
+1	0	nothing	ok	by the clock
+1	0	a tree grown with 99	ok	by the clock
+1	0	a tree grown with 12345	ok	by the clock
+1	77	nothing	ok	d3530f8d7eca4410
+1	77	a tree grown with 99	ok	d3530f8d7eca4410
+1	77	a tree grown with 12345	ok	d3530f8d7eca4410
+0	1	nothing	ok	by the clock
+0	1	a tree grown with 99	ok	by the clock
+0	1	a tree grown with 12345	ok	by the clock
+0	0	nothing	ok	by the clock
+0	0	a tree grown with 99	ok	by the clock
+0	0	a tree grown with 12345	ok	by the clock
+0	77	nothing	ok	d3530f8d7eca4410
+0	77	a tree grown with 99	ok	d3530f8d7eca4410
+0	77	a tree grown with 12345	ok	d3530f8d7eca4410
+4711	1	nothing	ok	c680100a3fe761d8
+4711	1	a tree grown with 99	ok	c680100a3fe761d8
+4711	1	a tree grown with 12345	ok	c680100a3fe761d8
+4711	0	nothing	ok	by the clock
+4711	0	a tree grown with 99	ok	by the clock
+4711	0	a tree grown with 12345	ok	by the clock
+4711	77	nothing	ok	d3530f8d7eca4410
+4711	77	a tree grown with 99	ok	d3530f8d7eca4410
+4711	77	a tree grown with 12345	ok	d3530f8d7eca4410

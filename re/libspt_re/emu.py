@@ -113,14 +113,13 @@ class Emu:
     @classmethod
     def from_exe(cls, exe: GameExe) -> Emu:
         emu = cls()
-        mapped: set[int] = set()
-        for section in exe.sections:
-            start = section.virtual_address // PAGE * PAGE
+        mapped_to = 0
+        for section in sorted(exe.sections, key=lambda section: section.virtual_address):
+            start = max(section.virtual_address // PAGE * PAGE, mapped_to)
             end = _align(section.virtual_address + section.virtual_size)
-            for page in range(start, end, PAGE):
-                if page not in mapped:
-                    emu.uc.mem_map(page, PAGE, UC_PROT_ALL)
-                    mapped.add(page)
+            if start < end:
+                emu.uc.mem_map(start, end - start, UC_PROT_ALL)
+                mapped_to = end
             emu.uc.mem_write(section.virtual_address, section.data[: section.virtual_size])
         for slot, name in exe.imports.items():
             emu.add_import(name, slot)

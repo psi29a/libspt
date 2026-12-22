@@ -58,12 +58,20 @@ from libspt_re.spt_oracles import (
 )
 
 ORACLES = Path(__file__).resolve().parents[2] / "tests" / "oracles"
+PARTS = 6  # of the slowest tests, to run side by side
 CURVE_READ_POINTS = tuple(rounded(x) for x in (0.0, 0.1, 0.25, 0.333, 0.5, 0.77, 0.999, 1.0))
 
 
 def _rows(name: str) -> list[dict[str, str]]:
     _, columns, rows = read_cases(ORACLES / f"{name}.tsv")
     return [dict(zip(columns, row, strict=True)) for row in rows]
+
+
+def _part_of(name: str, part: int) -> list[dict[str, str]]:
+    """The rows of every PARTS-th file, a file's rows together."""
+    rows = _rows(name)
+    files = set(sorted({row["file"] for row in rows})[part::PARTS])
+    return [row for row in rows if row["file"] in files]
 
 
 def test_random_numbers():
@@ -218,23 +226,25 @@ def test_trunk_children_positions(file: str):
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
 @pytest.mark.parametrize("file", ["obl/shrubms14boxwood.spt", "fo3/pine01.spt"])
-def test_growth_order(file: str):
+@pytest.mark.parametrize(("table", "single"), [("spt-growth-trace", False), ("spt-fo3-growth-trace", True)])
+def test_growth_order(file: str, table: str, single: bool):
     """Every draw, leaf placement's included, from the seed alone."""
     traced = [
         (row["kind"], row["level"], row["tag"], row["x_or_low"].lower(), row["high"].lower())
-        for row in _rows("spt-growth-trace")
+        for row in _rows(table)
         if row["file"] == file
     ]
     tree = read_spt(_shipped(file))
-    rows = GrowthOrder(tree).grow(tree.properties[2005])[: len(traced)]
+    rows = GrowthOrder(tree, single_precision=single).grow(tree.properties[2005])[: len(traced)]
     first_difference = next((i for i, (a, b) in enumerate(zip(rows, traced, strict=False)) if a != b), None)
     assert first_difference is None, (first_difference, rows[first_difference], traced[first_difference])
 
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
-def test_every_shipped_tree_leaf_centres():
+@pytest.mark.parametrize("part", range(PARTS))
+def test_every_shipped_tree_leaf_centres(part: int):
     mismatches = []
-    for row in _rows("spt-leaves"):
+    for row in _part_of("spt-leaves", part):
         tree = read_spt(_shipped(row["file"]))
         order = GrowthOrder(tree)
         order.grow(tree.properties[2005])
@@ -250,11 +260,12 @@ def _floats(bits: str) -> tuple[float, ...]:
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
 @pytest.mark.parametrize("file", ["obl/shrubms14boxwood.spt", "fo3/pine01.spt"])
-def test_cross_sections(file: str):
+@pytest.mark.parametrize(("table", "single"), [("spt-cross-sections", False), ("spt-fo3-cross-sections", True)])
+def test_cross_sections(file: str, table: str, single: bool):
     tree = read_spt(_shipped(file))
-    order = GrowthOrder(tree)
+    order = GrowthOrder(tree, single_precision=single)
     order.grow(tree.properties[2005])
-    expected = [row for row in _rows("spt-cross-sections") if row["file"] == file]
+    expected = [row for row in _rows(table) if row["file"] == file]
     assert len(order.sections) == len(expected)
     for row, start, sections in zip(expected, order.starts, order.sections, strict=True):
         inputs = (
@@ -274,7 +285,8 @@ def test_cross_sections(file: str):
 
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
-def test_branch_vertices_of_every_shipped_tree():
+@pytest.mark.parametrize("part", range(PARTS))
+def test_branch_vertices_of_every_shipped_tree(part: int):
     """Positions, normals, tangents, binormals and texture coordinates."""
     arrays = {
         "positions_sha256": "position",
@@ -283,7 +295,7 @@ def test_branch_vertices_of_every_shipped_tree():
         "texcoords_sha256": "texture",
     }
     mismatches = []
-    for row in _rows("spt-branches"):
+    for row in _part_of("spt-branches", part):
         tree = read_spt(_shipped(row["file"]))
         order = GrowthOrder(tree)
         order.grow(tree.properties[2005])
@@ -314,7 +326,8 @@ def _fallout3_order(data: bytes) -> tuple[GrowthOrder, list]:
 
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
-def test_fallout3_growth_of_every_shipped_tree():
+@pytest.mark.parametrize("part", range(PARTS))
+def test_fallout3_growth_of_every_shipped_tree(part: int):
     """Fallout 3's single-precision growth: every branch vertex array, leaf centres and bounds, bit for bit."""
     arrays = {
         "positions_sha256": "position",
@@ -324,7 +337,7 @@ def test_fallout3_growth_of_every_shipped_tree():
     }
     bounds = ["min_x", "min_y", "min_z", "max_x", "max_y", "max_z", "radius"]
     mismatches = []
-    for row in _rows("spt-fo3-growth"):
+    for row in _part_of("spt-fo3-growth", part):
         order, (_, _, levels) = _fallout3_order(_shipped(row["file"]))
         got = {column: _floats16(getattr(v, field) for v in order.vertices) for column, field in arrays.items()}
         got["normals_sha256"] = _vectors16(order.normals)
@@ -337,11 +350,12 @@ def test_fallout3_growth_of_every_shipped_tree():
 
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+@pytest.mark.parametrize("part", range(PARTS))
 @pytest.mark.parametrize(("table", "single"), [("spt-seeds", False), ("spt-fo3-seeds", True)])
-def test_growth_with_other_seeds(table: str, single: bool):
+def test_growth_with_other_seeds(table: str, single: bool, part: int):
     """Seeds no shipped file uses, including ones whose children's seeds wrap past 2^31 - 1."""
     mismatches = []
-    for row in _rows(table):
+    for row in _part_of(table, part):
         order = GrowthOrder(read_spt(_shipped(row["file"])), single_precision=single)
         order.grow(int(row["seed"]))
         got = {
@@ -356,10 +370,11 @@ def test_growth_with_other_seeds(table: str, single: bool):
 
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
-def test_growth_in_play():
+@pytest.mark.parametrize("part", range(PARTS))
+def test_growth_in_play(part: int):
     """The games' setup multiplies 2006 and 2007 by fTreeSizeConversion (10) before growth."""
     mismatches = []
-    for row in _rows("spt-in-play"):
+    for row in _part_of("spt-in-play", part):
         tree = read_spt(_shipped(row["file"]))
         for tag in (2006, 2007):
             tree.properties[tag] = rounded(TREE_SIZE_CONVERSION * tree.properties[tag])
@@ -379,17 +394,19 @@ def test_growth_in_play():
 
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
-def test_in_play_arrays():
+@pytest.mark.parametrize("part", range(PARTS))
+@pytest.mark.parametrize(("table", "single"), [("spt-in-play-arrays", False), ("spt-fo3-in-play-arrays", True)])
+def test_in_play_arrays(table: str, single: bool, part: int):
     """Everything the games set before growth: size, dynamic lighting, leaf groups and the record's dimming."""
     branch_dimming, leaf_dimming = (rounded(value) for value in IN_PLAY_DIMMING)
     mismatches = []
-    for row in _rows("spt-in-play-arrays"):
+    for row in _rows(table)[part::PARTS]:
         tree = read_spt(_shipped(row["file"]))
         for tag in (2006, 2007):
             tree.properties[tag] = rounded(TREE_SIZE_CONVERSION * tree.properties[tag])
         tree.lighting[8004] = 0
         tree.leaf[3010] = leaf_dimming
-        order = GrowthOrder(tree)
+        order = GrowthOrder(tree, single_precision=single)
         order.leaf_groups = 2 if len(tree.leaf_maps) <= 3 else 1
         order.grow(tree.properties[2005])
         colours = branch_colours(order, branch_dimming)
@@ -412,13 +429,15 @@ def test_in_play_arrays():
 
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
-def test_record_dimming():
+@pytest.mark.parametrize("part", range(PARTS))
+@pytest.mark.parametrize(("table", "single"), [("spt-record-dimming", False), ("spt-fo3-record-dimming", True)])
+def test_record_dimming(table: str, single: bool, part: int):
     """The tree record's leaf dimming replaces 3010; its branch dimming shades the branch colours."""
     mismatches = []
-    for row in _rows("spt-record-dimming"):
+    for row in _rows(table)[part::PARTS]:
         tree = read_spt(_shipped(row["file"]))
         tree.leaf[3010] = rounded(float(row["leaf_dimming"]))
-        order = GrowthOrder(tree)
+        order = GrowthOrder(tree, single_precision=single)
         order.grow(tree.properties[2005])
         colours = branch_colours(order, rounded(float(row["branch_dimming"])))
         branch_lod_keys(order, [branch_weight(sections) for sections in order.sections])
@@ -435,9 +454,10 @@ def test_record_dimming():
 
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
-def test_fallout3_lods_of_every_shipped_tree():
+@pytest.mark.parametrize("part", range(PARTS))
+def test_fallout3_lods_of_every_shipped_tree(part: int):
     """Fallout 3's branch LOD strips and every leaf LOD array."""
-    branch_rows, leaf_rows = _rows("spt-fo3-branch-lods"), _rows("spt-fo3-leaf-lods")
+    branch_rows, leaf_rows = _part_of("spt-fo3-branch-lods", part), _part_of("spt-fo3-leaf-lods", part)
     mismatches = []
     for file in sorted({row["file"] for row in branch_rows}):
         order, (weights, keys, levels) = _fallout3_order(_shipped(file))
@@ -467,9 +487,10 @@ def test_fallout3_lods_of_every_shipped_tree():
 
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
-def test_fallout3_wind_and_self_shadow():
+@pytest.mark.parametrize("part", range(PARTS))
+def test_fallout3_wind_and_self_shadow(part: int):
     """Branch and leaf wind arrays of every shipped tree, and fo3/whiteoak01's self-shadow coordinates."""
-    rows = _rows("spt-fo3-wind")
+    rows = _part_of("spt-fo3-wind", part)
     mismatches = []
     for file in sorted({row["file"] for row in rows}):
         tree = read_spt(_shipped(file))
@@ -486,7 +507,7 @@ def test_fallout3_wind_and_self_shadow():
             want = (int(row["count"]), row["weights_sha256"], row["matrices_sha256"])
             if got.get(int(row["lod"]), (0, _digest16(b""), _digest16(b""))) != want:
                 mismatches.append((file, row["lod"]))
-    for row in _rows("spt-fo3-self-shadow"):
+    for row in _part_of("spt-fo3-self-shadow", part):
         order, (_, _, levels) = _fallout3_order(_shipped(row["file"]))
         bounds = tree_bounds(order, levels)
         points = [vertex.position for vertex in order.vertices]
@@ -497,9 +518,10 @@ def test_fallout3_wind_and_self_shadow():
 
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
-def test_fallout3_leaf_cpu_wind():
+@pytest.mark.parametrize("part", range(PARTS))
+def test_fallout3_leaf_cpu_wind(part: int):
     matrices = [tuple(rounded(value) for value in matrix) for matrix in CHOSEN_WIND_MATRICES]
-    rows = _rows("spt-fo3-leaf-cpu-wind")
+    rows = _part_of("spt-fo3-leaf-cpu-wind", part)
     mismatches = []
     for file in sorted({row["file"] for row in rows}):
         _, (_, _, levels) = _fallout3_order(_shipped(file))
@@ -514,9 +536,10 @@ def test_fallout3_leaf_cpu_wind():
 
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
-def test_fallout3_leaf_lighting():
+@pytest.mark.parametrize("part", range(PARTS))
+def test_fallout3_leaf_lighting(part: int):
     lights = [_as_floats(light) for light in ORACLE_LIGHTS]
-    rows = _rows("spt-fo3-leaf-lighting")
+    rows = _part_of("spt-fo3-leaf-lighting", part)
     mismatches = []
     for file in sorted({row["file"] for row in rows}):
         order, (_, _, levels) = _fallout3_order(_shipped(file))
@@ -557,8 +580,9 @@ def test_fallout3_frond_geometry():
 
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
-def test_branch_lods_of_every_shipped_tree():
-    rows = _rows("spt-branch-lods")
+@pytest.mark.parametrize("part", range(PARTS))
+def test_branch_lods_of_every_shipped_tree(part: int):
+    rows = _part_of("spt-branch-lods", part)
     mismatches = []
     for file in sorted({row["file"] for row in rows}):
         tree = read_spt(_shipped(file))
@@ -589,9 +613,10 @@ def _digest16(data: bytes) -> str:
 
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
-def test_every_shipped_tree_leaf_lods():
+@pytest.mark.parametrize("part", range(PARTS))
+def test_every_shipped_tree_leaf_lods(part: int):
     """Merging, lighting and every per-leaf array, after the branch LOD key draws."""
-    rows = _rows("spt-leaf-lods")
+    rows = _part_of("spt-leaf-lods", part)
     mismatches = []
     for file in sorted({row["file"] for row in rows}):
         tree = read_spt(_shipped(file))
@@ -611,8 +636,9 @@ def test_every_shipped_tree_leaf_lods():
 
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
-def test_every_shipped_tree_leaf_wind():
-    rows = _rows("spt-leaf-wind")
+@pytest.mark.parametrize("part", range(PARTS))
+def test_every_shipped_tree_leaf_wind(part: int):
+    rows = _part_of("spt-leaf-wind", part)
     mismatches = []
     for file in sorted({row["file"] for row in rows}):
         tree = read_spt(_shipped(file))
@@ -633,16 +659,17 @@ def test_every_shipped_tree_leaf_wind():
 
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
-def test_draws_after_growth():
+@pytest.mark.parametrize(("table", "single"), [("spt-growth-trace", False), ("spt-fo3-growth-trace", True)])
+def test_draws_after_growth(table: str, single: bool):
     """The boxwood's whole trace: growth, branch LOD keys, leaf merges, then one draw per leaf group."""
     file = "obl/shrubms14boxwood.spt"
     traced = [
         (row["kind"], row["level"], row["tag"], row["x_or_low"].lower(), row["high"].lower())
-        for row in _rows("spt-growth-trace")
+        for row in _rows(table)
         if row["file"] == file
     ]
     tree = read_spt(_shipped(file))
-    order = GrowthOrder(tree)
+    order = GrowthOrder(tree, single_precision=single)
     order.grow(tree.properties[2005])
     branch_lod_keys(order, [branch_weight(sections) for sections in order.sections])
     leaf_lods(order)
@@ -712,9 +739,10 @@ def _as_floats(light: Light) -> Light:
 
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
-def test_every_shipped_tree_leaf_lighting():
+@pytest.mark.parametrize("part", range(PARTS))
+def test_every_shipped_tree_leaf_lighting(part: int):
     lights = [_as_floats(light) for light in ORACLE_LIGHTS]
-    rows = _rows("spt-leaf-lighting")
+    rows = _part_of("spt-leaf-lighting", part)
     mismatches = []
     for file in sorted({row["file"] for row in rows}):
         tree = read_spt(_shipped(file))
@@ -794,6 +822,24 @@ def test_missing_blocks():
 
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
+def test_fallout3_missing_blocks():
+    rows = _rows("spt-fo3-missing-blocks")
+    assert rows
+    for row in rows:
+        data = _shipped(row["file"])
+        tree = read_spt(without_block(data, int(row["removed_block"])) if row["removed_block"] else data)
+        if row["removed_block"] == "22000":
+            tree.properties[22000] = int(row["previous_flag_22000"] or 0)
+        assert flare_seed(tree) == int(row["flare_seed"])
+        assert lod_mode(tree)[1] == rounded(float(row["fade_offset"]))
+        order = GrowthOrder(tree, single_precision=True)
+        order.grow(tree.properties[2005])
+        assert _floats16(vertex.position for vertex in order.vertices) == row["positions_sha256"]
+        weights, _ = branch_wind_arrays(order, 2, 5)
+        assert _digest16(struct.pack(f"<{len(weights)}f", *weights)) == row["wind_weights_sha256"], row
+
+
+@pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
 def test_frond_guides_and_lods():
     """Shipped trees with fronds switched on: each frond LOD's guides, and the branch geometry left."""
     rows = _rows("spt-fronds")
@@ -821,8 +867,9 @@ def test_frond_guides_and_lods():
 
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
-def test_every_shipped_tree_bounds():
-    rows = _rows("spt-bounds")
+@pytest.mark.parametrize("part", range(PARTS))
+def test_every_shipped_tree_bounds(part: int):
+    rows = _part_of("spt-bounds", part)
     columns = ["min_x", "min_y", "min_z", "max_x", "max_y", "max_z", "radius"]
     mismatches = []
     for row in rows:
@@ -851,9 +898,10 @@ def test_self_shadow_coordinates():
 
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
-def test_every_shipped_tree_branch_wind():
+@pytest.mark.parametrize("part", range(PARTS))
+def test_every_shipped_tree_branch_wind(part: int):
     mismatches = []
-    for row in _rows("spt-branch-wind"):
+    for row in _part_of("spt-branch-wind", part):
         tree = read_spt(_shipped(row["file"]))
         order = GrowthOrder(tree)
         order.grow(tree.properties[2005])
@@ -903,9 +951,10 @@ def test_frond_geometry():
 
 
 @pytest.mark.skipif(not SPT_DIR, reason="set LIBSPT_SPT_DIR to a folder with <game>/trees/*.spt from your games")
-def test_every_shipped_tree_leaf_cpu_wind():
+@pytest.mark.parametrize("part", range(PARTS))
+def test_every_shipped_tree_leaf_cpu_wind(part: int):
     matrices = [tuple(rounded(value) for value in matrix) for matrix in CHOSEN_WIND_MATRICES]
-    rows = _rows("spt-leaf-cpu-wind")
+    rows = _part_of("spt-leaf-cpu-wind", part)
     mismatches = []
     for file in sorted({row["file"] for row in rows}):
         tree = read_spt(_shipped(file))

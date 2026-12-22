@@ -9,6 +9,7 @@ They show the specification's formulas are enough to get the game's numbers bit 
 
 import itertools
 import math
+import re
 import struct
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -34,7 +35,10 @@ def x87(value: float) -> float:
 
 def rounded(value: float) -> float:
     """Round a double to the nearest float."""
-    return struct.unpack("<f", struct.pack("<f", value))[0]
+    try:
+        return struct.unpack("<f", struct.pack("<f", value))[0]
+    except OverflowError:
+        return math.copysign(math.inf, value)
 
 
 def float_bits(value: float) -> str:
@@ -147,23 +151,48 @@ def _divide(numerator: float, denominator: float) -> float:
     return math.copysign(math.inf, numerator) * math.copysign(1.0, denominator)
 
 
+def _power(base: float, exponent: float) -> float:
+    """C's pow, for a base that isn't negative."""
+    return math.inf if base == 0 and exponent < 0 else math.pow(base, exponent)
+
+
 def _lerp(p: float, q: float, u: float, single: bool = False) -> float:
     if single:
         return rounded(rounded(rounded(q - p) * u) + p)
     return rounded(p + u * (q - p))
 
 
-def parse_curve(text: str, *, single: bool = False) -> Curve:
+NUMBER = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?")
+
+
+def _number(token: str) -> float:
+    """The number a token starts with, or 0: how C's atof reads it."""
+    found = NUMBER.match(token)
+    return float(found.group()) if found else 0.0
+
+
+CURVE_TAGS = (*range(6000, 6008), 6017, 13005)
+
+
+def curve_tokens(text: str) -> tuple[list[str], int]:
+    """The words of a curve and its number of points."""
     tokens = text.split()
     if not tokens or tokens[0] != "BezierSpline" or len(tokens) < 6 or tokens[4] != "{":
         raise CurveError("the game fails on this curve")
-    minimum, maximum, variance = (rounded(float(token)) for token in tokens[1:4])
-    count = int(tokens[5].split(".")[0])
+    count = int(_number(tokens[5]))
     if count < 1:
         raise CurveError("the game fails on a curve without points")
+    return tokens, count
+
+
+def parse_curve(text: str, *, single: bool = False) -> Curve:
+    tokens, count = curve_tokens(text)
+    minimum, maximum, variance = (rounded(_number(token)) for token in tokens[1:4])
     points = []
+    given = [rounded(_number(token)) for token in tokens[6 : 6 + 5 * count]]
+    given += [0.0] * (5 * count - len(given))
     for k in range(count):
-        x, y, dx, dy, length = (rounded(float(token)) for token in tokens[6 + 5 * k : 11 + 5 * k])
+        x, y, dx, dy, length = given[5 * k : 5 * k + 5]
         norm = rounded(math.sqrt(rounded(rounded(dx * dx) + (rounded(dy * dy) if single else dy * dy))))
         if norm != 0:
             dx, dy = rounded(dx / norm), rounded(dy / norm)
@@ -332,6 +361,12 @@ FIELD_TYPES = {
     20003: "byte",
     20004: "byte",
     20005: "8 floats",
+    # single values
+    16013: "int",
+    16014: "float",
+    21000: "float",
+    21001: "float",
+    22000: "byte",
 }
 
 
@@ -374,6 +409,22 @@ class Stream:
             return [struct.unpack("<8f", self.take(32)) for _ in range(max(self.int(), 0))]
         raise AssertionError(kind)
 
+    def first_tag(self, end: int) -> int:
+        """The first tag of a block; both games refuse an empty one."""
+        tag = self.int()
+        if tag == end:
+            raise SptError(f"nothing before {end}")
+        return tag
+
+    def field(self, tag: int) -> object:
+        value = self.value(FIELD_TYPES[tag])
+        if tag in CURVE_TAGS:
+            try:
+                curve_tokens(value)
+            except CurveError as error:
+                raise SptError(f"{tag}: {error}") from error
+        return value
+
     def fields(self, end: int, allowed: range | tuple[int, ...] | None = None) -> dict[int, object]:
         """Tag and value pairs until `end`. A block's first tag must be a field."""
         values: dict[int, object] = {}
@@ -381,7 +432,7 @@ class Stream:
         while True:
             if tag not in FIELD_TYPES or (allowed is not None and tag not in allowed):
                 raise SptError(f"unknown tag {tag}")
-            values[tag] = self.value(FIELD_TYPES[tag])
+            values[tag] = self.field(tag)
             tag = self.int()
             if tag == end:
                 return values
@@ -398,10 +449,12 @@ class Tree:
     leaf_maps: list[dict[int, object]] = field(default_factory=list)  # 4000-4007 each
     lighting: dict[int, object] = field(default_factory=dict)  # 8002-8009
     composite: dict[int, object] = field(default_factory=dict)  # 10002-10007
+    global_composite: dict[int, object] = field(default_factory=dict)  # 20002-20005
     fronds: dict[int, object] = field(default_factory=dict)  # 13002-14008
     shadow: dict[int, object] = field(default_factory=dict)  # 18002-18005
     wind: dict[int, object] = field(default_factory=dict)  # 5000-5006
     frond_textures: list[dict[int, object]] = field(default_factory=list)  # 14002-14006 each
+    leaf_cards: list[list[dict[int, object]]] | None = None  # block 7000: 7006-7016 of each card of each LOD
 
 
 def _levels(stream: Stream) -> list[dict[int, object]]:
@@ -416,7 +469,7 @@ def _levels(stream: Stream) -> list[dict[int, object]]:
 
 
 def _tree_properties(stream: Stream, tree: Tree) -> None:
-    tag = stream.int()
+    tag = stream.first_tag(1003)
     while tag != 1003:
         if tag == 1014:
             tree.levels = _levels(stream)
@@ -428,11 +481,15 @@ def _tree_properties(stream: Stream, tree: Tree) -> None:
 
 
 def _leaf_data(stream: Stream, tree: Tree) -> None:
-    tag = stream.int()
+    tag = stream.first_tag(1005)
     while tag != 1005:
         if tag == 1009:
             stream.take(4)
-            for _ in range(stream.int()):
+            tree.leaf_maps = []
+            count = stream.int()
+            if count < 0:
+                raise SptError("a negative number of leaf maps")
+            for _ in range(count):
                 stream.take(4)
                 tree.leaf_maps.append(stream.fields(1008, range(4000, 4008)))
             stream.take(4)
@@ -443,21 +500,24 @@ def _leaf_data(stream: Stream, tree: Tree) -> None:
         tag = stream.int()
 
 
-def _leaf_lod(stream: Stream) -> None:
+def _leaf_lod(stream: Stream) -> list[list[dict[int, object]]]:
     count = stream.int()
-    levels = 0
+    if count < 0:
+        raise SptError("a negative number of leaf LODs")
+    levels: list[list[dict[int, object]]] = []
     tag = stream.int()
     while tag != 7001:
-        if tag != 7002 or levels >= count:
+        if tag != 7002 or len(levels) >= count:
             raise SptError("malformed leaf lod data")
-        levels += 1
+        levels.append([])
         tag = stream.int()
         while tag != 7003:
             if tag != 7004:
                 raise SptError("malformed billboard leaf")
-            stream.fields(7005, range(7006, 7017))
+            levels[-1].append(stream.fields(7005, range(7006, 7017)))
             tag = stream.int()
         tag = stream.int()
+    return levels
 
 
 def read_spt(data: bytes) -> Tree:
@@ -480,7 +540,8 @@ def read_spt(data: bytes) -> Tree:
         tag = stream.int()
     if not stream.at_end() and struct.unpack_from("<i", data, stream.position)[0] == 7000:
         stream.int()
-        _leaf_lod(stream)
+        tree.lod[9011] = struct.unpack_from("<i", data, stream.position)[0]  # a 9011 further on replaces it
+        tree.leaf_cards = _leaf_lod(stream)
     tree.blocks.append((1000, 0, stream.position))
     tree.level_extras = [{} for _ in tree.levels]
     while not stream.at_end():
@@ -491,6 +552,73 @@ def read_spt(data: bytes) -> Tree:
             break
         _BLOCKS[tag](stream, tree)
         tree.blocks.append((tag, start, stream.position))
+    return tree
+
+
+STARTING_LEVEL = {
+    6008: 6,
+    6009: 3,
+    6010: rounded(0.3),
+    6011: 1.0,
+    6012: rounded(0.3),
+    6013: 1.0,
+    6014: 1.0,
+    6015: 1,
+    6016: 0,
+}
+STARTING_LEVEL_EXTRAS = {
+    **{15002: 0, 15003: 0.0, 16002: 1.0, 16003: 0, 16004: 1.0, 16005: 30.0, 16006: 10.0, 16007: 1.0},
+    **{16008: 0.5, 16009: 0.25, 16010: rounded(0.3), 16011: rounded(0.1), 16012: 1.0},
+}
+STARTING_FROND_TEXTURE = {14002: "", 14003: 0.5, 14004: 1.0, 14005: 0.0, 14006: 0.0}
+STARTING_FROND_PROFILE = (
+    "BezierSpline 0.0 1.0 0.0 { 3 0 0.00138887 0.337009 0.941501 0.132767 "
+    "0.493215 0.998903 1 0.00102074 0.23702 1 -6.24607e-008 0.307222 -0.951638 0.126974 }"
+)
+STARTING_VALUES: dict[str, dict[int, object]] = {
+    "properties": {2001: 1100.0, 2003: 100.0, 2005: 1200, 2006: 50.0, 2007: 0.0, 11002: 1, 16013: 444, 16014: 0.0},
+    "leaf": {3000: 0.75, 3001: 1, 3002: rounded(0.8), 3007: 0.5, 3008: 2, 3009: 1, 3010: 1.0},
+    "wind": {5002: (-22.5, 22.5, 1.0), 5004: (0.5, 0.5, 0.0), 5005: 0.25},
+    "lighting": {8004: 0, 8006: 0.5, 8007: 0},
+    "lod": {
+        9002: 1,
+        9003: rounded(0.07),
+        9004: rounded(0.7),
+        9009: 0.5,
+        9007: 6,
+        9008: 0.5,
+        9010: rounded(0.3),
+        9011: 4,
+        9012: 1.0,
+        9013: 0.0,
+        9014: rounded(0.05),
+    },
+    "fronds": {
+        13002: 1,
+        13003: 1,
+        13004: 2,
+        13005: STARTING_FROND_PROFILE,
+        13006: 4,
+        13007: 0,
+        13009: 4,
+        13010: 1.0,
+        13011: 0.0,
+        13012: 0.0,
+        13013: rounded(0.05),
+        14007: 2,
+        14008: 1,
+    },
+    "shadow": {18002: (0.0, 0.0, 0.0), 18003: (0.0, 0.0, 0.0), 18004: (0.0, 0.0, 0.0)},
+}
+
+
+def with_starting_values(tree: Tree) -> Tree:
+    """The tree with everything its file doesn't give as the games start it. Curves of levels stay missing."""
+    for name, values in STARTING_VALUES.items():
+        setattr(tree, name, values | getattr(tree, name))
+    tree.level_extras = [STARTING_LEVEL_EXTRAS | extras for extras in tree.level_extras]
+    tree.levels = [STARTING_LEVEL | level for level in tree.levels]
+    tree.frond_textures = [STARTING_FROND_TEXTURE | texture for texture in tree.frond_textures]
     return tree
 
 
@@ -520,7 +648,7 @@ def _value(kind: str) -> Callable[[Stream, Tree], None]:
 
 
 def _lod(stream: Stream, tree: Tree) -> None:
-    tag = stream.int()
+    tag = stream.first_tag(9001)
     while tag != 9001:
         if tag == 9005:
             tree.lod.update(stream.fields(9006, (9007, *range(9008, 9015))))
@@ -533,7 +661,7 @@ def _lod(stream: Stream, tree: Tree) -> None:
 
 def _collision(stream: Stream) -> None:
     sizes = {12002: 1, 12003: 2, 12004: 3}
-    tag = stream.int()
+    tag = stream.first_tag(12001)
     while tag != 12001:
         if tag not in sizes:
             raise SptError("malformed collision object info")
@@ -542,14 +670,15 @@ def _collision(stream: Stream) -> None:
 
 
 def _fronds(stream: Stream, tree: Tree) -> None:
-    tag = stream.int()
+    tag = stream.first_tag(13001)
     while tag != 13001:
         if tag == 13008:
+            tree.frond_textures = []
             for _ in range(stream.int()):
                 stream.take(4)
                 tree.frond_textures.append(stream.fields(14001, range(14002, 14007)))
         elif tag in FIELD_TYPES and 13002 <= tag <= 14008:
-            tree.fronds[tag] = stream.value(FIELD_TYPES[tag])
+            tree.fronds[tag] = stream.field(tag)
         else:
             raise SptError(f"unknown frond tag {tag}")
         tag = stream.int()
@@ -578,7 +707,7 @@ _BLOCKS: dict[int, Callable[[Stream, Tree], None]] = {
     16014: lambda stream, tree: tree.properties.__setitem__(16014, stream.value("float")),
     18000: _kept_block(18001, range(18002, 18006), "shadow"),
     19000: lambda stream, _tree: _user_data(stream),
-    20000: _field_block(20001, range(20002, 20006)),
+    20000: _kept_block(20001, range(20002, 20006), "global_composite"),
     21000: _value("float"),
     21001: _value("float"),
     22000: lambda stream, tree: tree.properties.__setitem__(22000, stream.value("byte")),
@@ -847,7 +976,7 @@ def ring(
 ) -> list[Vertex]:
     if single:
         return _ring_single(section, segments, x, flares, texture)
-    step = rounded(1.0 / segments)
+    step = rounded(_divide(1.0, segments))
     u = 0.0
     vertices = []
     frame, r = section.frame, section.radius
@@ -881,7 +1010,7 @@ def _ring_single(
     section: CrossSection, segments: int, x: float, flares: list[Flare], texture: TextureMapping
 ) -> list[Vertex]:
     """Fallout 3's ring: as `ring`, every step rounded to float."""
-    step = rounded(1.0 / segments)
+    step = rounded(_divide(1.0, segments))
     u = 0.0
     vertices = []
     frame, r = section.frame, section.radius
@@ -911,6 +1040,8 @@ def ring_normals(rings: list[list[Vertex]], *, single: bool = False) -> list[Vec
     """Normals of one branch's vertices, from their neighbours around and along the branch."""
     normals = []
     last_section, segments = len(rings) - 1, len(rings[0]) - 1
+    if segments == 0:
+        return [(0.0, 0.0, 0.0)] * len(rings)  # the games read a neighbour that isn't there
     for k, vertices in enumerate(rings):
         for j in range(segments + 1):
             before = vertices[segments - 1 if j == 0 else j - 1].position
@@ -928,7 +1059,7 @@ def ring_normals(rings: list[list[Vertex]], *, single: bool = False) -> list[Vec
 
 def approximate_root(value: float) -> float:
     """The games' bit-trick square root: the float's bits halved, plus 0x1fc00000."""
-    bits = struct.unpack("<i", struct.pack("<f", value))[0]
+    bits = struct.unpack("<i", struct.pack("<f", x87(value)))[0]
     return struct.unpack("<f", struct.pack("<i", ((bits >> 1) + 0x1FC00000) & 0xFFFFFFFF))[0]
 
 
@@ -998,6 +1129,7 @@ LEAF_MAP_DEFAULTS = {
     4002: rounded(0.2),
     4004: (0.5, 1.0, 0.0),
     4005: (rounded(0.12), rounded(0.12), 0.0),
+    4006: (10.0, 10.0, 0.0),
 }
 
 
@@ -1050,19 +1182,22 @@ def branch_colours(order: "GrowthOrder", dimming: float) -> list[int]:
     """Branch vertex colours with the branch dimming the games take from the tree record (0 in the file)."""
     colours: list[int] = []
     first_children = order.tree.levels[0][6010]
+    step = rounded if order.single_precision else float
     for factor, x, level, count in order.ring_inputs:
         shade_start = factor
         if level == 0:
             if x == 0.0:
                 shade_start = 0.0
             elif x >= first_children:
-                shade_start = rounded(-first_children / (1.0 - first_children)) if first_children != 1.0 else -math.inf
+                shade_start = (
+                    rounded(-first_children / step(1.0 - first_children)) if first_children != 1.0 else -math.inf
+                )
             else:
                 shade_start = 1.0
-        shade = rounded((1.0 - shade_start) * x + shade_start)
+        shade = rounded(step(step(1.0 - shade_start) * x) + shade_start)
         if level == 0:
             shade = rounded(shade * shade)
-        value = rounded(dimming * shade + (1.0 - dimming))
+        value = rounded(step(dimming * shade) + step(1.0 - dimming))
         colours += [pack_colour((value, value, value))] * count
     return colours
 
@@ -1158,7 +1293,11 @@ class GrowthOrder:
         self.fronds_grown: list[bool] = []  # per branch: grown as a frond guide, not as a branch
         self.guides: list[Guide] = []
         self.curves = [
-            {tag: parse_curve(level[tag], single=single_precision) for tag in (*range(6000, 6008), 6017)}
+            {
+                tag: parse_curve(level[tag], single=single_precision)
+                for tag in (*range(6000, 6008), 6017)
+                if tag in level
+            }
             for level in tree.levels
         ]
         self.rows: list[TraceRow] = []
@@ -1169,7 +1308,6 @@ class GrowthOrder:
         self.ring_inputs: list[tuple[float, float, int, int]] = []
         self.normals: list[Vector] = []
         self.branch_start: Callable[[int, int], BranchStart | None] = lambda level, index: None
-        self.found_section = 0  # the section the last child grew from
         self.past_table = [FALLOUT3_PAST_TABLE] if single_precision else None
 
     def emit(self, row: TraceRow) -> None:
@@ -1181,6 +1319,8 @@ class GrowthOrder:
 
     def read(self, level: int, tag: int, x: float) -> float:
         self.emit(("reading", str(level), str(tag), float_bits(x), ""))
+        if tag not in self.curves[level]:
+            return 0.0
         return self.curves[level][tag].read(x, self.generator)
 
     def spread(self, level: int, tag: int, x: float) -> float:
@@ -1217,14 +1357,16 @@ class GrowthOrder:
         limit = start.parent_radius * BASE_RADIUS_LIMIT
         if start.parent_radius > 0.0 and base > limit:
             radius = rounded(limit)
-        first_spread = self.spread(level, 6000, 0.0)
-        second_spread = self.spread(level, 6000, 0.0)
+        first_spread, second_spread = self.spread(level, 6000, 0.0), self.spread(level, 6000, 0.0)
         single = self.single_precision
         frame = self.turned_start(start, rotation, rounded(second_spread + start_angle), first_spread)
         sections = values[6009] + 1
         exponent = self.tree.level_extras[level][16002]
         made: list[CrossSection] = []
         rings: list[list[Vertex]] = []
+        if sections < 2:
+            self.end_without_sections(frond=frond, parent=parent)
+            return
         distance = 0.0
         for k in range(sections):
             at = rounded(rounded(k / (sections - 1)) ** exponent) if k > 0 else 0.0
@@ -1233,8 +1375,7 @@ class GrowthOrder:
             flex = rounded(self.read(level, 6003, at) * flexibility)
             frame = bend_toward_gravity(frame, gravity, self.read(level, 6017, at), single=single)
             if k > 0:
-                first_spread = self.spread(level, 6000, at)
-                second_spread = self.spread(level, 6000, at)
+                first_spread, second_spread = self.spread(level, 6000, at), self.spread(level, 6000, at)
                 frame = multiply(turn(second_spread, first_spread, first_in_double=single), frame, single=single)
                 previous = made[-1]
                 position = tuple(
@@ -1251,6 +1392,11 @@ class GrowthOrder:
                 self.add_ring(rings, ring(made[-1], values[6008], at, flares, texture, single=single), start, at, level)
         self.finish_sections(made, rings, radius=radius, frond=frond, incoming_wind=start.wind_weight)
         self.children(level, seed, size, length, made=made, start=start)
+        self.current = parent
+
+    def end_without_sections(self, *, frond: bool, parent: int) -> None:
+        self.sections.append([])
+        self.fronds_grown.append(frond)
         self.current = parent
 
     def add_ring(self, rings: list[list[Vertex]], made: list[Vertex], start: BranchStart, x: float, level: int) -> None:
@@ -1360,12 +1506,7 @@ class GrowthOrder:
         self, level: int, made: list[CrossSection], start: BranchStart, along: float, x: float
     ) -> BranchStart:
         single = self.single_precision
-        # Past the last section: Oblivion takes the first, Fallout 3 the one its previous child found.
-        index = self.found_section if single else 0
-        for j in range(1, len(made)):
-            if made[j].distance > along:
-                index = self.found_section = j - 1
-                break
+        index = next((j - 1 for j in range(1, len(made)) if made[j].distance > along), 0)
         here, there = made[index], made[index + 1]
         if single:
             fraction = rounded(rounded(along - here.distance) / rounded(there.distance - here.distance))
@@ -1391,7 +1532,8 @@ class GrowthOrder:
         else:
             count = _truncated(values[6012] / size * length)
         leaves = level + 1 >= len(self.tree.levels) - 1
-        self.found_section = 0
+        if leaves and self.tree.leaf_cards is not None:
+            return
         for child in range(count):
             if leaves:
                 low, high = first, last
@@ -1403,12 +1545,7 @@ class GrowthOrder:
                     low = _lerp(first, last, FIRST_CHILD_LOW, self.single_precision)
                     high = _lerp(first, last, FIRST_CHILD_HIGH, self.single_precision)
             position = self.uniform(low, high)
-            if first == last:
-                x = 1.0
-            elif self.single_precision:
-                x = rounded(rounded(position - first) / rounded(last - first))
-            else:
-                x = rounded((position - first) / (last - first))
+            x = self.share_between(first, last, position)
             if leaves:
                 self.leaf(level + 1, x, size, self.child_start(level, made, start, rounded(position * length), x))
             else:
@@ -1420,10 +1557,20 @@ class GrowthOrder:
         if leaves:
             self.branch_leaves.clear()
 
+    def share_between(self, first: float, last: float, position: float) -> float:
+        if first == last:
+            return 1.0
+        if self.single_precision:
+            return rounded(rounded(position - first) / rounded(last - first))
+        return rounded((position - first) / (last - first))
+
     def leaf(self, level: int, x: float, size: float, at: BranchStart) -> None:
         """One leaf of the current branch; `at`: the point, frame and direction where it grows."""
         distance = rounded(self.read(level, 6004, x) * size)
-        distance = rounded(max(distance / self.tree.levels[level][6009], MIN_LEAF_DISTANCE))
+        distance = rounded(_divide(distance, self.tree.levels[level][6009]))
+        # Not a number: Oblivion takes the minimum, Fallout 3 keeps it.
+        too_near = distance < MIN_LEAF_DISTANCE if self.single_precision else not distance > MIN_LEAF_DISTANCE
+        distance = rounded(MIN_LEAF_DISTANCE) if too_near else distance
         angle = self.uniform(-180.0, 180.0)
         single = self.single_precision
         axis = transform(at.frame, at.axis, single=single)
@@ -1485,8 +1632,7 @@ class GrowthOrder:
         mode = data.get(3008, 0)
         if mode in (1, 2):
             others_placed = self.branch_leaves if mode == 1 else self.leaves
-            size = leaf_map.get(4005, LEAF_MAP_DEFAULTS[4005])
-            width, height = (rounded(value * self.tree.properties[2006]) for value in size[:2])
+            width, height = leaf_size(self.tree, entry)
             reach = rounded(data.get(3007, 0.0) * max(width, height))
             near = rounded if self.single_precision else float
             for placed in others_placed:
@@ -1528,7 +1674,10 @@ TEXCOORDS = (0.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0)
 
 
 def leaf_size(tree: Tree, entry: int) -> tuple[float, float]:
-    size = tree.leaf_maps[entry // 2].get(4005, LEAF_MAP_DEFAULTS[4005])
+    leaf_map = tree.leaf_maps[entry // 2]
+    if tree.properties[2006] <= 0.0:
+        return leaf_map.get(4006, LEAF_MAP_DEFAULTS[4006])[:2]
+    size = leaf_map.get(4005, LEAF_MAP_DEFAULTS[4005])
     return rounded(size[0] * tree.properties[2006]), rounded(size[1] * tree.properties[2006])
 
 
@@ -1593,13 +1742,33 @@ def merge_leaves(tree: Tree, first: Leaf, second: Leaf, scale: float, *, single:
     )
 
 
+def _leaf_of_card(card: dict[int, object]) -> Leaf:
+    return Leaf(
+        centre=card.get(7015, (0.0, 0.0, 0.0)),
+        entry=card.get(7011, 0),
+        group=card.get(7007, 0),
+        shade=card.get(7008, 255),
+        colour=struct.unpack("<I", card[7006][:4])[0] if 7006 in card else 0xFFFFFFFF,
+        normal=card.get(7010, (0.0, 0.0, 0.0)),
+        wind_weight=rounded(card.get(7012, 0) / 255.0),
+        wind_input=card.get(7013, 0),
+    )
+
+
 def leaf_lods(order: GrowthOrder) -> list[list[Leaf]]:
     """The leaves of each leaf LOD; the merge draws continue the generator where growth left it."""
     tree = order.tree
+    if tree.leaf_cards is not None:
+        count = max(tree.lod[9011], 0)
+        given = [*tree.leaf_cards, *([] for _ in range(count))][:count]
+        return [[_leaf_of_card(card) for card in cards] for cards in given]
     reach = leaf_lod_reach(tree)
     share = tree.lod.get(9010, 0.0) or DEFAULT_MERGE_SHARE
+    count = tree.lod.get(9011, 1)
+    if count == 0:
+        return []
     levels = [order.leaves]
-    for level in range(1, tree.lod.get(9011, 1)):
+    for level in range(1, count):
         scale = leaf_lod_scale(tree, level)
         merged = []
         for first, second in pair_leaves(levels[-1], reach, single=order.single_precision):
@@ -1763,11 +1932,15 @@ def _fade(
     width = lod.get(9003, rounded(0.07))
     if near in (0, count) or width < abs(distance):
         return [(min(int(r(far * count)), count - 1), ALPHA_TEST)]
-    blend = rounded(1.0 - r(r(width - distance) / r(width + width)))
+    blend = rounded(1.0 - r(_divide(r(width - distance), r(width + width))))
     spread = r(1.0 - offset)
     chosen = []
-    for index, part in ((near - 1, rounded(1.0 - r(r(blend - offset) / spread))), (near, rounded(blend / spread))):
-        fade = rounded(math.pow(rounded(1.0 - min(part, 1.0)), lod.get(9004, rounded(0.7))))
+    for index, part in (
+        (near - 1, rounded(1.0 - r(_divide(r(blend - offset), spread)))),
+        (near, rounded(_divide(blend, spread))),
+    ):
+        shown = rounded(1.0 - part) if part < 1.0 else 0.0  # not a number counts as 1
+        fade = rounded(_power(shown, lod.get(9004, rounded(0.7))))
         chosen.append((index, rounded(r(fade * (OPAQUE - ALPHA_TEST)) + ALPHA_TEST)))
     return chosen
 
@@ -1789,7 +1962,7 @@ def leaf_lod_choice(
         if index == total:
             index -= 1
         return [(index, ALPHA_TEST)] if index < count else []
-    return [(index, alpha) for index, alpha in _fade(lod, level, total, offset, single) if index < count]
+    return [(index, alpha) for index, alpha in _fade(lod, level, total, offset, single) if 0 <= index < count]
 
 
 def _part_lod(level: float, count: int, single: bool) -> int:
@@ -1843,7 +2016,10 @@ def leaf_arrays(
         "cards": bytes((order.leaf_groups * leaf.entry + leaf.group) & 0xFF for leaf in leaves),
         "centres": b"".join(struct.pack("<3f", *leaf.centre) for leaf in leaves),
         "texcoords": b"".join(struct.pack("<8f", *leaf_texcoords(tree, leaf.entry)) for leaf in leaves),
-        "corners": b"".join(struct.pack("<16f", *corners(leaf.entry)) for leaf in leaves),
+        "corners": b"".join(
+            struct.pack("<16f", *corners((order.leaf_groups * leaf.entry + leaf.group) // order.leaf_groups))
+            for leaf in leaves
+        ),
         "colours": b"".join(struct.pack("<I", colour) for colour in colours),
         "normals": b"".join(struct.pack("<3f", *leaf.normal) for leaf in leaves) if dynamic else b"",
         "binormals": struct.pack("<3f", X87_NAN, X87_NAN, X87_NAN) * len(leaves) if dynamic else b"",
@@ -1951,9 +2127,16 @@ def _project_on_axis(point: Vector, centre: Vector, half: float, axis: Vector, s
 
 
 def self_shadow_coordinates(
-    points: list[Vector], bounds: tuple[float, ...], shadow: dict[int, object], *, single: bool = False
+    points: list[Vector],
+    bounds: tuple[float, ...],
+    shadow: dict[int, object],
+    *,
+    single: bool = False,
+    rectangle: tuple[float, ...] | None = None,
+    flip: bool = False,
 ) -> list[float]:
-    """Each point's (u, v) on the self-shadow map: its place along 18002 and 18003 across the tree's box."""
+    """Each point's (u, v) on the self-shadow map: its place along 18002 and 18003 across the tree's box.
+    `rectangle`: 20005, the part of a larger texture they are mapped into. `flip`: the games' setting."""
     low, high = bounds[:3], bounds[3:6]
     d = _difference(high, low, single)
     half = rounded(approximate_root(_dot(((d[1], d[1]), (d[0], d[0]), (d[2], d[2])), single)) * 0.5)
@@ -1964,7 +2147,10 @@ def self_shadow_coordinates(
             _project_on_axis(point, centre, half, shadow[18002], single),
             _project_on_axis(point, centre, half, shadow[18003], single),
         ]
-    return coordinates
+    if rectangle:
+        spans = ((rectangle[2], rectangle[0]), (rectangle[5], rectangle[1]))
+        coordinates = [_lerp(*spans[i % 2], value, single) for i, value in enumerate(coordinates)]
+    return [-value if flip and i % 2 else value for i, value in enumerate(coordinates)]
 
 
 def branch_wind_arrays(order: GrowthOrder, start: int, count: int) -> tuple[list[float], bytes]:
@@ -2156,7 +2342,8 @@ def frond_profile(order: GrowthOrder, guide: Guide) -> tuple[list[Vector], list[
     base = rounded(curve.read(0.0, order.generator) * guide.size)
     points = []
     for i in range(count):
-        t = rounded(1.0 - (rounded(i / (count - 1.0)) if single else i / (count - 1.0)))
+        part = _divide(i, count - 1.0)
+        t = rounded(1.0 - (rounded(part) if single else part))
         y = rounded(-t * guide.size)
         z = rounded(curve.read(t, order.generator) * guide.size - base)
         points.append((0.0, y, z))
@@ -2270,7 +2457,7 @@ def frond_blades(order: GrowthOrder, guides: list[Guide]) -> list[FrondVertex]:
     """The vertices of bladed fronds: per guide, per blade, two per guide point."""
     single = order.single_precision
     blades = order.tree.fronds.get(13004, 1)
-    step = rounded(BLADE_SPREAD / blades)
+    step = rounded(_divide(BLADE_SPREAD, blades))
     vertices: list[FrondVertex] = []
     for guide in guides:
         m = len(guide.points)

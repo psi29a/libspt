@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 1 |
+| Specification version | 2 |
 | File version covered | `__IdvSpt_02_` |
 | Games | Oblivion, Shivering Isles, Fallout 3, Fallout: New Vegas |
 
@@ -11,6 +11,7 @@
 | Version | Change |
 | -- | -- |
 | 1 | First version: the whole layout of `__IdvSpt_02_` files |
+| 2 | *Values a file doesn't give* and *Files no game ships* are new. Changed: a 7000 block's count gives way to 9011; a repeated 1009, 1014 or 13008 replaces the first; a curve without points is an error; the third numbers of 4004 to 4006 start as 0; 20005 is the self-shadow rectangle; the sizes of 12002 and 12003 are certain |
 
 A change to this document that changes what a reader must do gets a new
 version and a row here. Another file version string gets its own section.
@@ -26,6 +27,12 @@ Tags as in [README.md](README.md). In this document:
   those files use is confirmed.
 - **[oracle: spt-tree-properties]**: the values the game reads from the tree
   properties, for the same 149 files.
+- **[oracle: spt-malformed]**, **[oracle: spt-fo3-malformed]**: both games
+  loading and growing a made-up file, changed in one way per case
+  (*Inputs of the oracles* in [spt-growth.md](spt-growth.md)). Where this
+  document names only the first, Fallout 3 does the same.
+- **[oracle: spt-starting-values]**, **[oracle: spt-fo3-starting-values]**:
+  what each number is when the file doesn't give it.
 - **[file]**: seen in the files themselves.
 - **[hypothesis]**: what a field means, where only earlier research suggests
   it. The layout of such a field is still confirmed; its meaning isn't.
@@ -43,7 +50,8 @@ Tags as in [README.md](README.md). In this document:
 - The file is a sequence of tags. A tag is followed by its value, by a nested
   sequence of tags, or by nothing. A nested sequence ends with an end tag; the
   tag tables below give each block's end tag. [decompiled]
-- Reading past the end of the data is an error. [decompiled]
+- Reading past the end of the data is an error. [decompiled] The games
+  themselves aren't that strict (*Files no game ships*).
 
 ## Overall structure
 
@@ -64,9 +72,19 @@ The files the games ship have the blocks after the header in this order: 8000,
 after 20000, and none has a 7000 block. [oracle: spt-blocks]
 
 Inside a block, fields may come in any order and may be missing, unless the
-block's section says otherwise. An unknown tag inside a block is an error.
-The game reads a block's first tag as a field, so a block with no fields (its
-end tag straight after its opening tag) is an error too. [decompiled]
+block's section says otherwise. A field given twice keeps the later value.
+An unknown tag inside a block is an error. The game reads a block's first tag
+as a field, so a block with no fields (its end tag straight after its opening
+tag) is an error too. [decompiled] [oracle: spt-malformed]
+
+The same holds for the entries inside blocks: a level, leaf map, frond
+texture, leaf card or 9005 block without fields is an error, and so is a
+header without blocks. [oracle: spt-malformed]
+
+A block may come twice. The second changes the fields it gives and leaves the
+others as the first set them. Lists are replaced as a whole: a second 1014,
+1009 or 13008 drops the levels, leaf maps or frond textures of the first.
+[oracle: spt-malformed]
 
 ## Header
 
@@ -93,7 +111,8 @@ it can't be reproduced (spt-growth.md, *The tree's seed*). [decompiled]
 
 Tag 1014 is followed by an int, the number of levels, then that many level
 entries, then tag 1015. Anything other than 1015 after the last level is an
-error. The first level is the trunk, the last one the leaves. [decompiled] [oracle: spt-blocks] [oracle: spt-growth-trace]
+error. A negative number of levels reads as none.
+[oracle: spt-malformed] The first level is the trunk, the last one the leaves. [decompiled] [oracle: spt-blocks] [oracle: spt-growth-trace]
 
 A level entry starts with tag 1016 and ends with 1017:
 
@@ -127,7 +146,7 @@ separated by white space (space, tab, carriage return, line feed, vertical tab,
 form feed). [decompiled] [file]
 
 1. The word `BezierSpline`. If the first token is anything else, the rest is
-   ignored and the curve keeps its defaults. [decompiled]
+   ignored and the curve has no points. [decompiled]
 2. Three numbers: minimum, maximum, variance. [decompiled]
 3. The token `{`. If it's missing, the curve has no points. [decompiled]
 4. An integer, the number of points. [decompiled]
@@ -138,6 +157,18 @@ Numbers are read as C's `atof` and `atol` read them in the "C" locale: a token
 reads as the longest number it starts with, or 0 if it doesn't start with one;
 `atol` stops at the first character that isn't a digit, so `4.5` reads as 4.
 Whatever follows the last point, normally `}`, is ignored. [decompiled]
+A number too large for a float becomes infinity, one too small 0.
+[oracle: spt-malformed]
+
+**A curve without points is an error**, when it is read: an empty text,
+another first word, a text that ends before the number of points, no `{`, or
+a number of points of 0 or less. Oblivion stops and Fallout 3 crashes, in
+every curve field. [oracle: spt-malformed] [oracle: spt-fo3-malformed]
+
+A text that ends before all the points it promises: the numbers that aren't
+there read as 0 when the text still ends with its `}`; without the `}` some
+of them come from memory. A library reports an error for the second kind.
+[oracle: spt-malformed]
 
 How a curve is evaluated belongs to the growth specification.
 
@@ -162,7 +193,8 @@ How a curve is evaluated belongs to the growth specification.
 checking (the files have tag 1006 there), then an int, the number of maps.
 Then for each map: a 4-byte value the game skips (tag 1007 in the files), then
 the map's fields until tag 1008. After the last map, one more skipped 4-byte
-value (tag 1010 in the files). [decompiled] [file]
+value (tag 1010 in the files). [decompiled] [file] A negative number of maps
+is an error. [oracle: spt-malformed]
 
 | Tag | Value | Default | Meaning | Sources |
 | -- | -- | -- | -- | -- |
@@ -170,13 +202,13 @@ value (tag 1010 in the files). [decompiled] [file]
 | 4001 | vector | 0.8, 0.8, 0.8 | colour, before shading (spt-growth.md, *Leaf placement*) | [decompiled] [oracle: spt-leaf-lods] |
 | 4002 | float | 0.2 | colour variance (a draw between −4002 and 4002 added to 4001) and the weight of the outward direction in the leaf's normal | [decompiled] [oracle: spt-leaf-lods] |
 | 4003 | string |  | texture file name | [decompiled] [file] |
-| 4004 | vector | x 0.5, y 1 | the card's origin, as shares of its width and height | [decompiled] [oracle: spt-leaf-lods] |
-| 4005 | vector | x 0.12, y 0.12 | size, as a share of the tree size 2006 | [decompiled] [oracle: spt-leaves] |
-| 4006 | vector | x 10, y 10 | read, then overwritten by the scaled 4005 before growth: not used | [decompiled] |
+| 4004 | vector | 0.5, 1, 0 | the card's origin, as shares of its width and height | [decompiled] [oracle: spt-leaf-lods] |
+| 4005 | vector | 0.12, 0.12, 0 | size, as a share of the tree size 2006 | [decompiled] [oracle: spt-leaves] |
+| 4006 | vector | 10, 10, 0 | the size in units, used only when 2006 is 0 or less; otherwise the scaled 4005 replaces it before growth | [decompiled] [oracle: spt-malformed] |
 | 4007 | float |  | not used by the game | [decompiled] |
 
-Defaults apply to a map that doesn't give the field. The z of 4004 to 4006
-has no default. [decompiled]
+Defaults apply to a map that doesn't give the field.
+[oracle: spt-starting-values]
 
 ### 1011: general wind, ends with 1012
 
@@ -192,38 +224,65 @@ has no default. [decompiled]
 
 ## 7000: leaf LOD
 
-Not used by any shipped file; this section has no oracle. [decompiled]
+Not used by any shipped file. The facts come from the made-up file.
 
 Tag 7000, then an int: the number of LOD levels. Then LOD levels until tag
 7001\. More levels than the number is an error. A LOD level is tag 7002, then
 cards until tag 7003. A card is tag 7004, then fields until tag 7005:
+[decompiled] [oracle: spt-malformed]
 
-| Tag | Value | Sources |
-| -- | -- | -- |
-| 7006 | 8 bytes; the game keeps the first 4: the packed colour | [decompiled] |
-| 7007 | byte: group | [decompiled] |
-| 7008 | byte: shade | [decompiled] |
-| 7010 | vector: normal | [decompiled] |
-| 7011 | byte: map entry | [decompiled] |
-| 7012 | byte, read as a value from 0 to 1, the byte divided by 255: wind weight | [decompiled] |
-| 7013 | int: wind matrix input | [decompiled] |
-| 7015 | vector: centre | [decompiled] |
-| 7016 | float, not used by the game | [decompiled] |
+| Tag | Value | When absent | Sources |
+| -- | -- | -- | -- |
+| 7006 | 8 bytes; the game keeps the first 4: the packed colour, handed out as it is | white (4 bytes 255) | [decompiled] [oracle: spt-malformed] |
+| 7007 | byte: group | 0 | [decompiled] [oracle: spt-malformed] |
+| 7008 | byte: shade; no effect on anything the tree hands out | not known | [decompiled] [oracle: spt-malformed] |
+| 7010 | vector: normal | 0, 0, 0 | [decompiled] [oracle: spt-malformed] |
+| 7011 | byte: map entry | 0 | [decompiled] [oracle: spt-malformed] |
+| 7012 | byte, read as a value from 0 to 1, the byte divided by 255: wind weight | 0 | [decompiled] [oracle: spt-malformed] |
+| 7013 | int: wind matrix input | 0 | [decompiled] [oracle: spt-malformed] |
+| 7015 | vector: centre | 0, 0, 0 | [decompiled] [oracle: spt-malformed] |
+| 7016 | float, not used by the game |  | [decompiled] |
 
-Each card becomes one leaf of its level, with the values above; a card has
-no tangent or binormal of its own. A 7000 block turns off leaf growth: see
-the growth specification. [decompiled]
+Each card becomes one leaf of its LOD, with the values above. A 7000 block
+turns off leaf growth: see *The 7000 block* in
+[spt-growth.md](spt-growth.md). [decompiled] [oracle: spt-malformed]
+
+**How many leaf LODs.** The block's number is the number of leaf LODs until a
+9011 further on replaces it. Every shipped file gives 9011, so in practice
+it decides: [oracle: spt-malformed] [oracle: spt-fo3-malformed]
+
+- 9011 smaller than the block's LODs: only the first 9011 LODs are there.
+- 9011 larger: Oblivion has empty LODs after the block's, Fallout 3 crashes.
+  A library hands out empty LODs.
+- Fewer LODs than the block's number promises, and no 9011: the rest are
+  empty, in both games.
+
+**Edges:** [oracle: spt-malformed] [oracle: spt-fo3-malformed]
+
+- A negative number of LODs: both games ask for gigabytes of memory. A
+  library reports an error.
+- Number 0 without LODs: no leaves without 9011; with one, Oblivion's result
+  depends on what is in memory and Fallout 3 crashes.
+- A LOD without cards is an empty LOD.
+- A map entry past the leaf maps: Oblivion stops; Fallout 3 crashes, or hands
+  out what lies in memory. A library reports an error.
+- The block is only read straight after the header. Inside the header it is
+  an error. After any other block, or a second time, it is an unknown tag, so
+  reading stops there without an error.
 
 ## Blocks after the header
 
 Sizes in all tables of this part are confirmed by [oracle: spt-blocks], except
 for 12004, which no shipped file uses.
+What a field is when it's missing is in *Values a file doesn't give*.
 
 ### 8000: lighting, ends with 8001
 
 A material is 13 floats: three colours of three floats each, a fourth colour
 of three floats, and one more float. [decompiled] Which colour is which is a
-\[hypothesis\]: diffuse, ambient, specular, emissive, shininess.
+\[hypothesis\]: diffuse, ambient, specular, emissive, shininess. The branch
+material starts as 0.8, 0.2, 0, 0 and 0, OpenGL's own starting values for
+those five in that order, which speaks for it. [oracle: spt-starting-values]
 
 Growing a tree and building its geometry read only 8004 to 8007; with
 the branch lighting switched on in a shipped tree (8002 = 1), branch
@@ -259,7 +318,7 @@ Inside 9005:
 | 9007 | int: number of branch LODs | [decompiled] [oracle: spt-branch-lods] |
 | 9008 | float: share of branch weight the last branch LOD keeps | [decompiled] [oracle: spt-branch-lods] |
 | 9010 | float; 0 means 0.1: a pair of leaves merges when a draw between 0 and 1 is above it | [decompiled] [oracle: spt-leaf-lods] |
-| 9011 | int: number of leaf LODs | [decompiled] [oracle: spt-leaf-lods] |
+| 9011 | int: number of leaf LODs, also over a 7000 block's own number | [decompiled] [oracle: spt-leaf-lods] [oracle: spt-malformed] |
 | 9012 | float: share of branch weight the first branch LOD keeps | [decompiled] [oracle: spt-branch-lods] |
 | 9013 | float: randomness in which branches a LOD keeps | [decompiled] [oracle: spt-branch-lods] |
 | 9014 | float: branches heavier than (1 − 9014) of the heaviest come first | [decompiled] [oracle: spt-branch-lods] |
@@ -301,11 +360,13 @@ A sequence of objects. Each starts with its type's tag and has a position
 
 | Tag | Object | After the position | Sources |
 | -- | -- | -- | -- |
-| 12002 | sphere | 1 float: radius [hypothesis] | [decompiled] |
-| 12003 | capsule | 2 floats: radius, length [hypothesis] | [decompiled] |
-| 12004 | box | 3 floats | [decompiled] |
+| 12002 | sphere | 1 float: radius | [decompiled] [oracle: spt-physics-shapes] |
+| 12003 | capsule | 2 floats: radius, length upwards from the position | [decompiled] [oracle: spt-physics-shapes] |
+| 12004 | box | 3 floats: the full sizes along *x*, *y* and *z* | [decompiled] [oracle: spt-physics-shapes] |
 
-Running out of data inside this block is an error. [decompiled]
+What the games build from them is in [spt-in-play.md](spt-in-play.md). Only
+10 of the 149 shipped files have this block. [file] Running out of data
+inside this block is an error. [decompiled]
 
 ### 13000: fronds, ends with 13001
 
@@ -407,11 +468,105 @@ nothing here, and the tags that follow end reading as unknown tags.
 | Tag | Value | Sources |
 | -- | -- | -- |
 | 20002 | string | [decompiled] |
-| 20003 | flag | [decompiled] |
-| 20004 | flag | [decompiled] |
-| 20005 | 8 floats: four corners of two coordinates | [decompiled] |
+| 20003 | flag; no effect on the self-shadow coordinates | [decompiled] [oracle: spt-self-shadow-rectangle] |
+| 20004 | flag; likewise | [decompiled] [oracle: spt-self-shadow-rectangle] |
+| 20005 | 8 floats, four corners of two coordinates: the rectangle the self-shadow coordinates are mapped into (*Self-shadow coordinates* in [spt-growth.md](spt-growth.md)). Without it they aren't mapped | [decompiled] [oracle: spt-self-shadow-rectangle] |
 
 Running out of data inside this block is an error. [decompiled]
+
+## Values a file doesn't give
+
+Both games start a tree with these values, and a field that is missing keeps
+its own. Loading and growing use them like values from the file.
+[oracle: spt-starting-values] [oracle: spt-fo3-starting-values]
+
+| Where | Starts as |
+| -- | -- |
+| 1002 | 2001 1100, 2003 100, 2005 1200, 2006 50, 2007 0 |
+| A level | 6008 6, 6009 3, 6010 0.3, 6011 1, 6012 0.3, 6013 1, 6014 1, 6015 on, 6016 off |
+| 1004 | 3000 0.75, 3001 1, 3002 0.8, 3007 0.5, 3008 2, 3009 on, 3010 1 |
+| A leaf map | the table in *1004* |
+| 1011 | 5002 (−22.5, 22.5, 1), 5004 (0.5, 0.5, 0), 5005 0.25 |
+| 8000 | 8002, 8004, 8007 and 8008 0, 8006 0.5; 8003 as in *8000*; 8005 and 8009: 1 three times, 0.5 three times, then 0 |
+| 9000 | 9002 1, 9003 0.07, 9004 0.7, 9009 0.5 |
+| 9005 | 9007 6, 9008 0.5, 9010 0.3, 9011 4, 9012 1, 9013 0, 9014 0.05 |
+| 10000 | no quads; 10006 and 10007 off |
+| 11000 | 11002 1 |
+| 13000 | 13002 1, 13003 1, 13004 2, 13006 4, 13007 off, 13009 4, 13010 1, 13011 0, 13012 0, 13013 0.05, 14007 2, 14008 1; 13005 below |
+| A frond texture | the table in *13000* |
+| 15000, each entry | 15002 off, 15003 0 |
+| 16000, each entry | 16002 1, 16003 0 (no flares), 16004 1, 16005 30, 16006 10, 16007 1, 16008 0.5, 16009 0.25, 16010 0.3, 16011 0.1, 16012 1 |
+| 16013, 16014 | 444, 0 |
+| 18000 | 18002, 18003 and 18004 (0, 0, 0) |
+| 21000, 21001 | 1, 1 |
+
+Not in the table: the fields the game doesn't keep, 22000 (*Single values
+after the header*) and the strings, which start empty.
+
+**Curves** of a level have no starting curve. What growth does without them:
+[oracle: spt-malformed] [oracle: spt-fo3-malformed]
+
+- 6001, 6002, 6004, 6005, 6006 and 6007: every reading gives 0 and takes no
+  draw from the generator.
+- 6000, 6003 and 6017: both games crash when they grow a branch of that
+  level. A library reports an error. The leaf level doesn't read them.
+
+**The profile 13005** starts as the curve 0, 1, 0 (minimum, maximum,
+variance) with three points: [oracle: spt-malformed]
+
+| *x* | *y* | Tangent | Length |
+| -- | -- | -- | -- |
+| 0 | 0.00138887 | 0.337009, 0.941501 | 0.132767 |
+| 0.493215 | 0.998903 | 1, 0.00102074 | 0.23702 |
+| 1 | −6.24607 · 10⁻⁸ | 0.307222, −0.951638 | 0.126974 |
+
+## Files no game ships
+
+What the games do with files that a mod might bring. *Error* means the game's
+own error, *stops* that Oblivion ends on a failed range check, *endless* that
+growth never returns. For all of these a library reports an error, unless the
+last column says otherwise. [oracle: spt-malformed] [oracle: spt-fo3-malformed]
+
+| Case | Oblivion | Fallout 3 | Library |
+| -- | -- | -- | -- |
+| No 1002 or no 1014, but 15000 or 16000 with entries | error | error |  |
+| 0, −1 or 1 levels, and no 15000 and 16000 entries for more | stops when grown | crashes when grown |  |
+| 15000 or 16000 in a tree without levels, without entries | loads | loads | no error in reading |
+| No 1004, no 1009 or 0 leaf maps | grows, without leaves | the same | the same |
+| A single leaf map, and no quad for it, or as many | grows | the same | the same |
+| A single leaf map with three quads in 10002 | grows, but crashes when the leaves are asked for | the same |  |
+| A curve with a single point | see *Curves* in spt-growth.md | the same |  |
+| 6008 = −1 | endless | endless |  |
+| 6008 = 0 | rings of one vertex; the normals come from memory | the same | rings of one vertex, no strips |
+| 6008 = 1 | rings of two vertices, no strips | the same | the same |
+| 6009 ≤ 0 on a branch level | the branch isn't there, and neither are its children | the same | the same |
+| 6009 = 0 on the leaf level | the shortest distance between leaves is infinite or the minimum: see *Children* in spt-growth.md | the same | the same |
+| 6012 ≤ 0 | no children | the same | the same |
+| 2005 = −1 | error when grown | a seed from the clock |  |
+| 2006 ≤ 0 | grows; leaves use 4006 | the same | the same |
+| 9007 = 0 | stops when grown | crashes when grown |  |
+| 9007 = −1 | endless | endless |  |
+| 9011 = 0 | grows, without leaf LODs | the same | the same |
+| 9011 = −1 | runs out of memory | the same |  |
+| 13002 ≤ 0 | the trunk is a frond too | the same | the same |
+| 13003 other than 0 and 1 | error when grown | the same |  |
+| 13004 = 0 | no fronds | the same | the same |
+| 13004, 13006 or 13009 = −1 | endless | endless |  |
+| 13006 = 0 | no frond vertices | the same | the same |
+| 13009 = 0 | stops when grown | crashes when grown |  |
+| 13008 with a count of 0 or less, fronds on | stops when grown | grows | grows |
+| 14007 ≤ 0 | runs out of memory | the same |  |
+| 14008 = −1 | grows | endless |  |
+
+The frond rows only hold with fronds on (13007); with fronds off the values
+aren't used.
+
+**A file that ends early.** Oblivion stops, whatever is missing. Fallout 3
+gives its error, except that it doesn't check bytes and strings: it reads on
+into whatever is in memory behind the file. Both games accept a file whose
+last int or float is cut short, and take the missing bytes from memory. A
+library reports an error for all of them.
+[oracle: spt-malformed] [oracle: spt-fo3-malformed]
 
 ## Test cases
 
@@ -424,26 +579,31 @@ Running out of data inside this block is an error. [decompiled]
 | Unknown tag in the header | error | [decompiled] |
 | Unknown tag after the header | reading stops without an error; the tree is what was read so far | [decompiled] |
 | Unknown tag inside a block | error | [decompiled] |
-| A block with no fields (end tag right after the opening tag) | error, except 19000 | [decompiled] |
+| A block, level, leaf map, leaf card or frond texture with no fields (end tag right after the opening tag) | error, except 19000 | [oracle: spt-malformed] |
 | Empty 19000 block | not an error; reading continues to the next 19001 | [decompiled] |
 | Data ends inside a block | error | [decompiled] |
 | Data ends right after the header | a valid tree with no blocks after the header | [decompiled] |
 | String length 0 or negative | empty string, no bytes consumed | [decompiled] |
 | String length past the end of the data | error | [decompiled] |
 | Seed 0, 1, other | pick, keep, use (see spt-growth.md) | [decompiled] |
-| Level count 0 | no levels; 1015 must follow | [decompiled] |
+| Level count 0 or negative | no levels; 1015 must follow | [oracle: spt-malformed] |
 | Tag after the last level not 1015 | error | [decompiled] |
 | 15000 or 16000 with fewer or more entries than levels | error | [decompiled] |
 | 16000 entry tags out of order | error | [decompiled] |
 | Fields 1006, 1007, 1010 holding another number | skipped all the same | [decompiled] |
-| Leaf map without 4001 to 4006 | the defaults | [decompiled] |
-| Frond texture without 14003 to 14006 | the defaults | [decompiled] |
+| Leaf map without 4001 to 4006 | the defaults | [oracle: spt-malformed] |
+| Frond texture without 14003 to 14006 | the defaults | [oracle: spt-malformed] |
 | 9010 = 0 | read as 0.1 | [decompiled] |
 | 10003 quads with the flip setting on and off | every second number negated when on | [decompiled] |
 | Quad count 0 or negative | no quads | [decompiled] |
 | 20000 without a 10000 block before it | not read; reading stops at it | [decompiled] |
-| 12000 with sphere, capsule and box | 1, 2 and 3 sizes after the position | [decompiled] |
-| A 7000 block (none shipped) | read as described; more levels than its count is an error | [decompiled] |
+| 12000 with sphere, capsule and box | 1, 2 and 3 sizes after the position | [oracle: spt-physics-shapes] |
+| A 7000 block with one and two LODs, with and without 9011 | one leaf per card, bit-exact arrays | [oracle: spt-malformed] [oracle: spt-fo3-malformed] |
+| A 7000 block with more LODs than its number, a card without fields, or inside the header | error | [oracle: spt-malformed] |
+| A 7000 block with number 2 and one LOD | the second LOD is empty | [oracle: spt-malformed] |
+| Each number left out of the made-up file, one at a time | the starting value; bit-exact growth | [oracle: spt-malformed] [oracle: spt-starting-values] |
+| Each field and block given twice | the later value; a list replaced | [oracle: spt-malformed] |
+| Curves cut short, without points, with words or huge numbers | as *Curves* says | [oracle: spt-malformed] |
 | 22000 in one file | the setting applies to all trees read afterwards | [decompiled] [oracle: spt-missing-blocks] |
 | No 16013 block | seed 444 | [oracle: spt-missing-blocks] |
 | No 11000 block | wind level 1 | [oracle: spt-missing-blocks] |

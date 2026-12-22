@@ -1,0 +1,11 @@
+# libspt oracle cases
+# generator: re/libspt_re/billboards.py (spt-lod-alpha-test)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+lod_alpha	drawn	blending	alpha_test	comparison	reference
+84	1	0	1	greater	84
+85	1	0	1	greater	85
+128	1	0	1	greater	128
+200	1	0	1	greater	200
+254	1	0	1	greater	254
+255	0	0	1	greater	254
+84	1	0	1	greater	84

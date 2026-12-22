@@ -1,0 +1,14 @@
+# libspt oracle cases
+# generator: re/libspt_re/fo3_play.py (spt-fo3-missing-blocks)
+# exe-sha256: c3f97c2255fa041a851c17cf372d69aaadd8694e2dc4230ba556001bbfbd2f3e
+file	removed_block	previous_flag_22000	flare_seed	fade_offset	vertices	positions_sha256	wind_weights_sha256
+obl/treeblacklocust.spt			13886	0.049999997	2270	1702ea0b9fd4c0e4	cbfb913de39cfec2
+obl/treeblacklocust.spt		1	13886	0.049999997	2270	1702ea0b9fd4c0e4	cbfb913de39cfec2
+obl/treeblacklocust.spt	16013		444	0.049999997	2270	c238dbfa901493ea	cbfb913de39cfec2
+obl/treeblacklocust.spt	16013	1	444	0.049999997	2270	c238dbfa901493ea	cbfb913de39cfec2
+obl/treeblacklocust.spt	11000		13886	0.049999997	2270	1702ea0b9fd4c0e4	d13e08d6e645b739
+obl/treeblacklocust.spt	11000	1	13886	0.049999997	2270	1702ea0b9fd4c0e4	d13e08d6e645b739
+obl/treeblacklocust.spt	16014		13886	0	2270	1702ea0b9fd4c0e4	cbfb913de39cfec2
+obl/treeblacklocust.spt	16014	1	13886	0	2270	1702ea0b9fd4c0e4	cbfb913de39cfec2
+obl/treeblacklocust.spt	22000		13886	0.049999997	2270	1702ea0b9fd4c0e4	cbfb913de39cfec2
+obl/treeblacklocust.spt	22000	1	13886	0.049999997	2270	1702ea0b9fd4c0e4	61f238cb6e8ed495

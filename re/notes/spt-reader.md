@@ -149,8 +149,8 @@ leaf `0x00c7d080` (10 args; tilt constant `0x0101fce8` = double of float
 60/57.29578). Curves: reading `0x00c6c1f0`, spread `0x00c6c7f0`, uniform
 `0x00c7e990` (x87, unrounded in st0), table `0x00c6bc70(500)` with Bézier
 inlined, parse `0x00c6c360`; curve object table at +0x30. Children: count
-`cvttss2si` at `0x00c7c774`, section lookup `0x00c7c840` keeps the last found
-index in a local (initialised 0 before the loop), first-child range with
+`cvttss2si` at `0x00c7c774`, section lookup `0x00c7c840` keeps the found
+index in a local (set to 0 for every child at `0x00c7c787`), first-child range with
 0.85 `0x00f529ec` / 0.95 `0x00f661bc`. Math: acos `0x00d89c90`, cos
 `0x00d8a1b0`, sin `0x00d8a370`. Found by counting call targets during
 pine01's growth (73 branches, 295 sections) and `ret` sizes.
