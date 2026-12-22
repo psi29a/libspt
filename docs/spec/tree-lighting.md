@@ -1,0 +1,328 @@
+# How the games light a grown tree
+
+|  |  |
+| -- | -- |
+| Specification version | 1 |
+| Games | Oblivion, Shivering Isles, Fallout 3; the shaders of New Vegas |
+
+What Oblivion and Fallout 3 compute for each pixel of a grown tree's branches
+and leaves, what their unused frond shaders compute, and which set of shaders
+each graphics card gets. [spt-in-play.md](spt-in-play.md) covers where the
+vertices go (wind, leaf cards) and the distant billboards. A library that only
+grows trees needs none of this; an engine that wants the games' look does.
+
+## Sources
+
+Tags as in [README.md](README.md). In this document:
+
+- **[game]**: the compiled shaders in the games' `Data\Shaders` folder and the
+  games' settings.
+- **[decompiled]**: read in the executables of Oblivion and Fallout 3.
+- **[observed]**: a `RendererInfo.txt` that Oblivion wrote on a card with an
+  AMD driver.
+- **[oracle: spt-branch-pixels]**, **[oracle: spt-fo3-branch-pixels]**: every
+  way to draw a branch below except the shadow receiver, the games' vertex and
+  pixel shaders run one after the other on chosen inputs.
+- **[oracle: spt-leaf-pixels]**, **[oracle: spt-fo3-leaf-pixels]**: the same
+  for leaves.
+- **[oracle: spt-frond-pixels]**, **[oracle: spt-fo3-frond-pixels]**: the
+  frond shaders, vertex and pixel separately.
+- **[oracle: spt-attenuation-map]**, **[oracle: spt-fo3-attenuation-map]**:
+  texels of the attenuation texture, made by the games' code.
+- **[oracle: spt-shader-package]**, **[oracle: spt-fo3-shader-package]**: the
+  package each game's code chooses.
+
+The shaders were run in double precision, from every package numbered 2 and
+up. In the tables, `clamped` and `old` are packages 2 to 9, `high_range` and
+`light`, `new` and `pixel` packages 10 to 19 (*Shader packages*). Shaders that differ
+between packages of one group gave the same result to 1e-9.
+
+## Words used here
+
+- *clamp(x)*: *x* limited to 0…1.
+- *unit(v)*: *v* divided by its length.
+- Light directions point toward the light.
+- *P* is the vertex position after wind, in the tree's space; the light
+  positions and directions and the camera position are in that space too.
+- Colours multiply component by component.
+
+## Shader packages
+
+Each game ships its shaders compiled several times, as
+`shaderpackageNNN.sdp`, and loads one package. Oblivion has 001 to 019,
+Fallout 3 has 002, 003, 004, 006, 007 and 009 to 019. New Vegas ships the same
+16 files as Fallout 3, byte for byte. [game]
+
+Three things make a difference for trees: [game]
+
+| Packages | Light on branches | Sun dimmer on leaves | Fog |
+| -- | -- | -- | -- |
+| 1 (Oblivion only) | shader model 1, not specified here | no |  |
+| 2 to 9 | *clamped* | no | linear in Oblivion, a power in Fallout 3 |
+| 10 to 19 | *high range* | yes | the same |
+
+For branches and leaves, all other differences between packages within a group
+change the order of the instructions but not the result (*Fronds* has theirs). [oracle: spt-branch-pixels] \[oracle:
+spt-fo3-branch-pixels\] [oracle: spt-leaf-pixels] \[oracle:
+spt-fo3-leaf-pixels\]
+
+### Which package a game loads
+
+Both games use one rule. [decompiled] [oracle: spt-shader-package] \[oracle:
+spt-fo3-shader-package\] The inputs are the pixel and vertex shader versions
+the card reports, the file name of its driver, the number of instruction slots
+it reports for pixel shader 2.x, and whether high dynamic range (HDR) is on.
+
+1. If either shader version is 0, no package fits (0).
+2. If either is 1, or `bForce1XShaders` (`[Display]`) is on: package 1.
+3. Otherwise by the driver's file name, in any case of letters:
+
+| Driver name starts with | Slots | No HDR | HDR | HDR, long shaders |
+| -- | -- | -- | -- | -- |
+| `nv` | up to 96 | 5 | 5 | 5 |
+| `nv` | more than 96 | 3 (4 with long shaders) | 10 | 12 |
+| `ati` | up to 96 | 8 | 8 | 8 |
+| `ati` | more than 96 | 6 (7 with long shaders) | 14 | 16 |
+| anything else | any | 2 | 2 | 2 |
+
+With HDR, packages 10, 12, 14 and 16 become 11, 13, 15 and 17 when the card
+can filter half-float textures.
+
+*Long shaders* means more than 255 slots in Oblivion, and in Fallout 3
+pixel and vertex shader version 3 or higher.
+
+HDR is on when `bDoHighDynamicRange` (`[BlurShaderHDR]`) is on and the card
+can blend into half-float textures; Oblivion also needs
+`bDoImageSpaceEffects` (`[Display]`). Shader versions below 2 turn it off.
+[decompiled]
+
+So a current card with HDR gets 13 with an NVIDIA driver, 17 with an AMD one,
+and 2 with any other, such as Intel's. On an AMD card with 512 slots, HDR and
+filtering, Oblivion reports package 17. [observed] Packages 9, 18
+and 19 are never chosen. [decompiled] In Fallout 3 the rule can also give 1, 5 and 8, which don't
+ship. [game] Each game writes its choice to `RendererInfo.txt` as `Shader Package`. [decompiled] [observed]
+
+A driver's name decides this, not its abilities, so an engine that wants one
+look should take 10 to 19, which NVIDIA and AMD cards get with HDR on.
+
+## Branches
+
+### Inputs
+
+| Input | What the games put in |
+| -- | -- |
+| base | the branch texture at the pixel |
+| bump | the normal map at the pixel (spt-in-play.md, *Drawing branches*), a flat one (128, 128, 255) if there is none |
+| shade | the branch vertex colour's green byte / 255 |
+| ambient | the ambient light's colour · the light's dimmer |
+| sun | the sun's colour · its dimmer; with HDR also times `fSunlightDimmer:BlurShaderHDR` (1.3) |
+| each point light | its colour · its dimmer · its fade; position and radius |
+| gloss | 4, the glossiness of the engine's own default material |
+| fade | the material's alpha, 1 for a tree that isn't fading |
+
+All [decompiled].
+
+The file's
+materials for branches, leaves and fronds (8003, 8005 and 8009) never reach a
+shader: the games give trees no material from the file, so the renderer falls
+back to its default, whatever 8003 says about shininess. [decompiled] The games also set 8004 to dynamic leaf lighting before growth
+(spt-growth.md, *What the games set before growth*), so nothing that only
+works in static lighting shows in play. [decompiled]
+
+The *shade* is where the colours of the branch vertices end up: 1 when branch
+dimming is 0, darker with the tree record's branch dimming (spt-in-play.md,
+*Branch colours*). Both games copy that byte into each branch vertex, next to
+the wind weight and wind matrix, and turn its use on. [decompiled] The shader
+multiplies the texture by it. [game]
+
+### Formulas
+
+*T*, *B* and *N₀* are the vertex's tangent, binormal and normal. For each light
+with direction *L* (for a point light at *Q*, *L* = unit(*Q* − *P*)), and with
+the camera at *E*: [oracle: spt-branch-pixels] [oracle: spt-fo3-branch-pixels]
+
+1. *n* = unit(2 · (bump.rgb − 0.5)).
+2. *l* = unit(*T* · *L*, *B* · *L*, *N₀* · *L*); *d* = *n* · *l*.
+3. *H* = unit(*L* + unit(*E* − *P*)); *h* = unit(*T* · *H*, *B* · *H*, *N₀* · *H*).
+4. Attenuation *a* = max(1 − |*Q* − *P*|² / radius², 0) for a point light, 1
+   for the sun.
+5. Shadow *s* = 1 + mask · (shadow map.rgb − 1) for the sun when shadows are
+   drawn, else 1.
+6. Diffuse = colour · clamp(*d*) · *a* · *s*. In packages 2 to 9, colour ·
+   clamp(*d*) is limited to 1 before the other two factors.
+7. Shine *g* = bump.alpha · clamp(*n* · *h*)^gloss. When *d* ≤ 0.2, *g* is
+   multiplied by max(*d* + 0.5, 0), so the highlight drops by almost a third
+   at once at *d* = 0.2 and is gone at *d* = −0.5.
+8. Specular = clamp(colour · *g* · *a*) · *s*.
+
+*L*, *H* and the point light's offset are computed per vertex and
+interpolated. Per pixel, point lights' *l* and every *h* are brought back to
+length 1, the sun's *l* only in the separate specular passes. [game]
+
+The pixel of an ordinary branch is then: [oracle: spt-branch-pixels] \[oracle:
+spt-fo3-branch-pixels\]
+
+1. light = max(ambient + sum of the diffuse terms, 0). Packages 2 to 9 limit it
+   to 1 as well.
+2. colour = light · base.rgb · shade + sum of the specular terms.
+3. Fog: colour + *f* · (fog colour − colour), with *f* = 1 − clamp((end −
+   distance) / (end − start)). Fallout 3 then raises *f* to the fog's power. The
+   distance is from the camera to the vertex.
+4. alpha = base.alpha · fade.
+
+Fallout 3 differs in two more ways: [oracle: spt-fo3-branch-pixels]
+
+- When fade is below 1, it drops pixels whose texture alpha is below a
+  reference value.
+- The sun's specular in this pass is multiplied by one more number per light
+  before the clamp. What sets it wasn't followed.
+
+### Attenuation texture
+
+The games read *a* from a 128 × 128 texture they make at start-up. Texel (*x*,
+*y*) holds floor(255 · min(*u*² + *v*², 1)) in all three channels, with *u* =
+|*x* − 63.5| / 63.5 and *v* the same of *y*. [oracle: spt-attenuation-map]
+[oracle: spt-fo3-attenuation-map] The shader reads it twice, at the first two
+coordinates of (*Q* − *P*) / radius · ½ + ½ and at (the third, ½), and takes
+clamp(1 − first − second). [game] That is the formula of step 4 in steps of
+1/255; the oracles of the shaders use the formula itself. Fallout 3's additive
+specular computes it without the texture. [game]
+
+### Passes
+
+With at most one point light, a branch is drawn once, with everything above in
+one pass, provided that: [decompiled]
+
+- the specular fade (below) is exactly 1, and
+- there isn't both a point light and a shadow.
+
+Oblivion ships no pixel shader for a highlight, a point light and a shadow
+together, and its code never asks for it. [game] [decompiled] Fallout 3 ships
+one. [game]
+
+Otherwise the games split the work: [decompiled]
+
+1. With at most one point light: the pass above without specular. With two or
+   more: a pass without the texture (ambient, sun and the first two lights),
+   then the other lights two or three at a time, added; then the texture
+   times shade, multiplied onto the result. The fog can't be part of these;
+   a shader ships that draws the fog colour with *f* as its alpha. [game]
+2. The specular terms, one pass for the sun and then the point lights, added.
+   Oblivion draws one light per pass, Fallout 3 up to three.
+
+The added passes draw only where the branch is already the nearest surface,
+and don't write depth. [decompiled] Their pixels, before blending: \[oracle:
+spt-branch-pixels\] [oracle: spt-fo3-branch-pixels]
+
+| Pass | rgb | alpha |
+| -- | -- | -- |
+| light without texture | ambient + diffuse terms, not limited | base.alpha |
+| two or three point lights | sum of the diffuse terms; at most 1 in packages 2 to 9 | 1 |
+| sun specular | clamp(colour · *g* · *s*) | sum of the three before the clamp |
+| one point light's specular | clamp(colour · *g* · *a*) | sum of the three before the clamp |
+| two or three lights' specular, Fallout 3 | clamp(sum of colour · *g* · *a*) | clamp(sum of *g* · *a*) |
+
+An engine that lights a pixel in one go should use the single-pass formula
+with every light in its sums.
+
+- Specular is drawn only if the normal map's file has an alpha channel and the
+  sun isn't black. [decompiled]
+- In Oblivion the specular fade falls from 1 to 0 as the camera's distance to
+  the object, less its radius, goes from `fSpecularLOD1:Display` (500) to
+  `fSpecularLOD2:Display` (800). It multiplies the light colour of the separate
+  specular passes. [decompiled] [game]
+- The sun's shadow on a tree is the game's canopy shadow map. Shaders with
+  shadow run only when there is one and the package isn't 1. [decompiled]
+- Branches aren't blended. Oblivion draws them without an alpha test.
+  [decompiled]
+
+## Leaves
+
+A leaf is drawn in one pass, lit per vertex. The normal, the wind and the
+corner of the card are in spt-in-play.md, *Drawing leaves*. The *leaf lighting
+adjustment* is its step 5: it pulls the leaf's normal toward the card corner by
+the record's first value, so that a card is lit as if it were curved.
+
+With *n* that normal, *h* the leaf's shade (the fraction in the third vertex
+number) and the first point light if there is one: \[oracle:
+spt-leaf-pixels\] [oracle: spt-fo3-leaf-pixels]
+
+1. light = (clamp(*n* · sun direction) · sun · dimmer + ambient) · *h*. The
+   dimmer isn't there in packages 2 to 9.
+2. If the tree has a point light at *Q*, add clamp(*n* · unit(*Q* − *P*)) ·
+   colour · (1 − clamp(|*Q* − *P*| / radius)²). **This part isn't multiplied
+   by *h***, so a lamp lights the dark inside of a crown as brightly as the
+   outside.
+3. The pixel is texture.rgb · light, then blended toward the fog colour as for
+   branches; alpha = the texture's alpha.
+
+There is no normal map, no specular and no shadow on leaves. [game] The dimmer
+is `fTreeDimmer:BlurShaderHDR` (1.2), where branches use `fSunlightDimmer`.
+[decompiled] [game]
+
+Only the first point light counts, however many reach the tree. Fog is
+computed only if the tree's bounding sphere reaches past the fog's start.
+[decompiled]
+
+Alpha test: greater than the LOD's value (spt-in-play.md, *LOD in play*). With
+`bTransparencyMultisampling` (`[Display]`) and multisampling on, Fallout 3 uses
+leaf shaders that return twice the texture's alpha and the same colour.
+[decompiled] [oracle: spt-fo3-leaf-pixels]
+
+## Fronds
+
+**Neither game can draw a frond.** Both make the frond shader at start-up, but
+Oblivion never makes geometry for it and never asks for that shader again, and
+in Fallout 3 nothing creates the property that would select it. [decompiled]
+No setting changes that. [decompiled]
+
+The shaders ship all the same. The vertex shader's light, with the vertex colour *c*
+and no point light: [oracle: spt-frond-pixels] \[oracle:
+spt-fo3-frond-pixels\]
+
+- light = (clamp(*n* · sun direction) · sun · dimmer + ambient) · *c*. Again
+  the dimmer is only in packages 10 to 19.
+
+With a point light, *k* = clamp(*n* · unit(*Q* − *P*)) and:
+
+- light = (*k* · sun · dimmer + ambient) · *c* + *k* · point colour · (1 −
+  clamp(|*Q* − *P*| / radius)²).
+
+So the sun then shines from the point light's direction, which looks like a
+mistake nobody saw, as nothing uses it. [hypothesis] A viewer should use the
+sun's own direction there.
+
+The pixel shaders of packages 2 and up don't fit these vertex shaders. The
+vertex shaders write the light to the second texture coordinate and the fog to
+the third; the pixel shaders read the light from the vertex colours, which
+nothing writes, and the fog from the second coordinate. [game] In packages 2 to
+9 they compute texture · colour 1, in 10 to 19 texture · (colour 1 + colour 2 ·
+dimmer), then the fog blend; alpha is the texture's. \[oracle:
+spt-frond-pixels\] [oracle: spt-fo3-frond-pixels]
+
+To draw fronds, for a mod or a viewer, use texture.rgb · light with the light
+of the first formula, plus the point light as on leaves, then the fog. No game
+shows what it should look like, so this is a choice, not a fact. [hypothesis]
+
+## Test cases
+
+| Case | Expected | Source |
+| -- | -- | -- |
+| Every branch pass on 14 inputs each, both package groups | rgba within 2e-6 | [oracle: spt-branch-pixels] [oracle: spt-fo3-branch-pixels] |
+| Bright sun (over 1) on a branch | above 1 in packages 10 to 19, limited in 2 to 9 | [oracle: spt-branch-pixels] |
+| Faded branch in Fallout 3, texture alpha below the reference | dropped | [oracle: spt-fo3-branch-pixels] |
+| Leaves with and without fog and a point light | light and pixel within 1e-4 | [oracle: spt-leaf-pixels] [oracle: spt-fo3-leaf-pixels] |
+| Leaf with shade 0 next to a point light | lit by the point light alone | step 2 of *Leaves* |
+| Fronds with and without fog and a point light | within 2e-6 | [oracle: spt-frond-pixels] [oracle: spt-fo3-frond-pixels] |
+| Attenuation texture, 324 texels | exact | [oracle: spt-attenuation-map] [oracle: spt-fo3-attenuation-map] |
+| Shader package for 43 cards and four settings | the same number | [oracle: spt-shader-package] [oracle: spt-fo3-shader-package] |
+
+## Open questions
+
+- How the canopy shadow map and its mask are drawn, and the pass that puts other
+  objects' shadows on a tree. Both are general rendering, not tree code.
+- The number that multiplies the sun's specular in Fallout 3, and the
+  reference value of its test on fading trees.
+- Package 1, for shader model 1 cards.
+- Which package New Vegas chooses. Its shaders are Fallout 3's, but its
+  executable is encrypted and wasn't read.
