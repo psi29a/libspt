@@ -25,6 +25,7 @@ dependencies = [
   "unicorn>=2.1.4",
 ]
 scripts.spt-billboard-oracles = "libspt_re.billboards:main"
+scripts.spt-billboard-range-oracles = "libspt_re.billboard_range:main"
 scripts.spt-exe = "libspt_re.exe:main"
 scripts.spt-fo3-oracles = "libspt_re.fo3_oracles:main"
 scripts.spt-fo3-play-oracles = "libspt_re.fo3_play:main"

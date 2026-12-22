@@ -17,7 +17,7 @@ spt-in-play.md.
 | -- | -- |
 | 1 | First version |
 | 2 | Alpha test, blending and mipmap bias |
-| 3 | An oracle for the placed corners; the fog |
+| 3 | An oracle for the placed corners; the fog; which blocks are loaded, and that level 4 never is |
 
 ## Sources
 
@@ -34,7 +34,7 @@ All numbers little-endian; an int is 32 bits, a float an IEEE single.
 - `Meshes\Landscape\LOD\<worldspace>\Trees\TreeTypes.lst`: the tree types.
 - `Meshes\Landscape\LOD\<worldspace>\Trees\<worldspace>.Level<n>.X<x>.Y<y>.DTL`:
   the trees of one block of the worldspace's distant land, *n* its level
-  (the shipped files use 4 and 8) and (*x*, *y*) its corner. [decompiled]
+  (the shipped files use 4 and 8, the game only 8) and (*x*, *y*) its corner. [decompiled]
   [file]
 - The texture: one atlas for every type,
   `Textures\Landscape\Trees\TreeSwampLOD.dds` for a worldspace whose name
@@ -76,6 +76,29 @@ trees, then that many records of 32 bytes: [decompiled] [file]
 A type may appear in more than one group of a file. Bytes after the last
 group are ignored; 37 of the 75 shipped files have some. [decompiled] [file]
 
+### Which blocks are loaded
+
+- **Only blocks of level 8 are ever loaded.** The distant land is a tree of
+  squares, each split into four of half the size, and trees belong to the squares
+  of 8 × 8 cells. Larger ones pass the question on to their quarters, smaller ones
+  are never asked. [oracle: spt-fo3-distant-tree-loading]
+- A square of level 8 has its trees while *d* < `fTreeLoadDistance`, and drops
+  them as soon as *d* ≥ that. *d* is the horizontal distance from the viewer to
+  the square, 0 inside it: √(*a*² + *b*²), with *a* and *b* the distances outside
+  it along *x* and *y*. Height plays no part, and there is no margin between
+  loading and dropping. [oracle: spt-fo3-distant-tree-loading]
+- The square is 8 · 4096 = 32,768 units wide, from the corner in the file's
+  name. [oracle: spt-fo3-distant-tree-loading]
+- `fTreeLoadDistance` (`[TerrainManager]`) is 0, 25,000, 26,000 or 40,000 in the
+  shipped quality settings, low to very high. At 0 there are no distant trees.
+  `bUseDistantTrees` turns them off as well. [game] [decompiled]
+- The four level 4 files, all of `dcworld09`, are therefore leftovers. They
+  hold 163 trees, and **each of them is also in that worldspace's level 8 files**
+  (which hold 186), of the same type; 158 differ only in rotation. A reader
+  that draws both levels draws these trees twice. [file]
+- No tree is in two blocks of one level. Two Wasteland trees stand outside their
+  block's square; they come and go with the block. [file]
+
 ## Drawing
 
 [decompiled] [game]
@@ -113,11 +136,11 @@ group are ignored; 37 of the 75 shipped files have some. [decompiled] [file]
 | A tree whose reference is loaded | not drawn | [decompiled] |
 | Trees with several rotations and scales, and scale 0 | corners within single-precision rounding; all at the position | [oracle: spt-fo3-distant-tree-corners] |
 | Texture alpha 128 and 129 | dropped, kept | [oracle: spt-fo3-billboard-alpha-test] |
+| Viewers around a block at three load distances, also exactly at the distance | loaded only when nearer | [oracle: spt-fo3-distant-tree-loading] |
+| A level 4 block | never loaded | [oracle: spt-fo3-distant-tree-loading] |
 | A worldspace named DLC4… | the swamp atlas | [decompiled] |
 
 ## Open questions
 
-- When the game loads which level of blocks (distance and level choice
-  belong to its distant-land system, not to the tree files).
 - What the extra bytes after the groups were for; the game doesn't read
   them.
