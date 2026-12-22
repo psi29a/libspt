@@ -346,3 +346,12 @@ physics engine. fTreeSizeConversion (`0x00b39e18`, `0x01105078`) is filled by
 start-up code that the emulator doesn't run: the oracle sets 10. Object lists
 `0x00789d40` / `0x00c634f0`. Only a capsule's top depends on the x87's
 precision.
+
+## Record rules (oracle `record_rules.py`)
+
+`0x00560ac0` and `0x006cbaa0` run whole, with the setters, the header reader
+(`0x0078a890`, `0x00c64520`) and the texture requests (`0x00442890`; Fallout 3
+`0x006dd9a0` and slot 0x94 of a texture set) replaced. The branch's folder is cut
+by the header reader, which the oracle replaces. Normal map names: `0x007b4160`,
+`0x00b606a0`. Shared trees: `0x0055ed30` and `0x006cae90` with their own maps,
+only the new tree (`0x00560960`, `0x006cb6f0`) made by the oracle.

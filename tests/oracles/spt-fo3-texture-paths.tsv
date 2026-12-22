@@ -1,0 +1,9 @@
+# libspt oracle cases
+# generator: re/libspt_re/record_rules.py (spt-fo3-texture-paths)
+# exe-sha256: c3f97c2255fa041a851c17cf372d69aaadd8694e2dc4230ba556001bbfbd2f3e
+branch_texture	icon	model	branch_path	normal_map_path	leaf_path	billboard_path
+PineBark.tga	PineLeaves.dds	\TreePine.spt	Textures\Trees\Branches\PineBark.dds	Data\Textures\Trees\Branches\PineBark_n.dds	Textures\Trees\Leaves\PineLeaves.dds	Textures\Trees\Billboards\TreePine.dds
+Pine_Bark.tga	sub\Pine.dds	\sub\Tree.Pine.spt	Textures\Trees\Branches\Pine_Bark.dds	Data\Textures\Trees\Branches\Pine_n.dds	Textures\Trees\Leaves\sub\Pine.dds	Textures\Trees\Billboards\sub\Tree.dds
+bark.targa	leaves	TreePine.spt	Textures\Trees\Branches\bark.tadds	Data\Textures\Trees\Branches\bark_n.tadds	Textures\Trees\Leaves\leaves	Textures\Trees\BillboardsTreePine.dds
+bark	leaves.dds	\TreePine	Textures\Trees\Branches\bdds		Textures\Trees\Leaves\leaves.dds	Textures\Trees\Billboards\TreePine
+BARK.DDS	Leaves.DDS	\sub.d\TreePine.spt	Textures\Trees\Branches\BARK.dds	Data\Textures\Trees\Branches\BARK_n.dds	Textures\Trees\Leaves\Leaves.DDS	Textures\Trees\Billboards\sub.dds

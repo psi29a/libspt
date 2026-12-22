@@ -1,0 +1,16 @@
+# libspt oracle cases
+# generator: re/libspt_re/record_rules.py (spt-record-values)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+ini_branch_dimming	ini_leaf_dimming	ini_corner_bend	ini_least_bud_angle	ini_greatest_bud_angle	record_branch_dimming	record_leaf_dimming	record_corner_bend	record_least_bud_angle	record_greatest_bud_angle	used_branch_dimming	used_leaf_dimming	used_corner_bend	used_least_bud_angle	used_greatest_bud_angle
+-1	-1	-1	-1	-1	0.5	0.75	1	10	40	0.5	0.75	1	10	40
+-1	-1	-1	-1	-1	0	1	0	0	90	0	1	0	0	90
+-1	-1	-1	-1	-1	-0.25	1.25	-2	20	10					
+-1	-1	-1	-1	-1	1.0000001	-0	250	30	30		-0	250	30	30
+-1	-1	-1	-1	-1	0.5	0.75	1	-1	40	0.5	0.75	1		
+-1	-1	-1	-1	-1	0.5	0.75	1	10	90.5	0.5	0.75	1		
+0.25	0.125	3	5	60	0.5	0.75	1	10	40	0.25	0.125	3	5	60
+0	1	0	0	90	0.5	0.75	1	10	40	0	1	0	0	90
+1.5	1.0000001	-0.5	60	5	0.5	0.75	1	10	40	0.5	0.75	1	10	40
+-1	-1	-1	5	-1	0.5	0.75	1	10	40	0.5	0.75	1	10	40
+-1	-1	-1	5	95	0.5	0.75	1	10	40	0.5	0.75	1	10	40
+2	2	-1	95	95	-1	2	-1	95	95					

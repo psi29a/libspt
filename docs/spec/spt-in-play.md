@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 3 |
+| Specification version | 4 |
 | Games | Oblivion, Shivering Isles, Fallout 3 |
 
 What Oblivion and Fallout 3 do with a `.spt` tree outside the tree's own
@@ -21,6 +21,7 @@ games needs the rest.
 | 1 | First version |
 | 2 | Distant billboards: placement, lighting, fog, fade, alpha test and mipmap bias |
 | 3 | Oracles for the physics shapes and the billboards' sizes, fade and cells, and Fallout 3's for growth in play; the alpha test of grown trees; trees are shared by record, not by file; leaf vertices, texture names, wind over time and wind on turned trees |
+| 4 | Oracles for the billboards' blending, mipmap bias and city settings, the stand-in, the record's values, texture names and shared trees; when the stand-in comes and goes; which lights rule out the second mipmap bias |
 
 ## Sources
 
@@ -60,6 +61,23 @@ Tags as in [README.md](README.md). In this document:
 - **[oracle: spt-billboard-alpha-test]**: the alpha test Oblivion's code sets
   up for the stand-in billboard.
 
+- **[oracle: spt-billboard-blending]**, **[oracle: spt-billboard-mipmap-bias]**,
+  **[oracle: spt-billboard-passes]**: Oblivion's code making the billboards'
+  blending and alpha test per shader model; its drawing code run with a
+  Direct3D device that records every sampler setting; and its choice of
+  drawing passes for a plain object, a stand-in and a tree branch.
+
+- **[oracle: spt-billboard-stand-in]**: Oblivion starting to load a tree and
+  putting it in place, for every state of its reference.
+
+- **[oracle: spt-billboard-city]**: the distant grid in worldspaces with and
+  without a parent, with both sets of settings.
+
+- **[oracle: spt-record-values]**, **[oracle: spt-texture-paths]**,
+  **[oracle: spt-tree-sharing]**, and the same names with `spt-fo3-`: each
+  game's code taking the record's values and INI overrides, naming a tree's
+  textures, and answering a series of requests for trees.
+
 - **[oracle: spt-lod-alpha-test]**, **[oracle: spt-fo3-lod-alpha-test]**: each
   game's code giving a part of a grown tree a series of alpha-test values.
 
@@ -83,10 +101,12 @@ Tags as in [README.md](README.md). In this document:
 - The games keep at most one grown tree per tree record. The first reference
   that needs the record's tree has it grown with its seed. Every later
   reference of the same record shows that same tree, even when its own seed
-  is different, for as long as the game keeps the tree. [decompiled] Both
-  games do this. [decompiled]
+  is different. Both games do this. [oracle: spt-tree-sharing]
+  [oracle: spt-fo3-tree-sharing] That lasts for as long as the game keeps the
+  tree. [decompiled]
 - Trees are kept by record, not by file: two records that name the same file
-  have a tree each, grown with their own seeds. [decompiled]
+  have a tree each, grown with their own seeds. [oracle: spt-tree-sharing]
+  [oracle: spt-fo3-tree-sharing]
 - So in play, a record's references don't vary in shape, only in where they
   stand, how they turn and how they are scaled. Which seed wins depends on
   which reference loads first. [decompiled]
@@ -96,20 +116,23 @@ Tags as in [README.md](README.md). In this document:
 The tree record (TREE) has a block of eight 32-bit values (CNAM) and two
 floats (BNAM). [game] Before growth the games apply four of them; each
 also has an INI override in `[SpeedTree]`, used when it is in range, else
-the record's value. [decompiled]
+the record's value. [oracle: spt-record-values]
+[oracle: spt-fo3-record-values]
 
 | Record value (CNAM) | INI override, valid range | What it changes | Sources |
 | -- | -- | -- | -- |
-| 1st float | `fTreeForceCS`, 0 or more | the leaf normals' bend toward the card's corner (*Leaf drawing*, *b*) | [decompiled] [game] |
-| 2nd and 3rd float | `fTreeForceMinBudAngle`, `fTreeForceMaxBudAngle`; both used only when 0 ≤ min ≤ max ≤ 90, else both from the record, which must then satisfy the same | nothing: stored with the tree and never read | [decompiled] |
+| 1st float | `fTreeForceCS`, 0 or more | the leaf normals' bend toward the card's corner (*Leaf drawing*, *b*) | [decompiled] [game] [oracle: spt-record-values] |
+| 2nd and 3rd float | `fTreeForceMinBudAngle`, `fTreeForceMaxBudAngle`; both used only when 0 ≤ min ≤ max ≤ 90, else both from the record, which must then satisfy the same | nothing: stored with the tree and never read | [decompiled] [oracle: spt-record-values] |
 | 4th float | `fTreeForceBranchDimming`, 0 to 1 | the branch colours (below) | [decompiled] [oracle: spt-record-dimming] |
 | 5th float | `fTreeForceLeafDimming`, 0 to 1 | replaces field 3010 (leaf shading amount) before growth | [decompiled] [oracle: spt-record-dimming] |
 | 6th value (an int) | none | not used on the tree | [decompiled] |
 | 7th float | none | leaf rock speed (*Leaf drawing*) | [decompiled] |
 | 8th float | none | leaf rustle speed (*Leaf drawing*) | [decompiled] |
 
-A value outside its range is ignored: the tree keeps what the file gives.
-The INI defaults are all −1, so the record's values apply. [decompiled]
+Both ends of a range belong to it. A value outside its range is ignored: the
+tree keeps what the file gives. [oracle: spt-record-values]
+[oracle: spt-fo3-record-values] The INI defaults are all −1, so the record's
+values apply. [decompiled]
 `fTreeForceLLA` and `fTreeLODExponent` (`[SpeedTree]`) and the game setting
 `fTreeWindVariance` exist but nothing reads them. [decompiled]
 
@@ -145,10 +168,18 @@ play. [decompiled] [game]
   hold the authors' full paths). [decompiled] For 4003: \[oracle:
   spt-leaf-drawing\] [oracle: spt-fo3-leaf-drawing]
 - Branches: `Textures\Trees\Branches\` followed by that name with its last
-  three characters replaced by `dds`. Fallout 3 also loads a normal map: the
-  same name with `_n` before the extension. [decompiled]
+  three characters replaced by `dds`, whatever they are: `bark.targa` becomes
+  `bark.tadds`. [oracle: spt-texture-paths] [oracle: spt-fo3-texture-paths]
+- Both games also use a normal map for the branches, named after that path by
+  the rule they have for any object: without the extension, cut at the last
+  underscore of the file name if there is one, then `_n` and the extension,
+  with `Data\` in front unless the path starts with a backslash, a drive or
+  `data`. So `Pine_Bark.dds` looks for `Pine_n.dds`. Fallout 3's tree code
+  loads it itself; in Oblivion the general shading set-up does.
+  [oracle: spt-texture-paths] [oracle: spt-fo3-texture-paths] [decompiled]
 - Leaves: one texture for the whole tree, `Textures\Trees\Leaves\` followed
-  by the tree record's ICON; the file's leaf texture names are not loaded.
+  by the tree record's ICON as it is; the file's leaf texture names are not
+  loaded. [oracle: spt-texture-paths] [oracle: spt-fo3-texture-paths]
   The leaf texture coordinates (spt-growth.md, *What the games hand out*)
   place each card on it. [decompiled] [game]
 - When the tree's leaf maps don't all name the same texture, the engines
@@ -183,14 +214,10 @@ hands out (its normal, tangent and binormal per vertex):
 - fog, and on cards that have them, shadows, by the same rules as every
   other object. [game]
 
-No colour from the branch vertices is used. Fallout 3 loads the branch's
-normal map itself (*Textures*). Oblivion's tree code loads only the branch
-texture; the general shading set-up then takes its normal map as for any
-object: the texture's path without its extension, cut at the last
-underscore in the file name if there is one, then `_n` and the extension
-(`Data\` put in front unless the path starts with a backslash, a drive or
-`data`). [decompiled] 44 of the 46 branch textures Oblivion ships have one;
-no shipped name has an underscore. [game]
+No colour from the branch vertices is used. The normal map is the one
+*Textures* names. 44 of the 46 branch textures Oblivion ships have one; no
+shipped name has an underscore. [game] Without one, Oblivion uses a flat
+normal map. [decompiled]
 
 ## Drawing leaves
 
@@ -289,11 +316,12 @@ one. [oracle: spt-billboard-size] The billboard is a square of side
 0), (−*H*/2, *H*), (*H*/2, *H*), (*H*/2, 0) across and up, with texture
 coordinates (1, 1), (1, 0), (0, 0), (0, 1), and the texture
 `Textures\Trees\Billboards` followed by the record's model path (MODL, which
-starts with a backslash) up to its first dot, then `.dds`. [decompiled] [game]
-[oracle: spt-billboard-size]
+starts with a backslash) up to its first dot, also one in a folder's name, then
+`.dds`; a path without a dot gets no extension. [oracle: spt-texture-paths]
+[oracle: spt-fo3-texture-paths] [oracle: spt-billboard-size] [game]
 
 The rest of this section is Oblivion's. Fallout 3's distant trees are in
-[fo3-distant-trees.md](fo3-distant-trees.md).
+[fo3-distant-trees.md](fo3-distant-trees.md); they are not `.spt` trees.
 
 ### Placement
 
@@ -351,7 +379,8 @@ direction is (−1, −1, 0.94).
   camera to the tree's position. The shaders for older cards draw kept pixels
   with alpha 1 until the fade reaches 0. [oracle: spt-billboard-light]
 - The result is alpha-blended (source alpha, one minus source alpha), with an
-  alpha test of greater than 0. [decompiled] [hypothesis]
+  alpha test of greater than 0. On cards of shader model 1 it is not blended,
+  only tested. [oracle: spt-billboard-blending]
 - Fade end = 4096 · (`uGridDistantCount` + `uGridsToLoad` / 2), with a half
   kept, and fade start = end − `fFadeDistance` (`[DistantLOD]`): 112,640 and
   100,352 with the defaults 25, 5 and 12288. With fog, the end is at most the
@@ -366,13 +395,29 @@ Billboards come and go by whole cells, never tree by tree.
 - With *n* the larger of the two distances, in cells along *x* and along *y*,
   from the centre cell, and *g* = ⌊`uGridsToLoad` / 2⌋: a cell's billboards show
   when *g* < *n* ≤ *g* + `uGridDistantTreeRange`. That is 3 to 17 cells with the
-  defaults 5 and 15. [oracle: spt-billboard-cells] Cities have their own
-  settings, `uGridDistantTreeRangeCity` and `uGridDistantCountCity` (4 and 4).
+  defaults 5 and 15. [oracle: spt-billboard-cells] Nor is there one beyond
+  *g* + `uGridDistantCount`, the size of the whole grid.
+  [oracle: spt-billboard-city]
+
+- **Cities.** A worldspace with a parent worldspace (WNAM), as the walled cities
+  have in `Oblivion.esm`, uses `uGridDistantTreeRangeCity` (4) instead of the
+  tree range. `uGridDistantCountCity` (4) only matters when it is 0: then no billboard
+  shows. The grid's size and the fade still follow `uGridDistantCount`.
+  [oracle: spt-billboard-city] The billboards themselves are the parent's.
   [decompiled]
-- **So the change to the grown tree happens at the loaded square's border:** when a
-  cell enters it, all its billboards go at once, and each tree's grown form
-  takes over, or the stand-in billboard below while that is still loading.
-  There is no cross-fade. [oracle: spt-billboard-cells] [decompiled]
+
+- **So the change to the grown tree happens at the loaded square's border**, in
+  this order: [oracle: spt-billboard-cells] [decompiled]
+
+  1. The cell enters the loaded square and all its billboards go at once.
+  2. In the same step the cell's references are queued for loading. Until a
+     tree's turn comes, nothing stands in its place.
+  3. The stand-in billboard below appears, if the tree gets one.
+  4. The grown tree is ready: the stand-in goes and the tree appears, in one
+     step, so there is never a frame with both or with neither.
+
+  Nothing fades into anything else along the way.
+
 - With the defaults and no fog the fade hardly shows. From the middle of the
   centre cell, the last cells end at 17.5 · 4096 = 71,680 units along an axis,
   and only the far corners of the square, up to 101,372 units away, pass the
@@ -382,19 +427,39 @@ Billboards come and go by whole cells, never tree by tree.
 
 Oblivion's executable has two settings that `Oblivion_default.ini` leaves out:
 `fLODTreeMipMapLODBias` (−0.75) and `fLocalTreeMipMapLODBias` (−0.25), both
-under `[SpeedTree]`. [game] The first is the mipmap bias of the distant
-billboards' texture. The second does not reach grown trees, despite its name:
-it applies to the stand-in billboard below and to ordinary objects in one
-plain lighting pass, which branches never take. No bias was found for the
-leaves or branches of a grown tree. [decompiled] [hypothesis]
+under `[SpeedTree]`. [game]
+
+- The first is the mipmap bias of the distant billboards' texture, set before
+  they are drawn and put back to 0 after. [oracle: spt-billboard-mipmap-bias]
+- The second does not reach grown trees, despite its name. It applies to the
+  stand-in billboard below and to ordinary objects, and only where the sun and
+  the ambient light are all that lights them: with one nearby lamp or more the
+  passes are others, without a bias. Branches never take the passes that have it.
+  [oracle: spt-billboard-mipmap-bias] [oracle: spt-billboard-passes]
+- Leaves and branches of a grown tree have no bias: no other code that sets one
+  was found.
+  [decompiled]
 
 ### The stand-in billboard
 
-While a tree that is visible when distant is still loading its grown form,
-Oblivion shows one billboard of the same size and texture in its place. It is
-lit as an ordinary object with a normal map, not by the formulas above.
-[decompiled] [hypothesis] Its alpha test keeps alpha **greater than 84** (of
-255), without blending. [oracle: spt-billboard-alpha-test]
+When Oblivion starts loading a tree's grown form it first puts one billboard in
+the tree's place, of the same size and texture as the distant one.
+
+- It does so when the reference has the "visible when distant" flag, shows
+  nothing yet, and no loading screen is up. Behind a loading screen, and for a
+  tree without the flag, there is none.
+  [oracle: spt-billboard-stand-in]
+- Then the grown form is queued. When it is put in place the stand-in is taken
+  away first, in the same step. [oracle: spt-billboard-stand-in] [decompiled]
+- It stands at the reference's position with its rotation and scale (without
+  the scale's sign), a flat card that doesn't turn to the camera. [decompiled]
+- It is lit as an ordinary object by the general lighting, with the card's own
+  normal, (0, 1, 0) in the tree's space, and a normal map found by the rule in
+  *Textures*. No shipped billboard has a normal map, so it is flat. None of the
+  formulas for distant billboards above applies, nor their fade.
+  [decompiled] [game]
+- Its alpha test keeps alpha **greater than 84** (of 255), without blending.
+  [oracle: spt-billboard-alpha-test]
 
 ## Collision and physics
 
@@ -491,10 +556,12 @@ sway. [decompiled] [game]
 | Case | Expected | Source |
 | -- | -- | -- |
 | Every shipped tree grown as in play (size, dynamic lighting, leaf groups, dimming 0.5 and 0.7) | branch positions and colours, LOD-0 leaf centres, cards, colours and normals bit-exact | [oracle: spt-in-play-arrays] [oracle: spt-fo3-in-play-arrays] |
-| Two references of one record with different seeds | both show the tree grown for the first | [decompiled] |
+| Two references of one record with different seeds | both show the tree grown for the first | [oracle: spt-tree-sharing] [oracle: spt-fo3-tree-sharing] |
 | Branch dimming 0.5 and 0.15 with leaf dimming 0.3 and 0.85, all 149 shipped trees | branch colours and LOD-0 leaf colours bit-exact | [oracle: spt-record-dimming] |
 | Trunk with field 6010 = 0.26 (obl/treescotchpineforest) | full brightness below *x* = 0.26, darkest at the first ring past it | [oracle: spt-record-dimming] |
-| Record dimming −1 or above 1 | ignored | [decompiled] |
+| Record dimming below 0 or above 1 | ignored | [oracle: spt-record-values] [oracle: spt-fo3-record-values] |
+| INI overrides at, inside and outside their ranges | used, else the record's value, else nothing | [oracle: spt-record-values] [oracle: spt-fo3-record-values] |
+| Texture names with underscores, several dots, no dot or a long extension | the paths as in *Textures* | [oracle: spt-texture-paths] [oracle: spt-fo3-texture-paths] |
 | Min and max bud angles | no effect on any geometry | [decompiled] |
 | A NaN branch normal | drawn as (0, 0, 1) | [decompiled] |
 | Leaf vertex with *h* = 0.99 | still the corner ⌊*corner* + 4 × *card*⌋ | [game] |
@@ -510,6 +577,12 @@ sway. [decompiled] [game]
 | 200 billboards: placement, light, fog, fade and alpha | within single-precision rounding of the formulas | [oracle: spt-billboard-light] |
 | Fade with 8 settings, each without fog and with 5 fogs | start and length exactly as the formula | [oracle: spt-billboard-fade] |
 | Cells around the centre, with loaded squares of 3 and 5 and tree ranges 0, 1, 2 and 9 | billboards only outside the loaded square and within the range | [oracle: spt-billboard-cells] |
+| Billboards on shader model 1, and on 2 and up | alpha test only; blended as well | [oracle: spt-billboard-blending] |
+| Mipmap bias settings of −0.75 and −0.25, and others | the first on distant billboards, the second on the stand-in, 0 afterwards | [oracle: spt-billboard-mipmap-bias] |
+| A stand-in or plain object with 0 to 3 nearby lamps | a mipmap bias only with 0 | [oracle: spt-billboard-passes] |
+| A tree loading with and without the flag, with a model, behind a loading screen | a stand-in only with the flag, no model and no loading screen | [oracle: spt-billboard-stand-in] |
+| A worldspace with a parent, tree range 3 and city range 2 or 4 | the city range counts | [oracle: spt-billboard-city] |
+| City count 0; city count 1 with city range 4 | no billboards; four cells of them | [oracle: spt-billboard-city] |
 | Billboard texture alpha 0.44 and 0.46 | dropped, kept | [oracle: spt-billboard-light] |
 | Any shipped tree in Tamriel, sun straight overhead | light = 0.9118 · sun colour + ambient | [file] [oracle: spt-billboard-light] |
 | Steady, changing, stopping and starting wind, long frames, other settings | phases, angles, amounts and times bit-exact | [oracle: spt-wind-driver] [oracle: spt-fo3-wind-driver] |

@@ -15,8 +15,10 @@ Issues #14 and #15. Oblivion unless said otherwise. Oracles:
   gradually).
 - EyeDir is shader constant 0x1d, written at `0x007c7b85` from the camera
   rotation's first column; 0x1c is the eye position.
-- Alpha threshold `0x00b2e148` (0.45). Template `0x007b2aa0`: alpha property
-  blending, test greater, reference 0 (without blending on shader model 1).
+- Alpha threshold `0x00b2e148` (0.45). Template `0x007b2aa0` makes two alpha
+  properties in one straight run, `0x007b3457` to `0x007b350f`: flags 0x12ed
+  (template +0x1c) and 0x12ec (+0x20). `0x00802e00`, which makes a group, takes
+  the second when the shader model `0x00b42f48` is below 2.
 - Fade: constructor `0x004838f0`, per-frame fog limit `0x00483d60`. The range
   comes from uGridDistantCount `0x00b06a90`, not from uGridDistantTreeRange
   `0x00b06a98`, which only picks cells in `0x004837c0`.
@@ -35,6 +37,29 @@ Oracles: `re/libspt_re/billboard_range.py`.
   `0x004bd430` requests trees (1), objects (2) or both (4). Its end limits the
   fade by the fog.
 - The flag `0x00b34420` picks the city settings `0x00b06aa0` and `0x00b06aa8`.
+  `0x004835d0` sets it when the worldspace has a parent (+0x7c, field WNAM).
+  Grid and fade still use the normal count. `0x004bd430` takes the parent's
+  distant data.
+
+## Billboard states (Oblivion)
+
+Oracles: `re/libspt_re/billboard_states.py`.
+
+- Loading the cells, `0x00444340`, updates the distant grid first and then
+  attaches the cells, which queues their references.
+- QueuedTree (vtable `0x00a36d9c`): run `0x004354a0` makes the stand-in
+  (`0x00437e60`, slot +0x30) when the reference has flag 0x8000, no 3D (slot
+  +0x154) and `0x0057bac0` (loading screen) says no; then queues the load (slot
+  +0x2c). `0x0043ae10` places the stand-in and attaches it, on the main thread
+  directly, else through AttachDistant3DTask (vtable `0x00a3698c`); it sets
+  reference flag 0x80000. Attaching the tree, `0x00441ef0`, first calls
+  `0x0043fba0`, which takes the stand-in out.
+- `0x00437e60` gives the card the general lighting (`0x007b8940`) and property
+  flags 0x402000. Flag 0x400000 leads `0x00856d60` to pass 0x17b. Passes are
+  chosen in `0x0085ae20`; each is made by `0x007e2370`. A missing normal map
+  becomes `0x00b430dc`, 16 × 16 of (128, 128, 255), in `0x00848fd0`.
+- `Oblivion - Textures - Compressed.bsa` has 118 billboards and the Shivering
+  Isles archive 26, none with `_n`.
 
 ## Which tree blocks load (Fallout 3)
 
@@ -45,6 +70,29 @@ Oracles: `re/libspt_re/billboard_range.py`.
 - `0x005c7d50`, the update of the whole tree, calls it when bUseDistantTrees
   `0x010fd84c` is set. `0x005c88d0` finds the block at a position, and
   `0x005c53c0` hides one tree by form ID or remembers it until the block is in.
+
+## Hidden trees, atlas and silhouette (Fallout 3)
+
+Oracles: `re/libspt_re/fo3_distant_states.py`.
+
+- Hide `0x005c7a90`, show `0x005c7ce0`; in a block `0x005c53c0`, `0x005c5700`. A
+  reference without a block goes to the list at +0x2c of the worldspace's trees,
+  retried in `0x005c7d50`; one without a file to the block's list at +0x34,
+  applied by `0x005c5340`. Showing looks at neither list.
+- Hide is called from `0x0073f490` (cell attached), `0x009b8d00` and
+  `0x00742c90` (reference flag 0x800, disabled), `0x00759ea0`, `0x00760ed0`,
+  `0x00761960` and `0x0073f880`; show only from `0x00742c90` (cell detached). All
+  ask for flag 0x40 of the base form.
+- Form ID looked up: `0x00711f70`, from the first file in the reference's list
+  and its two counts of masters (+0x3ec, +0x3f0).
+- Pass choice `0x00b80120`: mode 15 gives pass 0x237 (silhouette), mode 7
+  nothing, the others 0x236. Mode 15 is set by the water reflections
+  `0x007bf6b0` and `0x007beac0` (bAutoWaterSilhouetteReflections `0x01113364`,
+  bForceLowDetailReflections `0x0111337c`), which also add the distant trees'
+  node `0x01221478`. `0x00595d50` and `0x009aa770` set it too, on scenes that
+  weren't identified; `0x009aa770` draws something of the interface.
+- The block files' references were looked up in `Fallout3.esm`: 27,466 STAT, one
+  WEAP, two missing.
 
 ## Skyrim and Fallout 4
 
@@ -61,9 +109,13 @@ blood splatter shaders, in the order of the executable's list of effects.
   (stand-in) and pass 0x76. Pass 0x76 is made only in `0x00856d60`, and only
   when the property isn't a SpeedTreeBranchShaderProperty (type `0x00b468c8`,
   tested in `0x0085ae20`). A scan for direct sampler-state calls of type 8
-  found only these two functions; a call through a wrapper wouldn't show.
+  found only these two functions; a call through a wrapper wouldn't show. Both
+  run in the oracle with a recording device.
 - Fallout 3: `0x0131a42c` and `0x0131a430`, read back only by the console
-  command. Another bias global `0x0131a44c` is fLODNoiseMipBias.
+  command. Their settings `0x011158b0` and `0x011158bc` are read only by the
+  start-up code `0x009b39a2`. The one bias with a value, set at `0x00b93a6d`, is
+  `0x0131a44c`, fLODNoiseMipBias; `0x00bcf775` only resets to 0. The distant
+  trees' own texture set-up, `0x00b7edd0`, sets none.
 
 ## Alpha tests
 

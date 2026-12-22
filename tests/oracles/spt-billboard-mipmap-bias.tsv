@@ -1,0 +1,13 @@
+# libspt oracle cases
+# generator: re/libspt_re/billboard_states.py (spt-billboard-mipmap-bias)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+what	lod_tree_bias	local_tree_bias	sampler	bias_while_drawn	bias_after
+distant billboards	-0.75	-0.25	0	-0.75	0
+distant billboards	1.5	2.5	0	1.5	0
+distant billboards	0	-3	0	0	0
+stand-in billboard	-0.75	-0.25	0	-0.25	0
+stand-in billboard	1.5	2.5	0	2.5	0
+stand-in billboard	0	-3	0	-3	0
+plain objects	-0.75	-0.25	0	-0.25	0
+plain objects	1.5	2.5	0	2.5	0
+plain objects	0	-3	0	-3	0

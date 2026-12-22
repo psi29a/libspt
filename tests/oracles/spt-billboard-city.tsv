@@ -1,0 +1,18 @@
+# libspt oracle cases
+# generator: re/libspt_re/billboard_states.py (spt-billboard-city)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+distant_count	tree_range	distant_count_city	tree_range_city	worldspace_has_parent	cells_shown	nearest_cell	farthest_cell	fade_end
+8	3	4	2	0	96	3	5	43008
+8	3	4	2	1	56	3	4	43008
+8	3	4	4	0	96	3	5	43008
+8	3	4	4	1	144	3	6	43008
+8	3	1	4	0	96	3	5	43008
+8	3	1	4	1	144	3	6	43008
+8	3	0	4	0	96	3	5	43008
+8	3	0	4	1	0			43008
+8	4	6	0	0	144	3	6	43008
+8	4	6	0	1	0			43008
+8	0	6	3	0	0			43008
+8	0	6	3	1	96	3	5	43008
+4	15	8	6	0	144	3	6	26624
+4	15	8	6	1	144	3	6	26624

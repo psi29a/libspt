@@ -1,0 +1,16 @@
+# libspt oracle cases
+# generator: re/libspt_re/billboard_states.py (spt-billboard-stand-in)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+visible_when_distant	has_model	model_is_stand_in	loading_screen	stand_in_made	tree_load_asked	stand_in_removed	model_is_stand_in_after
+0	0	0	0	0	1	0	0
+0	0	0	1	0	1	0	0
+0	1	0	0	0	1	0	0
+0	1	0	1	0	1	0	0
+0	1	1	0	0	1	0	1
+0	1	1	1	0	1	0	1
+1	0	0	0	1	1	0	0
+1	0	0	1	0	1	0	0
+1	1	0	0	0	1	0	0
+1	1	0	1	0	1	0	0
+1	1	1	0	0	1	1	0
+1	1	1	1	0	1	1	0
