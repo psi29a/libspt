@@ -9,7 +9,7 @@ go in, geometry comes out.
 | [reading.md](reading.md) | `readTree`: from bytes to a `TreeFile` |
 | [growing.md](growing.md) | `growTree`: from a `TreeFile` to geometry, LODs and bounds |
 | [in-play.md](in-play.md) | texture paths and physics shapes |
-| [distant-trees.md](distant-trees.md) | Fallout 3's `.lst` and `.DTL` files, and Oblivion's billboards |
+| [distant-trees.md](distant-trees.md) | Fallout 3's `.lst` and `.DTL` files, and Oblivion's `.lod` files and billboards |
 | [research-todo.md](research-todo.md) | What the specification still has to answer |
 
 Everything is in the namespace `Spt`. Link to the CMake target `libspt::spt`,
@@ -86,7 +86,7 @@ Spt::LodChoice chooseForCamera(const LoadedTree& tree, const Spt::Vector3& posit
   branches*, *Drawing leaves*);
 - the wind matrices and the rock and rustle of leaves over time (*Wind in the
   engine*);
-- drawing distant trees; libspt gives the corners
+- drawing distant trees; libspt gives the corners, and Oblivion's light and fade
   ([distant-trees.md](distant-trees.md));
 - physics; libspt gives the shapes ([in-play.md](in-play.md)).
 
@@ -105,8 +105,12 @@ all 149 shipped files (`tests/oracles/`). Some parts have no such check yet:
   which lights and matrices they used;
 - files with a 7000 block: no game ships one;
 - `getLodLevel`: the oracles start from the level;
-- texture paths, physics shapes, billboards, distant-tree quads and
-  `getRecordSeed`: written from the specification, with no oracle.
+- texture paths, physics shapes, which trees have a billboard, distant-tree quads,
+  the `.lod`, `.lst` and `.DTL` readers and `getRecordSeed`: written from the
+  specification, with no oracle.
+
+The place, light, fog and fade of Oblivion's billboards match the game's within
+single-precision rounding, not to the bit.
 
 `Game` picks the arithmetic. Oblivion computes in double precision and
 Fallout 3 in single precision, so the same file gives slightly different trees.

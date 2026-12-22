@@ -1,0 +1,71 @@
+// SPDX-FileCopyrightText: 2026 The libspt contributors
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#ifndef LIBSPT_DISTANTBILLBOARDS_HPP
+#define LIBSPT_DISTANTBILLBOARDS_HPP
+
+#include <spt/readtree.hpp> // IWYU pragma: export
+#include <spt/treefile.hpp>
+
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <vector>
+
+namespace Spt
+{
+    struct BillboardTree
+    {
+        Vector3 mPosition;
+        Vector3 mRotation;
+        float mScalePercent = 100;
+    };
+
+    struct BillboardTreeGroup
+    {
+        std::uint32_t mTreeRecord = 0;
+        std::vector<BillboardTree> mTrees;
+    };
+
+    std::vector<BillboardTreeGroup> readBillboardTrees(std::span<const std::byte> data);
+
+    struct Billboard
+    {
+        Quad mCorners;
+        Quad mTextureCoordinates;
+    };
+
+    std::optional<Billboard> makeBillboard(const Vector2& treeRecordSize);
+
+    Vector3 placeBillboardCorner(
+        const Vector2& corner, const BillboardTree& tree, const Vector2& horizontalViewDirection);
+
+    struct SunLight
+    {
+        Vector3 mTravelDirection;
+        Vector3 mColour;
+        Vector3 mAmbientColour;
+    };
+
+    Vector3 lightBillboard(const BillboardTree& tree, const SunLight& sun);
+
+    float getBillboardFogAmount(float distance, float fogStart, float fogEnd);
+
+    float getBillboardFade(const Vector3& treePosition, const Vector3& camera, float fadeStart, float fadeLength);
+
+    struct ColourWithAlpha
+    {
+        Vector3 mColour;
+        float mAlpha = 0;
+    };
+
+    inline constexpr float sBillboardKeepsAlphaAbove = 0.45f;
+    inline constexpr std::uint8_t sStandInBillboardKeepsAlphaAbove = 84;
+
+    ColourWithAlpha shadeBillboard(
+        const ColourWithAlpha& texel, const Vector3& light, const Vector3& fogColour, float fogAmount, float fade);
+}
+
+#endif

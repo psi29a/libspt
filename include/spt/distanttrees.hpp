@@ -11,7 +11,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <optional>
 #include <span>
 #include <vector>
 
@@ -54,13 +53,7 @@ namespace Spt
     CrossedQuads makeCrossedQuads(const DistantTreeType& type);
     CrossedQuads placeDistantTree(const CrossedQuads& quads, const DistantTree& tree);
 
-    struct OblivionBillboard
-    {
-        Quad mCorners;
-        Quad mTextureCoordinates;
-    };
-
-    std::optional<OblivionBillboard> makeOblivionBillboard(const Vector2& treeRecordSize);
+    inline constexpr std::uint8_t sCrossedQuadsKeepAlphaAbove = 128;
 }
 
 #endif

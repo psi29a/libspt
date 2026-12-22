@@ -141,28 +141,6 @@ namespace
         EXPECT_TRUE(std::holds_alternative<Spt::PhysicsSphere>(shapes.front()));
     }
 
-    TEST(OblivionBillboard, SmallTreesHaveNone)
-    {
-        EXPECT_FALSE(Spt::makeOblivionBillboard({ .mX = 270, .mY = 270 }).has_value());
-        EXPECT_FALSE(Spt::makeOblivionBillboard({ .mX = 200, .mY = 900 }).has_value());
-        EXPECT_FALSE(Spt::makeOblivionBillboard({ .mX = 900, .mY = 350 }).has_value());
-    }
-
-    TEST(OblivionBillboard, IsASquareAsHighAsTheRecordSays)
-    {
-        const Spt::OblivionBillboard billboard = require(Spt::makeOblivionBillboard({ .mX = 201, .mY = 800 }));
-        expectEqual(billboard.mCorners[0], { .mX = -400, .mY = 0 });
-        expectEqual(billboard.mCorners[2], { .mX = 400, .mY = 800 });
-        expectEqual(billboard.mTextureCoordinates[0], { .mX = 1, .mY = 1 });
-        expectEqual(billboard.mTextureCoordinates[2], { .mX = 0, .mY = 0 });
-    }
-
-    TEST(OblivionBillboard, WithoutASizeItIs1400High)
-    {
-        const Spt::OblivionBillboard billboard = require(Spt::makeOblivionBillboard({}));
-        expectEqual(billboard.mCorners[1], { .mX = -700, .mY = 1400 });
-    }
-
     Spt::DistantTreeType wideType()
     {
         return { .mNumber = 0,

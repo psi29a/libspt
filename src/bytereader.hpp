@@ -33,6 +33,7 @@ namespace Spt
         bool readFlag() { return readByte() != 0; }
         Vector3 readVector();
         std::string readString();
+        std::size_t readCount(std::size_t smallestEntrySize);
         void skip(std::size_t size) { take(size); }
 
         [[noreturn]] void fail(std::string_view problem, std::size_t offset) const;

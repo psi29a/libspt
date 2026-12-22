@@ -59,6 +59,15 @@ namespace Spt
         return { .mX = x, .mY = y, .mZ = z };
     }
 
+    std::size_t ByteReader::readCount(std::size_t smallestEntrySize)
+    {
+        const std::size_t countOffset = mOffset;
+        const std::int32_t count = readInt();
+        if (count < 0 || static_cast<std::size_t>(count) > getRemaining() / smallestEntrySize)
+            fail("the count doesn't fit the rest of the data", countOffset);
+        return static_cast<std::size_t>(count);
+    }
+
     std::string ByteReader::readString()
     {
         const std::int32_t length = readInt();

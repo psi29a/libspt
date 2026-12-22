@@ -6,6 +6,7 @@
 #include "sampletree.hpp"
 #include "sptwriter.hpp"
 
+#include <spt/distantbillboards.hpp>
 #include <spt/game.hpp>
 #include <spt/gamesetup.hpp>
 #include <spt/growtherror.hpp>
@@ -17,6 +18,7 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -107,5 +109,55 @@ namespace
     TEST(EngineExample, RefusesATreeWithoutWhatGrowthNeeds)
     {
         EXPECT_THROW(loadTree(SptTest::headerWithLevels(2).data(), 12, {}), Spt::GrowthError);
+    }
+
+    // The example in docs/library/distant-trees.md
+    struct DrawnBillboard
+    {
+        std::array<Spt::Vector3, 4> mPositions;
+        Spt::Quad mTextureCoordinates;
+        Spt::Vector3 mLight;
+        float mFade = 0;
+    };
+
+    std::optional<DrawnBillboard> makeBillboard(const Spt::Vector2& treeRecordSize, const Spt::BillboardTree& tree,
+        const Spt::Vector3& camera, const Spt::Vector2& viewDirection, const Spt::SunLight& sun)
+    {
+        const std::optional<Spt::Billboard> billboard = Spt::makeBillboard(treeRecordSize);
+        if (!billboard.has_value())
+            return std::nullopt;
+
+        constexpr float fadeStart = 100352;
+        constexpr float fadeLength = 12288;
+        DrawnBillboard drawn;
+        for (std::size_t i = 0; i < drawn.mPositions.size(); ++i)
+            drawn.mPositions[i] = Spt::placeBillboardCorner(billboard->mCorners[i], tree, viewDirection);
+        drawn.mTextureCoordinates = billboard->mTextureCoordinates;
+        drawn.mLight = Spt::lightBillboard(tree, sun);
+        drawn.mFade = Spt::getBillboardFade(tree.mPosition, camera, fadeStart, fadeLength);
+        return drawn;
+    }
+
+    TEST(BillboardExample, StandsAcrossTheViewDirection)
+    {
+        const Spt::BillboardTree tree{
+            .mPosition = { .mX = 1000, .mY = 2000, .mZ = 30 }, .mRotation = {}, .mScalePercent = 200
+        };
+        const Spt::SunLight sun{
+            .mTravelDirection = { .mX = 0, .mY = 0, .mZ = -1 }, .mColour = {}, .mAmbientColour = {}
+        };
+        const DrawnBillboard drawn
+            = SptTest::require(makeBillboard({ .mX = 0, .mY = 400 }, tree, {}, { .mX = 0, .mY = 5 }, sun));
+        const Spt::Vector3& topLeft = drawn.mPositions[1];
+        EXPECT_EQ(topLeft.mX, 600.f);
+        EXPECT_EQ(topLeft.mY, 2000.f);
+        EXPECT_EQ(topLeft.mZ, 830.f);
+        EXPECT_EQ(drawn.mTextureCoordinates[1].mX, 1.f);
+        EXPECT_EQ(drawn.mFade, 1.f);
+    }
+
+    TEST(BillboardExample, SkipsATreeWithoutABillboard)
+    {
+        EXPECT_FALSE(makeBillboard({ .mX = 270, .mY = 270 }, {}, {}, { .mX = 0, .mY = 1 }, {}).has_value());
     }
 }

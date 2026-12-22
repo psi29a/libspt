@@ -121,9 +121,16 @@ before them.
    whether `.bto` files belong in this library or with the NIF reader.
 4. **Fallout 3:** at which distances the game uses the level 4 and level 8
    blocks, and whether a tree can be in both.
-5. **Oblivion:** up to which distance billboards are drawn, when a billboard
-   changes to the grown tree, and which way the billboard faces.
-6. Does any tree data inside NIF meshes, such as wind or LOD, need this library,
+5. **Oblivion:** when a billboard changes to the grown tree. The fade distances,
+   the range in cells, the blending and the mipmap bias are marked \[hypothesis\]:
+   can an observation or an oracle confirm them?
+6. **Oblivion:** a billboard's place comes from the horizontal part of the view
+   direction, normalised. What happens when the camera looks straight up or down?
+7. **Fallout 3:** the colour uses "the z of the sun's direction". Is that the
+   direction toward the sun or the light's direction of travel, and is it clamped
+   at 0? An oracle for a few sun directions would settle it. The library has no
+   function for this light until then.
+8. Does any tree data inside NIF meshes, such as wind or LOD, need this library,
    or does it stay with the NIF reader? For Fallout 3, New Vegas, Skyrim and
    Fallout 4.
 
@@ -146,9 +153,7 @@ before them.
    the start of a line seem to have become list dashes, so they read as minus.
 2. `spt-in-play.md`, *Test cases*: the row *Wind speed 0* stops at *s* = | sin 0 |.
    The bars of the absolute value probably ended the table cell.
-3. `spt-in-play.md`, *Open questions*: the last item says that Fallout 3's
-   distant trees weren't read, but `fo3-distant-trees.md` describes them.
-4. `spt-growth.md`, *The tree's seed*: "Trees made from one file with different
+3. `spt-growth.md`, *The tree's seed*: "Trees made from one file with different
    seeds are kept apart" is tagged both [hypothesis] and [decompiled], and
    `spt-in-play.md` says that one record keeps one tree. Which is right for two
    records that use the same file?

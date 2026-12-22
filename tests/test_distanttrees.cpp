@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "oraclefile.hpp"
 #include "sptwriter.hpp"
 
 #include <spt/distanttrees.hpp>
@@ -11,6 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
+#include <string>
 #include <vector>
 
 namespace
@@ -60,6 +62,14 @@ namespace
         EXPECT_EQ(tree.mScale, 1.5f);
         EXPECT_EQ(tree.mReference, 0x1234u);
         EXPECT_TRUE(groups.back().mTrees.empty());
+    }
+
+    TEST(DistantTrees, AlphaTest)
+    {
+        const std::vector<SptTest::OracleCase> oracles = SptTest::readOracle("spt-fo3-billboard-alpha-test");
+        ASSERT_EQ(oracles.size(), 1u);
+        EXPECT_EQ(oracles.front().at("comparison"), "greater");
+        EXPECT_EQ(std::stoi(oracles.front().at("reference")), Spt::sCrossedQuadsKeepAlphaAbove);
     }
 
     TEST(DistantTrees, BrokenDataIsRefused)

@@ -10,7 +10,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <optional>
 #include <span>
 #include <vector>
 
@@ -20,15 +19,6 @@ namespace Spt
     {
         constexpr std::size_t sRecordSize = 32;
         constexpr std::size_t sGroupHeaderSize = 8;
-
-        std::size_t readCount(ByteReader& reader, std::size_t smallestEntrySize)
-        {
-            const std::size_t countOffset = reader.getOffset();
-            const std::int32_t count = reader.readInt();
-            if (count < 0 || static_cast<std::size_t>(count) > reader.getRemaining() / smallestEntrySize)
-                reader.fail("the count doesn't fit the rest of the data", countOffset);
-            return static_cast<std::size_t>(count);
-        }
 
         Vector2 readVector2(ByteReader& reader)
         {
@@ -64,7 +54,7 @@ namespace Spt
     std::vector<DistantTreeType> readDistantTreeTypes(std::span<const std::byte> data)
     {
         ByteReader reader(data);
-        std::vector<DistantTreeType> types(readCount(reader, sRecordSize));
+        std::vector<DistantTreeType> types(reader.readCount(sRecordSize));
         for (DistantTreeType& type : types)
             type = readType(reader);
         return types;
@@ -73,11 +63,11 @@ namespace Spt
     std::vector<DistantTreeGroup> readDistantTreeBlock(std::span<const std::byte> data)
     {
         ByteReader reader(data);
-        std::vector<DistantTreeGroup> groups(readCount(reader, sGroupHeaderSize));
+        std::vector<DistantTreeGroup> groups(reader.readCount(sGroupHeaderSize));
         for (DistantTreeGroup& group : groups)
         {
             group.mType = reader.readInt();
-            group.mTrees.resize(readCount(reader, sRecordSize));
+            group.mTrees.resize(reader.readCount(sRecordSize));
             for (DistantTree& tree : group.mTrees)
                 tree = readTree(reader);
         }
@@ -121,32 +111,5 @@ namespace Spt
             position = sum(turned, tree.mPosition);
         }
         return placed;
-    }
-
-    std::optional<OblivionBillboard> makeOblivionBillboard(const Vector2& treeRecordSize)
-    {
-        constexpr float widestWithout = 200;
-        constexpr float highestWithout = 350;
-        constexpr float defaultSide = 1400;
-        const float width = treeRecordSize.mX;
-        const float height = treeRecordSize.mY;
-        if ((width > 0 && width <= widestWithout) || (height > 0 && height <= highestWithout))
-            return std::nullopt;
-        const float side = height <= 0 ? defaultSide : height;
-        const float half = side / 2;
-        return OblivionBillboard{
-            .mCorners = { {
-                { .mX = -half, .mY = 0 },
-                { .mX = -half, .mY = side },
-                { .mX = half, .mY = side },
-                { .mX = half, .mY = 0 },
-            } },
-            .mTextureCoordinates = { {
-                { .mX = 1, .mY = 1 },
-                { .mX = 1, .mY = 0 },
-                { .mX = 0, .mY = 0 },
-                { .mX = 0, .mY = 1 },
-            } },
-        };
     }
 }
