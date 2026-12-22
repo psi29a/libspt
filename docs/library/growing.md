@@ -13,7 +13,7 @@ is described in [spt-growth.md](../spec/spt-growth.md).
 
 | Member | Default | Meaning |
 | -- | -- | -- |
-| `mGame` | `Oblivion` | whose arithmetic and random generator to use |
+| `mGame` | `Oblivion` | which game's build of SpeedTree's runtime to match, in arithmetic and random numbers |
 | `mSeed` | `sFileSeed` | a seed, `sFileSeed` (1) for the file's own, or `sPickSeed` (0) for one from the clock |
 | `mLeafGroupCount` | 3 | how many groups leaves are spread over |
 | `mBranchDimming` | 0 | 0 to 1: how much darker branches get toward their base |
@@ -30,20 +30,8 @@ The limits protect against damaged files:
 
 A tree can have at most 32 LODs of each kind.
 
-## As the games do it
-
-`applyGameSetup` (`spt/gamesetup.hpp`) changes a `TreeFile` and its settings
-the way both games do before growth: size times 10, their own LOD distances,
-dynamic lighting, and the leaf group count. Call it once per `TreeFile`: a
-second call scales the size again.
-
-| `GameSetup` member | Default | From |
-| -- | -- | -- |
-| `mTreeSizeConversion` | 10 | game setting `fTreeSizeConversion` |
-| `mLodMultiplier` | 1.2 | INI setting `fLODMultTrees`; Fallout 3 ships 0.5 |
-| `mNearDistanceBase` | 2048 | game setting `fTreeNearDistanceBase` |
-| `mFarDistanceBase` | 16384 | game setting `fTreeFarDistanceBase` |
-| `mBranchDimming`, `mLeafDimming` | −1 | the tree record's CNAM, 4th and 5th float; ignored outside 0 to 1 |
+The tree comes out as the file describes it. What the games change before they
+grow it is in [games.md](games.md).
 
 ## Errors
 
@@ -115,8 +103,8 @@ A `Leaf` is a card that faces the camera, placed at `mCentre`.
 - It throws `GrowthError` for a fade width, exponent or offset that gives no
   usable alpha-test value.
 
-Draw each part with its `mAlphaTest`, from 0 to 255. It is 84 normally, and
-rises as a LOD fades out.
+Draw each part with its `mAlphaTest`, from 0 to 255. It is 84 normally, which is
+a setting of the games, and rises as a LOD fades out.
 
 ## Wind
 

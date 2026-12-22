@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#ifndef LIBSPT_TEXTURES_HPP
-#define LIBSPT_TEXTURES_HPP
+#ifndef LIBSPT_GAMES_TEXTURES_HPP
+#define LIBSPT_GAMES_TEXTURES_HPP
 
 #include <spt/game.hpp>
 #include <spt/treefile.hpp>

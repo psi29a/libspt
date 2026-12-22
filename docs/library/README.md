@@ -1,18 +1,53 @@
 # Using libspt
 
-libspt reads SpeedTree 4 `.spt` files and grows the trees they describe, as
-Oblivion or Fallout 3 grows them. It has no renderer and opens no files: bytes
-go in, geometry comes out.
+libspt reads SpeedTree 4 `.spt` files and grows the trees they describe. It is for
+any engine or viewer. It has no renderer and opens no files: bytes go in, geometry
+comes out.
+
+## Two parts
+
+|  | SpeedTree | The games |
+| -- | -- | -- |
+| Headers | `spt/` | `spt/games/` |
+| What it is | what SpeedTree's own runtime does: read a `.spt` file, grow the tree, choose LODs, move it by wind | what Oblivion and Fallout 3 do around that: seeds, size, texture folders, physics, distant trees |
+| Needed | always | only to show trees as these games do |
+| Pages | [reading.md](reading.md), [growing.md](growing.md) | [games.md](games.md), [distant-trees.md](distant-trees.md) |
+
+The games' part uses SpeedTree's part, never the other way round. A test checks
+that (`tests/test_boundary.cpp`). Both are in the namespace `Spt` and in the one
+library, so it's the include path that shows which part something is from.
+
+Two things in SpeedTree's part still carry a game's name or number:
+
+- **`Game`.** Both games have SpeedTree's runtime built in, but not the same build.
+  Oblivion's computes in double precision and Fallout 3's in single precision, with a
+  few small differences more, so one file and seed give slightly different trees.
+  `Game` says which build to match, and is named after the game because that's where
+  the build is found. Without a game to match, either one will do.
+- **The alpha test of 84** that `chooseLods` starts from is a setting of the games.
+
+To grow a tree as its file describes it, SpeedTree's part is enough:
+
+```cpp
+Spt::Tree growAsInFile(std::span<const std::byte> bytes)
+{
+    return Spt::growTree(Spt::readTree(bytes));
+}
+```
+
+## Pages
 
 | Page | What it covers |
 | -- | -- |
 | [reading.md](reading.md) | `readTree`: from bytes to a `TreeFile` |
 | [growing.md](growing.md) | `growTree`: from a `TreeFile` to geometry, LODs and bounds |
-| [in-play.md](in-play.md) | texture paths and physics shapes |
+| [games.md](games.md) | the games' part: setup before growth, texture paths and physics shapes |
 | [distant-trees.md](distant-trees.md) | Fallout 3's `.lst` and `.DTL` files, and Oblivion's `.lod` files and billboards |
 | [research-todo.md](research-todo.md) | What the specification still has to answer |
 
-Everything is in the namespace `Spt`. Link to the CMake target `libspt::spt`,
+## Linking
+
+Link to the CMake target `libspt::spt`,
 which is there in both ways to use libspt:
 
 - as part of your build, with `add_subdirectory` or `FetchContent`. Tests and
@@ -27,9 +62,9 @@ target_link_libraries(engine PRIVATE libspt::spt)
 While the version starts with 0, a change of its second number can break code
 that uses libspt, so `find_package` only accepts the same one.
 
-## From a file to a tree on the screen
+## A tree on the screen, as in the games
 
-This is how an engine shows a tree as the games do. `tests/test_example.cpp`
+This uses both parts. `tests/test_example.cpp`
 builds and runs the code below.
 
 ```cpp
@@ -61,9 +96,9 @@ Spt::LodChoice chooseForCamera(const LoadedTree& tree, const Spt::Vector3& posit
 ```
 
 1. **Read** the file with `readTree`.
-2. **Apply the game's setup** with `applyGameSetup`. Without it the tree is
+2. **Apply the game's setup** with `applyGameSetup`, from the games' part. Without it the tree is
    the one in the file, about a tenth of the size it has in play.
-3. **Choose a seed** with `getRecordSeed`, from the tree record's list of seeds
+3. **Choose a seed** with `getRecordSeed`, also from the games' part, from the tree record's list of seeds
    (SNAM) and the reference's byte (XSED), or a random number when the reference
    has none. The games keep one grown tree per record, so all its references
    look the same.
@@ -81,14 +116,14 @@ Spt::LodChoice chooseForCamera(const LoadedTree& tree, const Spt::Vector3& posit
 
 [spt-in-play.md](../spec/spt-in-play.md) says how the games do each of these:
 
-- loading the textures; libspt gives their paths ([in-play.md](in-play.md));
+- loading the textures; libspt gives their paths ([games.md](games.md));
 - drawing branches and leaves, with the camera-facing leaf cards (*Drawing
   branches*, *Drawing leaves*);
 - the wind matrices and the rock and rustle of leaves over time (*Wind in the
   engine*);
 - drawing distant trees; libspt gives the corners, and Oblivion's light and fade
   ([distant-trees.md](distant-trees.md));
-- physics; libspt gives the shapes ([in-play.md](in-play.md)).
+- physics; libspt gives the shapes ([games.md](games.md)).
 
 ## Threads
 
@@ -112,7 +147,5 @@ all 149 shipped files (`tests/oracles/`). Some parts have no such check yet:
 The place, light, fog and fade of Oblivion's billboards match the game's within
 single-precision rounding, not to the bit.
 
-`Game` picks the arithmetic. Oblivion computes in double precision and
-Fallout 3 in single precision, so the same file gives slightly different trees.
-Use `Fallout3` for New Vegas too; that is an assumption, since its code can't
+For New Vegas, use `Game::Fallout3`; that is an assumption, since its code can't
 be studied.

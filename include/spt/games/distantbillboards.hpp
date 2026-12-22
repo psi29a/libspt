@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#ifndef LIBSPT_DISTANTBILLBOARDS_HPP
-#define LIBSPT_DISTANTBILLBOARDS_HPP
+#ifndef LIBSPT_GAMES_DISTANTBILLBOARDS_HPP
+#define LIBSPT_GAMES_DISTANTBILLBOARDS_HPP
 
 #include <spt/readtree.hpp> // IWYU pragma: export
 #include <spt/treefile.hpp>

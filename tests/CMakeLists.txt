@@ -23,6 +23,7 @@ add_executable(
     oraclefile.cpp
     sampletree.cpp
     shippedfiles.cpp
+    test_boundary.cpp
     test_curvetable.cpp
     test_distantbillboards.cpp
     test_distanttrees.cpp
@@ -38,7 +39,10 @@ add_executable(
     test_shippedfiles.cpp
     test_version.cpp
 )
-target_compile_definitions(spt-tests PRIVATE LIBSPT_ORACLE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/oracles")
+target_compile_definitions(
+    spt-tests
+    PRIVATE LIBSPT_ORACLE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/oracles" LIBSPT_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
+)
 target_link_libraries(spt-tests PRIVATE libspt::spt GTest::gtest_main)
 libspt_target_checks(spt-tests)
 gtest_discover_tests(spt-tests)

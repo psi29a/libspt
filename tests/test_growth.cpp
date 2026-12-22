@@ -7,7 +7,7 @@
 #include "sampletree.hpp"
 
 #include <spt/game.hpp>
-#include <spt/gamesetup.hpp>
+#include <spt/games/gamesetup.hpp>
 #include <spt/growtherror.hpp>
 #include <spt/growtree.hpp>
 #include <spt/lodchoice.hpp>

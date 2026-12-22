@@ -2,11 +2,11 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include <spt/distanttrees.hpp>
+#include <spt/games/distanttrees.hpp>
 #include <spt/treefile.hpp>
 
-#include "arithmetic.hpp"
-#include "bytereader.hpp"
+#include "../arithmetic.hpp"
+#include "../bytereader.hpp"
 
 #include <cstddef>
 #include <cstdint>

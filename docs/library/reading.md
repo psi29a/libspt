@@ -211,7 +211,7 @@ order of `LeafData::mMaps`. `mBillboardQuads` (10003) isn't used by the games.
 A `CollisionObject` is a `std::variant` of `CollisionSphere`,
 `CollisionCapsule` and `CollisionBox`, in the file's units: not scaled with
 the tree. `makePhysicsShapes` turns them into physics shapes
-([in-play.md](in-play.md)).
+([games.md](games.md)).
 
 ### `Fronds`
 

@@ -9,6 +9,7 @@
 
 namespace Spt
 {
+    // SpeedTree's runtime was built differently into each game, and the builds grow slightly different trees
     enum class Game : std::uint8_t
     {
         Oblivion,

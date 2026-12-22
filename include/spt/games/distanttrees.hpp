@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#ifndef LIBSPT_DISTANTTREES_HPP
-#define LIBSPT_DISTANTTREES_HPP
+#ifndef LIBSPT_GAMES_DISTANTTREES_HPP
+#define LIBSPT_GAMES_DISTANTTREES_HPP
 
 #include <spt/readtree.hpp> // IWYU pragma: export
 #include <spt/treefile.hpp>
