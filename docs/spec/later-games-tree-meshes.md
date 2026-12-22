@@ -13,14 +13,14 @@ Version 2 moves Skyrim's swaying trees to their own document.
 
 ## Fallout 4's distant trees
 
-- Fallout 4 draws distant trees as ordinary distant objects. Its trees are
+- Fallout 4 draws distant trees as ordinary distant objects. [hypothesis] Its trees are
   static records (STAT), not tree records: of the 176 STAT records with a model
   under `Landscape\Trees`, 54 have distant meshes and the flag for it.
   `Fallout4.esm` has a single TREE record, a test cloth. [game]
 - A STAT record names up to four distant meshes, one per block level (4, 8,
   16, 32), in its MNAM field: four names of 260 bytes each, zero-padded. The
   trees' are under `Meshes\LOD\Landscape\Trees`. [game]
-- Those meshes are already merged into
+- Those meshes are already merged [hypothesis] into
   `Meshes\Terrain\<worldspace>\Objects\<worldspace>.<level>.<x>.<y>.bto`
   (497 files, levels 4 to 32), textured from
   `Textures\Terrain\<worldspace>\Objects\<worldspace>.Objects.dds` with its

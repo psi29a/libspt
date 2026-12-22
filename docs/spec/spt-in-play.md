@@ -454,8 +454,8 @@ Billboards come and go by whole cells, never tree by tree.
   [oracle: spt-billboard-city] The billboards themselves are the parent's.
   [decompiled]
 
-- **So the change to the grown tree happens at the loaded square's border**, in
-  this order: [oracle: spt-billboard-cells] [decompiled]
+- **So the change to the grown tree happens at the loaded square's border**.
+  [oracle: spt-billboard-cells] The order is: [decompiled] [hypothesis]
 
   1. The cell enters the loaded square and all its billboards go at once.
   2. In the same step the cell's references are queued for loading. Until a
