@@ -132,8 +132,9 @@ bytes: [file]
 3. A corner (*x*, *y*, *z*) is multiplied by the tree's scale, turned about the
    vertical axis (*x*′ = cos *r* · *x* − sin *r* · *y*, *y*′ = sin *r* · *x* +
    cos *r* · *y*), and moved to the tree's position. The shader gets cos *r* and
-   sin *r*, not the camera's direction: **a distant tree doesn't turn towards the
-   camera.** [oracle: skyrim-distant-trees] That is Fallout 3's formula, and the
+   sin *r*, not the camera's direction. [oracle: skyrim-distant-trees] So **a
+   distant tree doesn't turn towards the camera**, unless the game itself keeps
+   changing the two values. [hypothesis] That is Fallout 3's formula, and the
    Special Edition's too. [game]
 4. Light *l* = ambient + sun colour · *s*, with *s* the *z* component of the
    sun's direction as the game hands it over: one value for all trees.
@@ -213,7 +214,8 @@ edition's mipmaps grow denser instead (24 % to 31 %). [file]
 | Three corners, four placements, two fogs | position, fog and colour within single-precision rounding | [oracle: skyrim-distant-trees] |
 | Tamriel's blocks | corners −96 + 4 · *i*, so multiples of 4 | [file] |
 | Deepwood Redoubt's blocks | corners −39 + 4 · *i* and −1 + 4 · *j* | [file] |
-| Block names such as `dlc2solstheimworld.4.12.16.btt` and with negative corners | level 4, corner (12, 16) | [file] |
+| Block name `dlc2solstheimworld.4.12.16.btt` | level 4, corner (12, 16) | [file] |
+| Block name `tamriel.4.52.-28.btt` | level 4, corner (52, −28) | [file] |
 
 ## Open questions
 
