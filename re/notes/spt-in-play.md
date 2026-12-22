@@ -72,7 +72,14 @@ squared when the ring's level (arg 11) is 0; constant 1 when
 
 The engine's branch mesh (`0x005616f0`, BSTreeModel) builds NiTriStripsData
 (`0x00719cb0`) with no colour array, and no branch shader declares a colour
-input: branch dimming changes nothing on screen in Oblivion. It also
+input. An earlier note concluded from that that branch dimming changes nothing on
+screen; that was wrong. The loop `0x00561f58` puts the green byte of geometry
+word 5 (`[esp+0xe8]`) / 255 into the third blend number, next to words 12 and 13
+(Fallout 3 `0x006cd150`). The STB vertex shaders that go with a textured pass
+write it to oD0 (`mad oD0, v5.z, …`; STB1006 reads it as v2.z), and
+SLS2000, SLS2015 (F3 SLS2000, SLS2017) multiply the texture by v0 when
+Toggles.x > 0. `0x0085bea0` / F3 `0x00c3af80` always set that to 1. Checked apart
+from tree-lighting.md, with the same result. It also
 replaces NaN normals (the `__isnan` loop) with `0x00b258e8` = (0, 0, 1)
 (NiPoint3 in .data).
 

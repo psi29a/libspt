@@ -21,7 +21,7 @@ games needs the rest.
 | 1 | First version |
 | 2 | Distant billboards: placement, lighting, fog, fade, alpha test and mipmap bias |
 | 3 | Oracles for the physics shapes and the billboards' sizes, fade and cells, and Fallout 3's for growth in play; the alpha test of grown trees; trees are shared by record, not by file; leaf vertices, texture names, wind over time and wind on turned trees |
-| 4 | Oracles for the billboards' blending, mipmap bias and city settings, the stand-in, the record's values, texture names and shared trees; when the stand-in comes and goes; which lights rule out the second mipmap bias; whose names rock and rustle are; which precision applies in play |
+| 4 | Oracles for the billboards' blending, mipmap bias and city settings, the stand-in, the record's values, texture names and shared trees; when the stand-in comes and goes; which lights rule out the second mipmap bias; whose names rock and rustle are; corrected: branch dimming does show, and distant trees in four worldspaces have a light direction of their own; which precision applies in play |
 
 ## Sources
 
@@ -171,9 +171,11 @@ So a trunk is at full brightness up to where its first children may start
 and darkest (1 − *d*) there, brightening again to the top; a field 6010 of 1
 divides by 0. [decompiled]
 
-The games' renderers take no colours from branch vertices: Oblivion and
-Fallout 3 draw branches without them, so branch dimming shows nowhere in
-play. [decompiled] [game]
+The colour does show in play. Both games copy its green byte / 255 into each
+branch vertex, next to the wind weight and the wind matrix, and always turn its
+use on. [decompiled] The shaders multiply the branch texture by it (*Drawing
+branches*). [game] It is seldom 1 all over: every tree record of `Oblivion.esm`
+and `Fallout3.esm` has a branch dimming of 0.2, 0.3 or 0.5. [file]
 
 ## Textures
 
@@ -228,7 +230,9 @@ hands out (its normal, tangent and binormal per vertex):
 - fog, and on cards that have them, shadows, by the same rules as every
   other object. [game]
 
-No colour from the branch vertices is used. The normal map is the one
+In every pass that uses the branch texture, the texture is first multiplied by
+the green byte / 255 of the vertex's colour (*Branch colours*). [game]
+[decompiled] tree-lighting.md has the formulas. The normal map is the one
 *Textures* names. 44 of the 46 branch textures Oblivion ships have one; no
 shipped name has an underscore. [game] Without one, Oblivion uses a flat
 normal map. [decompiled]
@@ -377,12 +381,38 @@ The sun's and ambient colours are those of the scene's sun; its dimmer is not
 used. [oracle: spt-billboard-light] The fractions stay in the position and
 scale when the card is placed. [oracle: spt-billboard-light]
 
-In the shipped files the values are constants, not per tree: the fractions of
-*z* and of the scale are 0.97 for all 104,243 trees; those of *x* and *y* are
-0.5 in Tamriel and the Shivering Isles, and 0 in the small worldspaces. [file]
-So the direction is (0, 0, 0.94), straight up, in the two large worldspaces,
-and light = 0.9118 · *L*\_z · sun colour + ambient; in the small ones the
-direction is (−1, −1, 0.94).
+The two archives with `.lod` files, the base game's and the Shivering Isles',
+place 104,243 trees; Knights of the Nine has none. Another 1,156 entries in the
+same files are of other records (1,133 static models, 20 plants, 3 activators)
+and aren't billboards. The scale's fraction is 0.97 in every entry. The
+position's fractions hold a direction in three ways: [file]
+
+| Fractions of *x*, *y*, *z* | Direction *n* | Trees | Where |
+| -- | -- | -- | -- |
+| 0.5, 0.5, 0.97 | (0, 0, 0.94), straight up | 97,690 | all of Tamriel and the Shivering Isles, and 34 trees of the four worldspaces below |
+| 0, 0, 0.97 | (−1, −1, 0.94) | 6,147 | the cities, the test worldspaces and most trees of the four below |
+| different for each tree | close to the land's normal under the tree | 406 | `CamoranParadise` 85, `MS14World` 141, `MS37World` 57, `PalePassWorld` 123 |
+
+- In the first case light = 0.9118 · *L*\_z · sun colour + ambient.
+- In the second, light = 0.97 · (0.94 · *L*\_z − *Lₓ* − *Lᵧ*) · sun colour +
+  ambient. The direction is 1.7 long, so these trees get up to 1.65 times the
+  sun's colour when it stands in the south-west, and less than the ambient light
+  when it is low in the north-east. A worldspace with a parent uses the parent's
+  files (*Cities* below), so the files of the cities themselves aren't read.
+  [decompiled]
+- In the third, light = 0.97 · (*n* · *L*) · sun colour + ambient with the
+  tree's own *n*, so trees on a slope toward the sun are lighter than those on
+  the other side. *n* is the land's normal, of length 1, with its *z* cut off
+  at 0.94: it is 4° to 8° from the normal in `Oblivion.esm` for half of the trees
+  of each worldspace, against 24° to 32° when the trees are shuffled. [file] So
+  flat land gives the first case.
+
+**So the light is not the same for all trees**, and a reader has to take the
+direction from each position. Rounding is not the reason. The positions are
+floats, and at the largest coordinates that moves the 0.97 of *z* by at most
+0.0013. The 406 trees are all within 25,600 units of the middle, where a float's
+steps are at most 0.002, and 201 of them have a *z* fraction more than 0.005 away
+from 0.97. [file]
 
 ### Fog, alpha and fade
 
@@ -603,6 +633,7 @@ sway. [decompiled] [game]
 | City count 0; city count 1 with city range 4 | no billboards; four cells of them | [oracle: spt-billboard-city] |
 | Billboard texture alpha 0.44 and 0.46 | dropped, kept | [oracle: spt-billboard-light] |
 | Any shipped tree in Tamriel, sun straight overhead | light = 0.9118 · sun colour + ambient | [file] [oracle: spt-billboard-light] |
+| A shipped tree with position fractions 0, 0, 0.97, sun straight overhead | the same: 0.9118 · sun colour + ambient | [file] [oracle: spt-billboard-light] |
 | Steady, changing, stopping and starting wind, long frames, other settings | phases, angles, amounts and times bit-exact | [oracle: spt-wind-driver] [oracle: spt-fo3-wind-driver] |
 | Wind 0.4, then three frames without, then 0.7 | the phases are 0 in the first windy frame | [oracle: spt-wind-driver] [oracle: spt-fo3-wind-driver] |
 | A leaf map name that differs only in capitals, or only in the extension | the texture is turned over | [oracle: spt-leaf-drawing] [oracle: spt-fo3-leaf-drawing] |
@@ -614,12 +645,8 @@ sway. [decompiled] [game]
 
 ## Open questions
 
-- Which shader package the games choose on a given graphics card (the
-  renderer's choice, outside the tree code). Every leaf vertex shader of
-  both games, in every package, moves leaves exactly as *Drawing leaves*
-  says; they differ only in lighting: fog, one point light, and the
-  packages for older cards leave out the sun dimmer. [game]
-- Fronds' shaders aren't specified: the games never draw fronds.
-- The exact per-pixel formulas of the games' general lighting (shared with
-  every lit object, not tree code).
+- Answered in tree-lighting.md: which shader package the games choose, the
+  shaders for fronds (which the games never draw) and the formulas of the
+  general lighting. Every leaf vertex shader of both games, in every package,
+  moves leaves exactly as *Drawing leaves* says. [game]
 - The record's sixth value: no use on trees was found.
