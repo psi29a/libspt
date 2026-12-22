@@ -52,6 +52,7 @@ add_library(
     src/bytereader.cpp
     src/curvetable.cpp
     src/curvetext.cpp
+    src/distantbillboards.cpp
     src/distanttrees.cpp
     src/fields.cpp
     src/flareshape.cpp

@@ -1,0 +1,198 @@
+// SPDX-FileCopyrightText: 2026 The libspt contributors
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "oraclefile.hpp"
+#include "require.hpp"
+#include "sptwriter.hpp"
+
+#include <spt/distantbillboards.hpp>
+#include <spt/treefile.hpp>
+
+#include <gtest/gtest.h>
+
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace
+{
+    using Spt::Vector2;
+    using Spt::Vector3;
+    using SptTest::OracleCase;
+    using SptTest::require;
+    using SptTest::SptWriter;
+
+    void expectEqual(const Vector2& actual, const Vector2& expected)
+    {
+        EXPECT_EQ(actual.mX, expected.mX);
+        EXPECT_EQ(actual.mY, expected.mY);
+    }
+
+    void expectNear(const Vector3& actual, const Vector3& expected, float tolerance)
+    {
+        EXPECT_NEAR(actual.mX, expected.mX, tolerance);
+        EXPECT_NEAR(actual.mY, expected.mY, tolerance);
+        EXPECT_NEAR(actual.mZ, expected.mZ, tolerance);
+    }
+
+    float number(const OracleCase& oracle, const std::string& column)
+    {
+        return std::stof(oracle.at(column));
+    }
+
+    Vector3 point(const OracleCase& oracle, const std::string& prefix)
+    {
+        return {
+            .mX = number(oracle, prefix + "x"), .mY = number(oracle, prefix + "y"), .mZ = number(oracle, prefix + "z")
+        };
+    }
+
+    Vector3 colour(const OracleCase& oracle, const std::string& name)
+    {
+        return {
+            .mX = number(oracle, name + "_r"), .mY = number(oracle, name + "_g"), .mZ = number(oracle, name + "_b")
+        };
+    }
+
+    Spt::BillboardTree treeOf(const OracleCase& oracle)
+    {
+        return { .mPosition = point(oracle, ""), .mRotation = {}, .mScalePercent = number(oracle, "scale") };
+    }
+
+    SptWriter twoTypes()
+    {
+        SptWriter data;
+        data.number(2).number(0x1234).number(2);
+        data.vector(1, 2, 3).vector(4, 5, 6);
+        data.vector(0.1f, 0.2f, 0.3f).vector(0.4f, 0.5f, 0.6f);
+        data.real(90.97f).real(110.97f);
+        return data.number(0x5678).number(0);
+    }
+
+    TEST(BillboardTrees, AreReadByType)
+    {
+        const std::vector<Spt::BillboardTreeGroup> groups = Spt::readBillboardTrees(twoTypes().number(99).data());
+        ASSERT_EQ(groups.size(), 2u);
+        EXPECT_EQ(groups.front().mTreeRecord, 0x1234u);
+        ASSERT_EQ(groups.front().mTrees.size(), 2u);
+        const Spt::BillboardTree& tree = groups.front().mTrees.back();
+        expectNear(tree.mPosition, { .mX = 4, .mY = 5, .mZ = 6 }, 0);
+        expectNear(tree.mRotation, { .mX = 0.4f, .mY = 0.5f, .mZ = 0.6f }, 0);
+        EXPECT_EQ(tree.mScalePercent, 110.97f);
+        EXPECT_EQ(groups.back().mTreeRecord, 0x5678u);
+        EXPECT_TRUE(groups.back().mTrees.empty());
+    }
+
+    TEST(BillboardTrees, BrokenDataIsRefused)
+    {
+        const SptWriter data = twoTypes();
+        for (std::size_t size = 0; size < data.size(); ++size)
+            EXPECT_THROW(Spt::readBillboardTrees(data.data().first(size)), Spt::ReadError);
+        for (const std::int32_t count : { -1, 0x7fffffff })
+        {
+            EXPECT_THROW(Spt::readBillboardTrees(SptWriter().number(count).data()), Spt::ReadError);
+            EXPECT_THROW(Spt::readBillboardTrees(SptWriter().number(1).number(7).number(count).data()), Spt::ReadError);
+        }
+    }
+
+    TEST(Billboard, SmallTreesHaveNone)
+    {
+        EXPECT_FALSE(Spt::makeBillboard({ .mX = 270, .mY = 270 }).has_value());
+        EXPECT_FALSE(Spt::makeBillboard({ .mX = 200, .mY = 900 }).has_value());
+        EXPECT_FALSE(Spt::makeBillboard({ .mX = 900, .mY = 350 }).has_value());
+    }
+
+    TEST(Billboard, IsASquareAsHighAsTheRecordSays)
+    {
+        const Spt::Billboard billboard = require(Spt::makeBillboard({ .mX = 201, .mY = 800 }));
+        expectEqual(billboard.mCorners[0], { .mX = -400, .mY = 0 });
+        expectEqual(billboard.mCorners[2], { .mX = 400, .mY = 800 });
+        expectEqual(billboard.mTextureCoordinates[0], { .mX = 1, .mY = 1 });
+        expectEqual(billboard.mTextureCoordinates[2], { .mX = 0, .mY = 0 });
+    }
+
+    TEST(Billboard, WithoutASizeItIs1400High)
+    {
+        const Spt::Billboard billboard = require(Spt::makeBillboard({}));
+        expectEqual(billboard.mCorners[1], { .mX = -700, .mY = 1400 });
+    }
+
+    TEST(Billboard, IsPlacedAsInTheGame)
+    {
+        for (const OracleCase& oracle : SptTest::readOracle("spt-billboard-light"))
+        {
+            const Vector2 corner{ .mX = number(oracle, "across"), .mY = number(oracle, "up") };
+            const Vector2 view{ .mX = number(oracle, "view_x"), .mY = number(oracle, "view_y") };
+            const Vector3 expected = point(oracle, "placed_");
+            const Vector3 placed = Spt::placeBillboardCorner(corner, treeOf(oracle), view);
+            constexpr float relativeRounding = 3e-7f;
+            EXPECT_NEAR(placed.mX, expected.mX, relativeRounding * std::abs(expected.mX) + 1e-3f);
+            EXPECT_NEAR(placed.mY, expected.mY, relativeRounding * std::abs(expected.mY) + 1e-3f);
+            EXPECT_NEAR(placed.mZ, expected.mZ, relativeRounding * std::abs(expected.mZ) + 1e-3f);
+        }
+    }
+
+    TEST(Billboard, IsLitFoggedAndFadedAsInTheGame)
+    {
+        constexpr float tolerance = 1e-6f;
+        const std::vector<OracleCase> oracles = SptTest::readOracle("spt-billboard-light");
+        EXPECT_EQ(oracles.size(), 200u);
+        for (const OracleCase& oracle : oracles)
+        {
+            const Spt::BillboardTree tree = treeOf(oracle);
+            const Vector3 light = Spt::lightBillboard(tree,
+                { .mTravelDirection = point(oracle, "light_travel_"),
+                    .mColour = colour(oracle, "diffuse"),
+                    .mAmbientColour = colour(oracle, "ambient") });
+            expectNear(light, colour(oracle, "light"), tolerance);
+
+            const float fogAmount = Spt::getBillboardFogAmount(
+                number(oracle, "fog_distance"), number(oracle, "fog_start"), number(oracle, "fog_end"));
+            EXPECT_NEAR(fogAmount, number(oracle, "fog_amount"), tolerance);
+
+            const float fade = Spt::getBillboardFade(
+                tree.mPosition, point(oracle, "camera_"), number(oracle, "fade_start"), number(oracle, "fade_length"));
+            EXPECT_NEAR(fade, number(oracle, "fade"), tolerance);
+
+            const Spt::ColourWithAlpha pixel
+                = Spt::shadeBillboard({ .mColour = colour(oracle, "texel"), .mAlpha = number(oracle, "texel_a") },
+                    light, colour(oracle, "fog"), fogAmount, fade);
+            expectNear(pixel.mColour, colour(oracle, "colour"), tolerance);
+            EXPECT_NEAR(pixel.mAlpha, number(oracle, "alpha"), tolerance);
+            EXPECT_EQ(pixel.mAlpha > 0 ? 1.f : 0.f, number(oracle, "alpha_older_cards"));
+        }
+    }
+
+    TEST(Billboard, InTamrielOnlyTheSunsHeightCounts)
+    {
+        const Spt::BillboardTree tree{
+            .mPosition = { .mX = 20480.5f, .mY = -8191.5f, .mZ = 512.97f }, .mRotation = {}, .mScalePercent = 120.97f
+        };
+        const Vector3 light = Spt::lightBillboard(tree,
+            { .mTravelDirection = { .mX = 0, .mY = 0, .mZ = -2 },
+                .mColour = { .mX = 1, .mY = 0.5f, .mZ = 0 },
+                .mAmbientColour = { .mX = 0.1f, .mY = 0.2f, .mZ = 0.3f } });
+        expectNear(light, { .mX = 1.0118f, .mY = 0.6559f, .mZ = 0.3f }, 1e-4f);
+    }
+
+    TEST(Billboard, FadesOutAfterTheStart)
+    {
+        const auto fadeAt
+            = [](float distance) { return Spt::getBillboardFade({}, { .mX = 0, .mY = distance, .mZ = 0 }, 1000, 200); };
+        EXPECT_EQ(fadeAt(1000), 1.f);
+        EXPECT_EQ(fadeAt(1050), 0.75f);
+        EXPECT_EQ(fadeAt(1200), 0.f);
+        EXPECT_EQ(fadeAt(5000), 0.f);
+    }
+
+    TEST(Billboard, TheStandInHasItsOwnAlphaTest)
+    {
+        const std::vector<OracleCase> oracles = SptTest::readOracle("spt-billboard-alpha-test");
+        ASSERT_EQ(oracles.size(), 1u);
+        EXPECT_EQ(oracles.front().at("comparison"), "greater");
+        EXPECT_EQ(std::stoi(oracles.front().at("reference")), Spt::sStandInBillboardKeepsAlphaAbove);
+    }
+}
