@@ -17,7 +17,7 @@ follow in later versions.
 | Version | Change |
 | -- | -- |
 | 1 | Random numbers, curves, the order of growth, branch cross-sections, flares, branch vertex positions |
-| 2 | Corrected: a child past its parent's last cross-section starts from section 0 in Fallout 3 too. New: the 7000 block, seed 1 without a seed, the self-shadow rectangle, LOD fades that divide by 0, values no shipped file has, *Inputs of the oracles*, the x87's precision for each task and thread, growth at 24 bits, *New Vegas* |
+| 2 | Corrected: a child past its parent's last cross-section starts from section 0 in Fallout 3 too; only 8004 = 1 is static leaf lighting. New: the 7000 block, seed 1 without a seed, the self-shadow rectangle, LOD fades that divide by 0, values no shipped file has, *Inputs of the oracles*, the x87's precision for each task and thread, growth at 24 bits, *New Vegas* |
 
 ## Arithmetic
 
@@ -461,7 +461,8 @@ at x*, so every reading and every spread takes one draw.
 In order:
 
 1. The length: rounded(reading of 6004 at *x* · size).
-2. A uniform draw between −180 and 180 (a rotation [hypothesis]).
+2. A uniform draw between −180 and 180: *r*, the branch's turn about its
+   parent, which with 15002 on also shifts its texture (*Vertices*).
 3. Readings of 6007, 6001, 6005 and 6002 at *x*.
 4. A reading of 6006 at 0, then two spreads of 6000 at 0.
 5. The cross-sections: *n* = field 6009 + 1 of them, *k* = 0 to *n* − 1, at
@@ -943,8 +944,9 @@ only, in order. A merged leaf copies the first leaf's values, except:
 LOD 1, 2, …, then one uniform draw between 0 and 10000 per leaf group (the
 groups' wind phases). [oracle: spt-growth-trace]
 
-**Static lighting.** When 8004 is not 0, the games light each leaf of each
-LOD once, after the merges, and leave out the normals (below). With *P* the
+**Static lighting.** When 8004 is 1 (any other value is dynamic), the games
+light each leaf of each LOD once, after the merges, and leave out the normals
+(below). With *P* the
 centre of the tree's box as it stands then (on the first compute, the box
 from (0, 0, 0) to (1, 1, 1), so *P* = (0.5, 0.5, 0.5)), and 8007's bits:
 [decompiled] [oracle: spt-leaf-lods]
@@ -959,7 +961,7 @@ from (0, 0, 0) to (1, 1, 1), so *P* = (0.5, 0.5, 0.5)), and 8007's bits:
   unpacked colour times the level, each rounded, packed with the shade.
 
 **A light's contribution.** Each of the engine's 8 lights is 16 floats: a
-position (or direction) *p*, a diffuse colour *c*, a specular colour *k*,
+position (or direction) *p*, a diffuse colour *c*, a second colour *k*,
 three unused, a positional flag, and attenuation factors *a₀*, *a₁*, *a₂*.
 For each light that is on, in order, with the leaf's normal *n* and centre
 *C*: [decompiled] [oracle: spt-leaf-lighting]
@@ -969,7 +971,8 @@ For each light that is on, in order, with the leaf's normal *n* and centre
    the largest *d* (the first on a tie; none above −1) is the brightest, for
    bit 2.
 2. *d* = max(*d*, 0); level *ℓ* = rounded(8006 + (1 − 8006) · *d*).
-3. Specular *s*ₖ = rounded(*k*ₖ · 8005₃₊ₖ).
+3. The second colour times the material's ambient colour: *s*ₖ =
+   rounded(*k*ₖ · 8005₃₊ₖ).
 4. Gain *g* = 1; for a positional light, with *r* = √̃ of
    rounded((*Δz²* + *Δx²*) + *Δy²*) of *Δ* = rounded(*p* − *C*): *g* =
    rounded(1 / rounded(*a₂* · *r* · *r* + *a₀* + *r* · *a₁*)) unless that
@@ -989,8 +992,8 @@ For each light that is on, in order, with the leaf's normal *n* and centre
 | texture coordinates | 8 floats, see below |
 | corners | 16 floats, see below |
 | colour | 4 bytes |
-| normal, tangent | the normal, twice; absent when 8004 is not 0 |
-| binormal | three NaNs (bits ffc00000): the games normalise the normal crossed with itself; absent when 8004 is not 0 |
+| normal, tangent | the normal, twice; absent when 8004 is 1 |
+| binormal | three NaNs (bits ffc00000): the games normalise the normal crossed with itself; absent when 8004 is 1 |
 | wind weight | 1 − the leaf's wind weight, when the engine asks for wind data |
 | wind matrix | (seed's low byte modulo the engine's matrix count) plus its first matrix, a byte, likewise |
 
@@ -1020,7 +1023,7 @@ how many LODs there are and which field sets what.
   corners and texture coordinates belong to entry ⌊card / groups⌋, with
   *card* = groups · 7011 + 7007, so a group (7007) at or past the number of
   leaf groups moves on to a later map.
-- With 8004 = 0 the colour is 7006 as it is and the normal 7010 as it is,
+- Unless 8004 is 1, the colour is 7006 as it is and the normal 7010 as it is,
   not normalised.
 - With static lighting, the colour is computed as above from 7006.
 
@@ -1176,12 +1179,17 @@ of *M*; *ze* = rounded(*z* · *e*ₖ) per component. [decompiled] [oracle: spt-f
   rounded((*c_x²* + *c_y²*) + *c_z²*) is at least 0.1, else the normal.
 - Texture coordinates: left (1, *v*), right (0, *v*), *v* = rounded(*k* /
   (*m* − 1)); then for *k* = 1 … *m* − 2, *v* = rounded(*L*ₖ / *L* ·
-  0.999000012874603) along that edge, with the lengths (√̃ of rounded((*Δz²*
-  - *Δy²*) + *Δx²*), summed) measured on the guide's first blade, for every
-    blade.
+  0.999000012874603) along that edge, with the lengths, sums
+  of √̃ of rounded((*Δz²* + *Δy²*) + *Δx²*), measured on the guide's first
+  blade, for every blade.
 
 Vertices go guide by guide, blade by blade, point by point, left then right.
 A blade's strip is its 2*m* vertices in order; frond LODs only drop guides.
+
+**Frond textures with a quad.** When the frond's texture has a quad in field
+10004, the quad then moves the texture coordinates of either kind; the
+formula is at 10004 in [spt-format.md](spt-format.md). No shipped file has
+one. [decompiled] [file]
 
 **Extrusion strips** for frond LOD *i*: *f* = 1 with one LOD, else rounded(1
 − *i* / (13009 − 1)). Rows *R* = trunc(rounded((*m* − *r₀*) · *f* + *r₀*)),
@@ -1489,7 +1497,7 @@ A tree is grown with the file's own seed unless stated.
 | No blossom maps | no blossom draw at all | [decompiled] |
 | A tree with no leaf maps | no leaves, no draws after the angle | [decompiled] |
 | Leaf LODs of every shipped tree (319) | counts, centres, entries, cards, texture coordinates, corners, colours, normals, binormals, tangents bit-exact | [oracle: spt-leaf-lods] |
-| A tree with 8004 ≠ 0 (most shipped trees) | no normals, binormals or tangents; colours statically lit | [oracle: spt-leaf-lods] |
+| A tree with 8004 = 1 (most shipped trees) | no normals, binormals or tangents; colours statically lit | [oracle: spt-leaf-lods] |
 | 8007 bit 1 set, no lights on | black leaves | [oracle: spt-leaf-lods] |
 | A directional and a positional light on, every LOD of every shipped tree | colours bit-exact | [oracle: spt-leaf-lighting] |
 | A 10000 block with leaf quads (Fallout 3 trees) | texture coordinates from the quads, *u* swapped for odd entries | [oracle: spt-leaf-lods] |
