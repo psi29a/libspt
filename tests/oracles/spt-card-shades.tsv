@@ -1,0 +1,14 @@
+# libspt oracle cases
+# generator: re/libspt_re/unread_fields.py (spt-card-shades)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+7008	junk	first_card_colour
+none	0	000000ff
+0	0	000000ff
+90	0	03070aff
+200	0	070f17ff
+255	0	0a141eff
+none	205	000000ff
+0	205	000000ff
+90	205	03070aff
+200	205	070f17ff
+255	205	0a141eff

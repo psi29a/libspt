@@ -1747,7 +1747,7 @@ def _leaf_of_card(card: dict[int, object]) -> Leaf:
         centre=card.get(7015, (0.0, 0.0, 0.0)),
         entry=card.get(7011, 0),
         group=card.get(7007, 0),
-        shade=card.get(7008, 255),
+        shade=card.get(7008, 0),
         colour=struct.unpack("<I", card[7006][:4])[0] if 7006 in card else 0xFFFFFFFF,
         normal=card.get(7010, (0.0, 0.0, 0.0)),
         wind_weight=rounded(card.get(7012, 0) / 255.0),
@@ -2003,12 +2003,12 @@ def leaf_arrays(
     """The per-leaf arrays the games hand out for one leaf LOD; `lights`: the engine's lights that are on."""
     tree = order.tree
     scale = leaf_lod_scale(tree, level)
-    dynamic = not tree.lighting.get(8004)
+    dynamic = tree.lighting.get(8004) != 1
 
     def corners(entry: int) -> tuple[float, ...]:
         return leaf_corners(tree, entry, scale, single=order.single_precision)
 
-    lit = tree.lighting.get(8004)
+    lit = tree.lighting.get(8004) == 1
     single = order.single_precision
     colours = [light_leaf(tree, leaf, lights, single=single) if lit else leaf.colour for leaf in leaves]
     return {
