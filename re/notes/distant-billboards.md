@@ -41,6 +41,21 @@ Oracles: `re/libspt_re/billboard_range.py`.
   Grid and fade still use the normal count. `0x004bd430` takes the parent's
   distant data.
 
+## Light directions in the .lod files
+
+Recounted over all 10,810 `.lod` files with `work/lodnorm.py`: 105,399 entries,
+104,243 of them of TREE records. The first count (`work/lodparse.py`) took only
+those, so no file was missing; its claim about the fractions was wrong, because
+it looked at percentiles, which hid 406 trees. With the 1,156 other entries, *z*
+is more than 0.005 from 0.97 in 203 entries (201 trees), and *x* is neither 0
+nor 0.5 in 398 (394 trees). The four static models among the latter are in
+OblivionMQKvatch, which has no trees with a direction of their own.
+
+The land's normal is LAND's VNML, interpolated in its 128-unit square. Angle to
+the fractions' direction, median and 90 %: CamoranParadise 6.5° and 15.2°,
+MS14World 3.7° and 12.3°, MS37World 7.6° and 23.7°, PalePassWorld 7.7° and 25.7°.
+Where *n*'s *z* is below 0.935 its length is 0.999 to 1.001.
+
 ## Billboard states (Oblivion)
 
 Oracles: `re/libspt_re/billboard_states.py`.
