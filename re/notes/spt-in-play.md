@@ -355,3 +355,12 @@ precision.
 by the header reader, which the oracle replaces. Normal map names: `0x007b4160`,
 `0x00b606a0`. Shared trees: `0x0055ed30` and `0x006cae90` with their own maps,
 only the new tree (`0x00560960`, `0x006cb6f0`) made by the oracle.
+
+## Rock and rustle, rechecked
+
+The names follow the shaders' constant tables (RockParams c15, RustleParams
+c16). Oblivion: 21001 → inner +0x40 → STLSPData +0x14 → `0x00b46780` (c15.z);
+21000 → +0x3c → +0x10 → `0x00b46790` (c16.z), stored at `0x007f0eb5` and
+`0x007f0eca`. Fallout 3 the same: reader `0x00c6503c`, leaf data `0x006cda0b` and
+`0x006cda1a`, globals `0x013203b8` (rock) and `0x013203c8` (rustle) at
+`0x00bad4dd` and `0x00bad4f4`. The editor's names are the other way round.
