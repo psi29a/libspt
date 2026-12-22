@@ -1,0 +1,79 @@
+# Skyrim's trees
+
+Data files only. `TESV.exe` and `SkyrimSE.exe` are copy-protected and are not
+opened. Reader and oracles: `re/libspt_re/skyrim_trees.py`, checked by
+`re/tests/test_skyrim_trees.py` (set `LIBSPT_SKYRIM_DATA` to the 2011 edition's
+Data folder for the shipped files).
+
+## Finding the shaders
+
+- 2011: `shaders001.fxp`, shader model 3, eight effects in a row, each with its
+  vertex shaders (tag BSVS) and pixel shaders (BSPS). The second is the distant
+  tree: two of each, colour and depth. The constants' names are in the
+  shaders (DiffuseDir, FogParam, AmbientColor and so on). 54 vertex shaders
+  have TreeParams, and all use it in the same instructions.
+- Special Edition: `shaders011.fxp`, 16,034 DXBC programs of shader model 5 without
+  names, in the same order of effects. Blood splatter has two of each, then come
+  the distant tree's four of each: colour, depth, and both again with the
+  alpha-test bit (0x10000 in the shader's number). The vertex shader has the same
+  placement, instruction for instruction. Disassembled with libvkd3d-shader.
+- TreeParams: *x* is the time (the Special Edition takes it from a pair, this
+  frame's and the last one's), *z* the amplitude, *y* · *w* the rate.
+
+## What can only be seen in the game
+
+Not done yet; it needs a person at the 2011 edition or the Special Edition. Use a
+copy of the Data folder or remove the loose file afterwards. Nothing of this gets
+committed.
+
+Make the atlas, which is made up and holds no game data:
+
+```
+uv run --project re python -m libspt_re.skyrim_test_atlas <Data folder> TamrielTreeLOD.dds
+```
+
+Put it at `Data\Textures\Terrain\Tamriel\Trees\TamrielTreeLOD.dds`. Every
+distant tree is now a card of 16 bands, the lowest with alpha 0, each next one 17
+more, coloured red, orange, yellow, green, cyan, blue, purple, white and again;
+the right half of the picture is darker. The atlas has no mipmaps, so nothing but
+the alpha reference decides what shows. Load any save outdoors in Tamriel, then
+`tm` hides the menus and `tfc` frees the camera.
+
+1. **Alpha reference.** Look at a near distant tree. Count the lowest band that
+   shows. If band *b* shows and *b* − 1 doesn't, the reference is between 17 · *b* − 16
+   and 17 · *b*. Band 8 (red again) lowest means 120 to 136, which fits Fallout
+   3's 128. Make a second atlas with `--lowest <17 · b − 16> --step 1` for the exact
+   value: the lowest band that shows is the lowest alpha kept. That tells
+   "greater than 128" from "at least 128", too.
+
+2. **Shape.** From above, a card should be an X of two lines of equal length, and
+   from the side two quads that cross at half their width. One line would mean a
+   single quad.
+
+3. **Which way round.** Stand on one side of a quad and note whether the bright
+   half is on the left; walk round and look again. Do the same for the other quad,
+   and note the direction of view (`player.getangle z`). The tree's rotation is
+   in its block.
+
+4. **The foot.** On flat ground the bands start at the ground when the card
+   stands on the reference's position. If bands are missing at the bottom, it
+   stands lower. Take the first test's hidden bands into account.
+
+5. **Distance.** Set `fTreeLoadDistance=20000` under `[TerrainManager]` in
+   SkyrimPrefs.ini. Block `tamriel.4.12.0` covers *x* 49,152 to 65,536 and *y* 0 to
+   16,384 and has 95 trees. Use `tcl`, `player.setpos y 8192`, `player.setpos z 8000`
+   and `player.setpos x` with these values, looking east, and wait a few seconds at
+   each:
+
+   | *x* | Trees of the block | Means |
+   | -- | -- | -- |
+   | 28,000 | none | as expected in every case |
+   | 30,000 | all at once | measured to the block's edge, as in Fallout 3 (from 29,152) |
+   | 38,000 | all at once, none at 36,000 | measured to the block's middle (from 37,344) |
+   | between | one after another | measured to each tree |
+
+6. **Hand-over.** Walk towards the block and watch whether cards vanish tree by
+   tree or cell by cell, and whether they thin out in a pattern of dots first (the
+   Special Edition's depth shader can do that).
+
+The recipe itself is untested: its atlas was checked as a file, not in the game.

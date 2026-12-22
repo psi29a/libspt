@@ -2,12 +2,14 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 1 |
+| Specification version | 2 |
 | Games | Fallout 3, Fallout: New Vegas, Skyrim, Fallout 4 |
 
 What the games after Oblivion keep about trees in NIF meshes and plugin
 records, and which of it concerns this library. In short: nothing in a NIF
 does. Fallout 4 has no tree format of its own at all.
+
+Version 2 moves Skyrim's swaying trees to their own document.
 
 ## Fallout 4's distant trees
 
@@ -48,6 +50,7 @@ those of trees and landscape). [file]
 - These nodes are blocks of the NIF format, read with the rest of the mesh, and
   they tell the renderer to sway it. In Skyrim the amounts are in the tree
   record: CNAM, 48 bytes, on all 154 TREE records of `Skyrim.esm`. [game]
+  [skyrim-grown-trees.md](skyrim-grown-trees.md) says what is known of that.
 - So wind and levels of detail of NIF trees stay with the NIF reader and the
   engine. This library needs neither for any of the four games: Fallout 3 and
   New Vegas get both from their `.spt` files, and Skyrim's and Fallout 4's trees
@@ -58,7 +61,3 @@ those of trees and landscape). [file]
 | Case | Expected | Source |
 | -- | -- | -- |
 | Fallout 4's two `.lst` files, read as Skyrim's | no types, no error | [file] |
-
-## Open questions
-
-- How Skyrim turns CNAM into motion. It's outside the scope of this library.
