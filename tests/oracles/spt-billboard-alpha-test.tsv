@@ -1,0 +1,5 @@
+# libspt oracle cases
+# generator: re/libspt_re/billboards.py (spt-billboard-alpha-test)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+used_for	blending	alpha_test	comparison	reference
+stand-in billboard	0	1	greater	84

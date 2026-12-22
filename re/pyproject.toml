@@ -24,6 +24,7 @@ dependencies = [
   "pefile>=2024.8.26",
   "unicorn>=2.1.4",
 ]
+scripts.spt-billboard-oracles = "libspt_re.billboards:main"
 scripts.spt-exe = "libspt_re.exe:main"
 scripts.spt-fo3-oracles = "libspt_re.fo3_oracles:main"
 scripts.spt-ghidra = "libspt_re.ghidra:main"

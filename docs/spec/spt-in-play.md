@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 1 |
+| Specification version | 2 |
 | Games | Oblivion, Shivering Isles, Fallout 3 |
 
 What Oblivion and Fallout 3 do with a `.spt` tree outside the tree's own
@@ -19,21 +19,31 @@ games needs the rest.
 | Version | Change |
 | -- | -- |
 | 1 | First version |
+| 2 | Distant billboards: placement, lighting, fog, fade, alpha test and mipmap bias |
 
 ## Sources
 
 Tags as in [README.md](README.md). In this document:
 
 - **[decompiled]**: read in the games' executables.
+
 - **[game]** for shaders: read in the games' compiled shaders
   (`Data\Shaders\shaderpackage*.sdp`), and checked by evaluating the
   compiled instructions against the formulas given here on random inputs.
+
 - **[oracle: spt-record-dimming]**: the game's growth run with the record's
   branch and leaf dimming written in, for all 149 shipped trees.
+
 - **[oracle: spt-in-play-arrays]**: the game's whole setup before growth
   (spt-growth.md, *What the games set before growth*, with branch dimming 0.5
   and leaf dimming 0.7, the values of most Oblivion records), then branch
   positions and colours and LOD-0 leaf centres, cards, colours and normals.
+
+- **[oracle: spt-billboard-light]**: Oblivion's own set-up of the light, then
+  its compiled billboard shaders, evaluated on 200 chosen inputs.
+
+- **[oracle: spt-billboard-alpha-test]**: the alpha test Oblivion's code sets
+  up for the stand-in billboard.
 
 ## What the games ask of the library
 
@@ -224,6 +234,92 @@ coordinates (1, 1), (1, 0), (0, 0), (0, 1), and the texture
 `Textures\Trees\Billboards` followed by the record's model path (MODL, which
 starts with a backslash) up to its first dot, then `.dds`. [decompiled] [game]
 
+The rest of this section is Oblivion's. Fallout 3's distant trees are in
+[fo3-distant-trees.md](fo3-distant-trees.md).
+
+### Placement
+
+Placed trees come from `DistantLOD\<worldspace>_<x>_<y>.lod` in the meshes
+archives, one file per cell. All numbers are little-endian. An int, the number
+of tree types; then per type an int, the form ID of its record, an int *n*,
+*n* × 3 floats (positions), *n* × 3 floats (rotations) and *n* floats (scales,
+in percent). Some Shivering Isles files have bytes after the last type.
+[file]
+
+The billboard ignores the rotation. [decompiled] Its corner (*a* across,
+*u* up) goes to, with *s* = scale / 100, (*x*, *y*, *z*) the position and
+(*eₓ*, *eᵧ*) the horizontal part of the camera's view direction, normalised:
+[oracle: spt-billboard-light]
+
+(*x* + *a* · *s* · *eᵧ*, *y* − *a* · *s* · *eₓ*, *z* + *u* · *s*)
+
+So every card turns about the vertical axis with the camera's view direction,
+not toward the camera's position, and stays upright. [decompiled]
+
+### Light
+
+Light is one value per tree, and does not depend on the way the card faces.
+The position and scale carry it in their fractions, frac(*v*) = *v* − ⌊*v*⌋:
+[oracle: spt-billboard-light]
+
+- direction *n* = 2 · (frac(*x*) − 0.5, frac(*y*) − 0.5, frac(*z*) − 0.5),
+  not normalised;
+- shade *k* = frac(scale in percent);
+- light = (*n* · *L*) · *k* · sun colour + ambient, with *L* the unit vector
+  toward the sun (the opposite of the light's direction of travel).
+
+*n* · *L* is not clamped: when negative it takes light away from the ambient.
+The sun's and ambient colours are those of the scene's sun; its dimmer is not
+used. [oracle: spt-billboard-light] The fractions stay in the position and
+scale when the card is placed. [oracle: spt-billboard-light]
+
+In the shipped files the values are constants, not per tree: the fractions of
+*z* and of the scale are 0.97 for all 104,243 trees; those of *x* and *y* are
+0.5 in Tamriel and the Shivering Isles, and 0 in the small worldspaces. [file]
+So the direction is (0, 0, 0.94), straight up, in the two large worldspaces,
+and light = 0.9118 · *L*\_z · sun colour + ambient; in the small ones the
+direction is (−1, −1, 0.94).
+
+### Fog, alpha and fade
+
+- Fog amount *f* = 1 − clamp((fog end − *d*) / (fog end − fog start), 0, 1),
+  *d* the length of the vertex's clip-space (*x*, *y*, *z*). Without fog it is
+  0\. Colour = (light · texture colour) · (1 − *f*) + fog colour · *f*.
+  [oracle: spt-billboard-light]
+- A pixel is kept when the texture's alpha is **greater than 0.45** (of 1);
+  the others get alpha 0. [oracle: spt-billboard-light]
+- Kept pixels get the tree's fade as alpha: 1 up to the fade start, then
+  1 − (distance − start) / length, at least 0, with the distance from the
+  camera to the tree's position. The shaders for older cards draw kept pixels
+  with alpha 1 until the fade reaches 0. [oracle: spt-billboard-light]
+- The result is alpha-blended (source alpha, one minus source alpha), with an
+  alpha test of greater than 0. [decompiled] [hypothesis]
+- Fade end = 4096 · (`uGridDistantCount` + `uGridsToLoad` / 2), start = end −
+  `fFadeDistance` (`[DistantLOD]`): 112,640 and 100,352 with the defaults 25,
+  5 and 12288. With fog, the end is at most the fog's end and the start at
+  most halfway between the fog's start and end. [decompiled] [hypothesis]
+- Trees show in cells at most `uGridDistantTreeRange` + ⌊`uGridsToLoad` / 2⌋
+  cells from the centre along each axis (15 + 2 by default; cities have their
+  own setting, `uGridDistantTreeRangeCity`). [decompiled] [hypothesis]
+
+### Mipmap bias
+
+Oblivion's executable has two settings that `Oblivion_default.ini` leaves out:
+`fLODTreeMipMapLODBias` (−0.75) and `fLocalTreeMipMapLODBias` (−0.25), both
+under `[SpeedTree]`. [game] The first is the mipmap bias of the distant
+billboards' texture. The second does not reach grown trees, despite its name:
+it applies to the stand-in billboard below and to ordinary objects in one
+plain lighting pass, which branches never take. No bias was found for the
+leaves or branches of a grown tree. [decompiled] [hypothesis]
+
+### The stand-in billboard
+
+While a tree that is visible when distant is still loading its grown form,
+Oblivion shows one billboard of the same size and texture in its place. It is
+lit as an ordinary object with a normal map, not by the formulas above.
+[decompiled] [hypothesis] Its alpha test keeps alpha **greater than 84** (of
+255), without blending. [oracle: spt-billboard-alpha-test]
+
 ## Collision and physics
 
 The library hands collision objects back as the file has them, not scaled by
@@ -304,6 +400,9 @@ writing *m*(*X*) = *s* · *X* · 0.5 + (1 − *X*): [decompiled] [game]
 | The game's geometry requests | branches and leaves only, never fronds or the library's billboards | [decompiled] |
 | Record BNAM 270 × 270 (a bush) | no distant billboard | [decompiled] [game] |
 | Record BNAM 0 × 0 | a billboard of side 1400 | [decompiled] |
+| 200 billboards: placement, light, fog, fade and alpha | within single-precision rounding of the formulas | [oracle: spt-billboard-light] |
+| Billboard texture alpha 0.44 and 0.46 | dropped, kept | [oracle: spt-billboard-light] |
+| Any shipped tree in Tamriel, sun straight overhead | light = 0.9118 · sun colour + ambient | [file] [oracle: spt-billboard-light] |
 | Wind speed 0 | matrices identity (*A* = 0), amounts 0; *s* = | sin 0 |
 
 ## Open questions
@@ -317,5 +416,4 @@ writing *m*(*X*) = *s* · *X* · 0.5 + (1 − *X*): [decompiled] [game]
 - The exact per-pixel formulas of the games' general lighting (shared with
   every lit object, not tree code).
 - The record's sixth value: no use on trees was found.
-- Fallout 3's distant trees use its own LOD system (files listed per
-  worldspace); not read.
+- The alpha test of grown trees' branches and leaves, in either game.

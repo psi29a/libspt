@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 1 |
+| Specification version | 2 |
 | Games | Fallout 3 |
 
 Fallout 3 draws trees beyond the loaded cells from its own files, not from
@@ -16,6 +16,7 @@ spt-in-play.md.
 | Version | Change |
 | -- | -- |
 | 1 | First version |
+| 2 | Alpha test, blending and mipmap bias |
 
 ## Sources
 
@@ -93,6 +94,12 @@ group are ignored; 37 of the 75 shipped files have some. [decompiled] [file]
    objects, blending toward the fog colour by the fog amount. The output's
    alpha is the texture's. A second pixel shader draws a silhouette: the
    vertex colour blended toward fog, with the texture's alpha.
+5. Alpha test: a pixel is kept when the texture's alpha is **greater than
+   128** (of 255). No blending. [oracle: spt-fo3-billboard-alpha-test]
+6. Mipmap bias: none. The game reads `fLocalTreeMipMapLODBias` (−0.25) and
+   `fLODTreeMipMapLODBias` (−0.75) from its settings, but only a console
+   command was found to use them, so they change nothing, on distant or grown
+   trees. [decompiled] [hypothesis]
 
 ## Test cases
 
@@ -101,6 +108,7 @@ group are ignored; 37 of the 75 shipped files have some. [decompiled] [file]
 | Every shipped .DTL file read as above | every group and tree within the file | [file] |
 | Wasteland's type list, 292 bytes for 8 types | the last 32 bytes ignored | [file] [decompiled] |
 | A tree whose reference is loaded | not drawn | [decompiled] |
+| Texture alpha 128 and 129 | dropped, kept | [oracle: spt-fo3-billboard-alpha-test] |
 | A worldspace named DLC4… | the swamp atlas | [decompiled] |
 
 ## Open questions
