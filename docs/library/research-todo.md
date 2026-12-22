@@ -157,3 +157,10 @@ before them.
    seeds are kept apart" is tagged both [hypothesis] and [decompiled], and
    `spt-in-play.md` says that one record keeps one tree. Which is right for two
    records that use the same file?
+4. `spt-in-play.md`, *Light*: "the fractions of *z* and of the scale are 0.97 for
+   all 104,243 trees". Reading every `.lod` file in `Oblivion - Meshes.bsa` and
+   `DLCShiveringIsles - Meshes.bsa` gives 105,399 trees. The scale's fraction is
+   always 0.97, but that of *z* isn't for 203 trees, and that of *x* is neither 0
+   nor 0.5 for 398. They are in `camoranparadise`, `ms14world`, `ms37world`,
+   `oblivionmqkvatch` and `palepassworld`, so light does differ per tree there. Which
+   files did the first count leave out?
