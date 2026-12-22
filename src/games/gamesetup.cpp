@@ -2,10 +2,10 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include <spt/gamesetup.hpp>
+#include <spt/games/gamesetup.hpp>
 
-#include "levelvalues.hpp"
-#include "tags.hpp"
+#include "../levelvalues.hpp"
+#include "../tags.hpp"
 
 #include <spt/growtherror.hpp>
 #include <spt/growtree.hpp>

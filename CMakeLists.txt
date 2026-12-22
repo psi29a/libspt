@@ -52,12 +52,14 @@ add_library(
     src/bytereader.cpp
     src/curvetable.cpp
     src/curvetext.cpp
-    src/distantbillboards.cpp
-    src/distanttrees.cpp
     src/fields.cpp
     src/flareshape.cpp
     src/fronds.cpp
-    src/gamesetup.cpp
+    src/games/distantbillboards.cpp
+    src/games/distanttrees.cpp
+    src/games/gamesetup.cpp
+    src/games/physicsshapes.cpp
+    src/games/textures.cpp
     src/growth.cpp
     src/growtree.cpp
     src/header.cpp
@@ -67,11 +69,9 @@ add_library(
     src/lodchoice.cpp
     src/lods.cpp
     src/lodsort.cpp
-    src/physicsshapes.cpp
     src/randomgenerator.cpp
     src/readtree.cpp
     src/seed.cpp
-    src/textures.cpp
     src/wind.cpp
 )
 add_library(libspt::spt ALIAS spt)

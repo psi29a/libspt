@@ -6,9 +6,9 @@
 #include "sampletree.hpp"
 #include "sptwriter.hpp"
 
-#include <spt/distantbillboards.hpp>
 #include <spt/game.hpp>
-#include <spt/gamesetup.hpp>
+#include <spt/games/distantbillboards.hpp>
+#include <spt/games/gamesetup.hpp>
 #include <spt/growtherror.hpp>
 #include <spt/growtree.hpp>
 #include <spt/lodchoice.hpp>
@@ -57,7 +57,12 @@ namespace
         EXPECT_EQ(log, "Can't read tree data: expected tag 1000, found 5 (byte 0)");
     }
 
-    // The example in docs/library/README.md
+    // The examples in docs/library/README.md
+    Spt::Tree growAsInFile(std::span<const std::byte> bytes)
+    {
+        return Spt::growTree(Spt::readTree(bytes));
+    }
+
     struct LoadedTree
     {
         Spt::TreeFile mFile;
@@ -108,6 +113,7 @@ namespace
 
     TEST(EngineExample, RefusesATreeWithoutWhatGrowthNeeds)
     {
+        EXPECT_THROW(growAsInFile(SptTest::headerWithLevels(2).data()), Spt::GrowthError);
         EXPECT_THROW(loadTree(SptTest::headerWithLevels(2).data(), 12, {}), Spt::GrowthError);
     }
 

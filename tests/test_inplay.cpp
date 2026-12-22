@@ -4,12 +4,12 @@
 
 #include "require.hpp"
 
-#include <spt/distanttrees.hpp>
 #include <spt/game.hpp>
-#include <spt/gamesetup.hpp>
+#include <spt/games/distanttrees.hpp>
+#include <spt/games/gamesetup.hpp>
+#include <spt/games/physicsshapes.hpp>
+#include <spt/games/textures.hpp>
 #include <spt/growtree.hpp>
-#include <spt/physicsshapes.hpp>
-#include <spt/textures.hpp>
 #include <spt/treefile.hpp>
 
 #include <gtest/gtest.h>

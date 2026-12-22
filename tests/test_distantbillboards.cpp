@@ -6,7 +6,7 @@
 #include "require.hpp"
 #include "sptwriter.hpp"
 
-#include <spt/distantbillboards.hpp>
+#include <spt/games/distantbillboards.hpp>
 #include <spt/treefile.hpp>
 
 #include <gtest/gtest.h>

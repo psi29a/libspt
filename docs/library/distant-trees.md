@@ -1,15 +1,18 @@
 # Distant trees
 
+This is all the games' own, not SpeedTree's: neither the files nor the drawing come
+from a `.spt` file ([README.md](README.md), *Two parts*).
+
 There are two ways to draw them, each with its own files:
 
 | Technique | Header | Used by |
 | -- | -- | -- |
-| Crossed quads: two fixed, crossed pictures | `spt/distanttrees.hpp` | Fallout 3 |
-| Billboards: one picture that turns with the camera | `spt/distantbillboards.hpp` | Oblivion |
+| Crossed quads: two fixed, crossed pictures | `spt/games/distanttrees.hpp` | Fallout 3 |
+| Billboards: one picture that turns with the camera | `spt/games/distantbillboards.hpp` | Oblivion |
 
 ## Crossed quads
 
-`spt/distanttrees.hpp` reads the two files Fallout 3 draws trees beyond the
+`spt/games/distanttrees.hpp` reads the two files Fallout 3 draws trees beyond the
 loaded cells from. They are described in
 [fo3-distant-trees.md](../spec/fo3-distant-trees.md), along with their paths,
 the atlas texture and the lighting.
@@ -53,7 +56,7 @@ has no mipmap bias.
 ## Billboards
 
 Oblivion draws a flat picture of each tree, a billboard.
-`spt/distantbillboards.hpp` has what an engine needs for it, from *Distant
+`spt/games/distantbillboards.hpp` has what an engine needs for it, from *Distant
 billboards* in [spt-in-play.md](../spec/spt-in-play.md).
 
 ### The placed trees
@@ -83,7 +86,7 @@ Vector3 placeBillboardCorner(
 - `makeBillboard` takes the tree record's BNAM. Small trees have no
   billboard and aren't drawn in the distance. The corners go across (`mX`) and up
   (`mY`) from the foot of the tree: bottom left, top left, top right, bottom
-  right. The texture is `getBillboardTexture` ([in-play.md](in-play.md)).
+  right. The texture is `getBillboardTexture` ([games.md](games.md)).
 - `placeBillboardCorner` gives a corner's place in the world.
   `horizontalViewDirection` is the *x* and *y* of the direction the camera looks
   in, of any length but 0. All cards face the same way: they turn with the

@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include <spt/textures.hpp>
+#include <spt/games/textures.hpp>
 
 #include <spt/game.hpp>
 #include <spt/treefile.hpp>

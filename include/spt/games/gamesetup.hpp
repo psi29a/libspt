@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#ifndef LIBSPT_GAMESETUP_HPP
-#define LIBSPT_GAMESETUP_HPP
+#ifndef LIBSPT_GAMES_GAMESETUP_HPP
+#define LIBSPT_GAMES_GAMESETUP_HPP
 
 #include <spt/growtree.hpp>
 #include <spt/treefile.hpp>

@@ -2,9 +2,9 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include <spt/physicsshapes.hpp>
+#include <spt/games/physicsshapes.hpp>
 
-#include "arithmetic.hpp"
+#include "../arithmetic.hpp"
 
 #include <spt/treefile.hpp>
 

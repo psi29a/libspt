@@ -5,7 +5,7 @@
 #include "oraclefile.hpp"
 #include "sptwriter.hpp"
 
-#include <spt/distanttrees.hpp>
+#include <spt/games/distanttrees.hpp>
 
 #include <gtest/gtest.h>
 

@@ -12,7 +12,7 @@
 #include "../src/growth.hpp"
 
 #include <spt/game.hpp>
-#include <spt/gamesetup.hpp>
+#include <spt/games/gamesetup.hpp>
 #include <spt/growtree.hpp>
 #include <spt/lodchoice.hpp>
 #include <spt/readtree.hpp>
