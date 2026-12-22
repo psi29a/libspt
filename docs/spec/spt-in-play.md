@@ -107,9 +107,10 @@ Tags as in [README.md](README.md). In this document:
 - The thread that asks first grows the tree, and its arithmetic decides the
   result (spt-growth.md, *The x87's precision in the games*). The loading
   threads, which grow the trees of queued references, compute at 53 bits. The
-  main thread computes at 24 and grows the tree of a reference that is loaded
-  straight away. In Oblivion that gives 28 of the 149 files another number of
-  vertices or leaves. So one record can look slightly different from one visit
+  main thread computes at 24. A reference that is loaded straight away has its
+  tree grown on the thread that loads it, which can be the main thread. In
+  Oblivion 24 bits give 28 of the 149 files another number of vertices or
+  leaves. So one record can look slightly different from one visit
   to the next. Which thread does what is read from the code, and the precisions
   partly from public documentation; none of it was watched in a running game.
   [decompiled] [docs]
