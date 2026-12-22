@@ -279,6 +279,10 @@ Device: `0x00498340` creates the window (CreateWindowExA) then calls
 QueuedTreeModel (vtable `0x00a36c14`, made by `0x004376a0` via
 `0x0043b780`) slot 1 `0x004346a0` → `0x0055f800`. TESObjectTREE slot 59
 (`0x004b2980`) → `0x0055f800`, which first checks the tree manager's cache.
+`0x00433bc0` is the only caller of slot 16, so no other thread runs a queued
+task. The per-frame tree manager `0x0055fa50` is called from the main loop
+`0x0040d800` and menus; LOD and cards `0x00560220` from the tree node's
+culling (`0x00563eb0`, `0x00563f20`).
 No fldcw or \_controlfp in these threads; iBackgroundLoadTreeMilliseconds
 (in the INI) has no string in the exe; bUseMultiThreadedTrees is never read.
 
