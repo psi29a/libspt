@@ -17,7 +17,7 @@ follow in later versions.
 | Version | Change |
 | -- | -- |
 | 1 | Random numbers, curves, the order of growth, branch cross-sections, flares, branch vertex positions |
-| 2 | Corrected: a child past its parent's last cross-section starts from section 0 in Fallout 3 too. New: the 7000 block, seed 1 without a seed, the self-shadow rectangle, LOD fades that divide by 0, values no shipped file has, *Inputs of the oracles* |
+| 2 | Corrected: a child past its parent's last cross-section starts from section 0 in Fallout 3 too. New: the 7000 block, seed 1 without a seed, the self-shadow rectangle, LOD fades that divide by 0, values no shipped file has, *Inputs of the oracles*, the x87's precision for each task and thread, growth at 24 bits, *New Vegas* |
 
 ## Arithmetic
 
@@ -49,41 +49,74 @@ fo3/euonymusbush01 grows one more trunk child (see *Children*).
 
 ### The x87's precision in the games
 
-"Double" above is the x87 unit at 53-bit precision, the setting a Windows
-thread starts with and the one the oracles use. Both games create their
-Direct3D 9 device without the flag that keeps the x87's precision, so
-Direct3D sets the creating thread to 24-bit precision; neither game sets it
-back. [decompiled] At 24 bits every x87 sum, product and quotient is rounded
-to single precision, and the results change in the last bits: grown that way
-in the emulator, obl/shrubazaleafa moves by up to 4.3 · 10⁻⁶ and
-obl/treescotchpineforest by up to 1.2 · 10⁻⁴; Fallout 3's x87 steps (the
-uniform draw, frond heights) change its trees too. [observed]
+"Double" above is the x87 unit at 53-bit precision. The unit has a precision
+setting for each thread. At 24 bits every x87 sum, product, quotient and
+square root is rounded to single precision, so a grown tree depends on the
+thread that grew it.
 
-Which thread grows a tree, in Oblivion: [decompiled]
+What sets it, in both games:
 
-- The Direct3D device is created on the main thread, during start-up, right
-  after the game's window. So the main thread runs the x87 at 24 bits.
-- A tree is grown in one of two places. A queued loading task grows it on
-  one of the game's file-loading worker threads; the loading of a
-  reference's 3D grows it directly when no grown tree is cached for the
-  record yet, on whichever thread loads that reference (the main thread for
-  references loaded straight away, a worker thread for queued ones).
-- The worker threads are made by the game and never change the x87's
-  precision, so they keep the precision a new Windows thread starts with,
-  53 bits. [hypothesis] Microsoft documents no starting value for a new
-  thread; mingw-w64's thread library and users of other compilers report
-  that Windows starts each thread with control word 0x027F, 53-bit
-  precision. \[docs: mingw-w64 winpthreads commit 295fafcf "Call \_fpreset()
-  for new threads"; forum.dlang.org post e0tg44, 2006\]
+- A thread starts at 53 bits. Microsoft states the starting control word,
+  0x027F, in its x64 calling convention page only. Wine's own test, written
+  to hold on Windows, expects 0x027F in a new thread of a 32-bit program,
+  also when the thread that made it had set 24 bits; and Wine gives new
+  threads that word.
+  \[docs: Microsoft, "x64 calling convention"; Wine,
+  dlls/kernel32/tests/thread.c and dlls/ntdll/unix\]
+- The C runtime sets 53 bits on the main thread at start-up. [decompiled]
+- The main thread creates the Direct3D 9 device, right after the window, and
+  doesn't ask it to keep the x87's precision. [decompiled] Direct3D then sets
+  that thread to 24 bits. \[docs: Microsoft, "D3DCREATE",
+  D3DCREATE_FPU_PRESERVE\] Wine's Direct3D and DXVK, which Proton uses, do
+  the same. \[docs: Wine, dlls/d3d9/tests/device.c; DXVK,
+  src/d3d9/d3d9_device.cpp\]
+- Nothing else in either executable changes it for longer than one
+  calculation: a few functions of the C runtime switch to 53 or 64 bits and
+  put the caller's setting back. No thread sets its own. [decompiled]
 
-So a tree streamed in with the world is grown at 53 bits, as the formulas
-here and the oracles have it; a tree grown on the main thread, which
-happens only when its reference is loaded straight away and its record has
-no grown tree yet, comes out at 24 bits, a few millionths of its size
-apart. Since a record keeps one grown tree (spt-in-play.md), whichever comes
-first decides for every reference of it. [decompiled] Fallout 3 has the
-same two places; its threads weren't traced, and its growth runs in SSE
-single precision anyway, so only its few x87 steps can differ.
+So the main thread runs at 24 bits and every other thread at 53. No tree is
+grown or moved at 64 bits. The start of a thread and the effect of Direct3D
+are taken from this documentation; neither was watched in a running game.
+
+| Task | Thread | Precision | What depends on it |
+| -- | -- | -- | -- |
+| Growing a tree for a queued reference | the game's file-loading threads | 53 | nothing to add: this is what the oracles use |
+| Growing a tree for a reference loaded straight away | the thread that loads the reference; the main thread is one | 24 on the main thread | the last bits, and in Oblivion the number of branches and leaves of some trees (below) |
+| Wind strength and wind matrices, each frame | main | 24 | Oblivion only: [oracle: spt-wind-driver] has both precisions |
+| LOD and leaf cards, each frame | main in Oblivion; not settled in Fallout 3 | 24 on the main thread | Oblivion only: [oracle: spt-lod-level] has both precisions |
+
+The table's threads: [decompiled]. Fallout 3's own code for the last two
+rows has no x87 arithmetic [decompiled], and every row of [oracle: spt-fo3-wind-driver] and
+[oracle: spt-fo3-lod-level] came out the same when run at 24 bits, so its
+thread doesn't matter for them. [observed]
+
+A queued loading task is only ever run by the loading threads: the main
+thread doesn't run one while it waits. [decompiled]
+
+A tree grown at 24 bits instead of 53: [oracle: spt-main-thread-growth]
+[oracle: spt-fo3-main-thread-growth]
+
+| Shipped files | Oblivion's code | Fallout 3's code |
+| -- | -- | -- |
+| Another number of vertices or leaves | 28 of 149, 27 of them Oblivion's own 139 | si/maniatree09 only |
+| Farthest a point moves in the others, median | 1.3 · 10⁻⁴ | 3.2 · 10⁻⁵ |
+| Farthest a point moves in any of them | 0.025, in obl/treeweepingwillowsu, 115 across | 0.0033, in si/maniatree02, 148 across |
+
+So in Oblivion the difference can be seen: the main thread's si/dbush04 has
+251 leaves where a loading thread's has 155. For
+fo3/euonymusbush01 the cause is known: its trunk's number of children sits
+right at the edge of a truncation (see *Children*). The others weren't traced. At 24 bits Oblivion's vertex and leaf counts are Fallout 3's
+for every file but si/maniatree09. [oracle: spt-main-thread-growth]
+[oracle: spt-fo3-growth]
+
+The formulas in this document give the 53-bit result. With every step rounded,
+as for Fallout 3, they give the 24-bit counts for every file but
+si/maniatree09, in both games, but not the exact positions. [observed] The two
+tables hold the results; no exact formula for 24 bits is known. A library
+should grow at 53 bits, as the trees streamed in with the world are.
+
+A record keeps one grown tree (spt-in-play.md), so whichever thread comes
+first decides for every reference of it. [decompiled]
 
 ### Fallout 3's arithmetic
 
@@ -232,8 +265,7 @@ Fallout 3 chooses the same way, from its own record and reference data.
 [oracle: spt-fo3-seed-choice] Both keep a reference's missing byte as 255, so
 a reference whose byte is 255 gets a random entry too, and a random entry is
 the game's random number modulo the length of the list.
-[oracle: spt-seed-choice] [oracle: spt-fo3-seed-choice] New Vegas's executable is encrypted by its copy protection and
-was not read.
+[oracle: spt-seed-choice] [oracle: spt-fo3-seed-choice] For New Vegas see *New Vegas*.
 
 In the plugin files the list is the tree record's SNAM, 32-bit seeds, and the
 byte the reference's XSED. [file] [decompiled] An XSED may also be 4 bytes
@@ -250,6 +282,29 @@ The 573 references with 4 bytes are all in `Oblivion.esm`. [file]
 
 One grown tree is kept per record, whatever its file and seed
 (spt-in-play.md, *One grown tree per tree record*).
+
+## New Vegas
+
+New Vegas's executable is encrypted by its copy protection and was not read.
+Its data files say this: [file]
+
+| Data | Compared with Fallout 3 |
+| -- | -- |
+| `.spt` files | the same ten, identical byte for byte, so no tag or value Fallout 3 lacks |
+| Shader packages | all 16 identical byte for byte |
+| Tree, leaf, wind and distant tree settings in the default and quality INI files | identical |
+| Tree records | three of Fallout 3's nine (EuonymusBush01, WhiteOak01, WastelandShrub01), identical byte for byte, form IDs included |
+| Placed trees | 18,418. The byte that chooses the seed is 0 on 18,414 and 3 on one WhiteOak01, so its fourth seed, 603335; three WastelandShrub01 have none |
+| Distant tree files | none |
+| Tree textures | 55 names in common, 8 of them identical |
+
+Since the `.spt` files are the same, every `spt-fo3-` oracle over the shipped
+files is also New Vegas's file grown by **Fallout 3's** code; all ten grow
+without an error. [oracle: spt-fo3-growth] That New Vegas's code does the
+same is an assumption. [hypothesis] It fits the identical data. Its lead
+designer speaks of building it on Bethesda's engine \[docs: PCGamesN, "Making
+Fallout New Vegas was a battle against time and impolite NPCs"\], but no
+source found says anything about its tree code.
 
 ## Curves
 
@@ -1274,6 +1329,14 @@ A tree is grown with the file's own seed unless stated.
   **[oracle: spt-fo3-wind]**: the same count
   and first matrix.
 
+- **[oracle: spt-main-thread-growth]**, **[oracle: spt-fo3-main-thread-growth]**:
+  the file's own seed, the x87 at 24 bits (control word 0x007F). The hashes
+  are over the branch positions and the leaf centres of the most detailed
+  LOD. `same_counts_at_53_bits` is 1 when growth at 53 bits gives as many
+  vertices and leaves; the two `moved` columns are the farthest distance
+  between the same point at both precisions, empty when the counts differ.
+  `largest_extent` is the tree's largest side.
+
 - **[oracle: spt-fronds]**: `variant` lists the 13000 fields that were
   replaced. `guides_sha256` is over the guides of the row's frond LOD, in
   that LOD's order, 20 bytes each: length (float), size (float), texture (a
@@ -1454,13 +1517,16 @@ A tree is grown with the file's own seed unless stated.
 | Branch wind weights and matrices of every shipped tree, with 5 matrices from 2 | bit-exact | [oracle: spt-branch-wind] |
 | Leaf centres of every LOD of every shipped tree with chosen wind matrices on the CPU | bit-exact | [oracle: spt-leaf-cpu-wind] |
 | Every shipped tree grown with its own seed | vertex and strip counts, bounds; bit-exact arrays by digest | [oracle: spt-branches] [oracle: spt-leaves] |
+| Every shipped tree grown at 24 bits, by both games | counts, digests of branch positions and leaf centres, and the farthest a point moves from its place at 53 bits | [oracle: spt-main-thread-growth] [oracle: spt-fo3-main-thread-growth] |
 
 ## Open questions
 
-- Windows' starting x87 precision for a new thread (53 bits) is assumed,
-  not observed; and Fallout 3's loading threads weren't traced.
-- New Vegas: whether it chooses seeds and computes like Fallout 3 (its code
-  can't be read without removing its copy protection).
+- The x87's precision on each thread follows from the code and from public
+  documentation. It wasn't watched in a running game.
+- Which thread chooses the LOD in Fallout 3. It doesn't change the result.
+- New Vegas's own code (*New Vegas*).
+- The exact order of the x87's steps, which growth at 24 bits needs.
+- How often a tree is grown on the main thread in play.
 - A tree without 22000 gets the flag of the tree read before it, so the
   game's result depends on load order. A library should take it as off, as
   in a fresh process.

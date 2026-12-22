@@ -38,6 +38,7 @@ scripts.spt-oracles = "libspt_re.spt_oracles:main"
 scripts.spt-physics-shape-oracles = "libspt_re.physics_shapes:main"
 scripts.spt-play-rule-oracles = "libspt_re.play_rules:main"
 scripts.spt-starting-value-oracles = "libspt_re.starting_values:main"
+scripts.spt-thread-precision-oracles = "libspt_re.thread_precision:main"
 scripts.spt-wind-driver-oracles = "libspt_re.wind_driver:main"
 
 [dependency-groups]

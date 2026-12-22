@@ -489,14 +489,20 @@ SetNumWindMatrices `0x0078bd90` and never written by tree code. Oracle
 ## The FPU in the running games
 
 - Direct3D: Oblivion's `NiDX9Renderer::Initialize` (`0x0076a1c0`) calls
-  CreateDevice (slot 0x40 of the IDirect3D9 at `0x00b42154`) with the flags
-  at renderer +0x5c4, zeroed in the constructor (`0x007641e9`) and set by
-  `0x007623d0` to 0x50, 0x40, 0x80 or 0x20 only: never
-  D3DCREATE_FPU_PRESERVE (2) or MULTITHREADED (4). Fallout 3: flags at
-  +0x5cc, set by `0x00d49e90`, the same. So the creating thread's x87 goes
-  to 24-bit precision. The C runtime's start-up `0x0099076f` sets 53 bits
-  before that; the game's 467 `fldcw` only switch rounding for truncation
-  (`or 0xc00`).
+  CreateDevice (slot 0x40 of the IDirect3D9 at `0x00b42154`). Its third
+  argument is a flag word: 0x40 adds D3DCREATE_FPU_PRESERVE, 0x20 adds
+  D3DCREATE_MULTITHREADED. The window code `0x00498340` passes
+  `0x00b06c30`, 0x28 (or'ed with 4 when windowed), through `0x0076bd40`: so
+  multithreaded, precision not preserved. Fallout 3 the same: `0x006b9fc0`
+  passes `0x011047b8`, 0x29 (or'ed with 4), through `0x00d45b40` to
+  `0x00d4af40`. (An earlier note here said neither flag is ever set.)
+- Every instruction that loads a control word, by disassembling each
+  function from its start: Oblivion has 112 functions that switch the
+  rounding for a truncation and put the word back; the rest, and all 27 in
+  Fallout 3, are the C runtime. `_controlfp_s` (Oblivion `0x0099e24f`,
+  Fallout 3 `0x00d932b9`) is called with 53 bits at start-up only
+  (`0x0099076f`; `0x00d7a9de`), and in Fallout 3 by number formatting
+  (`0x00d9a985`), which restores it.
 - Growth callers: Oblivion `0x0055f800` from `QueuedTreeModel` slot 1
   (`0x004346a0`, vtable `0x00a36c14`) and `TESObjectTREE` /
   `TESBoundTreeObject` slot 59 (`0x004b2980`); Fallout 3 `0x006ca880` from
@@ -505,7 +511,18 @@ SetNumWindMatrices `0x0078bd90` and never written by tree code. Oracle
   `0x00b0523c`, default 1) is registered but no code reads it.
 - At 24 bits (`Emu.fpu_control = 0x007F`) growth changes in the last bits in
   both games (`re/work/obl_pc24_diff.py`: shrubazaleafa up to 4.3e-6,
-  treescotchpineforest up to 1.2e-4).
+  treescotchpineforest up to 1.2e-4); every shipped tree in
+  `libspt_re/thread_precision.py`: 28 of 149 get other counts in Oblivion.
+- Fallout 3 threads: CreateThread in `0x00405e70`, `0x009db2e0` (generic,
+  entry `0x009db370`), `0x00a9a9f0` (Havok), `0x00b312b0` (task managers,
+  entry `0x00b313b0`), `0x00b5f510`, `0x00b5f5c0`. Queued tasks' slot 1 is
+  run from the task manager thread only (`0x00b31070` calls manager slot
+  0x48; `0x00b2dc90` calls a plain function pointer, not a task). Per-frame
+  LOD `0x006cea50` is reached from BSTreeNode's culling slots (`0x006d11c0`,
+  `0x006d12c0`); whether culling ever runs on a rendering task thread wasn't
+  settled. That function, the wind driver `0x006cb220`, the leaf wind
+  matrices `0x00bad810` and the leaf mesh `0x006cd6a0` have no x87
+  arithmetic, direct calls followed 3 to 5 deep, apart from the runtime's.
 - Oblivion's C library maths (`cos` `0x00986000`, `pow` `0x00985b70`, …)
   take SSE2 routines (`0x009955a0`, `0x00993f20`) when `0x00baabdc` is set
   (by the runtime initialiser `0x0098c763` from a CPU check `0x0099cad7`:

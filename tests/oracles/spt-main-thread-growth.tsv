@@ -1,0 +1,153 @@
+# libspt oracle cases
+# generator: re/libspt_re/thread_precision.py (spt-main-thread-growth)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+file	vertices	leaves	positions_sha256	centres_sha256	same_counts_at_53_bits	farthest_vertex_moved	farthest_leaf_moved	largest_extent
+fo3/euonymusbush01.spt	736	86	b3234760ab41206d	0dd534610f844419	0			13.8
+fo3/oasiselm01.spt	1892	216	65b277a813722d5d	5450651268e4d594	1	3.5e-05	3.89e-05	79.2
+fo3/oasiselm02.spt	1892	216	65b277a813722d5d	5450651268e4d594	1	3.5e-05	3.89e-05	79.2
+fo3/oasistreetop01.spt	1392	112	4c63c6125eb3b095	f6c51f0317b8d4dc	1	2.37e-05	2.99e-05	67.3
+fo3/pine01.spt	1517	149	0d45843ed105c91a	44198cff2dc46b00	1	3.11e-05	4.04e-05	126
+fo3/sugarmaple01.spt	1620	153	fd8b5036f0b16058	e6df5606b50d0a37	1	0.00026	0.000308	60.1
+fo3/sycamore01.spt	1823	131	997842fa99122556	cc520bac76a419b3	1	1.91e-05	2.36e-05	69.1
+fo3/wastelandshrub01.spt	3788	39	9bc9010d587b03eb	85e2c913850d85cb	1	4.32e-06	7.47e-06	9.17
+fo3/wastelandundergrowth01.spt	2072	61	596d53a9c4b1f0bd	8d12e25d042abd85	1	4.74e-06	3.02e-06	11.4
+fo3/whiteoak01.spt	2215	161	4754316716417b24	96545619d2899d5e	1	0.00137	0.00154	136
+obl/shrubazaleafa.spt	3964	227	e1921c386aad9322	d3b841c02f684eb1	1	4.53e-06	6.43e-06	14.3
+obl/shrubazaleapinksu.spt	3520	460	9f62bf9a87ac8e4b	dcea2dc1a8fa88ab	1	9.59e-06	9.51e-06	12.6
+obl/shrubazaleasu.spt	3964	227	e1921c386aad9322	d3b841c02f684eb1	1	4.53e-06	6.43e-06	14.3
+obl/shrubboxwood.spt	3788	89	9bc9010d587b03eb	db11bf18da1c2a39	1	4.32e-06	8.64e-06	9.09
+obl/shrubboxwoodfa.spt	3788	89	9bc9010d587b03eb	db11bf18da1c2a39	1	4.32e-06	8.64e-06	9.09
+obl/shrubcamoranparadise01.spt	1149	616	8d60f320e874de5d	99f6e32f7b6b1975	1	2.17e-05	2.1e-05	74
+obl/shrubdaphnesu.spt	1902	332	ed8b43e3f964af8c	35cc7469dad9e6d4	1	3.39e-05	1.09e-05	48.4
+obl/shrubdeadbush.spt	1328	0	84f4f947f4b7256e	e3b0c44298fc1c14	1	1.95e-05	0	13
+obl/shrubelderberry.spt	863	158	1dab90d98f706f71	ccc60a0717da2c72	1	6.47e-06	6.45e-06	19.4
+obl/shrubenglishholly.spt	6446	717	ac5dda4acc81d2aa	df3be1645d240280	1	4.18e-05	6.33e-05	20.5
+obl/shrubenglishhollysnow.spt	6446	717	ac5dda4acc81d2aa	df3be1645d240280	1	4.18e-05	6.33e-05	20.5
+obl/shrubeuonymussnow.spt	2923	317	8291493e9c556703	fd5854dd5db729b3	0			25
+obl/shrubeuonymussu.spt	2923	317	8291493e9c556703	fd5854dd5db729b3	0			25
+obl/shrubforsythiasu.spt	1119	490	c9c3d90e87483f1d	7c7882ab99034704	1	5.27e-06	5.64e-06	25.1
+obl/shrubgenericbuckthornfa.spt	1190	211	67717a0a409a8ecd	4591d168b62016f4	1	4.14e-06	4.06e-06	17.9
+obl/shrubgenericbuckthornsu.spt	1190	211	67717a0a409a8ecd	4591d168b62016f4	1	4.14e-06	4.06e-06	17.9
+obl/shrubgenericdaphnefa.spt	1902	283	ed8b43e3f964af8c	415049aa3a7ec993	1	3.39e-05	1e-05	48.4
+obl/shrubgenericdaphnesu.spt	1902	283	ed8b43e3f964af8c	415049aa3a7ec993	1	3.39e-05	1e-05	48.4
+obl/shrubgenericelderberryfa.spt	863	242	1dab90d98f706f71	9f133992563ddbf6	1	6.47e-06	8.96e-06	19.4
+obl/shrubgenericelderberrysu.spt	863	242	1dab90d98f706f71	9f133992563ddbf6	1	6.47e-06	8.96e-06	19.4
+obl/shrubgenericinkberryfa.spt	1194	127	913f3fe3c87aa882	f4596e3e9ab57a26	0			12.5
+obl/shrubgenericinkberrysu.spt	1194	127	913f3fe3c87aa882	f4596e3e9ab57a26	0			12.5
+obl/shrubhydrangeabluesu.spt	3612	517	9ae102d99bbb45e5	5375cd1186bfd91e	1	2.64e-05	8.6e-06	38.3
+obl/shrubinkberrysu.spt	1194	127	913f3fe3c87aa882	f4596e3e9ab57a26	0			12.5
+obl/shrubjaphoneysucklesu.spt	6577	228	84bc6b81bbace514	6b741543f1b0cab5	1	1.51e-05	1.14e-05	32.9
+obl/shrubms14boxwood.spt	516	42	aa46794d07f3bcf6	fd7c606db30a6d61	1	5.92e-06	3.73e-06	12.7
+obl/shrubmugopine.spt	7016	138	e0a0449a74c1729b	1e56cf73987667af	1	4.6e-05	3.82e-05	11.5
+obl/shrubmugopinefa.spt	7016	138	e0a0449a74c1729b	1e56cf73987667af	1	4.6e-05	3.82e-05	11.5
+obl/shrubrhododendronsu.spt	4392	162	5e7d396e781cd7dd	0d133222472f4c0a	1	2.5e-05	8.4e-06	32.5
+obl/shrubseabuckthornsu.spt	1190	277	67717a0a409a8ecd	9f0881bb841f3862	1	4.14e-06	4.06e-06	17.9
+obl/shrubvinemaplesnow.spt	7957	593	d62d5f17f5d21493	cb1c2c58393a12c7	1	4.3e-05	3.5e-05	38.3
+obl/shrubvinemaplesu.spt	7957	593	d62d5f17f5d21493	cb1c2c58393a12c7	1	4.3e-05	3.5e-05	38.3
+obl/treeblacklocust.spt	2270	349	553235acbda7e3d0	2b5a559d1b841659	1	0.0029	0.00277	215
+obl/treecamoranparadise01.spt	2539	137	fb47c594c230420d	726d4e258d4c1415	1	0.00053	0.000582	269
+obl/treecamoranparadise02.spt	2668	135	1231c517b403fa0b	36cc5ac2732f24f5	1	0.000622	0.000595	227
+obl/treecamoranparadise04.spt	2636	53	b016109429719a40	9619cbb641c1f191	1	0.000198	0.000297	283
+obl/treecottonwoodsu.spt	2044	250	174e35a5e07a2e2d	223d9bad53081c1c	0			99.5
+obl/treecpginkgo.spt	2035	470	cf0a48baccc639ed	490262525be09b88	1	0.000751	0.000763	260
+obl/treecpsnowgum.spt	2304	239	b8287177ac187eb3	fafcffb28c133709	1	0.000225	0.000239	162
+obl/treecpswampcypressforest01.spt	2373	231	8908cab568732438	cbfaca3a0c7b917e	1	0.000705	0.000585	287
+obl/treedeodar.spt	2340	148	7455e181d9bf6d10	b95cbab8bcfe50f7	1	0.000275	0.000266	140
+obl/treedogwoodsu.spt	2403	1203	3e6e4b261253a633	e6d06df276af344f	1	3.94e-05	4.69e-05	59.5
+obl/treeeasthemlock.spt	2009	168	38f384e3f0e87c75	d2ad5955946a46f2	1	4.24e-05	6.46e-05	92.2
+obl/treeeasthemlockfa.spt	2009	168	38f384e3f0e87c75	d2ad5955946a46f2	1	4.24e-05	6.46e-05	92.2
+obl/treeeasthemlocksnow.spt	2009	168	38f384e3f0e87c75	d2ad5955946a46f2	1	4.24e-05	6.46e-05	92.2
+obl/treeenglishholly01.spt	7583	917	43fd31cba5ae74a1	c604183894142044	1	3.47e-05	5e-05	55.6
+obl/treeenglishoakforest01fa.spt	10019	572	d327d3bdedf6d7be	5395e7c94498054e	1	0.00108	0.000968	140
+obl/treeenglishoakforest01su.spt	10019	572	d327d3bdedf6d7be	5395e7c94498054e	1	0.00108	0.000968	140
+obl/treeenglishoakforestfa.spt	21975	793	edad7d0ada50dbc0	7f69811b4c45d227	1	0.000301	0.000278	152
+obl/treeenglishoakforestsu.spt	21975	793	edad7d0ada50dbc0	7f69811b4c45d227	1	0.000301	0.000278	152
+obl/treeenglishoakfreesu.spt	35409	1759	63c08f02d8ad4295	a8c6e9acb816550e	1	0.000118	0.000245	131
+obl/treeenglishoaksaplingfa.spt	1333	68	2ec3fe425e14d25e	8859f38e25559306	1	1.44e-05	1.64e-05	26.6
+obl/treeenglishoaksaplingsu.spt	1333	68	2ec3fe425e14d25e	8859f38e25559306	1	1.44e-05	1.64e-05	26.6
+obl/treeenglishoakunique01su.spt	56355	1353	3279bb9f1de574eb	b36b974166210b31	1	0.000725	0.000785	179
+obl/treeenglishoakyoungfa.spt	5967	385	e716da15ff4bd215	92cecaacfc5d309a	1	0.00089	0.000697	61.3
+obl/treeenglishoakyoungsu.spt	5967	385	e716da15ff4bd215	92cecaacfc5d309a	1	0.00089	0.000697	61.3
+obl/treegcsycamoresu.spt	12149	347	f56da99db134d76f	520da2abd0b2c009	0			99
+obl/treeginkgo.spt	2035	470	cf0a48baccc639ed	490262525be09b88	1	0.000751	0.000763	260
+obl/treegreypoplarforestsu.spt	9753	416	a80cd11074603432	4f3d54032f10f579	0			87.5
+obl/treeironwoodsu.spt	1143	183	afba4dae3627e14e	c3434276e3a8e2c9	0			88.1
+obl/treeironwoodwi.spt	1143	183	afba4dae3627e14e	c3434276e3a8e2c9	0			88.1
+obl/treejapanesemaple.spt	14817	283	1d006ac9ae5d47ca	f38b74913c3cfa94	1	0.000206	0.000219	87.5
+obl/treejuniper01.spt	2413	760	68d9c265d9b996fb	ba76c337b8325ee2	1	0.000117	0.000117	114
+obl/treekvatchburnt.spt	3115	0	c3c721bf89b0b114	e3b0c44298fc1c14	1	5.32e-05	0	132
+obl/treems14canvasfreesu.spt	9516	596	d04c5a7eae860095	cda36e2042c3edb8	0			115
+obl/treems14willowoakforest01su.spt	6222	376	315ca954d36a8e5a	eb2d76760dde735c	1	0.000143	0.000139	140
+obl/treems14willowoakforestsu.spt	5200	217	d4cbbcc41aa401c7	b7349f4bd95323ed	1	0.000357	0.000346	126
+obl/treems14willowoakfreesu.spt	9516	596	d04c5a7eae860095	cda36e2042c3edb8	0			115
+obl/treems14willowoakyoungsu.spt	6988	194	b22283cf42933aab	4d4770e634bec45d	1	5.51e-05	6.78e-05	83.2
+obl/treequakingaspenforest01fa.spt	7482	731	56bcc7d2e1459a6d	3925ada32a45f581	1	0.002	0.00197	171
+obl/treequakingaspenforest01su.spt	7482	731	56bcc7d2e1459a6d	3925ada32a45f581	1	0.002	0.00197	171
+obl/treequakingaspenforestfa.spt	10020	727	adf3834460d8a359	29b7ad7ad1af3ecd	1	0.001	0.000568	188
+obl/treequakingaspenforestsu.spt	10020	727	adf3834460d8a359	29b7ad7ad1af3ecd	1	0.001	0.000568	188
+obl/treequakingaspenfreesu.spt	10555	524	91ae5aaf022ad957	123abf5f30985a26	0			136
+obl/treequakingaspenyoungfa.spt	9103	562	73e40951aaed9d05	783b8aa5424bd667	1	0.000113	0.000116	79
+obl/treequakingaspenyoungsu.spt	9103	562	73e40951aaed9d05	783b8aa5424bd667	1	0.000113	0.000116	79
+obl/treeredwoodlarge.spt	2244	383	9882059f4693f4e0	111b99f71ba0223d	1	0.000857	0.000852	297
+obl/treeredwoodsmall.spt	1876	244	a50b380b1c83e8b2	540132cff9f55453	1	0.00187	0.0018	161
+obl/treescotchpineforest.spt	14509	278	c8ac6eca266b235b	ff63365a1d81a2d5	1	0.000133	8.14e-05	93.9
+obl/treescotchpineforestsnow.spt	14509	278	c8ac6eca266b235b	ff63365a1d81a2d5	1	0.000133	8.14e-05	93.9
+obl/treesilverbirchforest01fa.spt	5594	570	7462ea17bba3b80b	94b9102c75572a89	1	0.000815	0.000799	158
+obl/treesilverbirchforest01su.spt	5594	570	7462ea17bba3b80b	94b9102c75572a89	1	0.000815	0.000799	158
+obl/treesilverbirchforestfa.spt	5454	413	67e8ca2203ccda09	f1a5584a30fc7171	0			178
+obl/treesilverbirchforestsu.spt	5454	413	67e8ca2203ccda09	f1a5584a30fc7171	0			178
+obl/treesilverbirchfreesu.spt	10292	387	d8cd0cf05fd6b7df	26437324253c39a3	1	0.00223	0.00297	160
+obl/treesilverbirchyoungfa.spt	4559	333	e7ed4d4601fe9ef1	56ef42deb986d26f	1	0.000225	0.000186	93.3
+obl/treesilverbirchyoungsu.spt	4559	333	e7ed4d4601fe9ef1	56ef42deb986d26f	1	0.000225	0.000186	93.3
+obl/treesnowgumfree.spt	2304	239	b8287177ac187eb3	fafcffb28c133709	1	0.000225	0.000239	162
+obl/treesugarmapleforest01fa.spt	9793	470	7f111ca793de45c2	ee177cf4a2e5978c	0			134
+obl/treesugarmapleforest01su.spt	9793	470	7f111ca793de45c2	ee177cf4a2e5978c	0			134
+obl/treesugarmapleforestfa.spt	7933	668	0954a3421a7e9b61	0d8168fa579ca78b	1	0.000643	0.000972	169
+obl/treesugarmapleforestsu.spt	7933	668	0954a3421a7e9b61	0d8168fa579ca78b	1	0.000643	0.000972	169
+obl/treesugarmaplefreesu.spt	14817	679	e4d0968662d2faec	5826759df5115fa7	1	0.000363	0.000335	153
+obl/treesugarmaplesaplingfa.spt	1333	68	2ec3fe425e14d25e	8859f38e25559306	1	1.44e-05	1.64e-05	26.6
+obl/treesugarmaplesaplingsu.spt	1333	68	2ec3fe425e14d25e	8859f38e25559306	1	1.44e-05	1.64e-05	26.6
+obl/treesugarmapleyoungfa.spt	10642	694	56ce4abacf21f792	c1657c32e0402481	0			71.7
+obl/treesugarmapleyoungsu.spt	10642	694	56ce4abacf21f792	c1657c32e0402481	0			71.7
+obl/treeswampcypressforest.spt	11613	439	83f06b262d83d9ab	bfcbf5da336742a8	1	0.000994	0.00076	298
+obl/treeswampcypressforestfg08.spt	10572	438	c63c89f95765b807	8d586967242736c7	1	0.000178	0.000191	94.8
+obl/treeweepingwillowsu.spt	12461	171	aa9c4794d0f40aea	57876e25f09ef9f4	1	0.0245	0.0199	115
+obl/treewhitepineforest.spt	8218	413	437b3edc88eedd2e	9e5bba0eeee48375	1	4.68e-05	3.82e-05	129
+obl/treewhitepineforest01.spt	6493	153	2e460bf598eaa287	028fcb910f72ba25	0			129
+obl/treewhitepineforest01fa.spt	6493	153	2e460bf598eaa287	028fcb910f72ba25	0			129
+obl/treewhitepineforestfa.spt	8218	413	437b3edc88eedd2e	9e5bba0eeee48375	1	4.68e-05	3.82e-05	129
+obl/treewhitepinefree.spt	18209	529	2c26b867a49a792f	46d52b3a8a7c5247	1	0.000226	0.000177	160
+obl/treewhitepinesnow.spt	8218	413	437b3edc88eedd2e	9e5bba0eeee48375	1	4.68e-05	3.82e-05	129
+obl/treewhitepineyoung.spt	10533	375	3f8227551a6102ff	4426408752b2c0aa	1	5.16e-05	4.45e-05	65.3
+obl/treewhitepineyoungfa.spt	10533	375	3f8227551a6102ff	4426408752b2c0aa	1	5.16e-05	4.45e-05	65.3
+obl/treewillowoakforest01su.spt	6222	376	fa3dc194d1e31b76	eb2d76760dde735c	1	0.000143	0.000139	140
+obl/treewillowoakforestsu.spt	5200	217	d4cbbcc41aa401c7	b7349f4bd95323ed	1	0.000357	0.000346	126
+obl/treewillowoakfreesu.spt	9412	563	e577d3b2ace1e8ff	2ca6f8e381002ab0	1	5.8e-05	5.8e-05	118
+obl/treewillowoakyoungsu.spt	6381	214	264ff7850ff03048	9cebbab336a2c944	1	0.000211	0.00039	85.4
+obl/treeyewforest.spt	2069	548	0166fe58010f5939	b9bddfa14fd54b4f	1	2.52e-05	3.58e-05	90.8
+si/dbush03.spt	558	100	35fe49382f045eb5	3311389cdf6442a5	1	1.06e-05	9.73e-06	23.7
+si/dbush04.spt	926	251	9cf7867b3056a747	d03ab55cb56b6eed	0			21.2
+si/dbush08.spt	1354	373	73f3a9f3cc7263bc	fbd1a95dfdff03db	1	0.00208	0.0021	22.9
+si/dbush09.spt	1494	408	102c61941925c7b3	69c5c377d7b5c57c	1	0.000593	0.000576	25.3
+si/dbush13.spt	1778	273	182eac5e760de54a	e5e169aea3327fac	1	0.000886	0.000937	22.7
+si/dbush15.spt	1326	421	5e5001ebdc42c634	6e58124681f5ccc0	1	0.000116	0.000116	24.3
+si/dbush16.spt	1522	273	d5c9f8cb9638645d	7141ff3539865b91	1	5.41e-05	5.19e-05	29.9
+si/dtree01.spt	2314	0	3b5429285a40814a	e3b0c44298fc1c14	1	0.000357	0	132
+si/dtree01leaves.spt	2314	198	3feb5d64a4f6ef26	6a686c52b4c2ca3d	1	0.00046	0.000692	133
+si/dtree02.spt	2314	0	4088cec5fe65ce34	e3b0c44298fc1c14	1	0.00137	0	144
+si/dtree02leaves.spt	2314	230	4d6b2ebc0158f5d8	72af5f1243722b48	1	0.00125	0.00136	132
+si/dtree04.spt	2314	0	9776635e5b4fe51c	e3b0c44298fc1c14	1	0.000723	0	145
+si/dtree04leaves.spt	2314	122	a4262a3f382a073d	d44691abef3c726e	1	0.000633	0.000951	133
+si/dtree10.spt	2314	0	5c4ef32e85a3611c	e3b0c44298fc1c14	1	0.00104	0	142
+si/dtree10leaves.spt	2314	160	edaf583d45b12010	ee086412b669205b	0			137
+si/maniabush01.spt	829	83	0e65d779992604ba	1ab1974b59433c93	1	1.4e-05	3.11e-05	20.5
+si/maniabush02.spt	1379	108	8eeae1dceef0876e	88b0a3cb936efc98	1	3.11e-05	5.79e-05	64
+si/maniabush03.spt	1179	58	d085a161643a6125	2f02b3049b4c1a4b	0			40.2
+si/maniatree01.spt	2314	217	bc3eb0b90fdc6eac	7d30611aa9971f97	1	0.000745	0.000766	156
+si/maniatree02.spt	2314	241	ff22d53ba1ce1046	a62cb03dfc4e0456	1	0.00055	0.000577	148
+si/maniatree03.spt	2427	287	ba5b86e0385cee80	d3832907833b736e	0			137
+si/maniatree04.spt	3207	124	d3ee1a29546b8cc1	c917aee3d8a51e55	0			171
+si/maniatree05.spt	2547	205	74f41d90c90d865c	f924438f0a3bf072	1	0.00143	0.00143	136
+si/maniatree06.spt	2314	227	b7f7690000f113a6	4232360e855af330	1	0.000424	0.000631	155
+si/maniatree08.spt	2487	77	d821440145290079	b524eae3f97a2c5d	1	0.000184	0.000185	138
+si/maniatree09.spt	3109	131	4eff0b9d14c162fc	ce43fcf25a27b2b6	0			153
