@@ -21,7 +21,7 @@ games needs the rest.
 | 1 | First version |
 | 2 | Distant billboards: placement, lighting, fog, fade, alpha test and mipmap bias |
 | 3 | Oracles for the physics shapes and the billboards' sizes, fade and cells, and Fallout 3's for growth in play; the alpha test of grown trees; trees are shared by record, not by file; leaf vertices, texture names, wind over time and wind on turned trees |
-| 4 | Oracles for the billboards' blending, mipmap bias and city settings, the stand-in, the record's values, texture names and shared trees; when the stand-in comes and goes; which lights rule out the second mipmap bias |
+| 4 | Oracles for the billboards' blending, mipmap bias and city settings, the stand-in, the record's values, texture names and shared trees; when the stand-in comes and goes; which lights rule out the second mipmap bias; whose names rock and rustle are; which precision applies in play |
 
 ## Sources
 
@@ -104,6 +104,19 @@ Tags as in [README.md](README.md). In this document:
   is different. Both games do this. [oracle: spt-tree-sharing]
   [oracle: spt-fo3-tree-sharing] That lasts for as long as the game keeps the
   tree. [decompiled]
+- The thread that asks first grows the tree, and its arithmetic decides the
+  result (spt-growth.md, *The x87's precision in the games*). The loading
+  threads, which grow the trees of queued references, compute at 53 bits. The
+  main thread computes at 24 and grows the tree of a reference that is loaded
+  straight away. In Oblivion that gives 28 of the 149 files another number of
+  vertices or leaves. So one record can look slightly different from one visit
+  to the next. Which thread does what is read from the code, and the precisions
+  partly from public documentation; none of it was watched in a running game.
+  [decompiled] [docs]
+- The wind of both games runs on the main thread, and in Oblivion so do the
+  choice of LODs and the leaf cards. So for Oblivion the 24-bit rows of
+  [oracle: spt-wind-driver] and [oracle: spt-lod-level] are the ones that apply
+  in play. [decompiled] [docs]
 - Trees are kept by record, not by file: two records that name the same file
   have a tree each, grown with their own seeds. [oracle: spt-tree-sharing]
   [oracle: spt-fo3-tree-sharing]
@@ -269,7 +282,11 @@ the LOD's size factor, *R* and *U* the camera's right and up vectors, *z* =
 1. Rock angle *a* = *A*ᵣ · *S*ᵣ · sin(π (*z* / 48 + *T*ᵣ)); rustle angle
    *b* = *A*ᵤ · *S*ᵤ · sin(π (*z* / 48 + *T*ᵤ)). *A* are the engine's rock
    and rustle amounts, *T* their times (*Wind in the engine*), *S*ᵣ field
-   21001 and *S*ᵤ field 21000.
+   21001 and *S*ᵤ field 21000. The names are the engines' own, from their
+   shaders. [game] The editor calls the fields the other way round (21000
+   rock, 21001 rustle; spt-format.md), but this is how both games use them.
+   [decompiled] The rock turns the card in its own plane, the rustle turns it
+   about the tree's vertical axis.
 2. The corner turned by the rock: *c*′ = (cos *a* · *c*ᵧ − sin *a* · *c*\_z,
    sin *a* · *c*ᵧ + cos *a* · *c*\_z).
 3. *R* and *U* each turned by the rustle in their first two components:
