@@ -4,7 +4,7 @@
 
 """Read the games' shader packages and run a shader's own bytecode on inputs we choose.
 
-Only Direct3D 9 shader model 2, vertex shader model 1.1, and the instructions the tree shaders use. The
+Only Direct3D 9 shader models 2 and 3, vertex shader model 1.1, and the instructions the tree shaders use. The
 arithmetic is in doubles, so a result is close to a graphics card's, not
 bit-exact with it.
 """
@@ -22,7 +22,7 @@ COMMENT, END, DECLARE, DEFINE, SAMPLE = 0xFFFE, 0xFFFF, 31, 81, 66
 MOVE_TO_ADDRESS = 46
 REGISTER_FILES = {0: "r", 1: "v", 2: "c", 3: "t", 4: "oPos", 5: "oD", 6: "oT", 8: "oC", 10: "s"}
 ADDRESS_FILE = 3  # in a vertex shader; the same number is a texture coordinate in a pixel shader
-NEGATED = 1
+NEGATED, ABSOLUTE, NEGATED_ABSOLUTE = 1, 11, 12
 SATURATED = 1
 MOVE = 1
 RELATIVE = 0x2000
@@ -45,6 +45,7 @@ OPERATIONS: dict[int, Callable[..., Sequence[float]]] = {
     14: lambda a: [2.0 ** a[0]] * 4,
     15: lambda a: [math.log2(abs(a[0])) if a[0] else -math.inf] * 4,
     19: lambda a: [x - math.floor(x) for x in a],
+    32: lambda a, b: [abs(a[0]) ** b[0]] * 4,
     MOVE_TO_ADDRESS: lambda a: [float(round(x)) for x in a],
     88: lambda a, b, c: [y if x >= 0 else z for x, y, z in zip(a, b, c, strict=True)],
 }
@@ -80,9 +81,11 @@ def _sources(tokens: Sequence[int], registers: Mapping[str, Vector], version: in
         value = registers.get(_register_name(token, is_vertex_shader, offset), [0.0] * 4)
         swizzled = [value[token >> 16 + 2 * lane & 3] for lane in range(4)]
         modifier = token >> 24 & 0xF
-        if modifier > NEGATED:
+        if modifier in (ABSOLUTE, NEGATED_ABSOLUTE):
+            swizzled = [abs(x) for x in swizzled]
+        elif modifier > NEGATED:
             raise ValueError(f"source modifier {modifier}")
-        yield [-x for x in swizzled] if modifier == NEGATED else swizzled
+        yield [-x for x in swizzled] if modifier in (NEGATED, NEGATED_ABSOLUTE) else swizzled
 
 
 def _instruction_end(tokens: Sequence[int], position: int) -> int:
@@ -104,9 +107,32 @@ def run_shader(
 ) -> dict[str, Vector]:
     """Run a shader and return its registers; every texture read gives `texel`."""
     tokens = struct.unpack(f"<{len(bytecode) // 4}I", bytecode)
-    is_vertex_shader = tokens[0] >> 16 == VERTEX_SHADER
     if tokens[0] >> 8 & 0xFF != 2 and tokens[0] != VERTEX_SHADER_1_1:
         raise ValueError(f"shader version 0x{tokens[0]:08x} is neither model 2 nor vs_1_1")
+    return _execute(bytecode, tokens, constants, inputs, texel)
+
+
+def run_model_3_shader(
+    bytecode: bytes,
+    constants: Mapping[int, Sequence[float]],
+    inputs: Mapping[str, Sequence[float]],
+    texel: Sequence[float] = (0.0, 0.0, 0.0, 0.0),
+) -> dict[str, Vector]:
+    """Like run_shader; a vertex shader's outputs are named oT0 and up, whatever they mean."""
+    tokens = struct.unpack(f"<{len(bytecode) // 4}I", bytecode)
+    if tokens[0] >> 8 & 0xFF != 3:
+        raise ValueError(f"shader version 0x{tokens[0]:08x} is not model 3")
+    return _execute(bytecode, tokens, constants, inputs, texel)
+
+
+def _execute(
+    bytecode: bytes,
+    tokens: Sequence[int],
+    constants: Mapping[int, Sequence[float]],
+    inputs: Mapping[str, Sequence[float]],
+    texel: Sequence[float],
+) -> dict[str, Vector]:
+    is_vertex_shader = tokens[0] >> 16 == VERTEX_SHADER
     registers = {f"c{index}": list(value) for index, value in constants.items()}
     registers.update({name: list(value) for name, value in inputs.items()})
     position = 1

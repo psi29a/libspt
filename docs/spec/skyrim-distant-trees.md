@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 1 |
+| Specification version | 2 |
 | Games | Skyrim, Skyrim Special Edition |
 
 Skyrim has no `.spt` files. Its grown trees are NIF meshes, but the trees
@@ -11,14 +11,29 @@ of tree types per worldspace, blocks of placed trees and one texture atlas.
 It is [Fallout 3's](fo3-distant-trees.md) with other file names and two
 fields used differently.
 
+## Versions
+
+| Version | Change |
+| -- | -- |
+| 1 | First version |
+| 2 | The card's shape, size and place; the Special Edition's shaders and its alpha test; where block corners come from; oracles for the 2011 shaders |
+
 ## Sources
 
 Tags as in [README.md](README.md). [file] facts were checked on every such
 file of both editions, with Dawnguard, Hearthfire and Dragonborn: nine type
 lists, 386 block files and seven atlases each. [game] facts about drawing come
-from the 2011 edition's compiled shaders, and names from strings in its
-executable. The code itself wasn't read, since the executables are
-protected, so how the game loads the files is known only as far as said here.
+from both editions' compiled shaders, which are data files. The games' own code
+wasn't read, since the executables are protected, so how the game loads the
+files is known only as far as said here.
+
+- **[oracle: skyrim-distant-trees]**: the 2011 edition's shaders for
+  distant trees, run on 24 chosen inputs. Beyond the table's columns: the
+  projection is left out, the sun's *z* component is 0.65, sun colour
+  (0.9, 0.8, 0.7), ambient (0.15, 0.2, 0.25), *k* = 1.25, near and far fog colours
+  (0.2, 0.3, 0.4) and (0.7, 0.6, 0.5), texture (0.4, 0.55, 0.3) with alpha 0.6.
+- [docs: DynDOLOD] is dyndolod.info/Help/Tree-LOD, the manual of a widely used
+  generator of these files.
 
 ## Files
 
@@ -28,10 +43,11 @@ All numbers little-endian; an int is 32 bits, a float an IEEE single.
 - `Meshes\Terrain\<worldspace>\Trees\<worldspace>.lst`: the tree types.
 - `Meshes\Terrain\<worldspace>\Trees\<worldspace>.<level>.<x>.<y>.btt`: the
   trees of one block. [game] Every shipped block is of level 4: it covers 4 × 4
-  cells of 4096 units from its corner cell (*x*, *y*). *x* and *y* are
-  multiples of 4 only in Tamriel, Sovngarde and Solstheim. In the other
-  four worldspaces they are 1 or 3 more, always the same within one
-  worldspace, so don't round to a multiple.
+  cells of 4096 units from its corner cell (*x*, *y*). The corners
+  count in steps of 4 from the worldspace's own south-west corner, **not from
+  (0, 0)**: that is the first two 16-bit ints of
+  `LODSettings\<worldspace>.lod`, (−96, −96) for Tamriel and (−39, −1) for
+  Deepwood Redoubt, whose blocks are therefore at odd cells. [file]
 - `Textures\Terrain\<worldspace>\Trees\<worldspace>TreeLOD.dds`: the atlas.
   [game]
 
@@ -43,6 +59,10 @@ atlases aren't: [file]
 | Tamriel | 1024 × 1024, DXT3, 11 mipmaps | 1024 × 1024, 32 bits per pixel, 10 mipmaps |
 | Solstheim | 512 × 512, DXT5, 10 mipmaps | 1024 × 1024, DXT5, 11 mipmaps |
 | The other five | 512 × 512, DXT3, 10 mipmaps | 1024 × 1024, 32 bits per pixel, 10 mipmaps |
+
+In the 2011 edition four of the five atlases listed last (all but the hunters'
+headquarters) are Tamriel's without its largest mipmap. In the Special Edition
+those four are the same picture as Tamriel's. [file]
 
 ### The type list
 
@@ -62,6 +82,10 @@ An int, the number of types, then that many records of 32 bytes: [file]
   a reader mustn't refuse them.
 - The trunk is at *v*₁. The rectangle's proportions are those of
   the card within a sixth or so.
+- **The height is the grown tree's height above its origin**, not that of the
+  whole mesh with its roots: 1.00 to 1.09 times the highest vertex for all 34
+  types of Tamriel, while roots reach up to 1,188 units below. The width is 0.85
+  to 1.06 times the mesh's extent along *x*. [file]
 - An **empty list** is four zero bytes: no types. Two worldspaces have
   one (the Soul Cairn and Apocrypha), with neither blocks nor an atlas.
 - Each type belongs to one tree record. In Tamriel's list all 34 types and 34
@@ -99,42 +123,82 @@ bytes: [file]
 
 ## Drawing
 
-[game] unless tagged otherwise, from the 2011 edition's vertex and pixel
-shaders for distant trees.
-
-1. A corner (*x*, *y*, *z*) of the type's card is multiplied by the tree's
-   scale, turned about the vertical axis (*x*′ = cos *r* · *x* − sin *r* · *y*,
-   *y*′ = sin *r* · *x* + cos *r* · *y*), and moved to the tree's position. The
-   shader isn't given the camera's direction, only four numbers per tree and
-   two more that it uses as cos *r* and sin *r*: **a distant tree doesn't turn towards
-   the camera.** That is Fallout 3's formula.
-2. The card is two crossed quads, as in Fallout 3. [hypothesis] Nothing in the
-   files says so; a tree that never turns needs more than one quad.
-3. Light *l* = ambient + sun colour · *s*, with *s* the *z* component of the
+1. The card is **two double-sided quads crossing at a right angle**, both with
+   the type's whole picture, always upright. [docs: DynDOLOD]
+2. Its corners are those of Fallout 3's: with *w* = width / 2 and *h* = height,
+   (±*w*, 0) and (0, ±*w*) across, 0 at the foot and *h* at the top. The foot is
+   at the reference's position: that follows from the heights above. Which way
+   round the picture is on each quad isn't known. [hypothesis]
+3. A corner (*x*, *y*, *z*) is multiplied by the tree's scale, turned about the
+   vertical axis (*x*′ = cos *r* · *x* − sin *r* · *y*, *y*′ = sin *r* · *x* +
+   cos *r* · *y*), and moved to the tree's position. The shader gets cos *r* and
+   sin *r*, not the camera's direction: **a distant tree doesn't turn towards the
+   camera.** [oracle: skyrim-distant-trees] That is Fallout 3's formula, and the
+   Special Edition's too. [game]
+4. Light *l* = ambient + sun colour · *s*, with *s* the *z* component of the
    sun's direction as the game hands it over: one value for all trees.
-4. Fog amount *f* = min(clamp(*d* · *a* − *b*, 0, 1) ^ *p*, *m*), with *d* the
+   [oracle: skyrim-distant-trees]
+5. Fog amount *f* = min(clamp(*d* · *a* − *b*, 0, 1) ^ *p*, *m*), with *d* the
    length of the corner's clip-space (*x*, *y*, *z*) and *a*, *b*, *p* and *m*
    the game's fog values. Fog colour = near colour + *f* · (far colour − near
-   colour).
-5. Colour = (texture · *l* · (1 − *f*) + fog colour · *f*) · *k*, *k* a factor
+   colour). [oracle: skyrim-distant-trees]
+6. Colour = (texture · *l* · (1 − *f*) + fog colour · *f*) · *k*, *k* a factor
    the game hands over with the ambient light. Alpha is the texture's.
-6. A second pair of shaders writes only depth, with the texture's alpha.
-7. The alpha test isn't in the shaders. Fallout 3's keeps alpha greater than
-   128 of 255. [hypothesis] for Skyrim
+   [oracle: skyrim-distant-trees]
+7. A second pair of shaders writes only depth, with the texture's alpha. [game]
 
-There is no normal map: the files name no texture and the shader reads only
-the atlas.
+There is no normal map. [docs: DynDOLOD] [game]
+
+### What the Special Edition changes
+
+[game], from its compiled shaders.
+
+- The colour shader has no fog: it writes texture · *l*. Fog is
+  probably added later, over the whole picture. [hypothesis] It also writes how
+  far the pixel moved since the last frame, and the same fixed value for every tree
+  in a third output.
+- **The alpha test is in the shader**: a pixel is dropped when its alpha is
+  less than a reference value, so one exactly at the value is kept. Fallout 3
+  drops that one. The game hands the value over, so it isn't in the files.
+- There are two colour shaders, one with that test and one without. The one
+  without would draw the atlas's empty parts too.
+- The depth shader always tests alpha, and can also thin a tree out in a 4 × 4
+  pattern of pixels, by two values stored with each placed tree after cos *r* and
+  sin *r*. With (*q*, *a*) those values and *t* the pattern's value for the
+  pixel, the pixel is dropped when *q* + *a* · (0.5 − *t*) < 0.5. The colour
+  shaders don't read the two values. In fifteenths, by *y* mod 4 across and
+  *x* mod 4 down, *t* is:
+
+|  | 0 | 1 | 2 | 3 |
+| -- | -- | -- | -- | -- |
+| 0 | 1/17 | 8 | 2 | 10 |
+| 1 | 12 | 4 | 14 | 6 |
+| 2 | 3 | 11 | 1 | 9 |
+| 3 | 15 − 1/17 | 7 | 13 | 5 |
+
+### The alpha reference
+
+It isn't known for either edition. Fallout 3's is 128 of 255. [hypothesis] The
+choice shows little up close: with 128 or with any value from 85 to 170 at most 9 % of the
+pixels of Tamriel's largest mipmap change sides. In the distance it matters more in
+the Special Edition, where the smaller mipmaps are plain averages and trees
+grow thinner at 128 (covered pixels fall from 24 % to 18 % by the sixth); the 2011
+edition's mipmaps grow denser instead (24 % to 31 %). [file]
 
 ### Distance
 
-`fTreeLoadDistance` in `[TerrainManager]` is the distance up to which distant
-trees are drawn, in units. [docs: dyndolod.info/Help/Tree-LOD] The shipped
-settings, low to highest quality: 12,500, 25,000, 40,000 and 75,000 in the
-2011 edition; 12,500 and then 75,000 for the other three in the Special
-Edition. [game] In Fallout 3 the setting of the same name is compared with
-the distance to the edge of the block
-([fo3-distant-trees.md](fo3-distant-trees.md), *Which blocks are loaded*).
-[hypothesis] for Skyrim
+- `fTreeLoadDistance` in `[TerrainManager]` is the distance up to which distant
+  trees are drawn, in units, and there are no further levels of detail.
+  [docs: DynDOLOD] The shipped settings, low to highest quality: 12,500, 25,000,
+  40,000 and 75,000 in the 2011 edition; 12,500 and then 75,000 for the other
+  three in the Special Edition. [game]
+- In Fallout 3 the setting of the same name is compared with the distance to the
+  edge of the block ([fo3-distant-trees.md](fo3-distant-trees.md), *Which blocks
+  are loaded*). [hypothesis] for Skyrim
+- A distant tree makes way for its reference, found by the form ID. That goes
+  wrong when the order of the plugins changes after the files were made. In a
+  small worldspace inside a larger one the larger one's trees stay.
+  [docs: DynDOLOD]
 
 ## Test cases
 
@@ -146,14 +210,14 @@ the distance to the edge of the block
 | Bytes after the last group | ignored | [file] |
 | One type in two groups of a block | both groups' trees | [file] |
 | A type past the end of the list (none shipped) | the group skipped, as in Fallout 3 | [hypothesis] |
+| Three corners, four placements, two fogs | position, fog and colour within single-precision rounding | [oracle: skyrim-distant-trees] |
+| Tamriel's blocks | corners −96 + 4 · *i*, so multiples of 4 | [file] |
+| Deepwood Redoubt's blocks | corners −39 + 4 · *i* and −1 + 4 · *j* | [file] |
 | Block names such as `dlc2solstheimworld.4.12.16.btt` and with negative corners | level 4, corner (12, 16) | [file] |
 
 ## Open questions
 
-- The card's shape, the alpha test and the block distance: only running the
-  game, or an executable without copy protection, can tell.
-- The Special Edition's shaders: its one shader package has no names in it, so
-  the distant trees' shader wasn't identified. The files are the
-  same, so its drawing is taken to be the same. [hypothesis]
-- `fTreesMidLODSwitchDist` (`[Display]`) is about grown trees, not these files,
-  going by its name and values (3,600 to 9,999,999). [hypothesis]
+- The alpha reference, how the picture lies on each quad, and whether the
+  distance is measured to the block's edge. A person can find out in the game;
+  the research notes have a test for it.
+- What the Special Edition stores in the two thinning values, and when.
