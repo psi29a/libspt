@@ -1,0 +1,14 @@
+# libspt oracle cases
+# generator: re/libspt_re/fo3_distant_states.py (spt-fo3-distant-tree-form-ids)
+# exe-sha256: c3f97c2255fa041a851c17cf372d69aaadd8694e2dc4230ba556001bbfbd2f3e
+reference_form_id	file_has_masters	looked_up_form_id
+00001234	0	00001234
+00001234	1	01001234
+000a1234	0	000a1234
+000a1234	1	010a1234
+010a1234	0	000a1234
+010a1234	1	010a1234
+050a1234	0	000a1234
+050a1234	1	010a1234
+ff0a1234	0	000a1234
+ff0a1234	1	010a1234

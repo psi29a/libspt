@@ -1,0 +1,12 @@
+# libspt oracle cases
+# generator: re/libspt_re/record_rules.py (spt-fo3-tree-sharing)
+# exe-sha256: c3f97c2255fa041a851c17cf372d69aaadd8694e2dc4230ba556001bbfbd2f3e
+request	record	seed	trees_grown	seed_of_shown_tree
+0	1	10	1	10
+1	1	10	1	10
+2	1	20	1	10
+3	2	20	2	20
+4	2	10	2	20
+5	1	20	2	10
+6	3	0	3	0
+7	3	7	3	0

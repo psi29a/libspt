@@ -1,0 +1,16 @@
+# libspt oracle cases
+# generator: re/libspt_re/billboard_states.py (spt-billboard-passes)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+what	extra_lights	passes	passes_with_mipmap_bias
+plain object	0	1	1
+plain object	1	1	0
+plain object	2	3	0
+plain object	3	4	0
+stand-in billboard	0	1	1
+stand-in billboard	1	1	0
+stand-in billboard	2	3	0
+stand-in billboard	3	4	0
+tree branch	0	1	0
+tree branch	1	1	0
+tree branch	2	3	0
+tree branch	3	4	0

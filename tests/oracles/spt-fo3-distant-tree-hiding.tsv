@@ -1,0 +1,43 @@
+# libspt oracle cases
+# generator: re/libspt_re/fo3_distant_states.py (spt-fo3-distant-tree-hiding)
+# exe-sha256: c3f97c2255fa041a851c17cf372d69aaadd8694e2dc4230ba556001bbfbd2f3e
+case	step	event	waiting_for_block	waiting_for_file	drawn_scale	other_drawn_scale
+0	0	make	0	0		
+0	1	read	0	0	1.25	0.75
+0	2	hide	0	0	0	0.75
+0	3	unhide	0	0	1.25	0.75
+1	0	make	0	0		
+1	1	read	0	0	1.25	0.75
+1	2	hide	0	0	0	0.75
+1	3	hide	0	0	0	0.75
+1	4	unhide	0	0	1.25	0.75
+2	0	make	0	0		
+2	1	hide	0	1		
+2	2	read	0	0	0	0.75
+2	3	unhide	0	0	1.25	0.75
+3	0	make	0	0		
+3	1	hide	0	1		
+3	2	unhide	0	1		
+3	3	read	0	0	0	0.75
+3	4	update	0	0	0	0.75
+4	0	hide	1			
+4	1	update	1			
+4	2	make	1	0		
+4	3	update	0	1		
+4	4	read	0	0	0	0.75
+4	5	update	0	0	0	0.75
+5	0	hide	1			
+5	1	make	1	0		
+5	2	read	1	0	1.25	0.75
+5	3	update	0	0	0	0.75
+5	4	unhide	0	0	1.25	0.75
+6	0	hide	1			
+6	1	unhide	1			
+6	2	make	1	0		
+6	3	read	1	0	1.25	0.75
+6	4	update	0	0	0	0.75
+7	0	hide	1			
+7	1	make	1	0		
+7	2	update	0	1		
+7	3	read	0	0	0	0.75
+7	4	unhide	0	0	1.25	0.75
