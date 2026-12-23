@@ -140,12 +140,11 @@ all 149 shipped files (`tests/oracles/`). Some parts have no such check yet:
   which lights and matrices they used;
 - files with a 7000 block: no game ships one;
 - `getLodLevel`: the oracles start from the level;
-- texture paths, physics shapes, which trees have a billboard, distant-tree quads,
-  the `.lod`, `.lst` and `.DTL` readers and `getRecordSeed`: written from the
-  specification, with no oracle.
+- physics shapes, the `.lod`, `.lst` and `.DTL` readers and `getRecordSeed`: written
+  from the specification, with no test against an oracle.
 
-The place, light, fog and fade of Oblivion's billboards match the game's within
-single-precision rounding, not to the bit.
+The placed corners of distant trees, and the light, fog and fade of Oblivion's
+billboards, match the games' within single-precision rounding, not to the bit.
 
 For New Vegas, use `Game::Fallout3`; that is an assumption, since its code can't
 be studied.
