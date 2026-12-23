@@ -2,9 +2,9 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "oraclefile.hpp"
 #include "require.hpp"
 
-#include <spt/game.hpp>
 #include <spt/games/distanttrees.hpp>
 #include <spt/games/gamesetup.hpp>
 #include <spt/games/physicsshapes.hpp>
@@ -15,16 +15,17 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <numbers>
 #include <string>
+#include <string_view>
 #include <variant>
 #include <vector>
 
 namespace
 {
-    using Spt::Game;
     using Spt::Vector2;
     using Spt::Vector3;
     using SptTest::require;
@@ -61,38 +62,38 @@ namespace
         EXPECT_EQ(Spt::getRecordSeed({}, 7), Spt::sPickSeed);
     }
 
-    TEST(Textures, BranchesUseTheNameWithoutItsFolders)
+    TEST(Textures, PathsAreTheGames)
     {
-        for (const Game game : { Game::Oblivion, Game::Fallout3 })
+        for (const std::string_view name : { "spt-texture-paths", "spt-fo3-texture-paths" })
         {
-            const Spt::BranchTextures textures
-                = require(Spt::getBranchTextures(withBranchTexture(R"(C:\Trees\Oak\OakBark.tga)"), game));
-            EXPECT_EQ(textures.mColour, R"(Textures\Trees\Branches\OakBark.dds)");
-            EXPECT_EQ(textures.mNormal, R"(Textures\Trees\Branches\OakBark_n.dds)");
+            const std::vector<SptTest::OracleCase> oracles = SptTest::readOracle(name);
+            EXPECT_FALSE(oracles.empty());
+            for (const SptTest::OracleCase& oracle : oracles)
+            {
+                const Spt::BranchTextures textures
+                    = require(Spt::getBranchTextures(withBranchTexture(oracle.at("branch_texture"))));
+                EXPECT_EQ(textures.mColour, oracle.at("branch_path"));
+                const std::string normalMap
+                    = textures.mNormal.has_value() ? R"(Data\)" + *textures.mNormal : std::string();
+                EXPECT_EQ(normalMap, oracle.at("normal_map_path"));
+                EXPECT_EQ(Spt::getLeafTexture(oracle.at("icon")), oracle.at("leaf_path"));
+                EXPECT_EQ(Spt::getBillboardTexture(oracle.at("model")), oracle.at("billboard_path"));
+            }
         }
     }
 
-    TEST(Textures, OnlyOblivionCutsTheNormalMapsNameAtAnUnderscore)
+    TEST(Textures, BranchesUseTheNameWithoutItsFolders)
     {
-        const Spt::TreeFile file = withBranchTexture("Oak_Bark_d.tga");
-        EXPECT_EQ(
-            require(Spt::getBranchTextures(file, Game::Oblivion)).mNormal, R"(Textures\Trees\Branches\Oak_Bark_n.dds)");
-        EXPECT_EQ(require(Spt::getBranchTextures(file, Game::Fallout3)).mNormal,
-            R"(Textures\Trees\Branches\Oak_Bark_d_n.dds)");
+        for (const std::string name : { R"(C:\Trees\Oak\OakBark.tga)", "C:/Trees/Oak/OakBark.tga" })
+            EXPECT_EQ(require(Spt::getBranchTextures(withBranchTexture(name))).mColour,
+                R"(Textures\Trees\Branches\OakBark.dds)");
     }
 
     TEST(Textures, ATreeWithoutABranchTextureNameHasNone)
     {
-        EXPECT_FALSE(Spt::getBranchTextures({}, Game::Oblivion).has_value());
+        EXPECT_FALSE(Spt::getBranchTextures({}).has_value());
         for (const std::string name : { "", "ab", R"(C:\Trees\)" })
-            EXPECT_FALSE(Spt::getBranchTextures(withBranchTexture(name), Game::Oblivion).has_value());
-    }
-
-    TEST(Textures, LeavesAndBillboardsComeFromTheTreeRecord)
-    {
-        EXPECT_EQ(Spt::getLeafTexture("OakLeaves.dds"), R"(Textures\Trees\Leaves\OakLeaves.dds)");
-        EXPECT_EQ(Spt::getBillboardTexture(R"(\Oak.v2.spt)"), R"(Textures\Trees\Billboards\Oak.dds)");
-        EXPECT_EQ(Spt::getBillboardTexture(R"(\Oak)"), R"(Textures\Trees\Billboards\Oak.dds)");
+            EXPECT_FALSE(Spt::getBranchTextures(withBranchTexture(name)).has_value());
     }
 
     TEST(PhysicsShapes, ASphereIsScaled)
@@ -175,5 +176,36 @@ namespace
         expectNear(placed.mPositions[1], { .mX = 1000, .mY = 2100, .mZ = 630 });
         expectNear(placed.mPositions[7], { .mX = 900, .mY = 2000, .mZ = 30 });
         expectEqual(placed.mTextureCoordinates[3], { .mX = 0.3f, .mY = 0.4f });
+    }
+
+    TEST(CrossedQuads, ArePlacedAsInTheGame)
+    {
+        const std::vector<SptTest::OracleCase> oracles = SptTest::readOracle("spt-fo3-distant-tree-corners");
+        EXPECT_FALSE(oracles.empty());
+        for (const SptTest::OracleCase& oracle : oracles)
+        {
+            const auto number = [&](const std::string& column) { return std::stof(oracle.at(column)); };
+            const Spt::CrossedQuads quads = Spt::makeCrossedQuads({ .mNumber = 0,
+                .mWidth = number("width"),
+                .mHeight = number("height"),
+                .mTopLeft = { .mX = 0.25f, .mY = 0.5f },
+                .mBottomRight = { .mX = 0.75f, .mY = 1 } });
+            const Spt::DistantTree tree{ .mPosition = { .mX = number("x"), .mY = number("y"), .mZ = number("z") },
+                .mRotation = number("rotation"),
+                .mScale = number("scale") };
+            const std::size_t corner = std::stoul(oracle.at("corner"));
+            const Vector3& unplaced = quads.mPositions.at(corner);
+            EXPECT_EQ(unplaced.mX, number("corner_x"));
+            EXPECT_EQ(unplaced.mY, number("corner_y"));
+            EXPECT_EQ(unplaced.mZ, number("corner_z"));
+            expectEqual(quads.mTextureCoordinates.at(corner), { .mX = number("u"), .mY = number("v") });
+
+            const Vector3 placed = Spt::placeDistantTree(quads, tree).mPositions.at(corner);
+            constexpr float tolerance = 1e-3f;
+            constexpr float relativeRounding = 3e-7f;
+            EXPECT_NEAR(placed.mX, number("placed_x"), tolerance + relativeRounding * std::abs(number("x")));
+            EXPECT_NEAR(placed.mY, number("placed_y"), tolerance + relativeRounding * std::abs(number("y")));
+            EXPECT_NEAR(placed.mZ, number("placed_z"), tolerance + relativeRounding * std::abs(number("z")));
+        }
     }
 }

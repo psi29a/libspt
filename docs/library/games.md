@@ -44,7 +44,7 @@ second call scales the size again.
 ```cpp
 #include <spt/games/textures.hpp>
 
-std::optional<BranchTextures> getBranchTextures(const TreeFile& file, Game game);
+std::optional<BranchTextures> getBranchTextures(const TreeFile& file);
 std::string getLeafTexture(std::string_view treeRecordIcon);
 std::string getBillboardTexture(std::string_view treeRecordModel);
 ```
@@ -54,15 +54,19 @@ the names they were made from. The games' file names ignore case.
 
 - `getBranchTextures` gives the branch texture and its normal map, or nothing
   when the file names no branch texture. Not every texture has a normal map, so
-  the engine has to check that the file exists. The games differ: Oblivion cuts
-  the name at its last underscore before adding `_n`.
+  the engine has to check that the file exists. Its name is cut at the last
+  underscore before `_n` is added: `Pine_Bark.dds` has `Pine_n.dds`. A name without
+  an extension has no normal map, and `mNormal` is empty.
 - `getLeafTexture` takes the tree record's ICON. The whole tree uses this one
   texture; the leaf maps' own names (`LeafMap::mTexture`) aren't loaded.
 - `getBillboardTexture` takes the tree record's MODL, which starts with a
-  backslash.
+  backslash. The path stops at the first dot, also one in a folder's name. A path
+  without a dot gets no extension.
 
 When a tree's leaf maps don't all name the same texture, the games give corner
-*k* of a leaf card the *v* of corner 3 − *k*. libspt leaves
+*k* of a leaf card the *v* of corner 3 − *k*. They compare the names without folders
+but with extensions, and case matters; 138 of the 149 shipped trees have names that
+differ. libspt leaves
 `Tree::mLeafTextureCoordinatesByMapEntry` as growth gives it, so the engine does
 this.
 

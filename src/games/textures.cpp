@@ -4,10 +4,8 @@
 
 #include <spt/games/textures.hpp>
 
-#include <spt/game.hpp>
 #include <spt/treefile.hpp>
 
-#include <algorithm>
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -19,22 +17,24 @@ namespace Spt
     {
         constexpr std::string_view sTextureExtension = "dds";
 
+        constexpr std::string_view sBranchFolder = R"(Textures\Trees\Branches\)";
+
         std::string_view withoutFolders(std::string_view path)
         {
-            return path.substr(path.rfind('\\') + 1);
+            return path.substr(path.find_last_of(R"(\/)") + 1);
         }
 
-        std::string getNormalMapName(std::string_view textureName, Game game)
+        std::optional<std::string> getNormalMapName(std::string_view textureName)
         {
-            const std::size_t extension = std::min(textureName.rfind('.'), textureName.size());
-            std::string_view stem = textureName.substr(0, extension);
-            if (game == Game::Oblivion)
-                stem = stem.substr(0, stem.rfind('_'));
-            return std::string(stem).append("_n").append(textureName.substr(extension));
+            const std::size_t extension = textureName.rfind('.');
+            if (extension == std::string_view::npos)
+                return std::nullopt;
+            const std::string_view stem = textureName.substr(0, extension);
+            return std::string(stem.substr(0, stem.rfind('_'))).append("_n").append(textureName.substr(extension));
         }
     }
 
-    std::optional<BranchTextures> getBranchTextures(const TreeFile& file, Game game)
+    std::optional<BranchTextures> getBranchTextures(const TreeFile& file)
     {
         if (!file.mProperties.has_value() || !file.mProperties->mBranchTexture.has_value())
             return std::nullopt;
@@ -42,8 +42,10 @@ namespace Spt
         if (name.size() < sTextureExtension.size())
             return std::nullopt;
         name.replace(name.size() - sTextureExtension.size(), sTextureExtension.size(), sTextureExtension);
-        const std::string folder = R"(Textures\Trees\Branches\)";
-        return BranchTextures{ .mColour = folder + name, .mNormal = folder + getNormalMapName(name, game) };
+        BranchTextures textures{ .mColour = std::string(sBranchFolder).append(name), .mNormal = std::nullopt };
+        if (const std::optional<std::string> normalMap = getNormalMapName(name))
+            textures.mNormal = std::string(sBranchFolder).append(*normalMap);
+        return textures;
     }
 
     std::string getLeafTexture(std::string_view treeRecordIcon)
@@ -53,9 +55,11 @@ namespace Spt
 
     std::string getBillboardTexture(std::string_view treeRecordModel)
     {
-        return std::string(R"(Textures\Trees\Billboards)")
-            .append(treeRecordModel.substr(0, treeRecordModel.find('.')))
-            .append(".")
-            .append(sTextureExtension);
+        std::string path = R"(Textures\Trees\Billboards)";
+        const std::size_t firstDot = treeRecordModel.find('.');
+        path.append(treeRecordModel.substr(0, firstDot));
+        if (firstDot != std::string_view::npos)
+            path.append(".").append(sTextureExtension);
+        return path;
     }
 }

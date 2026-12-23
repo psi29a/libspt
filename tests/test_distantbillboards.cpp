@@ -14,6 +14,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <format>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -118,6 +120,26 @@ namespace
     {
         const Spt::Billboard billboard = require(Spt::makeBillboard({}));
         expectEqual(billboard.mCorners[1], { .mX = -700, .mY = 1400 });
+    }
+
+    TEST(Billboard, HasTheGamesSize)
+    {
+        const std::vector<OracleCase> oracles = SptTest::readOracle("spt-billboard-size");
+        EXPECT_FALSE(oracles.empty());
+        for (const OracleCase& oracle : oracles)
+        {
+            const std::optional<Spt::Billboard> billboard
+                = Spt::makeBillboard({ .mX = number(oracle, "width"), .mY = number(oracle, "height") });
+            EXPECT_EQ(billboard.has_value(), oracle.at("billboard") == "1");
+            if (!billboard.has_value())
+                continue;
+            for (std::size_t i = 0; i < billboard->mCorners.size(); ++i)
+            {
+                const std::string corner = std::format("corner{}_", i);
+                expectEqual(billboard->mCorners.at(i),
+                    { .mX = number(oracle, corner + "x"), .mY = number(oracle, corner + "z") });
+            }
+        }
     }
 
     TEST(Billboard, IsPlacedAsInTheGame)

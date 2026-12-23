@@ -47,12 +47,9 @@ but nothing has checked them by number.
 4. *Drawing leaves* and *Drawing branches* use the matrices on positions scaled
    to the tree's size in play. Is the wind moved about the tree's own origin,
    and does the reference's rotation turn the wind with it?
-5. *Textures* says the corners' *v* change places when the leaf maps don't all
-   name the same texture. How are the names compared: with or without folders,
-   and does case matter? How many shipped trees does it concern?
-6. How does the engine use the alpha-test value of a LOD that fades: as the
+5. How does the engine use the alpha-test value of a LOD that fades: as the
    reference of a greater-than or a greater-or-equal test? Is anything blended?
-7. The card number has room for 12 cards. What does the engine do with a tree
+6. The card number has room for 12 cards. What does the engine do with a tree
    whose leaf maps need more?
 
 ## 3. Oracles for facts without one
@@ -65,12 +62,8 @@ but nothing has checked them by number.
    3's code.
 4. The joined physics shapes for a sphere, a capsule, a box, and several objects,
    with a tree and a reference scale other than 1.
-5. Which trees get a distant billboard in Oblivion, at the edges: a width of 200
-   and 201, a height of 350 and 351, 0, and negative values.
-6. The corners of a placed distant tree in Fallout 3, for a few rotations and
-   scales.
-7. The seed for a reference's byte, at and past the length of the list.
-8. A made-up file with a 7000 block, through growth: the leaves of each LOD, and
+5. The seed for a reference's byte, at and past the length of the list.
+6. A made-up file with a 7000 block, through growth: the leaves of each LOD, and
    what its wind weight, colour and shade become.
 
 ## 4. Files that no game ships, but mods may
@@ -119,18 +112,13 @@ before them.
    public documentation tell.
 3. **Fallout 4:** how distant trees are drawn, what its two `.lst` files hold, and
    whether `.bto` files belong in this library or with the NIF reader.
-4. **Fallout 3:** at which distances the game uses the level 4 and level 8
-   blocks, and whether a tree can be in both.
-5. **Oblivion:** when a billboard changes to the grown tree. The fade distances,
-   the range in cells, the blending and the mipmap bias are marked \[hypothesis\]:
-   can an observation or an oracle confirm them?
-6. **Oblivion:** a billboard's place comes from the horizontal part of the view
+4. **Oblivion:** a billboard's place comes from the horizontal part of the view
    direction, normalised. What happens when the camera looks straight up or down?
-7. **Fallout 3:** the colour uses "the z of the sun's direction". Is that the
+5. **Fallout 3:** the colour uses "the z of the sun's direction". Is that the
    direction toward the sun or the light's direction of travel, and is it clamped
    at 0? An oracle for a few sun directions would settle it. The library has no
    function for this light until then.
-8. Does any tree data inside NIF meshes, such as wind or LOD, need this library,
+6. Does any tree data inside NIF meshes, such as wind or LOD, need this library,
    or does it stay with the NIF reader? For Fallout 3, New Vegas, Skyrim and
    Fallout 4.
 
@@ -146,21 +134,3 @@ before them.
    two.
 4. Do the games' worker threads run the x87 at 53 bits? An observation on one
    would settle which bits are right in play.
-
-## 7. Damaged or outdated text in the specification
-
-1. `spt-growth.md`, *Wind on the CPU*: in the formula for *Mc*, two plus signs at
-   the start of a line seem to have become list dashes, so they read as minus.
-2. `spt-in-play.md`, *Test cases*: the row *Wind speed 0* stops at *s* = | sin 0 |.
-   The bars of the absolute value probably ended the table cell.
-3. `spt-growth.md`, *The tree's seed*: "Trees made from one file with different
-   seeds are kept apart" is tagged both [hypothesis] and [decompiled], and
-   `spt-in-play.md` says that one record keeps one tree. Which is right for two
-   records that use the same file?
-4. `spt-in-play.md`, *Light*: "the fractions of *z* and of the scale are 0.97 for
-   all 104,243 trees". Reading every `.lod` file in `Oblivion - Meshes.bsa` and
-   `DLCShiveringIsles - Meshes.bsa` gives 105,399 trees. The scale's fraction is
-   always 0.97, but that of *z* isn't for 203 trees, and that of *x* is neither 0
-   nor 0.5 for 398. They are in `camoranparadise`, `ms14world`, `ms37world`,
-   `oblivionmqkvatch` and `palepassworld`, so light does differ per tree there. Which
-   files did the first count leave out?

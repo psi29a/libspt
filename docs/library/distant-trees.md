@@ -12,6 +12,9 @@ There are two ways to draw them, each with its own files:
 
 ## Crossed quads
 
+Fallout 3's distant trees are static models, so none of them belongs to a grown
+`.spt` tree.
+
 `spt/games/distanttrees.hpp` reads the two files Fallout 3 draws trees beyond the
 loaded cells from. They are described in
 [fo3-distant-trees.md](../spec/fo3-distant-trees.md), along with their paths,
@@ -29,7 +32,16 @@ std::vector<Spt::DistantTreeGroup> readDistantTreeBlock(std::span<const std::byt
   than one group.
 - A `DistantTree` has a position, a rotation about the vertical axis in
   radians, a scale, and the form ID of its reference. Don't draw it while that
-  reference is loaded.
+  reference is loaded or disabled.
+- The highest byte of that form ID isn't a place in the load order. Compare it with
+  the lowest 24 bits of the reference's own ID, plus `01` as the highest byte when
+  the plugin the reference comes from has masters, else `00`.
+
+**Only load the blocks of level 8** (`<worldspace>.Level8.X<x>.Y<y>.DTL`), as the game
+does. The shipped level 4 blocks have trees that are also in the level 8 ones, so
+drawing both draws them twice. A level 8 block covers 32,768 × 32,768 units from the
+corner in its name, and has its trees while the viewer is nearer to it than
+`fTreeLoadDistance`.
 
 Both ignore data after the last entry, as the game does, and throw `ReadError`
 when the data ends early or a count can't be right.
@@ -68,7 +80,8 @@ std::vector<Spt::BillboardTreeGroup> readBillboardTrees(std::span<const std::byt
 This reads a `DistantLOD\<worldspace>_<x>_<y>.lod` file, which has the trees of
 one cell. A group's `mTreeRecord` is the form ID of the tree record, and each of
 its trees has a position, a rotation and a scale in percent. The billboard
-ignores the rotation. Data after the last group is ignored too. The function
+ignores the rotation. Skip a group whose record isn't a tree: the shipped files also
+have 1,156 entries of static models, plants and activators. Data after the last group is ignored too. The function
 throws `ReadError` when the data ends early or a count can't be right.
 
 **Keep the position and the scale exactly as they are in the file.** Their
@@ -120,13 +133,20 @@ ColourWithAlpha shadeBillboard(
   0, the others get the fade. The shaders for older cards give the others alpha 1
   until the fade is 0.
 
-These are in the specification, but not confirmed there, so the library leaves
-them to you:
+### What the engine does
 
-- the result is blended by its alpha, without drawing pixels of alpha 0;
-- the fade starts at 100,352 and is 12,288 long with the default settings;
-- trees show up to 17 cells from the centre with the default settings;
-- the texture has a mipmap bias of −0.75 (`fLODTreeMipMapLODBias`).
+- Blend the result by its alpha, and leave out pixels of alpha 0.
+- Give the texture a mipmap bias of −0.75 (`fLODTreeMipMapLODBias`).
+- End the fade at 4096 · (`uGridDistantCount` + `uGridsToLoad` / 2), and start it
+  `fFadeDistance` before that: 112,640 and 100,352 with the default settings. With
+  fog, the end is at most the fog's end, and the start at most halfway between the
+  fog's start and end. `fadeLength` is the end minus the start.
+- Show and hide billboards by whole cells. With the default settings they show from 3
+  to 17 cells from the centre cell, along *x* or *y*, whichever is more. Nearer cells
+  have the grown trees, and nothing fades from one to the other.
+- In a worldspace with a parent, such as a walled city, use the parent's files.
+
+[spt-in-play.md](../spec/spt-in-play.md) has the settings behind these numbers.
 
 ### Example
 
@@ -164,6 +184,7 @@ std::optional<DrawnBillboard> makeBillboard(const Spt::Vector2& treeRecordSize,
 ### The stand-in
 
 While a tree that is visible when distant still loads, Oblivion shows its
-billboard in its place, lit like an ordinary object. Its alpha test is another
+billboard in its place, lit like an ordinary object. It has the reference's rotation
+and doesn't turn with the camera. There is none behind a loading screen. Its alpha test is another
 one: keep alpha, of 255, greater than `sStandInBillboardKeepsAlphaAbove`
 (84), and blend nothing.

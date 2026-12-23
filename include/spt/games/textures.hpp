@@ -5,7 +5,6 @@
 #ifndef LIBSPT_GAMES_TEXTURES_HPP
 #define LIBSPT_GAMES_TEXTURES_HPP
 
-#include <spt/game.hpp>
 #include <spt/treefile.hpp>
 
 #include <optional>
@@ -17,10 +16,10 @@ namespace Spt
     struct BranchTextures
     {
         std::string mColour;
-        std::string mNormal;
+        std::optional<std::string> mNormal;
     };
 
-    std::optional<BranchTextures> getBranchTextures(const TreeFile& file, Game game);
+    std::optional<BranchTextures> getBranchTextures(const TreeFile& file);
 
     std::string getLeafTexture(std::string_view treeRecordIcon);
 
