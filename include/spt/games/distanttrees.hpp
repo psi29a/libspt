@@ -12,6 +12,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string>
+#include <string_view>
 #include <vector>
 
 namespace Spt
@@ -54,6 +56,20 @@ namespace Spt
     CrossedQuads placeDistantTree(const CrossedQuads& quads, const DistantTree& tree);
 
     inline constexpr std::uint8_t sCrossedQuadsKeepAlphaAbove = 128;
+
+    // Fallout 3 only
+
+    std::string getDistantTreeAtlas(std::string_view worldspace);
+
+    // What DistantTree::mReference holds for a reference, whatever the load order
+    std::uint32_t getDistantTreeReference(std::uint32_t referenceFormId, bool pluginHasMasters);
+
+    inline constexpr std::int32_t sLoadedBlockLevel = 8;
+
+    bool isDistantTreeBlockLoaded(
+        std::int32_t cornerCellX, std::int32_t cornerCellY, const Vector2& viewer, float loadDistance);
+
+    float getDistantTreeFogAmount(float distance, float fogStart, float fogEnd, float fogPower);
 }
 
 #endif

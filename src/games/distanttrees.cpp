@@ -8,9 +8,13 @@
 #include "../arithmetic.hpp"
 #include "../bytereader.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string>
+#include <string_view>
 #include <vector>
 
 namespace Spt
@@ -111,5 +115,36 @@ namespace Spt
             position = sum(turned, tree.mPosition);
         }
         return placed;
+    }
+
+    std::string getDistantTreeAtlas(std::string_view worldspace)
+    {
+        return worldspace.starts_with("DLC4") ? R"(Textures\Landscape\Trees\TreeSwampLOD.dds)"
+                                              : R"(Textures\Landscape\Trees\TreeDeadLOD.dds)";
+    }
+
+    std::uint32_t getDistantTreeReference(std::uint32_t referenceFormId, bool pluginHasMasters)
+    {
+        constexpr std::uint32_t withoutPlugin = 0x00ffffff;
+        constexpr std::uint32_t firstPluginWithMasters = 0x01000000;
+        return (referenceFormId & withoutPlugin) | (pluginHasMasters ? firstPluginWithMasters : 0);
+    }
+
+    bool isDistantTreeBlockLoaded(
+        std::int32_t cornerCellX, std::int32_t cornerCellY, const Vector2& viewer, float loadDistance)
+    {
+        constexpr float cellSize = 4096;
+        const auto distanceOutside = [&](std::int32_t cornerCell, float position) {
+            const float low = static_cast<float>(cornerCell) * cellSize;
+            const float high = low + static_cast<float>(sLoadedBlockLevel) * cellSize;
+            return std::max({ low - position, position - high, 0.f });
+        };
+        return std::hypot(distanceOutside(cornerCellX, viewer.mX), distanceOutside(cornerCellY, viewer.mY))
+            < loadDistance;
+    }
+
+    float getDistantTreeFogAmount(float distance, float fogStart, float fogEnd, float fogPower)
+    {
+        return std::pow(1 - std::clamp((fogEnd - distance) / (fogEnd - fogStart), 0.f, 1.f), fogPower);
     }
 }
