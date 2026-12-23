@@ -59,6 +59,7 @@ add_library(
     src/games/distanttrees.cpp
     src/games/gamesetup.cpp
     src/games/physicsshapes.cpp
+    src/games/skyrimdistanttrees.cpp
     src/games/textures.cpp
     src/games/treewind.cpp
     src/growth.cpp

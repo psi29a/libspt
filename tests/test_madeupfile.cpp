@@ -115,7 +115,8 @@ namespace
         return {
             { "leaves", sizesOf(tree.mLeafLods, [](const Spt::LeafLod& lod) { return lod.mLeaves.size(); }) },
             { "leaf_centres_sha256", describe([](const Leaf& leaf) { return leaf.mCentre; }) },
-            { "leaf_cards_sha256", describe([&](const Leaf& leaf) { return Spt::getLeafCard(leaf, tree.mLeafGroupCount); }) },
+            { "leaf_cards_sha256",
+                describe([&](const Leaf& leaf) { return Spt::getLeafCard(leaf, tree.mLeafGroupCount); }) },
             { "leaf_texcoords_sha256", digestOfAllLods(tree, addTextures) },
             { "leaf_corners_sha256", digestOfAllLods(tree, addCorners) },
             { "leaf_colours_sha256", describe([](const Leaf& leaf) { return leaf.mColour; }) },
@@ -136,8 +137,8 @@ namespace
     bool isCutShort(const std::string& name)
     {
         static const std::set<std::string> names{ "the file ends inside a float", "the file ends inside an int",
-        "the file ends inside the last flag", "the file ends inside the last tag",
-        "6004 of level 1: 2 points promised, 1 given", "6004 of level 1: 2 points promised, 1 and a half given" };
+            "the file ends inside the last flag", "the file ends inside the last tag",
+            "6004 of level 1: 2 points promised, 1 given", "6004 of level 1: 2 points promised, 1 and a half given" };
         return names.contains(name);
     }
 
@@ -276,12 +277,10 @@ namespace
             file.mLeafLighting.mDarkestLevel = 1;
             file.mLeafLighting.mStaticMethods = 2;
             Spt::LeafCard& card = SptTest::edit(file.mLeafLods).at(0).at(0);
-            card.mShade = oracle.at("7008") == "none"
-                ? Spt::LeafCard().mShade
-                : static_cast<std::uint8_t>(std::stoi(oracle.at("7008")));
+            card.mShade = oracle.at("7008") == "none" ? Spt::LeafCard().mShade
+                                                      : static_cast<std::uint8_t>(std::stoi(oracle.at("7008")));
             const Spt::Colour colour = grow(file).mLeafLods.at(0).mLeaves.at(0).mColour;
-            EXPECT_EQ(
-                std::format("{:02x}{:02x}{:02x}{:02x}", colour[0], colour[1], colour[2], colour[3]),
+            EXPECT_EQ(std::format("{:02x}{:02x}{:02x}{:02x}", colour[0], colour[1], colour[2], colour[3]),
                 oracle.at("first_card_colour"));
         }
     }

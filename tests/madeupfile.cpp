@@ -26,8 +26,7 @@ namespace SptTest
 
     std::vector<std::byte> madeUpFileWith(const std::string& edits)
     {
-        static const std::vector<std::byte> unchanged
-            = bytesFromHex(readOracle("spt-made-up-file").at(0).at("file"));
+        static const std::vector<std::byte> unchanged = bytesFromHex(readOracle("spt-made-up-file").at(0).at("file"));
 
         std::vector<std::byte> bytes;
         std::size_t copied = 0;
