@@ -9,6 +9,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 
 namespace Spt
@@ -19,13 +20,34 @@ namespace Spt
         {
             return value >= 0 && value <= 1;
         }
+
+        bool isNotNegative(float value)
+        {
+            return value >= 0;
+        }
+
+        std::optional<float> firstValid(float override, float recordValue, bool (*isValid)(float))
+        {
+            if (isValid(override))
+                return override;
+            return isValid(recordValue) ? std::optional(recordValue) : std::nullopt;
+        }
     }
 
-    std::int32_t getRecordSeed(std::span<const std::int32_t> treeRecordSeeds, std::uint32_t referenceByteOrRandom)
+    std::int32_t getRecordSeed(
+        std::span<const std::int32_t> treeRecordSeeds, std::uint8_t referenceSeedByte, std::uint32_t randomNumber)
     {
         if (treeRecordSeeds.empty())
             return sPickSeed;
-        return treeRecordSeeds[referenceByteOrRandom % treeRecordSeeds.size()];
+        const std::uint32_t number = referenceSeedByte == sNoReferenceSeedByte ? randomNumber : referenceSeedByte;
+        return treeRecordSeeds[number % treeRecordSeeds.size()];
+    }
+
+    ValidRecordValues chooseRecordValues(const TreeRecordValues& record, const TreeRecordValues& iniOverrides)
+    {
+        return { .mCornerBend = firstValid(iniOverrides.mCornerBend, record.mCornerBend, isNotNegative),
+            .mBranchDimming = firstValid(iniOverrides.mBranchDimming, record.mBranchDimming, isShare),
+            .mLeafDimming = firstValid(iniOverrides.mLeafDimming, record.mLeafDimming, isShare) };
     }
 
     void applyGameSetup(const GameSetup& setup, TreeFile& file, GrowthSettings& settings)
@@ -39,9 +61,10 @@ namespace Spt
         file.mLeafLighting.mMethod = 0;
 
         settings.mLeafGroupCount = file.mLeaves.mMaps.size() <= mostMapsForTwoGroups ? 2 : 1;
-        if (isShare(setup.mBranchDimming))
-            settings.mBranchDimming = setup.mBranchDimming;
-        if (isShare(setup.mLeafDimming))
-            file.mLeaves.mShadingAmount = setup.mLeafDimming;
+        settings.mFlipTextures = true;
+        if (setup.mBranchDimming.has_value() && isShare(*setup.mBranchDimming))
+            settings.mBranchDimming = *setup.mBranchDimming;
+        if (setup.mLeafDimming.has_value() && isShare(*setup.mLeafDimming))
+            file.mLeaves.mShadingAmount = *setup.mLeafDimming;
     }
 }

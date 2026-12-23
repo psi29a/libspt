@@ -21,6 +21,9 @@ namespace Spt
 
     std::optional<BranchTextures> getBranchTextures(const TreeFile& file);
 
+    // The games then give a leaf's vertex k the v of vertex 3 - k
+    bool isLeafTextureTurnedOver(const TreeFile& file);
+
     std::string getLeafTexture(std::string_view treeRecordIcon);
 
     std::string getBillboardTexture(std::string_view treeRecordModel);

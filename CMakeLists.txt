@@ -60,6 +60,7 @@ add_library(
     src/games/gamesetup.cpp
     src/games/physicsshapes.cpp
     src/games/textures.cpp
+    src/games/treewind.cpp
     src/growth.cpp
     src/growtree.cpp
     src/header.cpp

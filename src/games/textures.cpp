@@ -6,10 +6,12 @@
 
 #include <spt/treefile.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace Spt
 {
@@ -44,6 +46,13 @@ namespace Spt
         if (const std::optional<std::string> normalMap = getNormalMapName(name))
             textures.mNormal = std::string(sBranchFolder).append(*normalMap);
         return textures;
+    }
+
+    bool isLeafTextureTurnedOver(const TreeFile& file)
+    {
+        const std::vector<LeafMap>& maps = file.mLeaves.mMaps;
+        return std::ranges::any_of(maps,
+            [&](const LeafMap& map) { return withoutFolders(map.mTexture) != withoutFolders(maps.front().mTexture); });
     }
 
     std::string getLeafTexture(std::string_view treeRecordIcon)
