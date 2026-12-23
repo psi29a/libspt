@@ -5,6 +5,7 @@
 #ifndef LIBSPT_GAMES_PHYSICSSHAPES_HPP
 #define LIBSPT_GAMES_PHYSICSSHAPES_HPP
 
+#include <spt/game.hpp>
 #include <spt/treefile.hpp>
 
 #include <variant>
@@ -33,7 +34,8 @@ namespace Spt
 
     using PhysicsShape = std::variant<PhysicsSphere, PhysicsCapsule, PhysicsBox>;
 
-    std::vector<PhysicsShape> makePhysicsShapes(const TreeFile& file, float scale);
+    std::vector<PhysicsShape> makePhysicsShapes(
+        const TreeFile& file, float referenceScale, Game game, float treeSizeConversion = 10);
 }
 
 #endif
