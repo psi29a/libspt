@@ -5,12 +5,14 @@
 #include "digest.hpp"
 #include "geometrydigest.hpp"
 #include "oraclefile.hpp"
+#include "oraclelights.hpp"
 #include "require.hpp"
 #include "shippedfiles.hpp"
 
 #include "../src/arithmetic.hpp"
 #include "../src/branch.hpp"
 #include "../src/growth.hpp"
+#include "../src/lods.hpp"
 
 #include <spt/game.hpp>
 #include <spt/games/gamesetup.hpp>
@@ -321,9 +323,10 @@ namespace
         }
     }
 
-    Tree growInPlay(Spt::TreeFile file, const Spt::GameSetup& setup)
+    Tree growInPlay(Spt::TreeFile file, const Spt::GameSetup& setup, Game game)
     {
         GrowthSettings settings;
+        settings.mGame = game;
         Spt::applyGameSetup(setup, file, settings);
         return Spt::growTree(file, settings);
     }
@@ -333,16 +336,17 @@ namespace
         for (const OracleCase& oracle : readOracle("spt-in-play"))
         {
             SCOPED_TRACE(oracle.at("file"));
-            comparePositionsAndCentres(growInPlay(read(oracle.at("file")), {}), oracle);
+            comparePositionsAndCentres(growInPlay(read(oracle.at("file")), {}, Game::Oblivion), oracle);
         }
     }
 
-    TEST_F(ShippedTrees, ArraysInPlay)
+    TEST_P(BothGames, ArraysInPlay)
     {
-        for (const OracleCase& oracle : readOracle("spt-in-play-arrays"))
+        for (const OracleCase& oracle : readOracle(pick("spt-in-play-arrays", "spt-fo3-in-play-arrays")))
         {
             SCOPED_TRACE(oracle.at("file"));
-            const Tree tree = growInPlay(read(oracle.at("file")), { .mBranchDimming = 0.5f, .mLeafDimming = 0.7f });
+            const Tree tree
+                = growInPlay(read(oracle.at("file")), { .mBranchDimming = 0.5f, .mLeafDimming = 0.7f }, GetParam());
             comparePositionsAndCentres(tree, oracle);
             const std::vector<Leaf>& leaves = tree.mLeafLods.at(0).mLeaves;
             EXPECT_EQ(digestOf(tree.mBranches.mColours), oracle.at("branch_colours_sha256"));
@@ -356,13 +360,14 @@ namespace
         }
     }
 
-    TEST_F(ShippedTrees, RecordDimming)
+    TEST_P(BothGames, RecordDimming)
     {
-        for (const OracleCase& oracle : readOracle("spt-record-dimming"))
+        for (const OracleCase& oracle : readOracle(pick("spt-record-dimming", "spt-fo3-record-dimming")))
         {
             SCOPED_TRACE(oracle.at("file") + " branch dimming " + oracle.at("branch_dimming"));
             Spt::TreeFile file = read(oracle.at("file"));
             GrowthSettings settings;
+            settings.mGame = GetParam();
             settings.mBranchDimming = std::stof(oracle.at("branch_dimming"));
             file.mLeaves.mShadingAmount = std::stof(oracle.at("leaf_dimming"));
             const Tree tree = Spt::growTree(file, settings);
@@ -396,6 +401,69 @@ namespace
             FAIL() << "unknown field " << field;
     }
 
+    void compareGuides(const Spt::TreeFile& file, const GrowthSettings& settings, const OracleCase& oracle)
+    {
+        if (settings.mGame == Game::Fallout3)
+            return;
+        // The same steps as growTree
+        Spt::Growth<double> growth(file, settings);
+        growth.grow();
+        Spt::makeBranchLodStrips(file, growth);
+        Spt::makeLeafLods(file, settings, growth);
+        const Spt::KeptItems lods = Spt::chooseGuides(file, growth);
+        const std::vector<std::size_t>& guides = lods.at(std::stoul(oracle.at("lod")));
+        EXPECT_EQ(std::to_string(guides.size()), oracle.at("guides"));
+        Digest digest;
+        for (const std::size_t index : guides)
+        {
+            const Spt::Guide& guide = growth.getGuides()[index];
+            digest.add(guide.mLength).add(guide.mSize).add(static_cast<std::uint32_t>(guide.mTexture));
+            digest.add(guide.mOffset).add(guide.mWeight);
+        }
+        EXPECT_EQ(digest.get(), oracle.at("guides_sha256"));
+    }
+
+    TEST_P(BothGames, LeavesLitByTwoLights)
+    {
+        for (const OracleCase& oracle : readOracle(pick("spt-leaf-lighting", "spt-fo3-leaf-lighting")))
+        {
+            SCOPED_TRACE(oracle.at("file") + " LOD " + oracle.at("lod"));
+            GrowthSettings settings;
+            settings.mGame = GetParam();
+            settings.mStaticLights = SptTest::makeOracleLights();
+            const Tree tree = Spt::growTree(read(oracle.at("file")), settings);
+            const std::vector<Leaf>& leaves = tree.mLeafLods.at(std::stoul(oracle.at("lod"))).mLeaves;
+            EXPECT_EQ(std::to_string(leaves.size()), oracle.at("leaves"));
+            EXPECT_EQ(
+                digestOfLeaves(leaves, [](const Leaf& leaf) { return leaf.mColour; }), oracle.at("colours_sha256"));
+        }
+    }
+
+    // docs/spec/spt-growth.md, "Inputs of the oracles", spt-leaf-cpu-wind
+    Spt::WindMatrix oracleWindMatrix(std::uint8_t matrix)
+    {
+        const double number = matrix;
+        const auto inSinglePrecision = [](double value) { return static_cast<float>(value); };
+        return { 0.99f, inSinglePrecision(0.05 * number), 0, 0, inSinglePrecision(-0.05 * number), 0.99f, 0, 0, 0, 0,
+            1.01f, 0, inSinglePrecision(0.1 * number), -0.2f, inSinglePrecision(0.3 * number), 1 };
+    }
+
+    TEST_P(BothGames, LeavesMovedByWind)
+    {
+        for (const OracleCase& oracle : readOracle(pick("spt-leaf-cpu-wind", "spt-fo3-leaf-cpu-wind")))
+        {
+            SCOPED_TRACE(oracle.at("file") + " LOD " + oracle.at("lod"));
+            const std::vector<Leaf>& leaves = grownFor(oracle).mLeafLods.at(std::stoul(oracle.at("lod"))).mLeaves;
+            EXPECT_EQ(std::to_string(leaves.size()), oracle.at("leaves"));
+            const auto movedCentre = [&](const Leaf& leaf) {
+                const std::uint8_t matrix
+                    = Spt::getWindMatrix(leaf.mWindMatrixInput, sOracleFirstMatrix, sOracleMatrixCount);
+                return Spt::moveByWind(leaf.mCentre, leaf.mWindWeight, oracleWindMatrix(matrix), GetParam());
+            };
+            EXPECT_EQ(digestOfLeaves(leaves, movedCentre), oracle.at("centres_sha256"));
+        }
+    }
+
     TEST_P(BothGames, Fronds)
     {
         for (const OracleCase& oracle : readOracle(pick("spt-fronds", "spt-fo3-fronds")))
@@ -407,6 +475,7 @@ namespace
                 setFrondField(file.mFronds, change.substr(0, 5), change.substr(6));
             GrowthSettings settings;
             settings.mGame = GetParam();
+            compareGuides(file, settings, oracle);
             const Tree tree = Spt::growTree(file, settings);
             const Geometry& fronds = tree.mFronds;
             compareBranchArrays(fronds, oracle);
@@ -440,30 +509,42 @@ namespace
             + joinedBits(Spt::rowOf(matrix, 2));
     }
 
-    TEST_F(ShippedTrees, CrossSections)
+    struct GrownBranches
+    {
+        std::vector<Spt::Branch> mBranches;
+        float mSize = 0;
+    };
+
+    template <class Real>
+    GrownBranches growBranches(const Spt::TreeFile& file, const GrowthSettings& settings)
+    {
+        Spt::Growth<Real> growth(file, settings);
+        growth.grow();
+        return { .mBranches = growth.getBranches(), .mSize = growth.getSize() };
+    }
+
+    TEST_P(BothGames, CrossSections)
     {
         std::string name;
-        std::vector<Spt::Branch> branches;
-        float size = 0;
-        for (const OracleCase& oracle : readOracle("spt-cross-sections"))
+        GrownBranches grown;
+        for (const OracleCase& oracle : readOracle(pick("spt-cross-sections", "spt-fo3-cross-sections")))
         {
             SCOPED_TRACE(oracle.at("file") + " branch " + oracle.at("branch"));
             if (name != oracle.at("file"))
             {
                 name = oracle.at("file");
                 const Spt::TreeFile file = read(name);
-                const GrowthSettings settings;
-                Spt::Growth<double> growth(file, settings);
-                growth.grow();
-                branches = growth.getBranches();
-                size = growth.getSize();
+                GrowthSettings settings;
+                settings.mGame = GetParam();
+                grown = GetParam() == Game::Fallout3 ? growBranches<float>(file, settings)
+                                                     : growBranches<double>(file, settings);
             }
-            const Spt::Branch& branch = branches.at(std::stoul(oracle.at("branch")));
+            const Spt::Branch& branch = grown.mBranches.at(std::stoul(oracle.at("branch")));
             const Spt::BranchStart& start = branch.mStart;
             EXPECT_EQ(std::to_string(start.mLevel), oracle.at("level"));
             EXPECT_EQ(std::to_string(start.mSeed), oracle.at("seed"));
             EXPECT_EQ(joinedBits({ start.mX }), oracle.at("x"));
-            EXPECT_EQ(joinedBits({ size }), oracle.at("size"));
+            EXPECT_EQ(joinedBits({ grown.mSize }), oracle.at("size"));
             EXPECT_EQ(joinedBits({ start.mPositionFactor }), oracle.at("position_factor"));
             EXPECT_EQ(joinedBits({ start.mWindWeight }), oracle.at("wind_weight"));
             EXPECT_EQ(joinedBits({ start.mParentRadius }), oracle.at("parent_radius"));
@@ -479,27 +560,41 @@ namespace
         }
     }
 
-    TEST_F(ShippedTrees, MissingBlocks)
+    TEST_P(BothGames, MissingBlocks)
     {
         const std::vector<OracleCase> blocks = readOracle("spt-blocks");
-        for (const OracleCase& oracle : readOracle("spt-missing-blocks"))
+        for (const OracleCase& oracle : readOracle(pick("spt-missing-blocks", "spt-fo3-missing-blocks")))
         {
             // The games keep 22000 from the file read before; libspt has no such state
             if (oracle.at("removed_block") == "22000" && oracle.at("previous_flag_22000") == "1")
                 continue;
             SCOPED_TRACE(oracle.at("file") + " without " + oracle.at("removed_block"));
-            const auto block = std::ranges::find_if(blocks, [&](const OracleCase& candidate) {
-                return candidate.at("file") == oracle.at("file") && candidate.at("tag") == oracle.at("removed_block");
-            });
-            ASSERT_NE(block, blocks.end());
             std::vector<std::byte> data = load(oracle.at("file"));
-            data.erase(data.begin() + std::stoi(block->at("start")), data.begin() + std::stoi(block->at("end")));
+            if (!oracle.at("removed_block").empty())
+            {
+                const auto block = std::ranges::find_if(blocks, [&](const OracleCase& candidate) {
+                    return candidate.at("file") == oracle.at("file")
+                        && candidate.at("tag") == oracle.at("removed_block");
+                });
+                ASSERT_NE(block, blocks.end());
+                data.erase(data.begin() + std::stoi(block->at("start")), data.begin() + std::stoi(block->at("end")));
+            }
             const Spt::TreeFile file = Spt::readTree(data);
             EXPECT_EQ(file.mBytesRead, data.size());
             EXPECT_EQ(std::to_string(file.mFlareSeed), oracle.at("flare_seed"));
-            EXPECT_EQ(std::to_string(file.mWindLevel), oracle.at("wind_level"));
             EXPECT_EQ(file.mLeafFadeOffset, std::stof(oracle.at("fade_offset")));
-            EXPECT_EQ(file.mBranchesAboveWindLevelSway, oracle.at("flag_22000") == "1");
+            if (GetParam() == Game::Oblivion)
+            {
+                EXPECT_EQ(std::to_string(file.mWindLevel), oracle.at("wind_level"));
+                EXPECT_EQ(file.mBranchesAboveWindLevelSway, oracle.at("flag_22000") == "1");
+                continue;
+            }
+            GrowthSettings settings;
+            settings.mGame = GetParam();
+            const Geometry branches = Spt::growTree(file, settings).mBranches;
+            EXPECT_EQ(std::to_string(branches.mPositions.size()), oracle.at("vertices"));
+            EXPECT_EQ(digestOf(branches.mPositions), oracle.at("positions_sha256"));
+            EXPECT_EQ(digestOf(branches.mWindWeights), oracle.at("wind_weights_sha256"));
         }
     }
 }
