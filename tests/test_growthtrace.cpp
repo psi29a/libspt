@@ -33,25 +33,24 @@
 
 namespace
 {
-    using Growth = Spt::Growth<double>;
-
     std::string bitsOf(float value)
     {
         return std::format("{:08x}", std::bit_cast<std::uint32_t>(value));
     }
 
+    template <class Real>
     class TraceRecorder : public Spt::DrawObserver
     {
     public:
-        TraceRecorder(const Growth& growth, std::size_t branchLevelCount)
+        TraceRecorder(const Spt::Growth<Real>& growth, std::size_t branchLevelCount)
             : mLeafCurve(std::format("{} {}", branchLevelCount, +Spt::LengthCurve))
         {
             for (std::size_t i = 0; i < branchLevelCount; ++i)
             {
                 Spt::Branch branch;
                 branch.mStart.mLevel = i;
-                const Spt::BranchLevel<double>& level = growth.getLevel(branch);
-                const auto name = [&](const Spt::CurveTable<double>& curve, std::int32_t tag) {
+                const Spt::BranchLevel<Real>& level = growth.getLevel(branch);
+                const auto name = [&](const Spt::CurveTable<Real>& curve, std::int32_t tag) {
                     mCurves.emplace(&curve, std::format("{} {}", i, tag));
                 };
                 name(level.mDisturbance, Spt::DisturbanceCurve);
@@ -92,12 +91,13 @@ namespace
         bool mIsDrawOfCurve = false;
     };
 
-    std::vector<std::string> traceGrowth(const Spt::TreeFile& file)
+    template <class Real>
+    std::vector<std::string> traceGrowth(const Spt::TreeFile& file, Spt::Game game)
     {
         Spt::GrowthSettings settings;
-        settings.mGame = Spt::Game::Oblivion;
-        Growth growth(file, settings);
-        TraceRecorder recorder(growth, file.mProperties.mLevels.size() - 1);
+        settings.mGame = game;
+        Spt::Growth<Real> growth(file, settings);
+        TraceRecorder<Real> recorder(growth, file.mProperties.mLevels.size() - 1);
         growth.getRandom().setObserver(&recorder);
 
         // The same steps as growTree
@@ -113,14 +113,21 @@ namespace
     // The oracle stops here: fo3/pine01.spt goes on, obl/shrubms14boxwood.spt ends before
     constexpr std::size_t sMostRecordedDraws = 3000;
 
-    class GrowthTrace : public SptTest::ShippedFiles
+    class GrowthTrace : public SptTest::ShippedFiles, public testing::WithParamInterface<Spt::Game>
     {
     };
 
-    TEST_F(GrowthTrace, EveryDrawIsTheGames)
+    INSTANTIATE_TEST_SUITE_P(Oracles, GrowthTrace, testing::Values(Spt::Game::Oblivion, Spt::Game::Fallout3),
+        [](const testing::TestParamInfo<Spt::Game>& game) {
+            return game.param == Spt::Game::Fallout3 ? "Fallout3" : "Oblivion";
+        });
+
+    TEST_P(GrowthTrace, EveryDrawIsTheGames)
     {
+        const bool isFallout3 = GetParam() == Spt::Game::Fallout3;
         std::map<std::string, std::vector<std::string>> expected;
-        for (const SptTest::OracleCase& oracle : SptTest::readOracle("spt-growth-trace"))
+        for (const SptTest::OracleCase& oracle :
+            SptTest::readOracle(isFallout3 ? "spt-fo3-growth-trace" : "spt-growth-trace"))
         {
             const std::string& kind = oracle.at("kind");
             expected[oracle.at("file")].push_back(kind == "uniform"
@@ -131,7 +138,8 @@ namespace
         for (const auto& [name, trace] : expected)
         {
             SCOPED_TRACE(name);
-            std::vector<std::string> grown = traceGrowth(Spt::readTree(load(name)));
+            std::vector<std::string> grown = isFallout3 ? traceGrowth<float>(Spt::readTree(load(name)), GetParam())
+                                                        : traceGrowth<double>(Spt::readTree(load(name)), GetParam());
             if (grown.size() > sMostRecordedDraws)
                 grown.resize(sMostRecordedDraws);
             const auto [ours, games] = std::ranges::mismatch(grown, trace);
