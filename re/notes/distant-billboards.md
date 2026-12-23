@@ -117,6 +117,20 @@ three fog values and WorldViewProj, with an instance's position and scale in
 texcoord1 and cos, sin in texcoord2. The package tags them right after the
 blood splatter shaders, in the order of the executable's list of effects.
 
+## Light and view directions
+
+Oracles: `re/libspt_re/distant_directions.py`.
+
+- Fallout 3's distant tree shader takes its constants from `0x00b7ee10`: ambient
+  +0xac (c8), direction +0xbc (c6), diffuse +0xcc (c7), registered in
+  `0x00b7f3c0`. The direction is the sun light's (+0xf0), normalised and then
+  negated. Drawing mode 15, the silhouette, takes a fixed colour as ambient and
+  no direction or diffuse.
+- DISTTREE.vso multiplies c7 by c6.z with no clamp and writes oD0; DISTTREE.pso
+  is ps_2_x, so its v0 is limited to 0…1.
+- Oblivion: EyeDir is written in `0x007c78d0`. DISTLOD2003.vso normalises its x
+  and y itself, then the cross product with the up vector.
+
 ## Mipmap bias
 
 - Oblivion: local `0x00b430a8`, LOD `0x00b430a4`. LOD set in `0x007f9410`,

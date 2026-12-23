@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 4 |
+| Specification version | 5 |
 | Games | Fallout 3 |
 
 Fallout 3 draws trees beyond the loaded cells from its own files, not from
@@ -24,6 +24,7 @@ have no distant form. [file]
 | 2 | Alpha test, blending and mipmap bias |
 | 3 | An oracle for the placed corners; the fog; which blocks are loaded, and that level 4 never is |
 | 4 | Hiding a tree whose reference is loaded, with which form ID and when it goes wrong; the silhouette shader is for water reflections; the trees are static models, not `.spt` trees; oracles for the atlas and the switches |
+| 5 | The light: which way the sun's direction points, and where it's limited; the fog's distance |
 
 ## Sources
 
@@ -151,11 +152,23 @@ the block as well, so the game hides it there.
 
 3. A hidden tree (above) is drawn with scale 0.
 
-4. Colour: the texture's colour times (ambient + the sun's diffuse colour ·
-   the z of the sun's direction), the same for every tree. It is blended
+4. Colour: the texture's colour times *l* = ambient + the sun's diffuse
+   colour · *z*, the same for every tree. It is blended
    toward the fog colour by (1 − clamp((fog end − *d*) / (fog end − fog
-   start), 0, 1)) ^ fog power, *d* the distance. [game] The output's
-   alpha is the texture's.
+   start), 0, 1)) ^ fog power, *d* the length of the vertex's clip-space
+   (*x*, *y*, *z*). [game] The output's alpha is the texture's.
+
+   *z* is that of the direction **toward the sun**: the direction the sun's
+   light travels in, negated and normalised, so 1 with the sun straight
+   overhead. A direction of length 0 stays 0, which leaves the ambient light.
+   [oracle: spt-fo3-distant-tree-light]
+
+   *z* isn't limited: light from below makes it negative, and the diffuse
+   colour is then taken away from the ambient. [oracle: spt-fo3-distant-tree-light]
+   Only the sum *l* is limited to 0…1 per channel, before the texture and the
+   fog, because it reaches the pixel shader as a vertex colour and Direct3D 9
+   limits those below shader model 3. [game] \[docs: Microsoft, *Writing HLSL
+   Shaders in Direct3D 9*\] So a tree is never brighter than its texture.
 
    A second pixel shader draws a silhouette: the vertex colour blended toward
    fog, with the texture's alpha. It has a drawing mode of its own; every
@@ -187,6 +200,7 @@ the block as well, so the game hides it there.
 | `bUseDistantTrees` 0 | no block loaded or dropped | [oracle: spt-fo3-distant-tree-switches] |
 | The drawing mode of water reflections | the silhouette shader | [oracle: spt-fo3-distant-tree-passes] |
 | Trees with several rotations and scales, and scale 0 | corners within single-precision rounding; all at the position | [oracle: spt-fo3-distant-tree-corners] |
+| Light travelling straight down, straight up, level, with length 13, and with length 0 | *z* = 1, −1, 0, normalised, 0; *l* before the limit | [oracle: spt-fo3-distant-tree-light] |
 | Texture alpha 128 and 129 | dropped, kept | [oracle: spt-fo3-billboard-alpha-test] |
 | Viewers around a block at three load distances, also exactly at the distance | loaded only when nearer | [oracle: spt-fo3-distant-tree-loading] |
 | A level 4 block | never loaded | [oracle: spt-fo3-distant-tree-loading] |

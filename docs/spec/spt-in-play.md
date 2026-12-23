@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 4 |
+| Specification version | 5 |
 | Games | Oblivion, Shivering Isles, Fallout 3 |
 
 What Oblivion and Fallout 3 do with a `.spt` tree outside the tree's own
@@ -22,6 +22,7 @@ games needs the rest.
 | 2 | Distant billboards: placement, lighting, fog, fade, alpha test and mipmap bias |
 | 3 | Oracles for the physics shapes and the billboards' sizes, fade and cells, and Fallout 3's for growth in play; the alpha test of grown trees; trees are shared by record, not by file; leaf vertices, texture names, wind over time and wind on turned trees |
 | 4 | Oracles for the billboards' blending, mipmap bias and city settings, the stand-in, the record's values, texture names and shared trees; when the stand-in comes and goes; which lights rule out the second mipmap bias; whose names rock and rustle are; corrected: branch dimming does show, and distant trees in four worldspaces have a light direction of their own; which precision applies in play |
+| 5 | A billboard when the camera looks straight up or down |
 
 ## Sources
 
@@ -54,6 +55,9 @@ Tags as in [README.md](README.md). In this document:
 
 - **[oracle: spt-billboard-light]**: Oblivion's own set-up of the light, then
   its compiled billboard shaders, evaluated on 200 chosen inputs.
+
+- **[oracle: spt-billboard-view]**: the same vertex shader's corner for three
+  headings, with the horizontal part of the view from 1 down to 10⁻¹² long.
 
 - **[oracle: spt-billboard-fade]**, **[oracle: spt-billboard-cells]**:
   Oblivion's distant grid, run on chosen settings, fogs and cells.
@@ -364,6 +368,14 @@ The billboard ignores the rotation. [decompiled] Its corner (*a* across,
 So every card turns about the vertical axis with the camera's view direction,
 not toward the camera's position, and stays upright. [decompiled]
 
+**Looking steeply up or down changes nothing**: only the heading of the view
+counts, however short its horizontal part is. [oracle: spt-billboard-view]
+Exactly straight up or down there is no heading. The shader then normalises a
+vector of length 0, and Direct3D gives infinity for the reciprocal square root
+of 0. \[docs: Microsoft, *rsq - vs*\] [game] The card's width becomes 0 · ∞, which
+is 0 or not a number depending on the graphics card, and nothing is drawn either
+way. [hypothesis] A library can keep the last heading or leave the card out.
+
 ### Light
 
 Light is one value per tree, and does not depend on the way the card faces.
@@ -632,6 +644,7 @@ sway. [decompiled] [game]
 | A worldspace with a parent, tree range 3 and city range 2 or 4 | the city range counts | [oracle: spt-billboard-city] |
 | City count 0; city count 1 with city range 4 | no billboards; four cells of them | [oracle: spt-billboard-city] |
 | Billboard texture alpha 0.44 and 0.46 | dropped, kept | [oracle: spt-billboard-light] |
+| A view whose horizontal part is 1, 0.5, 10⁻³, 10⁻⁶ and 10⁻¹² long | the same corner for one heading | [oracle: spt-billboard-view] |
 | Any shipped tree in Tamriel, sun straight overhead | light = 0.9118 · sun colour + ambient | [file] [oracle: spt-billboard-light] |
 | A shipped tree with position fractions 0, 0, 0.97, sun straight overhead | the same: 0.9118 · sun colour + ambient | [file] [oracle: spt-billboard-light] |
 | Steady, changing, stopping and starting wind, long frames, other settings | phases, angles, amounts and times bit-exact | [oracle: spt-wind-driver] [oracle: spt-fo3-wind-driver] |
