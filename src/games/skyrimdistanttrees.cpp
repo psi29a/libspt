@@ -24,11 +24,10 @@ namespace Spt
         return std::min(std::pow(share, fog.mPower), fog.mMostAmount);
     }
 
-    Vector3 shadeSkyrimDistantTree(const Vector3& textureColour, const Vector3& light, const SkyrimFog& fog,
-        float fogAmount, float brightness)
+    Vector3 shadeSkyrimDistantTree(
+        const Vector3& textureColour, const Vector3& light, const SkyrimFog& fog, float fogAmount, float brightness)
     {
-        const Vector3 fogColour
-            = sum(fog.mNearColour, scaled(difference(fog.mFarColour, fog.mNearColour), fogAmount));
+        const Vector3 fogColour = sum(fog.mNearColour, scaled(difference(fog.mFarColour, fog.mNearColour), fogAmount));
         const Vector3 lit = forEachComponent(textureColour, light, [](float one, float two) { return one * two; });
         return scaled(sum(scaled(lit, 1 - fogAmount), scaled(fogColour, fogAmount)), brightness);
     }

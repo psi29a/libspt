@@ -26,8 +26,8 @@ namespace Spt
 
     float getSkyrimFogAmount(float distance, const SkyrimFog& fog);
 
-    Vector3 shadeSkyrimDistantTree(const Vector3& textureColour, const Vector3& light, const SkyrimFog& fog,
-        float fogAmount, float brightness);
+    Vector3 shadeSkyrimDistantTree(
+        const Vector3& textureColour, const Vector3& light, const SkyrimFog& fog, float fogAmount, float brightness);
 }
 
 #endif

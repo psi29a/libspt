@@ -220,7 +220,7 @@ namespace
         for (const OracleCase& oracle : readOracle("spt-malformed"))
             if (oracle.at("case") == "7000: two LODs")
                 return oracle.at("edits");
-        return std::string();
+        return {};
     }
 
     std::string hexOf(const std::vector<Spt::Vector2>& coordinates)

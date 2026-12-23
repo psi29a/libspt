@@ -39,8 +39,7 @@ namespace Spt
         float mRustleTime = 0;
     };
 
-    void advanceTreeWind(
-        TreeWind& wind, float speed, float seconds, Game game, const LeafSwaySettings& settings = {});
+    void advanceTreeWind(TreeWind& wind, float speed, float seconds, Game game, const LeafSwaySettings& settings = {});
 }
 
 #endif
