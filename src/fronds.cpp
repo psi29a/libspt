@@ -61,7 +61,7 @@ namespace Spt
             const float base = curve.read(0, random) * size;
             for (std::size_t i = 0; i < halfPoints; ++i)
             {
-                // Not a number with a single point
+                // A single point divides 0 by 0, as in the games
                 const float t = rounded(Real(1) - static_cast<Real>(i) / static_cast<Real>(halfPoints - 1));
                 const float height = curve.read(t, random);
                 // Fallout 3 computes this in double precision too
@@ -70,6 +70,9 @@ namespace Spt
                     .mZ
                     = rounded(static_cast<double>(height) * static_cast<double>(size) - static_cast<double>(base)) });
             }
+            // The oracles' NaNs are positive; the sign of a computed one depends on the compiler
+            if (halfPoints == 1)
+                profile.mPoints.front() = { .mX = 0, .mY = -sNotANumber, .mZ = -sNotANumber };
             for (std::size_t i = halfPoints - 1; i-- > 0;)
             {
                 Vector3 point = profile.mPoints[i];
