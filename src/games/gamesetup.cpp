@@ -4,10 +4,6 @@
 
 #include <spt/games/gamesetup.hpp>
 
-#include "../levelvalues.hpp"
-#include "../tags.hpp"
-
-#include <spt/growtherror.hpp>
 #include <spt/growtree.hpp>
 #include <spt/treefile.hpp>
 
@@ -35,23 +31,17 @@ namespace Spt
     void applyGameSetup(const GameSetup& setup, TreeFile& file, GrowthSettings& settings)
     {
         constexpr std::size_t mostMapsForTwoGroups = 3;
-        if (!file.mProperties.has_value())
-            throw GrowthError("the file has no tree properties");
-        TreeProperties& properties = *file.mProperties;
-        properties.mSize = setup.mTreeSizeConversion * require(properties.mSize, Size);
-        properties.mSizeVariance = setup.mTreeSizeConversion * require(properties.mSizeVariance, SizeVariance);
+        TreeProperties& properties = file.mProperties;
+        properties.mSize = setup.mTreeSizeConversion * properties.mSize;
+        properties.mSizeVariance = setup.mTreeSizeConversion * properties.mSizeVariance;
         properties.mNearLodDistance = setup.mLodMultiplier * setup.mNearDistanceBase;
         properties.mFarLodDistance = setup.mLodMultiplier * setup.mFarDistanceBase;
+        file.mLeafLighting.mMethod = 0;
 
-        if (!file.mLeafLighting.has_value())
-            file.mLeafLighting.emplace();
-        file.mLeafLighting->mMethod = 0;
-
-        const std::size_t mapCount = file.mLeaves.has_value() ? file.mLeaves->mMaps.size() : 0;
-        settings.mLeafGroupCount = mapCount <= mostMapsForTwoGroups ? 2 : 1;
+        settings.mLeafGroupCount = file.mLeaves.mMaps.size() <= mostMapsForTwoGroups ? 2 : 1;
         if (isShare(setup.mBranchDimming))
             settings.mBranchDimming = setup.mBranchDimming;
-        if (isShare(setup.mLeafDimming) && file.mLeaves.has_value())
-            file.mLeaves->mShadingAmount = setup.mLeafDimming;
+        if (isShare(setup.mLeafDimming))
+            file.mLeaves.mShadingAmount = setup.mLeafDimming;
     }
 }

@@ -31,6 +31,7 @@ namespace
 {
     using Spt::Curve;
     using Spt::CurveTable;
+    using Spt::MissingCurve;
     using Spt::RandomGenerator;
     using SptTest::OracleCase;
     using SptTest::ShippedFiles;
@@ -73,7 +74,7 @@ namespace
 
     void compareWithOracle(const Curve& curve, const OracleCase& oracle)
     {
-        const CurveTable<double> table(curve, sTag);
+        const CurveTable<double> table(curve, sTag, MissingCurve::IsAnError);
         SptTest::Digest digest;
         for (const Spt::Vector2& entry : table.getEntries())
             digest.add(entry.mX).add(entry.mY);
@@ -96,9 +97,8 @@ namespace
         for (const OracleCase& oracle : SptTest::readOracle("spt-curves"))
         {
             SCOPED_TRACE(oracle.at("text"));
-            const Curve curve = parse(SptTest::unescape(oracle.at("text")));
             if (oracle.at("table_size") == "500")
-                compareWithOracle(curve, oracle);
+                compareWithOracle(parse(SptTest::unescape(oracle.at("text"))), oracle);
         }
     }
 
@@ -116,16 +116,29 @@ namespace
     TEST(CurveTable, CantBeReadWithoutPointsOrOutside0To1)
     {
         RandomGenerator random(Spt::Game::Oblivion);
-        EXPECT_THROW(CurveTable<double>(std::nullopt, sTag).read(0, random), Spt::GrowthError);
-        EXPECT_THROW(CurveTable<double>(Curve(), sTag).readSpread(0, random), Spt::GrowthError);
-        const CurveTable<double> table(parse("BezierSpline 0 1 0 { 2 0 0 1 1 0.3 1 1 1 1 0.3 }"), sTag);
+        EXPECT_THROW(CurveTable<double>(std::nullopt, sTag, MissingCurve::IsAnError).read(0, random), Spt::GrowthError);
+        EXPECT_THROW(
+            CurveTable<double>(Curve(), sTag, MissingCurve::IsAnError).readSpread(0, random), Spt::GrowthError);
+        const CurveTable<double> table(
+            parse("BezierSpline 0 1 0 { 2 0 0 1 1 0.3 1 1 1 1 0.3 }"), sTag, MissingCurve::IsAnError);
         EXPECT_THROW(table.read(1.1f, random), Spt::GrowthError);
         EXPECT_THROW(table.read(-0.1f, random), Spt::GrowthError);
     }
 
+    TEST(CurveTable, OneThatMayBeMissingReadsAsZeroWithoutADraw)
+    {
+        const CurveTable<double> table(std::nullopt, sTag, MissingCurve::ReadsAsZero);
+        RandomGenerator random(Spt::Game::Oblivion);
+        random.seed(sReadSeed);
+        RandomGenerator expected = random;
+        EXPECT_EQ(table.read(0.5f, random), 0.f);
+        EXPECT_EQ(random.draw(), expected.draw());
+    }
+
     TEST(CurveTable, ReadingTakesADrawEvenWithoutVariance)
     {
-        const CurveTable<double> table(parse("BezierSpline 0 1 0 { 2 0 0 1 1 0.3 1 1 1 1 0.3 }"), sTag);
+        const CurveTable<double> table(
+            parse("BezierSpline 0 1 0 { 2 0 0 1 1 0.3 1 1 1 1 0.3 }"), sTag, MissingCurve::IsAnError);
         RandomGenerator random(Spt::Game::Oblivion);
         random.seed(sReadSeed);
         RandomGenerator expected = random;

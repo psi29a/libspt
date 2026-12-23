@@ -31,7 +31,7 @@ namespace Spt
 
     struct ReadSettings
     {
-        bool mFlipBillboardTextures = false;
+        bool mFlipTextures = false;
     };
 
     TreeFile readTree(std::span<const std::byte> data, const ReadSettings& settings = {});

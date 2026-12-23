@@ -46,7 +46,7 @@ namespace
     Spt::TreeFile withBranchTexture(const std::string& name)
     {
         Spt::TreeFile file;
-        file.mProperties.emplace().mBranchTexture = name;
+        file.mProperties.mBranchTexture = name;
         return file;
     }
 

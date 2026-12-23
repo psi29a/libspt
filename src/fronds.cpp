@@ -8,7 +8,6 @@
 #include "branch.hpp"
 #include "curvetable.hpp"
 #include "growth.hpp"
-#include "levelvalues.hpp"
 #include "lods.hpp"
 #include "randomgenerator.hpp"
 #include "tags.hpp"
@@ -23,6 +22,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -61,6 +61,7 @@ namespace Spt
             const float base = curve.read(0, random) * size;
             for (std::size_t i = 0; i < halfPoints; ++i)
             {
+                // Not a number with a single point
                 const float t = rounded(Real(1) - static_cast<Real>(i) / static_cast<Real>(halfPoints - 1));
                 const float height = curve.read(t, random);
                 // Fallout 3 computes this in double precision too
@@ -85,11 +86,13 @@ namespace Spt
             for (std::size_t i = 0; i < profile.mPoints.size(); ++i)
             {
                 float angle = sHalfPi;
-                if (i == 0)
+                if (i + 1 == halfPoints)
+                    angle = sHalfPi;
+                else if (i == 0)
                     angle = angles.front() + sHalfPi;
                 else if (i + 1 == profile.mPoints.size())
                     angle = angles.back() + sHalfPi;
-                else if (i + 1 != halfPoints)
+                else
                     angle = rounded((Real(angles[i - 1]) + Real(angles[i])) * Real(0.5) + Real(sHalfPi));
                 const SineCosine turned(angle);
                 profile.mNormals.push_back(normalised<Real>({ .mX = 0, .mY = turned.mCosine, .mZ = turned.mSine }));
@@ -230,11 +233,11 @@ namespace Spt
         };
 
         template <class Real>
-        std::size_t reducedCount(std::size_t count, std::int32_t fewest, float detail)
+        std::size_t reducedCount(std::size_t count, std::int32_t fewest, std::int32_t fewestAllowed, float detail)
         {
             const std::int32_t reduced = truncated(rounded(
                 (static_cast<Real>(count) - static_cast<Real>(fewest)) * Real(detail) + static_cast<Real>(fewest)));
-            if (reduced < 2)
+            if (reduced < fewestAllowed)
                 throw GrowthError("a frond LOD has no valid number of rows or columns");
             return static_cast<std::size_t>(reduced);
         }
@@ -272,6 +275,19 @@ namespace Spt
             return strip;
         }
 
+        template <class Real>
+        void placeTextures(const TreeFile& file, const Guide& guide, bool isFlipped, std::span<Vector2> coordinates)
+        {
+            const std::vector<Quad>& quads = file.mCompositeMap.mFrondQuads;
+            for (Vector2& coordinate : coordinates)
+            {
+                if (guide.mTexture < quads.size())
+                    coordinate = mappedInto<Real>(quads[guide.mTexture], coordinate);
+                if (isFlipped)
+                    coordinate.mY = -coordinate.mY;
+            }
+        }
+
         TriangleStrip makeBladeStrips(std::uint32_t firstVertex, std::size_t length, std::size_t bladeCount)
         {
             TriangleStrip strips;
@@ -290,19 +306,25 @@ namespace Spt
     Geometry makeFronds(
         const TreeFile& file, const GrowthSettings& settings, const KeptItems& guides, Growth<Real>& growth)
     {
+        constexpr std::int32_t bladeType = 0;
         constexpr std::int32_t extrusionType = 1;
         Geometry geometry;
         if (guides.empty() || guides.front().empty())
             return geometry;
-        const Fronds& fronds = require(file.mFronds, FrondsStart);
-        const bool isExtrusion = require(fronds.mType, FrondType) == extrusionType;
-        const std::int32_t pieces = isExtrusion ? require(fronds.mHalfProfilePoints, FrondHalfProfilePoints)
-                                                : require(fronds.mBladeCount, FrondBladeCount);
-        if (pieces < (isExtrusion ? 2 : 1) || std::cmp_greater(pieces, settings.mLimits.mVertices))
+        const Fronds& fronds = file.mFronds;
+        const bool isExtrusion = fronds.mType == extrusionType;
+        if (!isExtrusion && fronds.mType != bladeType)
+            throw GrowthError("the fronds have an unknown type");
+        const std::int32_t pieces = isExtrusion ? fronds.mHalfProfilePoints : fronds.mBladeCount;
+        if (pieces < 0 || std::cmp_greater(pieces, settings.mLimits.mVertices))
             throw GrowthError("the fronds have no valid number of blades or profile points");
+        if (pieces == 0)
+            return geometry;
         const auto pieceCount = static_cast<std::size_t>(pieces);
         const std::size_t width = isExtrusion ? 2 * pieceCount - 1 : 2 * pieceCount;
-        const CurveTable<Real> profileCurve(fronds.mProfileCurve, FrondProfileCurve);
+        if (isExtrusion)
+            requireUsablePoints(fronds.mProfileCurve, FrondProfileCurve);
+        const CurveTable<Real> profileCurve(fronds.mProfileCurve, FrondProfileCurve, MissingCurve::IsAnError);
 
         std::vector<std::uint32_t> firstVertices(growth.getGuides().size());
         for (const std::size_t index : guides.front())
@@ -322,16 +344,20 @@ namespace Spt
                     branch, guide, makeProfile(profileCurve, guide.mSize, pieceCount, growth.getRandom()), geometry);
                 for (const CrossSection& section : branch.mSections)
                     addWind(branch, section, usesStart, width, geometry);
-                continue;
             }
-            const float step = 180.f / static_cast<float>(pieceCount);
-            for (std::size_t blade = 0; blade < pieceCount; ++blade)
+            else
             {
-                addBlade<Real>(branch, guide, guide.mOffset + static_cast<float>(blade) * step, geometry);
-                for (const CrossSection& section : branch.mSections)
-                    addWind(branch, section, usesStart, 2, geometry);
+                const float step = 180.f / static_cast<float>(pieceCount);
+                for (std::size_t blade = 0; blade < pieceCount; ++blade)
+                {
+                    addBlade<Real>(branch, guide, guide.mOffset + static_cast<float>(blade) * step, geometry);
+                    for (const CrossSection& section : branch.mSections)
+                        addWind(branch, section, usesStart, 2, geometry);
+                }
+                spaceBladeTextures<Real>(firstVertex, length, geometry);
             }
-            spaceBladeTextures<Real>(firstVertex, length, geometry);
+            placeTextures<Real>(
+                file, guide, settings.mFlipTextures, std::span(geometry.mTextureCoordinates).subspan(firstVertex));
         }
 
         std::vector<bool> hasVertices(growth.getGuides().size());
@@ -358,12 +384,12 @@ namespace Spt
                     continue;
                 }
                 constexpr std::int32_t most = std::numeric_limits<std::int16_t>::max();
-                const std::int32_t rows = require(fronds.mFewestRows, FewestFrondRows);
-                const std::int32_t columns = require(fronds.mFewestColumns, FewestFrondColumns);
-                if (rows < 0 || rows > most || columns < 0 || columns > most)
+                const std::int32_t rows = fronds.mFewestRows;
+                const std::int32_t columns = fronds.mFewestColumns;
+                if (rows < 1 || rows > most || columns < 0 || columns > most)
                     throw GrowthError("the fronds have no valid number of rows or columns");
-                const ExtrusionGrid reduced{ .mRows = reducedCount<Real>(length, rows + 1, detail),
-                    .mColumns = reducedCount<Real>(width, 2 * columns + 1, detail) };
+                const ExtrusionGrid reduced{ .mRows = reducedCount<Real>(length, rows + 1, 2, detail),
+                    .mColumns = reducedCount<Real>(width, 2 * columns + 1, 1, detail) };
                 if (reduced.mRows > gridPointsLeft / reduced.mColumns)
                     throw GrowthError("a frond LOD has more vertices than the limit");
                 gridPointsLeft -= reduced.mRows * reduced.mColumns;

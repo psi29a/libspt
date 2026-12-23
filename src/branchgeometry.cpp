@@ -13,6 +13,7 @@
 #include <spt/tree.hpp>
 #include <spt/treefile.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 
@@ -69,8 +70,9 @@ namespace Spt
                 const std::size_t ringAfter = ring + 1 == sectionCount ? ring : ring + 1;
                 for (std::size_t vertex = 0; vertex <= segments; ++vertex)
                 {
-                    const std::size_t after = vertex == segments ? 1 : vertex + 1;
-                    const std::size_t before = vertex == 0 ? segments - 1 : vertex - 1;
+                    // The games read a ring of one vertex past its end; its normals aren't numbers here
+                    const std::size_t after = vertex < segments ? vertex + 1 : std::min<std::size_t>(segments, 1);
+                    const std::size_t before = vertex > 0 ? vertex - 1 : std::max<std::size_t>(segments, 1) - 1;
                     const Vector3 around = normalised<Real>(difference(position(ring, after), position(ring, before)));
                     const Vector3 along
                         = normalised<Real>(difference(position(ringAfter, vertex), position(ringBefore, vertex)));
@@ -132,7 +134,10 @@ namespace Spt
 
     TriangleStrip makeBranchStrip(const Branch& branch, std::uint32_t segmentsAround)
     {
+        constexpr std::uint32_t fewestSegments = 2;
         TriangleStrip strip;
+        if (segmentsAround < fewestSegments)
+            return strip;
         const std::uint32_t ringSize = segmentsAround + 1;
         for (std::uint32_t ring = 0; ring + 1 < branch.mSections.size(); ++ring)
         {

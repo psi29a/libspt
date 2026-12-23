@@ -10,9 +10,7 @@
 #include "colour.hpp"
 #include "growth.hpp"
 #include "leafmaps.hpp"
-#include "levelvalues.hpp"
 #include "lodsort.hpp"
-#include "tags.hpp"
 
 #include <spt/growtherror.hpp>
 #include <spt/growtree.hpp>
@@ -28,12 +26,14 @@
 
 namespace Spt
 {
-    std::size_t checkedLodCount(std::int32_t count)
+    std::size_t checkedLodCount(std::int32_t count, std::int32_t fewest)
     {
         constexpr std::int32_t mostLods = 32;
         if (count > mostLods)
             throw GrowthError("the tree has too many LODs");
-        return static_cast<std::size_t>(std::max(count, 0));
+        if (count < fewest)
+            throw GrowthError("the tree has too few LODs");
+        return static_cast<std::size_t>(count);
     }
 
     void joinStrip(TriangleStrip& joined, const TriangleStrip& strip)
@@ -108,12 +108,12 @@ namespace Spt
     template <class Real>
     std::vector<TriangleStrip> makeBranchLodStrips(const TreeFile& file, Growth<Real>& growth)
     {
-        const Lod& lod = require(file.mLod, LodStart);
-        const float margin = require(lod.mBigBranchMargin, BigBranchMargin);
-        const float randomness = require(lod.mBranchRandomness, BranchRandomness);
-        const float firstShare = require(lod.mFirstBranchLodShare, FirstBranchLodShare);
-        const float lastShare = require(lod.mLastBranchLodShare, LastBranchLodShare);
-        const std::size_t count = checkedLodCount(require(lod.mBranchLodCount, BranchLodCount));
+        const Lod& lod = file.mLod;
+        const float margin = lod.mBigBranchMargin;
+        const float randomness = lod.mBranchRandomness;
+        const float firstShare = lod.mFirstBranchLodShare;
+        const float lastShare = lod.mLastBranchLodShare;
+        const std::size_t count = checkedLodCount(lod.mBranchLodCount, 1);
 
         std::vector<const Branch*> branches;
         WeightedItems items;
@@ -157,11 +157,11 @@ namespace Spt
     {
         if (growth.getGuides().empty())
             return {};
-        const Fronds& fronds = require(file.mFronds, FrondsStart);
-        const float margin = require(fronds.mBigFrondMargin, BigFrondMargin);
-        const float randomness = require(fronds.mRandomness, FrondRandomness);
-        const float firstShare = require(fronds.mFirstLodShare, FirstFrondLodShare);
-        const std::size_t count = checkedLodCount(require(fronds.mLodCount, FrondLodCount));
+        const Fronds& fronds = file.mFronds;
+        const float margin = fronds.mBigFrondMargin;
+        const float randomness = fronds.mRandomness;
+        const float firstShare = fronds.mFirstLodShare;
+        const std::size_t count = checkedLodCount(fronds.mLodCount, 1);
 
         WeightedItems items;
         for (const Guide& guide : growth.getGuides())
@@ -179,9 +179,7 @@ namespace Spt
         KeptItems kept(count);
         for (std::size_t i = 0; i < count; ++i)
         {
-            const float share = count < 2
-                ? firstShare
-                : shareOfLod(i, count, firstShare, require(fronds.mLastLodShare, LastFrondLodShare), Real());
+            const float share = count < 2 ? firstShare : shareOfLod(i, count, firstShare, fronds.mLastLodShare, Real());
             const Real target = Real(share) * Real(items.mTotal);
             float taken = 0;
             for (const std::size_t item : order)
@@ -249,32 +247,34 @@ namespace Spt
             return merged;
         }
 
-        std::vector<std::vector<GrownLeaf>> readLeafLods(const LeafLods& lods, const GrowthSettings& settings)
+        GrownLeaf makeLeaf(const LeafCard& card, std::int32_t leafGroupCount)
         {
-            std::vector<std::vector<GrownLeaf>> result(checkedLodCount(lods.mCount));
-            if (lods.mLods.size() > result.size())
-                throw GrowthError("the tree has more leaf LODs than their count");
+            GrownLeaf leaf;
+            leaf.mShade = card.mShade;
+            leaf.mLeaf = { .mCentre = card.mCentre,
+                .mNormal = card.mNormal,
+                .mColour = card.mColour,
+                .mMapEntry = card.mMapEntry + card.mGroup / leafGroupCount,
+                .mGroup = card.mGroup % leafGroupCount,
+                .mWindWeight = card.mWindWeight,
+                .mWindMatrixInput = card.mWindMatrixInput };
+            return leaf;
+        }
+
+        std::vector<std::vector<GrownLeaf>> makeLeafLodsFromCards(
+            const std::vector<LeafCards>& cards, std::size_t lodCount, const GrowthSettings& settings)
+        {
+            std::vector<std::vector<GrownLeaf>> lods(lodCount);
             std::size_t leafCount = 0;
-            for (std::size_t i = 0; i < lods.mLods.size(); ++i)
+            for (std::size_t i = 0; i < std::min(lodCount, cards.size()); ++i)
             {
-                leafCount += lods.mLods[i].size();
+                leafCount += cards[i].size();
                 if (leafCount > settings.mLimits.mLeaves)
                     throw GrowthError("the tree has more leaves than the limit");
-                for (const LeafCard& card : lods.mLods[i])
-                {
-                    GrownLeaf leaf;
-                    leaf.mShade = require(card.mShade, LeafCardShade);
-                    leaf.mLeaf.mCentre = require(card.mCentre, LeafCardCentre);
-                    leaf.mLeaf.mNormal = require(card.mNormal, LeafCardNormal);
-                    leaf.mLeaf.mColour = require(card.mColour, LeafCardColour);
-                    leaf.mLeaf.mMapEntry = require(card.mMapEntry, LeafCardMapEntry);
-                    leaf.mLeaf.mGroup = require(card.mGroup, LeafCardGroup);
-                    leaf.mLeaf.mWindWeight = require(card.mWindWeight, LeafCardWindWeight);
-                    leaf.mLeaf.mWindMatrixInput = require(card.mWindMatrixInput, LeafCardWindMatrixInput);
-                    result[i].push_back(leaf);
-                }
+                for (const LeafCard& card : cards[i])
+                    lods[i].push_back(makeLeaf(card, settings.mLeafGroupCount));
             }
-            return result;
+            return lods;
         }
     }
 
@@ -282,22 +282,22 @@ namespace Spt
     std::vector<std::vector<GrownLeaf>> makeLeafLods(
         const TreeFile& file, const GrowthSettings& settings, Growth<Real>& growth)
     {
+        const Lod& lod = file.mLod;
+        const std::size_t count = checkedLodCount(lod.mLeafLodCount, 0);
         if (file.mLeafLods.has_value())
-            return readLeafLods(*file.mLeafLods, settings);
+            return makeLeafLodsFromCards(*file.mLeafLods, count, settings);
 
-        const Lod& lod = require(file.mLod, LodStart);
-        std::vector<std::vector<GrownLeaf>> lods(checkedLodCount(require(lod.mLeafLodCount, LeafLodCount)));
+        std::vector<std::vector<GrownLeaf>> lods(count);
         if (lods.empty())
             return lods;
         lods.front() = growth.getLeaves();
         if (growth.getLeaves().empty())
             return lods;
 
-        const float reach = growth.getLeafMaps().getMergeReach(
-            require(require(file.mLeaves, LeafDataStart).mCollisionReach, CollisionReach));
+        const float reach = growth.getLeafMaps().getMergeReach(file.mLeaves.mCollisionReach);
         for (std::size_t i = 1; i < lods.size(); ++i)
         {
-            const float threshold = require(lod.mLeafMergeThreshold, LeafMergeThreshold);
+            const float threshold = lod.mLeafMergeThreshold;
             const float sizeFactor = getLeafSizeFactor<Real>(lod, i);
             for (const auto& [first, second] : findPairs<Real>(lods[i - 1], reach))
                 if (growth.getRandom().drawBetween(0, 1) > threshold)

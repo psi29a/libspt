@@ -20,6 +20,7 @@ include(GoogleTest)
 add_executable(
     spt-tests
     digest.cpp
+    madeupfile.cpp
     oraclefile.cpp
     sampletree.cpp
     shippedfiles.cpp
@@ -32,6 +33,7 @@ add_executable(
     test_growthtrace.cpp
     test_growtree.cpp
     test_inplay.cpp
+    test_madeupfile.cpp
     test_randomgenerator.cpp
     test_readblocks.cpp
     test_readcurve.cpp

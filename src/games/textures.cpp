@@ -36,9 +36,7 @@ namespace Spt
 
     std::optional<BranchTextures> getBranchTextures(const TreeFile& file)
     {
-        if (!file.mProperties.has_value() || !file.mProperties->mBranchTexture.has_value())
-            return std::nullopt;
-        std::string name(withoutFolders(*file.mProperties->mBranchTexture));
+        std::string name(withoutFolders(file.mProperties.mBranchTexture));
         if (name.size() < sTextureExtension.size())
             return std::nullopt;
         name.replace(name.size() - sTextureExtension.size(), sTextureExtension.size(), sTextureExtension);

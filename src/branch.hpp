@@ -60,6 +60,7 @@ namespace Spt
     struct Guide
     {
         std::size_t mBranch = 0;
+        std::size_t mTexture = 0;
         float mLength = 0;
         float mSize = 0;
         float mOffset = 0;

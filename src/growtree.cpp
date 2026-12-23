@@ -71,15 +71,18 @@ namespace Spt
             {
                 if (tree.mLeavesAreStaticallyLit)
                     lightLeaves<Real>(file, settings.mStaticLights, leafLods[i]);
-                const float sizeFactor = file.mLod.has_value() ? getLeafSizeFactor<Real>(*file.mLod, i) : 1.f;
+                const float sizeFactor = getLeafSizeFactor<Real>(file.mLod, i);
                 tree.mLeafLods.push_back(finishLeafLod(leafLods[i], sizeFactor, growth.getLeafMaps()));
             }
 
             tree.mBounds = findBounds(tree, growth.getLeafMaps());
             if (file.mSelfShadow.has_value())
             {
-                addSelfShadowCoordinates<Real>(*file.mSelfShadow, tree.mBounds, tree.mBranches);
-                addSelfShadowCoordinates<Real>(*file.mSelfShadow, tree.mBounds, tree.mFronds);
+                const SelfShadowMap map{ .mShadow = *file.mSelfShadow,
+                    .mQuad = file.mCompositeMap.mSelfShadowQuad,
+                    .mIsFlipped = settings.mFlipTextures };
+                addSelfShadowCoordinates<Real>(map, tree.mBounds, tree.mBranches);
+                addSelfShadowCoordinates<Real>(map, tree.mBounds, tree.mFronds);
             }
             return tree;
         }

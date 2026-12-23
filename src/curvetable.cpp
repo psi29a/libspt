@@ -93,8 +93,8 @@ namespace Spt
             const Vector2 lastPoint = points.back().mPosition;
             const auto xOf = [](std::size_t entry) { return static_cast<float>(entry) / static_cast<float>(size); };
 
-            std::vector<Vector2> samples(size);
-            for (std::size_t i = 0; i < size; ++i)
+            std::vector<Vector2> samples(size, { .mX = sNotANumber, .mY = sNotANumber });
+            for (std::size_t i = 0; i < size && !segments.empty(); ++i)
                 samples[i] = evaluate(segments, lastPoint, xOf(i));
 
             std::vector<Vector2> entries(size);
@@ -122,9 +122,16 @@ namespace Spt
         }
     }
 
+    void requireUsablePoints(const std::optional<Curve>& curve, std::int32_t tag)
+    {
+        if (curve.has_value() && curve->mPoints.size() == 1)
+            throw GrowthError(std::format("the curve {} has a single point", tag));
+    }
+
     template <class Real>
-    CurveTable<Real>::CurveTable(const std::optional<Curve>& curve, std::int32_t tag)
+    CurveTable<Real>::CurveTable(const std::optional<Curve>& curve, std::int32_t tag, MissingCurve missingCurve)
         : mTag(tag)
+        , mMissingCurve(missingCurve)
     {
         if (!curve.has_value() || curve->mPoints.empty())
             return;
@@ -139,6 +146,9 @@ namespace Spt
     {
         if (mEntries.empty())
             throw GrowthError(std::format("the curve {} is missing or has no points", mTag));
+        // Reading at something that isn't a number gives something that isn't either, whatever the entry
+        if (std::isnan(index))
+            return 0;
         if (!(index > -1 && index < static_cast<double>(sSize)))
             throw GrowthError(std::format("the curve {} is read outside of 0 to 1", mTag));
         return static_cast<std::size_t>(index);
@@ -147,6 +157,8 @@ namespace Spt
     template <class Real>
     float CurveTable<Real>::read(float x, RandomGenerator& random) const
     {
+        if (mEntries.empty() && mMissingCurve == MissingCurve::ReadsAsZero)
+            return 0;
         if (DrawObserver* const observer = random.getObserver())
             observer->onCurveReading(this, x);
         constexpr float spacing = 0.0020040080416947603f;

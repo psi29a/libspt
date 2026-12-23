@@ -7,8 +7,6 @@
 #include "arithmetic.hpp"
 #include "branch.hpp"
 #include "colour.hpp"
-#include "levelvalues.hpp"
-#include "tags.hpp"
 
 #include <spt/growtree.hpp>
 #include <spt/tree.hpp>
@@ -98,7 +96,7 @@ namespace Spt
 
     bool isStaticallyLit(const TreeFile& file)
     {
-        return require(require(file.mLeafLighting, LightingStart).mMethod, LeafLightingMethod) != 0;
+        return file.mLeafLighting.mMethod == 1;
     }
 
     template <class Real>
@@ -106,10 +104,10 @@ namespace Spt
     {
         constexpr unsigned byLights = 1;
         constexpr unsigned byAngle = 2;
-        const LeafLighting& lighting = require(file.mLeafLighting, LightingStart);
-        const auto methods = static_cast<unsigned>(require(lighting.mStaticMethods, StaticLeafLightingMethods));
-        const float darkest = require(lighting.mDarkestLevel, DarkestLeafLevel);
-        const Material& material = require(lighting.mMaterial, LeafMaterial);
+        const LeafLighting& lighting = file.mLeafLighting;
+        const auto methods = static_cast<unsigned>(lighting.mStaticMethods);
+        const float darkest = lighting.mDarkestLevel;
+        const Material& material = lighting.mMaterial;
         for (GrownLeaf& leaf : leaves)
         {
             Colour& colour = leaf.mLeaf.mColour;

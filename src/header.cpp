@@ -72,7 +72,7 @@ namespace Spt
         std::vector<Level> readLevels(ByteReader& reader)
         {
             const BlockScope scope(reader, LevelListStart);
-            const std::size_t count = readListEntryCount(reader);
+            const std::size_t count = readListEntryCount(reader, NegativeCount::IsNone);
             std::vector<Level> levels;
             levels.reserve(count);
             for (std::size_t i = 0; i < count; ++i)
@@ -81,10 +81,9 @@ namespace Spt
             return levels;
         }
 
-        TreeProperties readTreeProperties(ByteReader& reader)
+        bool readTreeProperties(ByteReader& reader, TreeProperties& properties)
         {
             const BlockScope scope(reader, TreePropertiesStart);
-            TreeProperties properties;
             readFieldsUntil(reader, TreePropertiesEnd, [&](std::int32_t tag) {
                 switch (tag)
                 {
@@ -111,7 +110,7 @@ namespace Spt
                         return false;
                 }
             });
-            return properties;
+            return true;
         }
 
         LeafMap readLeafMap(ByteReader& reader)
@@ -133,8 +132,8 @@ namespace Spt
                         return readInto(reader, map.mOrigin);
                     case LeafMapSize:
                         return readInto(reader, map.mSize);
-                    case UnusedLeafMapVector:
-                        return skip(reader, sVectorSize);
+                    case LeafMapSizeInTreeWithoutSize:
+                        return readInto(reader, map.mSizeInTreeWithoutSize);
                     case UnusedLeafMapFloat:
                         return skip(reader, sNumberSize);
                     default:
@@ -148,7 +147,7 @@ namespace Spt
         {
             const BlockScope scope(reader, LeafMapListStart);
             reader.skip(sNumberSize);
-            const std::size_t count = readListEntryCount(reader);
+            const std::size_t count = readListEntryCount(reader, NegativeCount::IsAnError);
             std::vector<LeafMap> maps;
             maps.reserve(count);
             for (std::size_t i = 0; i < count; ++i)
@@ -157,10 +156,9 @@ namespace Spt
             return maps;
         }
 
-        LeafData readLeafData(ByteReader& reader)
+        bool readLeafData(ByteReader& reader, LeafData& leaves)
         {
             const BlockScope scope(reader, LeafDataStart);
-            LeafData leaves;
             readFieldsUntil(reader, LeafDataEnd, [&](std::int32_t tag) {
                 switch (tag)
                 {
@@ -191,13 +189,12 @@ namespace Spt
                         return false;
                 }
             });
-            return leaves;
+            return true;
         }
 
-        GeneralWind readGeneralWind(ByteReader& reader)
+        bool readGeneralWind(ByteReader& reader, GeneralWind& wind)
         {
             const BlockScope scope(reader, GeneralWindStart);
-            GeneralWind wind;
             readFieldsUntil(reader, GeneralWindEnd, [&](std::int32_t tag) {
                 switch (tag)
                 {
@@ -216,7 +213,7 @@ namespace Spt
                         return false;
                 }
             });
-            return wind;
+            return true;
         }
     }
 
@@ -226,14 +223,11 @@ namespace Spt
             switch (tag)
             {
                 case TreePropertiesStart:
-                    tree.mProperties = readTreeProperties(reader);
-                    return true;
+                    return readTreeProperties(reader, tree.mProperties);
                 case LeafDataStart:
-                    tree.mLeaves = readLeafData(reader);
-                    return true;
+                    return readLeafData(reader, tree.mLeaves);
                 case GeneralWindStart:
-                    tree.mWind = readGeneralWind(reader);
-                    return true;
+                    return readGeneralWind(reader, tree.mWind);
                 default:
                     return false;
             }

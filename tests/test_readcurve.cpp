@@ -30,12 +30,12 @@ namespace
         SptWriter file;
         file.number(1000).string("__IdvSpt_02_").number(1002).number(1014).number(1).number(1016);
         file.number(6004).string(text).number(1017).number(1015).number(1003).number(1001);
-        return require(require(Spt::readTree(file.data()).mProperties).mLevels.at(0).mLengthCurve);
+        return require(Spt::readTree(file.data()).mProperties.mLevels.at(0).mLengthCurve);
     }
 
     float minimumOf(std::string_view number)
     {
-        return readCurve("BezierSpline " + std::string(number) + " 0 0").mMinimum;
+        return readCurve("BezierSpline " + std::string(number) + " 0 0 { 1 0 0 0 0 0 }").mMinimum;
     }
 
     TEST(ReadCurve, AgreesWithTheOracle)
@@ -45,11 +45,13 @@ namespace
         for (const SptTest::OracleCase& oracle : cases)
         {
             SCOPED_TRACE(oracle.at("text"));
-            const Curve curve = readCurve(SptTest::unescape(oracle.at("text")));
-            const bool hasTable = oracle.at("table_size") == "500";
-            EXPECT_EQ(!curve.mPoints.empty(), hasTable);
-            if (!hasTable)
+            const std::string text = SptTest::unescape(oracle.at("text"));
+            if (oracle.at("table_size") != "500")
+            {
+                EXPECT_THROW(readCurve(text), ReadError);
                 continue;
+            }
+            const Curve curve = readCurve(text);
             EXPECT_EQ(curve.mMinimum, SptTest::floatFromBits(oracle.at("min")));
             EXPECT_EQ(curve.mMaximum, SptTest::floatFromBits(oracle.at("max")));
             EXPECT_EQ(curve.mVariance, SptTest::floatFromBits(oracle.at("variance")));
@@ -101,20 +103,40 @@ namespace
         EXPECT_EQ(minimumOf("3.40282347e38"), std::numeric_limits<float>::max());
     }
 
-    TEST(ReadCurve, WithoutPoints)
+    TEST(ReadCurve, NumbersThatDontFitAreInfiniteOrZero)
     {
-        for (const std::string_view text : { "", "bezierspline 1 2 3 { 1 1 1 1 1 1 }", "BezierSpline 1 2 3",
-                 "BezierSpline 1 2 3 ( 1 1 1 1 1 1 )", "BezierSpline 1 2 3 { 0 }", "BezierSpline 1 2 3 { x }" })
-            EXPECT_TRUE(readCurve(text).mPoints.empty()) << text;
+        constexpr float infinity = std::numeric_limits<float>::infinity();
+        for (const std::string_view large : { "1e39", "1e999", "+1e99999999999999999999", "10e308" })
+            EXPECT_EQ(minimumOf(large), infinity) << large;
+        EXPECT_EQ(minimumOf("-1e999"), -infinity);
+        EXPECT_EQ(minimumOf("1" + std::string(400, '0')), infinity);
+        for (const std::string_view small : { "1e-60", "1e-999", "1e-99999999999999999999", "0.001e-330" })
+            EXPECT_EQ(minimumOf(small), 0.f) << small;
+        EXPECT_EQ(minimumOf("0." + std::string(400, '0') + "1"), 0.f);
     }
 
-    TEST(ReadCurve, CasesTheSpecificationLeavesOpenAreRefused)
+    TEST(ReadCurve, WithoutPointsIsAnError)
     {
-        for (const std::string_view text : { "BezierSpline", "BezierSpline 1 2", "BezierSpline 1 2 3 {",
-                 "BezierSpline 1 2 3 { -1 1 1 1 1 1 }", "BezierSpline 1 2 3 { 2 1 1 1 1 1 }",
-                 "BezierSpline 1 2 3 { 1 1111111 1 1 1", "BezierSpline 1 2 3 { 2147483647 1 1 1 1 1 }",
-                 "BezierSpline 1 2 3 { 99999999999 1 1 1 1 1 }", "BezierSpline 1e999 2 3", "BezierSpline 1e39 2 3" })
+        for (const std::string_view text : { "", "bezierspline 1 2 3 { 1 1 1 1 1 1 }", "BezierSpline",
+                 "BezierSpline 1 2", "BezierSpline 1 2 3", "BezierSpline 1 2 3 ( 1 1 1 1 1 1 )", "BezierSpline 1 2 3 {",
+                 "BezierSpline 1 2 3 { 0 }", "BezierSpline 1 2 3 { x }", "BezierSpline 1 2 3 { -1 1 1 1 1 1 }" })
             EXPECT_THROW(readCurve(text), ReadError) << text;
+    }
+
+    TEST(ReadCurve, MissingNumbersAreZeroWhenTheTextIsClosed)
+    {
+        const Curve curve = readCurve("BezierSpline 1 2 3 { 2 4 5 6 7 8 9 }");
+        ASSERT_EQ(curve.mPoints.size(), 2u);
+        EXPECT_EQ(curve.mPoints.back().mPosition.mX, 9.f);
+        EXPECT_EQ(curve.mPoints.back().mPosition.mY, 0.f);
+        EXPECT_EQ(curve.mPoints.back().mDirectionLength, 0.f);
+        EXPECT_THROW(readCurve("BezierSpline 1 2 3 { 2 4 5 6 7 8 9"), ReadError);
+    }
+
+    TEST(ReadCurve, FarTooManyPointsAreRefused)
+    {
+        for (const std::string_view count : { "2147483647", "99999999999" })
+            EXPECT_THROW(readCurve("BezierSpline 1 2 3 { " + std::string(count) + " 1 1 1 1 1 }"), ReadError);
     }
 
     TEST(ReadCurve, ErrorsPointIntoTheText)

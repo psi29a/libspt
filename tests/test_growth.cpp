@@ -122,7 +122,7 @@ namespace
         TreeFile file = makeSampleTree();
         const std::string first = digestOfPositions(grow(file));
         EXPECT_EQ(digestOfPositions(grow(file)), first);
-        edit(file.mProperties).mSeed = 4322;
+        file.mProperties.mSeed = 4322;
         EXPECT_NE(digestOfPositions(grow(file)), first);
     }
 
@@ -130,10 +130,10 @@ namespace
     {
         TreeFile file = makeSampleTree();
         const Tree plain = grow(file);
-        edit(file.mFronds).mEnabled = true;
+        file.mFronds.mEnabled = true;
         for (const std::int32_t type : { 0, 1 })
         {
-            edit(file.mFronds).mType = type;
+            file.mFronds.mType = type;
             const Tree tree = grow(file);
             expectWholeGeometry(tree.mFronds);
             EXPECT_LT(tree.mBranches.mPositions.size(), plain.mBranches.mPositions.size());
@@ -159,14 +159,14 @@ namespace
     {
         TreeFile file = makeSampleTree();
         const std::size_t tested = grow(file).mLeafLods.front().mLeaves.size();
-        edit(file.mLeaves).mCollisionTest = 0;
+        file.mLeaves.mCollisionTest = 0;
         EXPECT_GT(grow(file).mLeafLods.front().mLeaves.size(), tested);
     }
 
     TEST_P(Growth, NoLeafMapsNoLeaves)
     {
         TreeFile file = makeSampleTree();
-        edit(file.mLeaves).mMaps.clear();
+        file.mLeaves.mMaps.clear();
         const Tree tree = grow(file);
         EXPECT_TRUE(tree.mLeafLods.front().mLeaves.empty());
         EXPECT_FALSE(tree.mBranches.mPositions.empty());
@@ -175,7 +175,7 @@ namespace
     TEST_P(Growth, ChildrenAllAtTheEndWhenTheirRangeIsEmpty)
     {
         TreeFile file = makeSampleTree();
-        Spt::Level& trunk = edit(file.mProperties).mLevels.front();
+        Spt::Level& trunk = file.mProperties.mLevels.front();
         trunk.mFirstChildPosition = trunk.mLastChildPosition = 0.7f;
         EXPECT_FALSE(grow(file).mLeafLods.front().mLeaves.empty());
     }
@@ -192,7 +192,8 @@ namespace
         card.mWindWeight = 0.25f;
         card.mWindMatrixInput = 9;
         card.mCentre = Spt::Vector3{ .mX = 1, .mY = 2, .mZ = 3 };
-        file.mLeafLods = Spt::LeafLods{ .mCount = 2, .mLods = { { card } } };
+        file.mLeafLods = { { card } };
+        file.mLod.mLeafLodCount = 2;
         const Tree tree = grow(file);
         ASSERT_EQ(tree.mLeafLods.size(), 2u);
         ASSERT_EQ(tree.mLeafLods.front().mLeaves.size(), 1u);
@@ -202,14 +203,14 @@ namespace
         EXPECT_EQ(Spt::getLeafCard(leaf, tree.mLeafGroupCount), 10);
         EXPECT_TRUE(tree.mLeafLods.back().mLeaves.empty());
 
-        edit(file.mLeafLods).mLods.front().front().mMapEntry = 4;
+        edit(file.mLeafLods).front().front().mMapEntry = 4;
         EXPECT_THROW(grow(file), GrowthError);
     }
 
     TEST_P(Growth, StaticLighting)
     {
         TreeFile file = makeSampleTree();
-        edit(file.mLeafLighting).mMethod = 1;
+        file.mLeafLighting.mMethod = 1;
         const Tree dark = grow(file);
         EXPECT_TRUE(dark.mLeavesAreStaticallyLit);
         EXPECT_EQ(dark.mLeafLods.front().mLeaves.front().mColour, (Spt::Colour{ 0, 0, 0, 255 }));
@@ -224,7 +225,7 @@ namespace
                 .mQuadraticAttenuation = 0.001f } };
         for (const std::int32_t methods : { 1, 2, 3 })
         {
-            edit(file.mLeafLighting).mStaticMethods = methods;
+            file.mLeafLighting.mStaticMethods = methods;
             const Tree lit = growTree(file, settings);
             EXPECT_GT(lit.mLeafLods.front().mLeaves.front().mColour.front(), 0) << methods;
         }
@@ -234,8 +235,8 @@ namespace
     {
         TreeFile file = makeSampleTree();
         const std::vector<Leaf> unlit = grow(file).mLeafLods.front().mLeaves;
-        edit(file.mLeafLighting).mMethod = 1;
-        edit(file.mLeafLighting).mDarkestLevel = 1;
+        file.mLeafLighting.mMethod = 1;
+        file.mLeafLighting.mDarkestLevel = 1;
         const Spt::Vector3 half{ .mX = 0.5f, .mY = 0.5f, .mZ = 0.5f };
         const Spt::Vector3 white{ .mX = 1, .mY = 1, .mZ = 1 };
         const Spt::Light dim{ .mPositionOrDirection = { .mX = 0, .mY = 0, .mZ = 1 }, .mDiffuse = half };
@@ -272,9 +273,9 @@ namespace
         GrowthSettings settings;
         settings.mSeed = 99;
         EXPECT_EQ(growTree(file, settings).mSeed, 99);
-        edit(file.mProperties).mSeed = 1;
+        file.mProperties.mSeed = 1;
         EXPECT_EQ(growTree(file, settings).mSeed, 99);
-        EXPECT_THROW(growTree(file), GrowthError);
+        EXPECT_EQ(growTree(file).mSeed, 1200);
         settings.mSeed = Spt::sPickSeed;
         const std::int32_t picked = growTree(file, settings).mSeed;
         EXPECT_GE(picked, 2);
@@ -283,42 +284,35 @@ namespace
 
     TEST(GrowthErrors, MissingValues)
     {
-        expectRefused([](TreeFile& file, GrowthSettings&) { file.mProperties.reset(); });
-        expectRefused([](TreeFile& file, GrowthSettings&) { edit(file.mProperties).mSize.reset(); });
-        expectRefused([](TreeFile& file, GrowthSettings&) { edit(file.mProperties).mSeed.reset(); });
-        expectRefused([](TreeFile& file, GrowthSettings&) { edit(file.mProperties).mLevels.resize(1); });
+        expectRefused([](TreeFile& file, GrowthSettings&) { file.mProperties = {}; });
+        expectRefused([](TreeFile& file, GrowthSettings&) { file.mProperties.mLevels.resize(1); });
         expectRefused(
-            [](TreeFile& file, GrowthSettings&) { edit(file.mProperties).mLevels.front().mLengthCurve.reset(); });
-        expectRefused(
-            [](TreeFile& file, GrowthSettings&) { edit(file.mProperties).mLevels.front().mSegmentsAround = 0; });
-        expectRefused([](TreeFile& file, GrowthSettings&) { file.mFlares.pop_back(), file.mFlares.pop_back(); });
-        expectRefused([](TreeFile& file, GrowthSettings&) { file.mTextureControls.clear(); });
-        expectRefused([](TreeFile& file, GrowthSettings&) { file.mLod.reset(); });
-        expectRefused([](TreeFile& file, GrowthSettings&) { file.mLeafLighting.reset(); });
+            [](TreeFile& file, GrowthSettings&) { file.mProperties.mLevels.front().mDisturbanceCurve.reset(); });
+        expectRefused([](TreeFile& file, GrowthSettings&) { file.mProperties.mLevels.front().mSegmentsAround = -1; });
+        expectRefused([](TreeFile& file, GrowthSettings&) { file.mProperties.mSeed = -1; });
+        expectRefused([](TreeFile& file, GrowthSettings&) { file.mLod.mBranchLodCount = 0; });
+        expectRefused([](TreeFile& file, GrowthSettings&) { file.mLod.mLeafLodCount = -1; });
         expectRefused([](TreeFile&, GrowthSettings& settings) { settings.mLeafGroupCount = 0; });
     }
 
     TEST(GrowthErrors, Limits)
     {
+        expectRefused([](TreeFile& file, GrowthSettings&) { file.mProperties.mLevels.front().mSegmentsAlong = sHuge; });
         expectRefused(
-            [](TreeFile& file, GrowthSettings&) { edit(file.mProperties).mLevels.front().mSegmentsAlong = sHuge; });
-        expectRefused(
-            [](TreeFile& file, GrowthSettings&) { edit(file.mProperties).mLevels.front().mSegmentsAround = sHuge; });
-        expectRefused(
-            [](TreeFile& file, GrowthSettings&) { edit(file.mProperties).mLevels[1].mChildrenPerLength = 1e8f; });
-        expectRefused(
-            [](TreeFile& file, GrowthSettings&) { edit(file.mProperties).mLevels[0].mChildrenPerLength = 1e8f; });
+            [](TreeFile& file, GrowthSettings&) { file.mProperties.mLevels.front().mSegmentsAround = sHuge; });
+        expectRefused([](TreeFile& file, GrowthSettings&) { file.mProperties.mLevels[1].mChildrenPerLength = 1e8f; });
+        expectRefused([](TreeFile& file, GrowthSettings&) { file.mProperties.mLevels[0].mChildrenPerLength = 1e8f; });
         expectRefused([](TreeFile& file, GrowthSettings&) { file.mFlares.front().mCount = sHuge; });
-        expectRefused([](TreeFile& file, GrowthSettings&) { edit(file.mLod).mBranchLodCount = sHuge; });
+        expectRefused([](TreeFile& file, GrowthSettings&) { file.mLod.mBranchLodCount = sHuge; });
         expectRefused([](TreeFile&, GrowthSettings& settings) { settings.mLimits.mLeaves = 5; });
-        expectRefused([](TreeFile& file, GrowthSettings&) { file.mLeafLods.emplace().mLods.resize(1); });
+        expectRefused([](TreeFile& file, GrowthSettings&) { file.mLeafLods.emplace(1).front().resize(100'000); });
         expectRefused([](TreeFile&, GrowthSettings& settings) { settings.mLimits.mVertices = 100; });
     }
 
     TEST(GrowthErrors, LeavesWithoutRoomCountTowardTheLimit)
     {
         TreeFile file = makeSampleTree();
-        edit(file.mLeaves).mCollisionReach = 1000;
+        file.mLeaves.mCollisionReach = 1000;
         ASSERT_EQ(growTree(file).mLeafLods.front().mLeaves.size(), 1u);
         GrowthSettings settings;
         settings.mLimits.mTriedLeaves = 10;
@@ -328,41 +322,35 @@ namespace
     TEST(GrowthErrors, FrondStripsAreLimited)
     {
         expectRefused([](TreeFile& file, GrowthSettings&) {
-            edit(file.mFronds).mEnabled = true;
-            edit(file.mFronds).mFewestRows = 9999;
-            edit(file.mFronds).mFewestColumns = 4999;
+            file.mFronds.mEnabled = true;
+            file.mFronds.mFewestRows = 9999;
+            file.mFronds.mFewestColumns = 4999;
         });
     }
 
     TEST(GrowthErrors, FrondSectionsCountTowardTheLimit)
     {
         expectRefused([](TreeFile& file, GrowthSettings& settings) {
-            edit(file.mFronds).mEnabled = true;
-            edit(file.mFronds).mLevel = 0;
-            edit(file.mFronds).mFirstLodShare = 0;
-            edit(file.mFronds).mLastLodShare = 0;
+            file.mFronds.mEnabled = true;
+            file.mFronds.mLevel = 0;
+            file.mFronds.mFirstLodShare = 0;
+            file.mFronds.mLastLodShare = 0;
             settings.mLimits.mVertices = 45;
         });
-    }
-
-    TEST(GrowthErrors, LeafLevelWithoutSegments)
-    {
-        expectRefused(
-            [](TreeFile& file, GrowthSettings&) { edit(file.mProperties).mLevels.back().mSegmentsAlong = 0; });
     }
 
     TEST(GameSetup, ChangesWhatTheGamesChange)
     {
         TreeFile file = makeSampleTree();
-        edit(file.mLeafLighting).mMethod = 1;
+        file.mLeafLighting.mMethod = 1;
         GrowthSettings settings;
         Spt::applyGameSetup({ .mLodMultiplier = 0.5f, .mBranchDimming = 0.25f, .mLeafDimming = 0.75f }, file, settings);
-        EXPECT_EQ(edit(file.mProperties).mSize, 500.f);
-        EXPECT_EQ(edit(file.mProperties).mSizeVariance, 50.f);
-        EXPECT_EQ(edit(file.mProperties).mNearLodDistance, 1024.f);
-        EXPECT_EQ(edit(file.mProperties).mFarLodDistance, 8192.f);
-        EXPECT_EQ(edit(file.mLeafLighting).mMethod, 0);
-        EXPECT_EQ(edit(file.mLeaves).mShadingAmount, 0.75f);
+        EXPECT_EQ(file.mProperties.mSize, 500.f);
+        EXPECT_EQ(file.mProperties.mSizeVariance, 50.f);
+        EXPECT_EQ(file.mProperties.mNearLodDistance, 1024.f);
+        EXPECT_EQ(file.mProperties.mFarLodDistance, 8192.f);
+        EXPECT_EQ(file.mLeafLighting.mMethod, 0);
+        EXPECT_EQ(file.mLeaves.mShadingAmount, 0.75f);
         EXPECT_EQ(settings.mBranchDimming, 0.25f);
         EXPECT_EQ(settings.mLeafGroupCount, 2);
     }
@@ -372,10 +360,10 @@ namespace
         for (const float dimming : { -1.f, 1.5f })
         {
             TreeFile file = makeSampleTree();
-            edit(file.mLeaves).mMaps.resize(4);
+            file.mLeaves.mMaps.resize(4);
             GrowthSettings settings;
             Spt::applyGameSetup({ .mBranchDimming = dimming, .mLeafDimming = dimming }, file, settings);
-            EXPECT_EQ(edit(file.mLeaves).mShadingAmount, 0.6f);
+            EXPECT_EQ(file.mLeaves.mShadingAmount, 0.6f);
             EXPECT_EQ(settings.mBranchDimming, 0.f);
             EXPECT_EQ(settings.mLeafGroupCount, 1);
         }
@@ -384,10 +372,8 @@ namespace
     TEST(LodChoice, LevelFallsWithDistance)
     {
         const TreeFile file = makeSampleTree();
-        for (const Game game : { Game::Oblivion, Game::Fallout3 })
         {
-            const auto levelAt
-                = [&](float x) { return Spt::getLodLevel(file, {}, { .mX = x, .mY = 0, .mZ = 0 }, game); };
+            const auto levelAt = [&](float x) { return Spt::getLodLevel(file, {}, { .mX = x, .mY = 0, .mZ = 0 }); };
             EXPECT_EQ(levelAt(0), 1.f);
             EXPECT_EQ(levelAt(50), 1.f);
             EXPECT_GT(levelAt(300), levelAt(700));
@@ -395,27 +381,10 @@ namespace
         }
     }
 
-    TEST(LodChoice, UnusableFadesAreRefusedAtEveryLevel)
-    {
-        const auto expectFadeRefused = [](float width, float exponent, float offset) {
-            TreeFile file = makeSampleTree();
-            edit(file.mLod).mLeafFadeWidth = width;
-            edit(file.mLod).mLeafFadeExponent = exponent;
-            file.mLeafFadeOffset = offset;
-            for (const float level : { 0.f, 0.5f, 1.f })
-                EXPECT_THROW(Spt::chooseLods(file, level, false, Game::Oblivion), GrowthError);
-        };
-        expectFadeRefused(0, 1, 0);
-        expectFadeRefused(std::nanf(""), 1, 0);
-        expectFadeRefused(0.1f, -1, 0);
-        expectFadeRefused(0.1f, 1, 1);
-        expectFadeRefused(0.1f, 1, -0.5f);
-    }
-
     TEST(LodChoice, AlwaysTheHighest)
     {
         TreeFile file = makeSampleTree();
-        edit(file.mLod).mChoice = 3;
+        file.mLod.mChoice = 3;
         const Spt::LodChoice choice = Spt::chooseLods(file, 0, false, Game::Oblivion);
         ASSERT_EQ(choice.mLeaves.size(), 1u);
         EXPECT_EQ(choice.mLeaves.front().mLod, 0u);

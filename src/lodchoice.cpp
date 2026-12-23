@@ -5,9 +5,7 @@
 #include <spt/lodchoice.hpp>
 
 #include "arithmetic.hpp"
-#include "levelvalues.hpp"
 #include "lods.hpp"
-#include "tags.hpp"
 
 #include <spt/game.hpp>
 #include <spt/growtherror.hpp>
@@ -41,7 +39,8 @@ namespace Spt
         template <class Real>
         DrawnLod fadingLod(std::int32_t lod, float shown, float exponent)
         {
-            const float faded = power(1.f - std::min(shown, 1.f), exponent);
+            const bool isPartlyShown = shown < 1;
+            const float faded = power(isPartlyShown ? 1.f - shown : 0.f, exponent);
             return { .mLod = static_cast<std::size_t>(lod),
                 .mAlphaTest = rounded(Real(faded) * (Real(sHighestAlphaTest) - Real(sAlphaTest)) + Real(sAlphaTest)) };
         }
@@ -51,11 +50,8 @@ namespace Spt
         {
             const auto lodCount = static_cast<Real>(count);
             const Real away = awayFromHighest<Real>(lodLevel);
-            const float width = require(lod.mLeafFadeWidth, LeafFadeWidth);
-            const float exponent = require(lod.mLeafFadeExponent, LeafFadeExponent);
-            if (!(width > 0 && exponent >= 0 && fadeOffset >= 0 && fadeOffset < 1) || std::isinf(width)
-                || std::isinf(exponent))
-                throw GrowthError("the leaf LODs have no valid fade width, exponent or offset");
+            const float width = lod.mLeafFadeWidth;
+            const float exponent = lod.mLeafFadeExponent;
             const float share = rounded(Real(1) / lodCount);
             const float position = rounded(away / Real(share));
             std::int32_t nearest = truncated(position);
@@ -88,11 +84,10 @@ namespace Spt
         template <class Real>
         LodChoice choose(const TreeFile& file, float lodLevel, bool countsBillboard)
         {
-            const Lod& lod = require(file.mLod, LodStart);
-            const std::int32_t choice = require(lod.mChoice, LodChoiceMethod);
+            const Lod& lod = file.mLod;
+            const std::int32_t choice = lod.mChoice;
             const float fadeOffset = choice == sFadeWithHalfOffset ? 0.5f : file.mLeafFadeOffset;
-            const auto leafLods = static_cast<std::int32_t>(checkedLodCount(
-                file.mLeafLods.has_value() ? file.mLeafLods->mCount : require(lod.mLeafLodCount, LeafLodCount)));
+            const auto leafLods = static_cast<std::int32_t>(checkedLodCount(lod.mLeafLodCount, 0));
             const std::int32_t count = leafLods + (countsBillboard ? 1 : 0);
 
             LodChoice result;
@@ -125,30 +120,19 @@ namespace Spt
                 if (std::cmp_equal(first.mLod + 1, leafLods))
                     alphaTest = first.mAlphaTest;
             }
-            result.mBranches = chooseByShare<Real>(lodLevel, require(lod.mBranchLodCount, BranchLodCount), alphaTest);
-            if (file.mFronds.has_value())
-                result.mFronds
-                    = chooseByShare<Real>(lodLevel, require(file.mFronds->mLodCount, FrondLodCount), alphaTest);
+            result.mBranches = chooseByShare<Real>(lodLevel, lod.mBranchLodCount, alphaTest);
+            result.mFronds = chooseByShare<Real>(lodLevel, file.mFronds.mLodCount, alphaTest);
             return result;
-        }
-
-        template <class Real>
-        float findLevel(const Vector3& offset, float nearest, float farthest)
-        {
-            const float distance = approximateSquareRoot(dot<Real>(offset, offset));
-            const float level = rounded(Real(1) - (Real(distance) - Real(nearest)) / (Real(farthest) - Real(nearest)));
-            return std::clamp(level, 0.f, 1.f);
         }
     }
 
-    float getLodLevel(const TreeFile& file, const Vector3& tree, const Vector3& camera, Game game)
+    float getLodLevel(const TreeFile& file, const Vector3& tree, const Vector3& camera)
     {
-        const TreeProperties& properties = require(file.mProperties, TreePropertiesStart);
-        const float nearest = require(properties.mNearLodDistance, NearLodDistance);
-        const float farthest = require(properties.mFarLodDistance, FarLodDistance);
+        const TreeProperties& properties = file.mProperties;
         const Vector3 offset = difference(tree, camera);
-        return game == Game::Fallout3 ? findLevel<float>(offset, nearest, farthest)
-                                      : findLevel<double>(offset, nearest, farthest);
+        const float distance = approximateSquareRoot(dot<float>(offset, offset));
+        const float range = properties.mFarLodDistance - properties.mNearLodDistance;
+        return std::clamp(1.f - (distance - properties.mNearLodDistance) / range, 0.f, 1.f);
     }
 
     LodChoice chooseLods(const TreeFile& file, float lodLevel, bool countsBillboard, Game game)

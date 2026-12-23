@@ -54,25 +54,27 @@ namespace Spt
         std::optional<Curve> mRadiusProfileCurve;
         std::optional<Curve> mStartAngleCurve;
         std::optional<Curve> mGravityProfileCurve;
-        std::optional<std::int32_t> mSegmentsAround;
-        std::optional<std::int32_t> mSegmentsAlong;
-        std::optional<float> mFirstChildPosition;
-        std::optional<float> mLastChildPosition;
-        std::optional<float> mChildrenPerLength;
-        std::optional<float> mTilingAround;
-        std::optional<float> mTilingAlong;
-        std::optional<bool> mTilingAroundIsAbsolute;
-        std::optional<bool> mTilingAlongIsAbsolute;
+        std::int32_t mSegmentsAround = 6;
+        std::int32_t mSegmentsAlong = 3;
+        float mFirstChildPosition = 0.3f;
+        float mLastChildPosition = 1;
+        float mChildrenPerLength = 0.3f;
+        float mTilingAround = 1;
+        float mTilingAlong = 1;
+        bool mTilingAroundIsAbsolute = true;
+        bool mTilingAlongIsAbsolute = false;
     };
 
     struct TreeProperties
     {
-        std::optional<std::string> mBranchTexture;
-        std::optional<float> mFarLodDistance;
-        std::optional<float> mNearLodDistance;
-        std::optional<std::int32_t> mSeed;
-        std::optional<float> mSize;
-        std::optional<float> mSizeVariance;
+        static constexpr std::int32_t sStartingSeed = 1200;
+
+        std::string mBranchTexture;
+        float mFarLodDistance = 1100;
+        float mNearLodDistance = 100;
+        std::int32_t mSeed = sStartingSeed;
+        float mSize = 50;
+        float mSizeVariance = 0;
         std::vector<Level> mLevels;
     };
 
@@ -84,65 +86,62 @@ namespace Spt
         std::string mTexture;
         Vector2 mOrigin{ .mX = 0.5f, .mY = 1.f };
         Vector2 mSize{ .mX = 0.12f, .mY = 0.12f };
+        Vector2 mSizeInTreeWithoutSize{ .mX = 10, .mY = 10 };
     };
 
     struct LeafData
     {
-        std::optional<float> mBlossomStart;
-        std::optional<std::int32_t> mOrientationLevelsUp;
-        std::optional<float> mBlossomShare;
-        std::optional<float> mCollisionReach;
-        std::optional<std::int32_t> mCollisionTest;
-        std::optional<bool> mShadeByDepth;
-        std::optional<float> mShadingAmount;
+        float mBlossomStart = 0.75f;
+        std::int32_t mOrientationLevelsUp = 1;
+        float mBlossomShare = 0.8f;
+        float mCollisionReach = 0.5f;
+        std::int32_t mCollisionTest = 2;
+        bool mShadeByDepth = true;
+        float mShadingAmount = 1;
         std::vector<LeafMap> mMaps;
     };
 
     struct GeneralWind
     {
-        std::optional<Vector2> mSettings;
-        std::optional<float> mStrength;
+        Vector2 mSettings{ .mX = 0.5f, .mY = 0.5f };
+        float mStrength = 0.25f;
     };
 
     struct LeafCard
     {
-        std::optional<std::array<std::uint8_t, 4>> mColour;
-        std::optional<std::uint8_t> mGroup;
-        std::optional<std::uint8_t> mShade;
-        std::optional<Vector3> mNormal;
-        std::optional<std::uint8_t> mMapEntry;
-        std::optional<float> mWindWeight;
-        std::optional<std::int32_t> mWindMatrixInput;
-        std::optional<Vector3> mCentre;
+        std::array<std::uint8_t, 4> mColour{ 255, 255, 255, 255 };
+        std::uint8_t mGroup = 0;
+        std::uint8_t mShade = 0;
+        Vector3 mNormal;
+        std::uint8_t mMapEntry = 0;
+        float mWindWeight = 0;
+        std::int32_t mWindMatrixInput = 0;
+        Vector3 mCentre;
     };
 
-    struct LeafLods
-    {
-        std::int32_t mCount = 0;
-        std::vector<std::vector<LeafCard>> mLods;
-    };
+    using LeafCards = std::vector<LeafCard>;
 
     struct LeafLighting
     {
-        std::optional<std::int32_t> mMethod;
-        std::optional<std::array<float, 13>> mMaterial;
-        std::optional<float> mDarkestLevel;
-        std::optional<std::int32_t> mStaticMethods;
+        std::int32_t mMethod = 0;
+        std::array<float, 13> mMaterial{ 1, 1, 1, 0.5f, 0.5f, 0.5f };
+        float mDarkestLevel = 0.5f;
+        std::int32_t mStaticMethods = 0;
     };
 
     struct Lod
     {
-        std::optional<std::int32_t> mChoice;
-        std::optional<float> mLeafFadeWidth;
-        std::optional<float> mLeafFadeExponent;
+        std::int32_t mChoice = 1;
+        float mLeafFadeWidth = 0.07f;
+        float mLeafFadeExponent = 0.7f;
         float mLeafGrowthPerLod = 0.5f;
-        std::optional<std::int32_t> mLeafLodCount;
-        std::optional<float> mLeafMergeThreshold;
-        std::optional<std::int32_t> mBranchLodCount;
-        std::optional<float> mFirstBranchLodShare;
-        std::optional<float> mLastBranchLodShare;
-        std::optional<float> mBranchRandomness;
-        std::optional<float> mBigBranchMargin;
+        std::int32_t mLeafLodCount = 4;
+        float mLeafMergeThreshold = 0.3f;
+        std::int32_t mBranchLodCount = 6;
+        float mFirstBranchLodShare = 1;
+        float mLastBranchLodShare = 0.5f;
+        float mBranchRandomness = 0;
+        float mBigBranchMargin = 0.05f;
     };
 
     using Quad = std::array<Vector2, 4>;
@@ -151,6 +150,9 @@ namespace Spt
     {
         std::vector<Quad> mLeafQuads;
         std::vector<Quad> mBillboardQuads;
+        std::vector<Quad> mFrondQuads;
+        std::string mTexture;
+        std::optional<Quad> mSelfShadowQuad;
     };
 
     struct CollisionSphere
@@ -185,20 +187,31 @@ namespace Spt
 
     struct Fronds
     {
-        std::optional<std::int32_t> mLevel;
-        std::optional<std::int32_t> mType;
-        std::optional<std::int32_t> mBladeCount;
-        std::optional<Curve> mProfileCurve;
-        std::optional<std::int32_t> mHalfProfilePoints;
-        std::optional<bool> mEnabled;
+        std::int32_t mLevel = 1;
+        std::int32_t mType = 1;
+        std::int32_t mBladeCount = 2;
+        Curve mProfileCurve{ .mMinimum = 0,
+            .mMaximum = 1,
+            .mVariance = 0,
+            .mPoints = { { .mPosition = { .mX = 0, .mY = 0.00138887f },
+                             .mDirection = { .mX = 0.337009f, .mY = 0.941501f },
+                             .mDirectionLength = 0.132767f },
+                { .mPosition = { .mX = 0.493215f, .mY = 0.998903f },
+                    .mDirection = { .mX = 1, .mY = 0.00102074f },
+                    .mDirectionLength = 0.23702f },
+                { .mPosition = { .mX = 1, .mY = -6.24607e-08f },
+                    .mDirection = { .mX = 0.307222f, .mY = -0.951638f },
+                    .mDirectionLength = 0.126974f } } };
+        std::int32_t mHalfProfilePoints = 4;
+        bool mEnabled = false;
         std::vector<FrondTexture> mTextures;
-        std::optional<std::int32_t> mLodCount;
-        std::optional<float> mFirstLodShare;
-        std::optional<float> mLastLodShare;
-        std::optional<float> mRandomness;
-        std::optional<float> mBigFrondMargin;
-        std::optional<std::int32_t> mFewestRows;
-        std::optional<std::int32_t> mFewestColumns;
+        std::int32_t mLodCount = 4;
+        float mFirstLodShare = 1;
+        float mLastLodShare = 0;
+        float mRandomness = 0;
+        float mBigFrondMargin = 0.05f;
+        std::int32_t mFewestRows = 2;
+        std::int32_t mFewestColumns = 1;
     };
 
     struct TextureControl
@@ -209,47 +222,47 @@ namespace Spt
 
     struct Flares
     {
-        float mSectionSpacingExponent = 0;
+        float mSectionSpacingExponent = 1;
         std::int32_t mCount = 0;
-        float mEvenness = 0;
-        float mWidth = 0;
-        float mWidthVariance = 0;
-        float mExponentAcross = 0;
-        float mAmplitude = 0;
-        float mAmplitudeVariance = 0;
-        float mLength = 0;
-        float mLengthVariance = 0;
-        float mExponentAlong = 0;
+        float mEvenness = 1;
+        float mWidth = 30;
+        float mWidthVariance = 10;
+        float mExponentAcross = 1;
+        float mAmplitude = 0.5f;
+        float mAmplitudeVariance = 0.25f;
+        float mLength = 0.3f;
+        float mLengthVariance = 0.1f;
+        float mExponentAlong = 1;
     };
 
     struct SelfShadow
     {
-        std::optional<Vector3> mAxisU;
-        std::optional<Vector3> mAxisV;
-        std::optional<std::string> mTexture;
+        Vector3 mAxisU;
+        Vector3 mAxisV;
+        std::string mTexture;
     };
 
     struct TreeFile
     {
-        std::optional<TreeProperties> mProperties;
-        std::optional<LeafData> mLeaves;
-        std::optional<GeneralWind> mWind;
+        TreeProperties mProperties;
+        LeafData mLeaves;
+        GeneralWind mWind;
 
-        std::optional<LeafLods> mLeafLods;
-        std::optional<LeafLighting> mLeafLighting;
-        std::optional<Lod> mLod;
-        std::optional<CompositeMap> mCompositeMap;
+        std::optional<std::vector<LeafCards>> mLeafLods;
+        LeafLighting mLeafLighting;
+        Lod mLod;
+        CompositeMap mCompositeMap;
         std::int32_t mWindLevel = 1;
         std::vector<CollisionObject> mCollisionObjects;
-        std::optional<Fronds> mFronds;
+        Fronds mFronds;
         std::vector<TextureControl> mTextureControls;
         std::vector<Flares> mFlares;
         std::int32_t mFlareSeed = 444;
         float mLeafFadeOffset = 0;
         std::optional<SelfShadow> mSelfShadow;
         std::string mUserData;
-        std::optional<float> mLeafRustleScale;
-        std::optional<float> mLeafRockScale;
+        float mLeafRustleScale = 1;
+        float mLeafRockScale = 1;
         bool mBranchesAboveWindLevelSway = false;
 
         std::size_t mBytesRead = 0;

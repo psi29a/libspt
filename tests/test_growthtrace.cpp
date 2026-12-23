@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "oraclefile.hpp"
-#include "require.hpp"
 #include "shippedfiles.hpp"
 
 #include "../src/branch.hpp"
@@ -98,7 +97,7 @@ namespace
         Spt::GrowthSettings settings;
         settings.mGame = Spt::Game::Oblivion;
         Growth growth(file, settings);
-        TraceRecorder recorder(growth, SptTest::require(file.mProperties).mLevels.size() - 1);
+        TraceRecorder recorder(growth, file.mProperties.mLevels.size() - 1);
         growth.getRandom().setObserver(&recorder);
 
         // The same steps as growTree

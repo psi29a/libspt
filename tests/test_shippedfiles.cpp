@@ -48,7 +48,7 @@ namespace
         for (const OracleCase& oracle : readOracle("spt-tree-properties"))
         {
             SCOPED_TRACE(oracle.at("file"));
-            const Spt::TreeProperties properties = require(readTree(load(oracle.at("file"))).mProperties);
+            const Spt::TreeProperties properties = readTree(load(oracle.at("file"))).mProperties;
             EXPECT_EQ(properties.mFarLodDistance, std::stof(oracle.at("far_lod")));
             EXPECT_EQ(properties.mNearLodDistance, std::stof(oracle.at("near_lod")));
             EXPECT_EQ(properties.mSeed, std::stoi(oracle.at("seed")));

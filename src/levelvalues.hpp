@@ -7,25 +7,14 @@
 
 #include "curvetable.hpp"
 
-#include <spt/growtherror.hpp>
 #include <spt/treefile.hpp>
 
 #include <cstddef>
 #include <cstdint>
-#include <format>
-#include <optional>
 #include <vector>
 
 namespace Spt
 {
-    template <class T>
-    const T& require(const std::optional<T>& value, std::int32_t tag)
-    {
-        if (!value.has_value())
-            throw GrowthError(std::format("growth needs {}, which the file doesn't have", tag));
-        return *value;
-    }
-
     template <class Real>
     struct BranchLevel
     {
