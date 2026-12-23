@@ -9,7 +9,7 @@ comes out.
 |  | SpeedTree | The games |
 | -- | -- | -- |
 | Headers | `spt/` | `spt/games/` |
-| What it is | what SpeedTree's own runtime does: read a `.spt` file, grow the tree, choose LODs, move it by wind | what Oblivion and Fallout 3 do around that: seeds, size, texture folders, physics, distant trees |
+| What it is | what SpeedTree's own runtime does: read a `.spt` file, grow the tree, choose LODs, move it by wind | what Oblivion and Fallout 3 do around that: seeds, size, texture folders, wind, physics, distant trees |
 | Needed | always | only to show trees as these games do |
 | Pages | [reading.md](reading.md), [growing.md](growing.md) | [games.md](games.md), [distant-trees.md](distant-trees.md) |
 
@@ -41,8 +41,8 @@ Spt::Tree growAsInFile(std::span<const std::byte> bytes)
 | -- | -- |
 | [reading.md](reading.md) | `readTree`: from bytes to a `TreeFile` |
 | [growing.md](growing.md) | `growTree`: from a `TreeFile` to geometry, LODs and bounds |
-| [games.md](games.md) | the games' part: setup before growth, texture paths and physics shapes |
-| [distant-trees.md](distant-trees.md) | Fallout 3's `.lst` and `.DTL` files, and Oblivion's `.lod` files and billboards |
+| [games.md](games.md) | the games' part: setup before growth, texture paths, wind and physics shapes |
+| [distant-trees.md](distant-trees.md) | Fallout 3's and Skyrim's files, and Oblivion's `.lod` files and billboards |
 | [research-todo.md](research-todo.md) | What the specification still has to answer |
 
 ## Linking
@@ -90,7 +90,7 @@ LoadedTree loadTree(std::span<const std::byte> bytes, std::int32_t seed, const S
 Spt::LodChoice chooseForCamera(const LoadedTree& tree, const Spt::Vector3& position, const Spt::Vector3& camera)
 {
     constexpr bool countsBillboard = true;
-    const float level = Spt::getLodLevel(tree.mFile, position, camera, Spt::Game::Oblivion);
+    const float level = Spt::getLodLevel(tree.mFile, position, camera);
     return Spt::chooseLods(tree.mFile, level, countsBillboard, Spt::Game::Oblivion);
 }
 ```
@@ -106,7 +106,8 @@ Spt::LodChoice chooseForCamera(const LoadedTree& tree, const Spt::Vector3& posit
 5. **Upload the geometry.** Branches share one set of vertices, and each LOD is
    a triangle strip into it. Leaves are cards: see *Leaves* in
    [growing.md](growing.md).
-6. **Each frame**, choose the LODs with `getLodLevel` and `chooseLods`, and draw
+6. **Each frame**, move the wind on with `advanceTreeWind` ([games.md](games.md)), once for all
+   trees, choose the LODs with `getLodLevel` and `chooseLods`, and draw
    each part with its alpha-test value.
 
 `readTree` and `growTree` throw `ReadError` and `GrowthError`, both
@@ -119,8 +120,10 @@ Spt::LodChoice chooseForCamera(const LoadedTree& tree, const Spt::Vector3& posit
 - loading the textures; libspt gives their paths ([games.md](games.md));
 - drawing branches and leaves, with the camera-facing leaf cards (*Drawing
   branches*, *Drawing leaves*);
-- the wind matrices and the rock and rustle of leaves over time (*Wind in the
-  engine*);
+- applying the wind on the GPU; libspt gives the matrices and the leaves' rock and rustle for each
+  frame ([games.md](games.md));
+- lighting: libspt gives the normals and colours,
+  [tree-lighting.md](../spec/tree-lighting.md) how the games light them;
 - drawing distant trees; libspt gives the corners, and Oblivion's light and fade
   ([distant-trees.md](distant-trees.md));
 - physics; libspt gives the shapes ([games.md](games.md)).
@@ -133,18 +136,22 @@ safe, and so is sharing a `TreeFile` or `Tree` that nobody changes.
 ## How exact it is
 
 With the same file, seed and settings, libspt gives the same floats as the
-games, to the bit. That is checked against what the games' own code gave for
-all 149 shipped files (`tests/oracles/`). Some parts have no such check yet:
+games, to the bit. That is checked against what the games' own code gave
+(`tests/oracles/`):
 
-- static leaf lighting with lights on, and `moveByWind`: the oracles don't say
-  which lights and matrices they used;
-- files with a 7000 block: no game ships one;
-- `getLodLevel`: the oracles start from the level;
-- physics shapes, the `.lod`, `.lst` and `.DTL` readers and `getRecordSeed`: written
-  from the specification, with no test against an oracle.
+- for all 149 shipped files, when the files are there ([reading.md](reading.md), *Testing with
+  the games' files*);
+- for a small made-up file and some 480 broken copies of it, for each game. No game's
+  files are needed for these;
+- for the wind, the physics shapes, the seed choice, the LOD level and the tree record's values.
+
+One thing isn't exact in play. The games' loading threads compute at 53 bits, as libspt does for Oblivion. A tree
+that Oblivion grows on its main thread is computed at 24 bits, and can then have a few vertices or leaves
+more or less. libspt always grows the first. The LOD level and the wind, which always run on
+that thread, are at 24 bits here too.
 
 The placed corners of distant trees, and the light, fog and fade of Oblivion's
 billboards, match the games' within single-precision rounding, not to the bit.
 
-For New Vegas, use `Game::Fallout3`; that is an assumption, since its code can't
-be studied.
+For New Vegas, use `Game::Fallout3`; that is an assumption, since its code is encrypted
+by its copy protection and can't be studied.

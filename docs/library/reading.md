@@ -13,8 +13,9 @@ Spt::TreeFile readTree(std::span<const std::byte> data, const Spt::ReadSettings&
 - `data` is the whole file. Finding and loading it, from a folder or a game
   archive, is the engine's job.
 - The result owns everything it holds, so `data` can be freed afterwards.
-- `settings.mFlipBillboardTextures` negates the second texture coordinate of
-  `CompositeMap::mBillboardQuads`, as Oblivion does. It's off by default.
+- `settings.mFlipTextures` negates the second texture coordinate of
+  `CompositeMap::mBillboardQuads`, as both games do. It's off by default, and only matters to
+  an engine that draws those billboards.
 - There is no global state: files can be read on several threads at once.
 - The result is the same for every game. Nothing is scaled or replaced by the
   values the games set before growth.
@@ -49,32 +50,36 @@ against the bytes that are left before it allocates memory for them.
 - `getBlockTag()` is the tag of the innermost block or list being read, and
   empty outside of one.
 
-The specification doesn't yet say what the games do in these cases, and
-libspt reports an error for each:
+Mods may bring files that no game ships. libspt takes what both games take, and
+reports an error where a game does, or where it reads memory that isn't the
+file's (*Files no game ships* in [spt-format.md](../spec/spt-format.md)):
 
-- a tag that appears twice in one block, or a block that appears twice, except
-  7000, below;
-- a level, leaf map, leaf LOD, leaf card, frond texture or 9005 block without
-  fields, a header without blocks, or a 7000 block without LODs;
-- 15000 or 16000 in a tree without levels;
-- a negative number of levels, leaf maps, leaf LODs, frond textures or curve
-  points;
-- a curve whose text ends before all its numbers, or with a number out of
-  range.
+- A field or a whole block may come twice: the later value counts. Fields the later
+  block leaves out keep the earlier one's value. A 7000 block counts only straight after the
+  header; anywhere else it ends the reading like an unknown tag.
+- A block, level, leaf map, leaf LOD's card or frond texture with no fields at all is an
+  error, and so is a header without blocks. A leaf LOD may have no cards, and a 7000 block
+  no LODs.
+- A negative number of levels or frond textures means none. A negative number of leaf maps
+  or leaf LODs is an error.
+- 15000 and 16000 need an entry for each level, so none in a tree without levels.
+- A curve needs at least one point. When its text ends with `}`, numbers missing from the
+  last points are 0. A text without the `}` that ends early is an error: the games
+  read on into other memory. A number too large for a float is infinite.
+- A file that ends inside a value is an error, even in the last one, where the games
+  take the missing bytes from memory.
 
 ## What a `TreeFile` holds
 
-An empty `std::optional` means the file doesn't have that block or field.
-Leaf maps are different: the format gives their fields defaults, so those
-are filled in. So are the defaults of frond textures and of the single values
-in the table below. The fields the format marks as not used by the games, 5002,
-and the *z* of 4004, 4005 and 5004 are skipped.
+Every member starts with the value the games start it with, so a file that leaves a field or a
+whole block out gives a tree all the same. Two things have no starting value and are
+`std::optional`s: the curves of a `Level`, and the blocks `mLeafLods` and `mSelfShadow`. The
+fields that have no effect in the games are skipped: 5002, and the *z* of 4004, 4005 and 5004,
+among others.
 
 `mBytesRead` is where reading stopped. An unknown tag after the header isn't an
 error: like the games, libspt stops there and keeps what it read. Then
-`mBytesRead` is that tag's offset, and less than the size of the data. A 7000
-block that isn't straight after the header, such as a second one, counts as an
-unknown tag.
+`mBytesRead` is that tag's offset, and less than the size of the data.
 
 Texture names are the file's bytes,
 usually a full path on the author's computer, in no known encoding.
@@ -85,7 +90,7 @@ usually a full path on the author's computer, in no known encoding.
 | -- | -- | -- |
 | `mBranchTexture` | 2000 | branch texture file name |
 | `mFarLodDistance`, `mNearLodDistance` | 2001, 2003 | LOD distances; the games replace both |
-| `mSeed` | 2005 | 0: pick a seed, 1: keep the one in use, else the seed |
+| `mSeed` | 2005 | 0: pick a seed, 1: keep the one a tree starts with, 1200, else the seed |
 | `mSize`, `mSizeVariance` | 2006, 2007 | the size is drawn from `mSize` ± `mSizeVariance` |
 | `mLevels` | 1014 | the trunk first, the leaves last |
 
@@ -126,6 +131,7 @@ usually a full path on the author's computer, in no known encoding.
 | `mTexture` | 4003 | empty | texture file name |
 | `mOrigin` | 4004 | 0.5, 1 | the card's origin, as shares of its width and height |
 | `mSize` | 4005 | 0.12, 0.12 | size, as a share of `TreeProperties::mSize` |
+| `mSizeInTreeWithoutSize` | 4006 | 10, 10 | the card's size when the tree's size is 0 or less |
 
 ### `Curve`
 
@@ -141,8 +147,8 @@ A `CurvePoint` has an `mPosition`, an `mDirection` of any length, and an
 `mDirectionLength`, the length the direction is given when the curve is
 evaluated.
 
-A text that doesn't start with `BezierSpline`, or has no `{`, isn't an error
-for the reader: the curve has no points. Such a curve can't be evaluated.
+A curve with a single point can be read but not used: its table has no numbers, and
+`growTree` refuses it.
 
 ### `GeneralWind`
 
@@ -156,35 +162,34 @@ for the reader: the curve has no points. Such a curve can't be evaluated.
 | Member | Block | Without it |
 | -- | -- | -- |
 | `mLeafLods` | 7000 | empty; with it, no leaves are grown |
-| `mLeafLighting` | 8000 | empty |
-| `mLod` | 9000 | empty |
-| `mCompositeMap` | 10000 | empty |
+| `mLeafLighting` | 8000 | dynamic lighting |
+| `mLod` | 9000 | 6 branch LODs and 4 leaf LODs |
+| `mCompositeMap` | 10000, 20000 | no quads and no name |
 | `mWindLevel` | 11000 | 1: the branch level that gets the full wind weight |
 | `mCollisionObjects` | 12000 | no objects |
-| `mFronds` | 13000 | empty |
+| `mFronds` | 13000 | off |
 | `mTextureControls` | 15000 | no entries; otherwise one per level |
 | `mFlares` | 16000 | no entries; otherwise one per level |
 | `mFlareSeed` | 16013 | 444 |
 | `mLeafFadeOffset` | 16014 | 0 |
 | `mSelfShadow` | 18000 | empty |
 | `mUserData` | 19000 | empty string |
-| `mLeafRustleScale`, `mLeafRockScale` | 21000, 21001 | empty; scales of the engine's leaf wind angles |
+| `mLeafRustleScale`, `mLeafRockScale` | 21000, 21001 | 1; scales of the engine's leaf wind angles |
 | `mBranchesAboveWindLevelSway` | 22000 | false. In the games, a file without it takes the value of the file read before |
 
-20000 is checked and skipped: nothing is known to use it.
+### `LeafCards` and `LeafCard`
 
-### `LeafLods` and `LeafCard`
-
-`mCount` is the number the block gives, and replaces `Lod::mLeafLodCount`.
-`mLods` has the LODs that are really there, never more than `mCount` but
-possibly fewer. A `LeafCard` is one finished leaf: `mColour` is red, green,
+`mLeafLods` has the cards of each LOD that the block really has. The number the
+block gives goes to `Lod::mLeafLodCount`, which a later 9011 replaces. It
+decides how many LODs the grown tree has: missing ones are empty, and the rest are left
+out. A `LeafCard` is one finished leaf: `mColour` is red, green,
 blue and a fourth byte, and `mWindWeight` is from 0 to 1.
 
 ### `LeafLighting`
 
 | Member | Tag | Meaning |
 | -- | -- | -- |
-| `mMethod` | 8004 | 0: dynamic, otherwise static; the games always use dynamic |
+| `mMethod` | 8004 | 1: static, otherwise dynamic; the games always use dynamic |
 | `mMaterial` | 8005 | for static lighting; 3 to 5 scale the lights' specular colour, 9 to 11 are added per light |
 | `mDarkestLevel` | 8006 | static lighting's darkest level |
 | `mStaticMethods` | 8007 | bit 1: by the engine's lights, bit 2: by the angle to the brightest |
@@ -203,8 +208,15 @@ blue and a fourth byte, and `mWindWeight` is from 0 to 1.
 
 ### `CompositeMap`
 
-`mLeafQuads` (10002) has the texture coordinates of each leaf map, in the
-order of `LeafData::mMaps`. `mBillboardQuads` (10003) isn't used by the games.
+| Member | Tag | Meaning |
+| -- | -- | -- |
+| `mLeafQuads` | 10002 | texture coordinates of each leaf map, in the order of `LeafData::mMaps` |
+| `mBillboardQuads` | 10003 | for billboards of SpeedTree's own, which neither game draws |
+| `mFrondQuads` | 10004 | texture coordinates of each frond texture |
+| `mTexture` | 10005, 20002 | file name of the composite texture |
+| `mSelfShadowQuad` | 20005 | the rectangle that self-shadow coordinates are mapped into |
+
+20000 repeats some fields of 10000 and only counts after it.
 
 ### Collision objects
 
