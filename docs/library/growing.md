@@ -17,6 +17,7 @@ is described in [spt-growth.md](../spec/spt-growth.md).
 | `mSeed` | `sFileSeed` | a seed, `sFileSeed` (1) for the file's own, or `sPickSeed` (0) for one from the clock |
 | `mLeafGroupCount` | 3 | how many groups leaves are spread over |
 | `mBranchDimming` | 0 | 0 to 1: how much darker branches get toward their base |
+| `mFlipTextures` | false | negates the second texture coordinate of the fronds and of the self-shadow map. The games turn it on |
 | `mStaticLights` | none | the lights for static leaf lighting; the games don't use it |
 | `mLimits` | below | growth stops with an error past these |
 
@@ -35,10 +36,28 @@ grow it is in [games.md](games.md).
 
 ## Errors
 
-`growTree` throws `GrowthError` when the file lacks a value that growth needs,
-naming its tag, when a value makes no sense, or when the tree passes the
-limits. The specification doesn't say what the games do without such a value,
-so libspt doesn't make one up. Every shipped file has all of them.
+`growTree` throws `GrowthError` when the games can't grow the tree either, naming the tag
+where it can, and when the tree passes the limits. Every shipped file grows. The cases, all in
+*Files no game ships* in [spt-format.md](../spec/spt-format.md):
+
+- fewer than two levels, or a negative number of segments around a branch;
+- a level that grows branches without 6000, 6003 or 6017. The other curves read as 0
+  when they are missing;
+- seed −1 in the file;
+- no branch LODs, or no frond LODs with fronds on. No leaf LODs is fine;
+- a frond type other than 0 and 1, a negative number of blades or points, and an extrusion
+  with fewer than 1 row or 0 columns;
+- a leaf card of a 7000 block that names a leaf map the file doesn't have, or three texture
+  quads or more for a single leaf map.
+
+Two of these are libspt's own choice. A curve with a single point is refused, as the games
+then grow a tree whose vertices aren't numbers. So are −1 frond columns (14008), which Oblivion
+takes and Fallout 3 never finishes.
+
+These grow a tree, but not a whole one: a branch level without segments along it has no
+branches; one with fewer than 2 segments around has vertices but no triangles; without leaf
+maps there are no leaves; and with `mSize` 0 or less, leaves take their size
+from `LeafMap::mSizeInTreeWithoutSize`.
 
 ## `Tree`
 
@@ -56,13 +75,13 @@ so libspt doesn't make one up. Every shipped file has all of them.
 ### `Geometry`
 
 All arrays have one value per vertex, except `mSelfShadowCoordinates`, which is
-empty when the file has no self-shadow axes.
+empty when the file has no self-shadow block.
 
 | Member | Meaning |
 | -- | -- |
 | `mPositions`, `mNormals`, `mBinormals`, `mTangents` | *z* is up, and the trunk starts at the origin |
 | `mTextureCoordinates` | on the branch texture |
-| `mSelfShadowCoordinates` | on the self-shadow texture. When a composite map has a rectangle for it, the games also map them into that; libspt doesn't, as the specification doesn't say where the rectangle is stored |
+| `mSelfShadowCoordinates` | on the self-shadow texture, mapped into `CompositeMap::mSelfShadowQuad` when there is one |
 | `mColours` | red, green, blue, 255; white without branch dimming |
 | `mWindWeights` | 0: wind doesn't move the vertex; 1: it moves it fully |
 | `mWindMatrixInputs` | pass to `getWindMatrix` |
@@ -100,11 +119,16 @@ A `Leaf` is a card that faces the camera, placed at `mCentre`.
 - Like the games, `chooseLods` goes by the file alone, so `mFronds` can name a
   LOD of a tree that grew no fronds. Check that `Tree::mFronds` has vertices
   before using it.
-- It throws `GrowthError` for a fade width, exponent or offset that gives no
-  usable alpha-test value.
+- A fade whose width, exponent or offset makes no sense divides by 0 as the games do, so
+  an alpha-test value can be infinite or not a number. Every shipped file's fade is
+  fine.
+- When the near and far distance are equal, the level isn't a number at exactly that
+  distance, and `chooseLods` refuses it.
 
-Draw each part with its `mAlphaTest`, from 0 to 255. It is 84 normally, which is
-a setting of the games, and rises as a LOD fades out.
+Draw each part with its `mAlphaTest`, of 255: keep a pixel when its alpha is greater than
+that, and blend nothing. Don't draw a part whose value is 255. It is 84 normally,
+which is a setting of the games, and rises as a LOD fades out, so two leaf LODs that fade
+into each other are both drawn with alpha tests only.
 
 ## Wind
 
@@ -112,7 +136,7 @@ a setting of the games, and rises as a LOD fades out.
 *P* + (*M* · *P* − *P*) · weight for every branch vertex and leaf.
 
 - `getWindMatrix(input, first, count)` gives a vertex's or leaf's matrix out
-  of `count` matrices. The games use four.
+  of `count` matrices. The games use four, and [games.md](games.md) has them.
 - `moveByWind` does the same on the CPU. The matrix has the translation in its
   last four floats.
 - `makeWindState` and `setWindStrength` keep a tree's wind strength and

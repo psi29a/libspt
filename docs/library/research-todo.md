@@ -15,122 +15,27 @@ library, and no question waits for another. Take as many as fit in one session.
 them in the specification. Where a question asks for an oracle, give the inputs
 with it: in columns, in a `#` header line, or in the specification's test cases.
 
-## 1. Inputs of oracles that exist
+## 1. Where the text and the oracles differ
 
-The library has the code, but its tests can't repeat these runs.
+1. **Leaf texture coordinates with fewer quads than leaf maps.** `spt-growth.md` (*What the
+   games hand out*) says that with fewer quads in 10002 than maps, every leaf gets
+   (0, 1), (1, 1), (1, 0), (0, 0). The rows "2 quads for 3 leaf maps" and "10002 twice
+   in 10000, 1 quads" of `spt-malformed` and `spt-fo3-malformed` only fit when the maps
+   that have a quad use it, and just the others get those. The library does what
+   the oracles say. Is that right?
+2. **A leaf card of a 7000 block whose group (7007) is too large.** The same section says that both
+   the corners and the texture coordinates move on to a later map. In the rows "7000: a group
+   of 7" the corners do, but the texture coordinates are still those of 7011's own map. The library
+   does what the text says, and its test leaves that one column out. Which
+   coordinates do the games hand out?
+3. **A single leaf map with two quads in 10002.** `spt-format.md` has the cases of no quad,
+   one and three. The library uses the first quad.
 
-1. `spt-leaf-lighting`, `spt-fo3-leaf-lighting`: the two lights. For each, is
-   it directional or positional, its direction or position, its colours and its
-   attenuation; and which values of the tree were changed for the run?
-2. `spt-leaf-cpu-wind`, `spt-fo3-leaf-cpu-wind`: the wind matrices, how many
-   there are, and the first one's number.
-3. `spt-fronds`, `spt-fo3-fronds`: what do `guides_sha256` and `extra_sha256`
-   hash, in which order and number format?
-4. `spt-curves`: at which *x* and with which seed are the curves read? The tests
-   use 0, 0.1, 0.25, 0.333, 0.5, 0.77, 0.999 and 1 with seed 12345, found by
-   trying. Please confirm them in the specification.
-5. `spt-growth-trace`: it ends after 3000 draws for fo3/pine01, which makes 19940.
-   Please write that limit down.
+## 2. Distant trees
 
-## 2. Wind and drawing in play
-
-OpenMW needs these to show trees as the games do. They are in `spt-in-play.md`,
-but nothing has checked them by number.
-
-1. An oracle for the four wind matrices over several frames, for both games: a
-   constant wind, a changing wind, no wind, and wind that starts again after
-   none. With the phases after each frame.
-2. Where do the phases start, and is the previous wind speed kept through frames
-   without wind? What happens when the previous speed is 0 and the new one isn't?
-3. An oracle for the leaves' rock and rustle amounts and times over the same
-   frames, also with sway influences other than 1.
-4. *Drawing leaves* and *Drawing branches* use the matrices on positions scaled
-   to the tree's size in play. Is the wind moved about the tree's own origin,
-   and does the reference's rotation turn the wind with it?
-5. How does the engine use the alpha-test value of a LOD that fades: as the
-   reference of a greater-than or a greater-or-equal test? Is anything blended?
-6. The card number has room for 12 cards. What does the engine do with a tree
-   whose leaf maps need more?
-
-## 3. Oracles for facts without one
-
-1. The LOD level from the distance, both games: at, below, between and above the
-   near and far distances, and with near equal to far.
-2. The tree as Fallout 3 grows it in play. `spt-in-play`, `spt-in-play-arrays`
-   and `spt-record-dimming` come from Oblivion's code only.
-3. `spt-missing-blocks`, `spt-cross-sections` and `spt-growth-trace` from Fallout
-   3's code.
-4. The joined physics shapes for a sphere, a capsule, a box, and several objects,
-   with a tree and a reference scale other than 1.
-5. The seed for a reference's byte, at and past the length of the list.
-6. A made-up file with a 7000 block, through growth: the leaves of each LOD, and
-   what its wind weight, colour and shade become.
-
-## 4. Files that no game ships, but mods may
-
-The library throws an error in these cases, except where noted. What do the
-games do?
-
-01. A tag twice in one block, and a whole block twice after the header. Does the
-    second value replace the first, or add to it?
-02. A level, leaf map, leaf LOD, leaf card, frond texture or 9005 block with no
-    fields, and a header with no blocks. The specification settles this for whole
-    blocks only: is it the same error?
-03. A 7000 block without LODs; 15000 or 16000 in a tree without levels.
-04. A negative number of levels, leaf maps, frond textures, curve points or LODs
-    in a 7000 block.
-05. A curve text that ends before all its numbers, or has a number too large for
-    a float.
-06. A missing value that growth needs: what does each field of 1002, the levels,
-    1004, 8000, 9000 and 13000 start as?
-07. A missing curve, or one with a single point: which values does the tree get?
-08. A branch level with 0 or fewer segments around or along it, or a leaf level
-    with 6009 = 0.
-09. A leaf LOD fade (9003, 9004, 16014) that divides by 0.
-10. Seed 1 in the file and 1 given to growth, so that neither names a seed.
-11. The second 7000 block, or one that isn't straight after the header. The
-    library stops reading there.
-12. A negative number of branch, leaf or frond LODs (9007, 9011, 13009). This
-    gives no error: the library takes it as no LODs.
-13. Where does a composite map store the rectangle for self-shadow coordinates?
-    This gives no error: growth returns coordinates that aren't mapped into it.
-
-## 5. Distant trees of the later games
-
-New subjects, each its own specification. The library can't start on a reader
-before them.
-
-1. **Skyrim, Skyrim SE:** the `.btt` files, the `.lst` files and the atlas. They
-   are at `meshes\terrain\<worldspace>\trees\<worldspace>.<level>.<x>.<y>.btt`,
-   `meshes\terrain\<worldspace>\trees\<worldspace>.lst` and
-   `textures\terrain\<worldspace>\trees\<worldspace>treelod.dds`. Mostly [file]
-   facts, since the Steam executables can't be studied. Do the two editions'
-   files differ? What are the values that look unused? Some worldspaces have a
-   `.lst` without any `.btt`: what does an empty list look like?
-2. **Skyrim:** how a distant tree is drawn: its shape, its size, its turn
-   towards the camera or not, and its colour, as far as compiled shaders and
-   public documentation tell.
-3. **Fallout 4:** how distant trees are drawn, what its two `.lst` files hold, and
-   whether `.bto` files belong in this library or with the NIF reader.
-4. **Oblivion:** a billboard's place comes from the horizontal part of the view
+1. **Oblivion:** a billboard's place comes from the horizontal part of the view
    direction, normalised. What happens when the camera looks straight up or down?
-5. **Fallout 3:** the colour uses "the z of the sun's direction". Is that the
+2. **Fallout 3:** the colour uses "the z of the sun's direction". Is that the
    direction toward the sun or the light's direction of travel, and is it clamped
    at 0? An oracle for a few sun directions would settle it. The library has no
    function for this light until then.
-6. Does any tree data inside NIF meshes, such as wind or LOD, need this library,
-   or does it stay with the NIF reader? For Fallout 3, New Vegas, Skyrim and
-   Fallout 4.
-
-## 6. Hypotheses to settle
-
-1. The seed list is SNAM and the reference's byte XSED. The plugin files can
-   confirm both. Do shipped references have XSED, and do all tree records have
-   seeds?
-2. New Vegas: do its trees follow Fallout 3's arithmetic and seeds? Only with a
-   build without copy protection; otherwise please say that it stays open.
-3. 8002, 8003, 8009, 10004 and the sizes of 12002 and 12003 are marked
-   [hypothesis] in `spt-format.md`. `spt-in-play.md` seems to settle the last
-   two.
-4. Do the games' worker threads run the x87 at 53 bits? An observation on one
-   would settle which bits are right in play.

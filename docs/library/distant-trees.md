@@ -7,7 +7,7 @@ There are two ways to draw them, each with its own files:
 
 | Technique | Header | Used by |
 | -- | -- | -- |
-| Crossed quads: two fixed, crossed pictures | `spt/games/distanttrees.hpp` | Fallout 3 |
+| Crossed quads: two fixed, crossed pictures | `spt/games/distanttrees.hpp` | Fallout 3, Skyrim, Skyrim Special Edition |
 | Billboards: one picture that turns with the camera | `spt/games/distantbillboards.hpp` | Oblivion |
 
 ## Crossed quads
@@ -17,8 +17,8 @@ Fallout 3's distant trees are static models, so none of them belongs to a grown
 
 `spt/games/distanttrees.hpp` reads the two files Fallout 3 draws trees beyond the
 loaded cells from. They are described in
-[fo3-distant-trees.md](../spec/fo3-distant-trees.md), along with their paths,
-the atlas texture and the lighting.
+[fo3-distant-trees.md](../spec/fo3-distant-trees.md), along with their paths.
+`getDistantTreeAtlas` gives the path of a worldspace's atlas texture.
 
 ```cpp
 std::vector<Spt::DistantTreeType> readDistantTreeTypes(std::span<const std::byte> data);
@@ -34,14 +34,12 @@ std::vector<Spt::DistantTreeGroup> readDistantTreeBlock(std::span<const std::byt
   radians, a scale, and the form ID of its reference. Don't draw it while that
   reference is loaded or disabled.
 - The highest byte of that form ID isn't a place in the load order. Compare it with
-  the lowest 24 bits of the reference's own ID, plus `01` as the highest byte when
-  the plugin the reference comes from has masters, else `00`.
+  what `getDistantTreeReference` gives for the reference's own ID.
 
 **Only load the blocks of level 8** (`<worldspace>.Level8.X<x>.Y<y>.DTL`), as the game
 does. The shipped level 4 blocks have trees that are also in the level 8 ones, so
-drawing both draws them twice. A level 8 block covers 32,768 × 32,768 units from the
-corner in its name, and has its trees while the viewer is nearer to it than
-`fTreeLoadDistance`.
+drawing both draws them twice. `isDistantTreeBlockLoaded` says whether the game shows a
+block, from the corner in its name, the viewer's *x* and *y* and `fTreeLoadDistance`.
 
 Both ignore data after the last entry, as the game does, and throw `ReadError`
 when the data ends early or a count can't be right.
@@ -64,6 +62,47 @@ quads once and do that step in the shader.
 Keep a pixel when the texture's alpha, of 255, is greater than
 `sCrossedQuadsKeepAlphaAbove` (128). Nothing is blended, and the texture
 has no mipmap bias.
+
+### Fog
+
+`getDistantTreeFogAmount` gives the share of the fog colour in Fallout 3, from the distance. The specification still has to settle the sun's
+direction in Fallout 3's light, so libspt has no function for it yet
+([research-todo.md](research-todo.md)).
+
+### Skyrim
+
+Both editions of Skyrim have the same two files under other names
+([skyrim-distant-trees.md](../spec/skyrim-distant-trees.md)): `<worldspace>.lst` and
+`<worldspace>.4.<x>.<y>.btt`. `readDistantTreeTypes`, `readDistantTreeBlock`,
+`makeCrossedQuads` and `placeDistantTree` work on them unchanged. What differs:
+
+- The atlas is `Textures\Terrain\<worldspace>\Trees\<worldspace>TreeLOD.dds`, and the blocks are
+  of level 4. `getDistantTreeAtlas` and `isDistantTreeBlockLoaded` are Fallout 3's only.
+- A list without types isn't an error. Two worldspaces have one, and neither blocks nor an atlas.
+- `mReference` counts plugins as the files' maker did: its highest byte is a position in the list
+  of masters. Translate it before comparing it with a loaded reference.
+- Which way round the picture lies on each quad, and the alpha test's value, aren't known.
+  libspt has Fallout 3's.
+
+```cpp
+#include <spt/games/skyrimdistanttrees.hpp>
+
+Vector3 lightSkyrimDistantTrees(float sunDirectionZ, const Vector3& sunColour, const Vector3& ambientColour);
+float getSkyrimFogAmount(float distance, const SkyrimFog& fog);
+Vector3 shadeSkyrimDistantTree(const Vector3& textureColour, const Vector3& light, const SkyrimFog& fog,
+    float fogAmount, float brightness);
+```
+
+One light is for all trees. `distance` is the length of the corner's clip-space *x*, *y* and *z*.
+`shadeSkyrimDistantTree` is the pixel shader of the 2011 edition, there to test
+a shader against; the Special Edition's gives the texture times the light, without fog.
+
+### Fallout 4
+
+Fallout 4 has no such files to read. Its two `.lst` files are empty. Its distant trees seem to
+be in its `.bto` files, which are NIF meshes and belong with an engine's NIF reader
+([later-games-tree-meshes.md](../spec/later-games-tree-meshes.md)). The same goes for the wind
+and LOD data inside the tree meshes of all later games.
 
 ## Billboards
 
