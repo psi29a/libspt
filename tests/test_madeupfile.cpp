@@ -129,8 +129,12 @@ namespace
     void compareWhatTheOracleGives(const OracleCase& found, const OracleCase& oracle)
     {
         for (const auto& [column, value] : found)
+        {
             if (!oracle.at(column).empty())
+            {
                 EXPECT_EQ(value, oracle.at(column)) << column;
+            }
+        }
     }
 
     // The games read past the end of the file or of the text for these

@@ -86,7 +86,9 @@ namespace
     {
         EXPECT_EQ(value.has_value(), !expected.empty());
         if (value.has_value() && !expected.empty())
+        {
             EXPECT_EQ(*value, std::stof(expected));
+        }
     }
 
     TEST(RecordValues, AreTheOracles)
