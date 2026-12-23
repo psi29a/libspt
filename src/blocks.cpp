@@ -15,7 +15,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
-#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -26,12 +25,6 @@ namespace Spt
     {
         constexpr std::size_t sMaterialSize = 13 * sNumberSize;
         constexpr std::size_t sQuadSize = 8 * sNumberSize;
-
-        bool skipString(ByteReader& reader)
-        {
-            reader.readString();
-            return true;
-        }
 
         Quad readQuad(ByteReader& reader)
         {
@@ -44,30 +37,30 @@ namespace Spt
             return quad;
         }
 
-        std::vector<Quad> readQuads(ByteReader& reader)
+        bool readQuads(ByteReader& reader, std::vector<Quad>& quads)
         {
+            quads.clear();
             const std::size_t countOffset = reader.getOffset();
             const std::int32_t count = reader.readInt();
             if (count <= 0)
-                return {};
+                return true;
             const auto quadCount = static_cast<std::size_t>(count);
             if (quadCount > reader.getRemaining() / sQuadSize)
                 reader.fail(std::format("{} quads don't fit in the rest of the data", count), countOffset);
-            std::vector<Quad> quads;
             quads.reserve(quadCount);
             for (std::size_t i = 0; i < quadCount; ++i)
                 quads.push_back(readQuad(reader));
-            return quads;
+            return true;
         }
 
-        bool readColour(ByteReader& reader, std::optional<std::array<std::uint8_t, 4>>& colour)
+        bool readColour(ByteReader& reader, std::array<std::uint8_t, 4>& colour)
         {
-            for (std::uint8_t& channel : colour.emplace())
+            for (std::uint8_t& channel : colour)
                 channel = reader.readByte();
             return skip(reader, sNumberSize);
         }
 
-        bool readShare(ByteReader& reader, std::optional<float>& share)
+        bool readShare(ByteReader& reader, float& share)
         {
             share = static_cast<float>(reader.readByte()) / 255.f;
             return true;
@@ -105,11 +98,11 @@ namespace Spt
             return card;
         }
 
-        std::vector<LeafCard> readLeafLod(ByteReader& reader)
+        LeafCards readLeafLod(ByteReader& reader)
         {
             const BlockScope scope(reader, LeafLodStart);
-            std::vector<LeafCard> cards;
-            readEntriesUntil(reader, LeafLodEnd, [&](std::int32_t tag, std::size_t) {
+            LeafCards cards;
+            readEntriesUntil(reader, LeafLodEnd, [&](std::int32_t tag) {
                 if (tag != LeafCardStart)
                     return false;
                 cards.push_back(readLeafCard(reader));
@@ -118,27 +111,28 @@ namespace Spt
             return cards;
         }
 
-        LeafLods readLeafLods(ByteReader& reader)
+        void readLeafLods(ByteReader& reader, TreeFile& tree)
         {
-            LeafLods lods;
+            const BlockScope scope(reader, LeafLodsStart);
             const std::size_t countOffset = reader.getOffset();
-            lods.mCount = reader.readInt();
-            if (lods.mCount < 0)
+            const std::int32_t count = reader.readInt();
+            if (count < 0)
                 reader.fail("negative number of leaf LODs", countOffset);
-            readEntriesUntil(reader, LeafLodsEnd, [&](std::int32_t tag, std::size_t tagOffset) {
+            // A LodCountsStart block further on replaces it
+            tree.mLod.mLeafLodCount = count;
+            std::vector<LeafCards>& lods = tree.mLeafLods.emplace();
+            readEntriesUntil(reader, LeafLodsEnd, [&](std::int32_t tag) {
                 if (tag != LeafLodStart)
                     return false;
-                if (std::cmp_equal(lods.mLods.size(), lods.mCount))
-                    reader.fail("more leaf LODs than their count", tagOffset);
-                lods.mLods.push_back(readLeafLod(reader));
+                if (std::cmp_equal(lods.size(), count))
+                    reader.fail("more leaf LODs than their count", reader.getOffset() - sNumberSize);
+                lods.push_back(readLeafLod(reader));
                 return true;
             });
-            return lods;
         }
 
-        LeafLighting readLeafLighting(ByteReader& reader)
+        bool readLeafLighting(ByteReader& reader, LeafLighting& lighting)
         {
-            LeafLighting lighting;
             readFieldsUntil(reader, LightingEnd, [&](std::int32_t tag) {
                 switch (tag)
                 {
@@ -160,7 +154,7 @@ namespace Spt
                         return false;
                 }
             });
-            return lighting;
+            return true;
         }
 
         bool readLeafMergeThreshold(ByteReader& reader, Lod& lod)
@@ -197,9 +191,8 @@ namespace Spt
             return true;
         }
 
-        Lod readLod(ByteReader& reader)
+        bool readLod(ByteReader& reader, Lod& lod)
         {
-            Lod lod;
             readFieldsUntil(reader, LodEnd, [&](std::int32_t tag) {
                 switch (tag)
                 {
@@ -217,26 +210,33 @@ namespace Spt
                         return false;
                 }
             });
-            return lod;
+            return true;
         }
 
-        CompositeMap readCompositeMap(ByteReader& reader, const ReadSettings& settings)
+        bool readBillboardQuads(ByteReader& reader, const ReadSettings& settings, std::vector<Quad>& quads)
         {
-            CompositeMap map;
+            readQuads(reader, quads);
+            if (!settings.mFlipTextures)
+                return true;
+            for (Quad& quad : quads)
+                for (Vector2& corner : quad)
+                    corner.mY = -corner.mY;
+            return true;
+        }
+
+        bool readCompositeMap(ByteReader& reader, const ReadSettings& settings, CompositeMap& map)
+        {
             readFieldsUntil(reader, CompositeMapEnd, [&](std::int32_t tag) {
                 switch (tag)
                 {
                     case LeafQuads:
-                        map.mLeafQuads = readQuads(reader);
-                        return true;
+                        return readQuads(reader, map.mLeafQuads);
                     case BillboardQuads:
-                        map.mBillboardQuads = readQuads(reader);
-                        return true;
-                    case UnusedQuads:
-                        readQuads(reader);
-                        return true;
-                    case UnusedCompositeMapString:
-                        return skipString(reader);
+                        return readBillboardQuads(reader, settings, map.mBillboardQuads);
+                    case FrondQuads:
+                        return readQuads(reader, map.mFrondQuads);
+                    case CompositeMapTexture:
+                        return readInto(reader, map.mTexture);
                     case UnusedCompositeMapFlag1:
                     case UnusedCompositeMapFlag2:
                         return skip(reader, sByteSize);
@@ -244,27 +244,40 @@ namespace Spt
                         return false;
                 }
             });
-            if (settings.mFlipBillboardTextures)
-            {
-                for (Quad& quad : map.mBillboardQuads)
-                    for (Vector2& corner : quad)
-                        corner.mY = -corner.mY;
-            }
-            return map;
+            return true;
         }
 
-        std::int32_t readWindLevel(ByteReader& reader)
+        bool readGlobalCompositeMap(ByteReader& reader, CompositeMap& map)
         {
-            std::int32_t level = 0;
+            readFieldsUntil(reader, GlobalCompositeMapEnd, [&](std::int32_t tag) {
+                switch (tag)
+                {
+                    case GlobalMapTexture:
+                        return readInto(reader, map.mTexture);
+                    case GlobalMapSelfShadowQuad:
+                        map.mSelfShadowQuad = readQuad(reader);
+                        return true;
+                    case UnusedGlobalMapFlag1:
+                    case UnusedGlobalMapFlag2:
+                        return skip(reader, sByteSize);
+                    default:
+                        return false;
+                }
+            });
+            return true;
+        }
+
+        bool readWindLevel(ByteReader& reader, std::int32_t& level)
+        {
             readFieldsUntil(
                 reader, WindEnd, [&](std::int32_t tag) { return tag == WindLevel && readInto(reader, level); });
-            return level;
+            return true;
         }
 
-        std::vector<CollisionObject> readCollisionObjects(ByteReader& reader)
+        bool readCollisionObjects(ByteReader& reader, std::vector<CollisionObject>& objects)
         {
-            std::vector<CollisionObject> objects;
-            readEntriesUntil(reader, CollisionObjectsEnd, [&](std::int32_t tag, std::size_t) {
+            objects.clear();
+            readFieldsUntil(reader, CollisionObjectsEnd, [&](std::int32_t tag) {
                 switch (tag)
                 {
                     case SphereObject:
@@ -296,7 +309,7 @@ namespace Spt
                         return false;
                 }
             });
-            return objects;
+            return true;
         }
 
         FrondTexture readFrondTexture(ByteReader& reader)
@@ -326,16 +339,16 @@ namespace Spt
         bool readFrondTextures(ByteReader& reader, std::vector<FrondTexture>& textures)
         {
             const BlockScope scope(reader, FrondTextureListStart);
-            const std::size_t count = readListEntryCount(reader);
+            const std::size_t count = readListEntryCount(reader, NegativeCount::IsNone);
+            textures.clear();
             textures.reserve(count);
             for (std::size_t i = 0; i < count; ++i)
                 textures.push_back(readFrondTexture(reader));
             return true;
         }
 
-        Fronds readFronds(ByteReader& reader)
+        bool readFronds(ByteReader& reader, Fronds& fronds)
         {
-            Fronds fronds;
             readFieldsUntil(reader, FrondsEnd, [&](std::int32_t tag) {
                 switch (tag)
                 {
@@ -371,7 +384,7 @@ namespace Spt
                         return false;
                 }
             });
-            return fronds;
+            return true;
         }
 
         template <class T>
@@ -403,21 +416,18 @@ namespace Spt
         }
 
         template <class Entry>
-        std::vector<Entry> readEntryPerLevel(ByteReader& reader, const TreeFile& tree, std::int32_t endTag)
+        bool readEntryPerLevel(
+            ByteReader& reader, std::size_t levelCount, std::int32_t endTag, std::vector<Entry>& entries)
         {
-            const std::size_t levelCount = tree.mProperties.has_value() ? tree.mProperties->mLevels.size() : 0;
-            if (levelCount == 0)
-                reader.fail("the tree has no levels for this block's entries", reader.getOffset());
-            std::vector<Entry> entries(levelCount);
+            entries.assign(levelCount, {});
             for (Entry& entry : entries)
                 readEntry(reader, entry);
             expectTag(reader, endTag);
-            return entries;
+            return true;
         }
 
-        SelfShadow readSelfShadow(ByteReader& reader)
+        bool readSelfShadow(ByteReader& reader, SelfShadow& shadow)
         {
-            SelfShadow shadow;
             readFieldsUntil(reader, SelfShadowEnd, [&](std::int32_t tag) {
                 switch (tag)
                 {
@@ -433,89 +443,56 @@ namespace Spt
                         return false;
                 }
             });
-            return shadow;
+            return true;
         }
 
-        std::string readUserData(ByteReader& reader)
+        bool readUserData(ByteReader& reader, std::string& userData)
         {
-            std::string userData;
-            bool hasUserData = false;
             // An end tag straight after the block's tag doesn't end it: the games take it for an unknown field
             for (bool isFirst = true;; isFirst = false)
             {
-                const std::size_t tagOffset = reader.getOffset();
                 const std::int32_t tag = reader.readInt();
                 if (tag == UserDataEnd && !isFirst)
-                    return userData;
-                if (tag != UserDataText)
-                    continue;
-                if (hasUserData)
-                    reader.fail("the user data is repeated", tagOffset);
-                userData = reader.readString();
-                hasUserData = true;
+                    return true;
+                if (tag == UserDataText)
+                    userData = reader.readString();
             }
-        }
-
-        bool skipGlobalCompositeMap(ByteReader& reader)
-        {
-            readFieldsUntil(reader, GlobalCompositeMapEnd, [&](std::int32_t tag) {
-                switch (tag)
-                {
-                    case UnusedGlobalMapString:
-                        return skipString(reader);
-                    case UnusedGlobalMapFlag1:
-                    case UnusedGlobalMapFlag2:
-                        return skip(reader, sByteSize);
-                    case UnusedGlobalMapQuad:
-                        return skip(reader, sQuadSize);
-                    default:
-                        return false;
-                }
-            });
-            return true;
         }
 
         bool readBlock(ByteReader& reader, std::int32_t tag, const ReadSettings& settings, TreeFile& tree)
         {
             const BlockScope scope(reader, tag);
+            const std::size_t levelCount = tree.mProperties.mLevels.size();
             switch (tag)
             {
                 case LightingStart:
-                    tree.mLeafLighting = readLeafLighting(reader);
-                    return true;
+                    return readLeafLighting(reader, tree.mLeafLighting);
                 case LodStart:
-                    tree.mLod = readLod(reader);
-                    return true;
+                    return readLod(reader, tree.mLod);
                 case CompositeMapStart:
-                    tree.mCompositeMap = readCompositeMap(reader, settings);
-                    return true;
+                    return readCompositeMap(reader, settings, tree.mCompositeMap);
                 case WindStart:
-                    tree.mWindLevel = readWindLevel(reader);
-                    return true;
+                    return readWindLevel(reader, tree.mWindLevel);
                 case CollisionObjectsStart:
-                    tree.mCollisionObjects = readCollisionObjects(reader);
-                    return true;
+                    return readCollisionObjects(reader, tree.mCollisionObjects);
                 case FrondsStart:
-                    tree.mFronds = readFronds(reader);
-                    return true;
+                    return readFronds(reader, tree.mFronds);
                 case TextureControlsStart:
-                    tree.mTextureControls = readEntryPerLevel<TextureControl>(reader, tree, TextureControlsEnd);
-                    return true;
+                    return readEntryPerLevel(reader, levelCount, TextureControlsEnd, tree.mTextureControls);
                 case FlaresStart:
-                    tree.mFlares = readEntryPerLevel<Flares>(reader, tree, FlaresEnd);
-                    return true;
+                    return readEntryPerLevel(reader, levelCount, FlaresEnd, tree.mFlares);
                 case FlareSeed:
                     return readInto(reader, tree.mFlareSeed);
                 case LeafFadeOffset:
                     return readInto(reader, tree.mLeafFadeOffset);
                 case SelfShadowStart:
-                    tree.mSelfShadow = readSelfShadow(reader);
-                    return true;
+                    if (!tree.mSelfShadow.has_value())
+                        tree.mSelfShadow.emplace();
+                    return readSelfShadow(reader, *tree.mSelfShadow);
                 case UserDataStart:
-                    tree.mUserData = readUserData(reader);
-                    return true;
+                    return readUserData(reader, tree.mUserData);
                 case GlobalCompositeMapStart:
-                    return tree.mCompositeMap.has_value() && skipGlobalCompositeMap(reader);
+                    return readGlobalCompositeMap(reader, tree.mCompositeMap);
                 case LeafRustleScale:
                     return readInto(reader, tree.mLeafRustleScale);
                 case LeafRockScale:
@@ -530,18 +507,19 @@ namespace Spt
 
     std::size_t readBlocksAfterHeader(ByteReader& reader, const ReadSettings& settings, TreeFile& tree)
     {
-        SeenTags seenTags;
+        bool hasCompositeMap = false;
         for (bool isFirst = true; reader.getRemaining() > 0; isFirst = false)
         {
             const std::size_t tagOffset = reader.getOffset();
             const std::int32_t tag = reader.readInt();
             if (isFirst && tag == LeafLodsStart)
             {
-                const BlockScope scope(reader, LeafLodsStart);
-                tree.mLeafLods = readLeafLods(reader);
+                readLeafLods(reader, tree);
                 continue;
             }
-            seenTags.add(reader, tag, tagOffset);
+            hasCompositeMap = hasCompositeMap || tag == CompositeMapStart;
+            if (tag == GlobalCompositeMapStart && !hasCompositeMap)
+                return tagOffset;
             if (!readBlock(reader, tag, settings, tree))
                 return tagOffset;
         }

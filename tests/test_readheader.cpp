@@ -46,8 +46,13 @@ namespace
         SptWriter level;
         level.number(1016);
         for (std::int32_t tag = 6000; tag <= 6007; ++tag)
-            level.number(tag).string("BezierSpline " + std::to_string(tag) + " 0 0");
-        level.number(6017).string("BezierSpline 6017 0 0").number(6008).number(8).number(6009).number(9);
+            level.number(tag).string("BezierSpline " + std::to_string(tag) + " 0 0 { 1 0 0 0 0 0 }");
+        level.number(6017)
+            .string("BezierSpline 6017 0 0 { 1 0 0 0 0 0 }")
+            .number(6008)
+            .number(8)
+            .number(6009)
+            .number(9);
         for (std::int32_t tag = 6010; tag <= 6014; ++tag)
             level.number(tag).real(static_cast<float>(tag) + 0.5f);
         return level.number(6015).byte(1).number(6016).byte(0).number(1017);
@@ -112,20 +117,20 @@ namespace
         const SptWriter file = everyHeaderField();
         const TreeFile tree = readTree(file.data());
         EXPECT_EQ(tree.mBytesRead, file.size());
-        EXPECT_EQ(require(tree.mProperties).mBranchTexture, "C:\\bark.tga");
-        EXPECT_EQ(require(tree.mProperties).mFarLodDistance, 1100.f);
-        EXPECT_EQ(require(tree.mProperties).mNearLodDistance, 100.f);
-        EXPECT_EQ(require(tree.mProperties).mSeed, 301409);
-        EXPECT_EQ(require(tree.mProperties).mSize, 95.f);
-        EXPECT_EQ(require(tree.mProperties).mSizeVariance, 10.f);
-        EXPECT_EQ(require(tree.mProperties).mLevels.size(), 2u);
+        EXPECT_EQ(tree.mProperties.mBranchTexture, "C:\\bark.tga");
+        EXPECT_EQ(tree.mProperties.mFarLodDistance, 1100.f);
+        EXPECT_EQ(tree.mProperties.mNearLodDistance, 100.f);
+        EXPECT_EQ(tree.mProperties.mSeed, 301409);
+        EXPECT_EQ(tree.mProperties.mSize, 95.f);
+        EXPECT_EQ(tree.mProperties.mSizeVariance, 10.f);
+        EXPECT_EQ(tree.mProperties.mLevels.size(), 2u);
     }
 
     TEST(ReadHeader, Levels)
     {
         const TreeFile tree = readTree(everyHeaderField().data());
-        ASSERT_EQ(require(tree.mProperties).mLevels.size(), 2u);
-        const Spt::Level trunk = require(tree.mProperties).mLevels.front();
+        ASSERT_EQ(tree.mProperties.mLevels.size(), 2u);
+        const Spt::Level trunk = tree.mProperties.mLevels.front();
         EXPECT_EQ(require(trunk.mDisturbanceCurve).mMinimum, 6000.f);
         EXPECT_EQ(require(trunk.mGravityCurve).mMinimum, 6001.f);
         EXPECT_EQ(require(trunk.mFlexibilityCurve).mMinimum, 6002.f);
@@ -145,24 +150,24 @@ namespace
         EXPECT_EQ(trunk.mTilingAroundIsAbsolute, true);
         EXPECT_EQ(trunk.mTilingAlongIsAbsolute, false);
 
-        const Spt::Level leaves = require(tree.mProperties).mLevels.back();
+        const Spt::Level leaves = tree.mProperties.mLevels.back();
         EXPECT_EQ(leaves.mSegmentsAround, 3);
-        EXPECT_FALSE(leaves.mSegmentsAlong.has_value());
+        EXPECT_EQ(leaves.mSegmentsAlong, 3);
         EXPECT_FALSE(leaves.mLengthCurve.has_value());
     }
 
     TEST(ReadHeader, LeafData)
     {
         const TreeFile tree = readTree(everyHeaderField().data());
-        EXPECT_EQ(require(tree.mLeaves).mBlossomStart, 0.25f);
-        EXPECT_EQ(require(tree.mLeaves).mOrientationLevelsUp, 1);
-        EXPECT_EQ(require(tree.mLeaves).mBlossomShare, 0.5f);
-        EXPECT_EQ(require(tree.mLeaves).mCollisionReach, 0.75f);
-        EXPECT_EQ(require(tree.mLeaves).mCollisionTest, 2);
-        EXPECT_EQ(require(tree.mLeaves).mShadeByDepth, true);
-        EXPECT_EQ(require(tree.mLeaves).mShadingAmount, 0.3f);
-        ASSERT_EQ(require(tree.mLeaves).mMaps.size(), 1u);
-        const Spt::LeafMap map = require(tree.mLeaves).mMaps.front();
+        EXPECT_EQ(tree.mLeaves.mBlossomStart, 0.25f);
+        EXPECT_EQ(tree.mLeaves.mOrientationLevelsUp, 1);
+        EXPECT_EQ(tree.mLeaves.mBlossomShare, 0.5f);
+        EXPECT_EQ(tree.mLeaves.mCollisionReach, 0.75f);
+        EXPECT_EQ(tree.mLeaves.mCollisionTest, 2);
+        EXPECT_EQ(tree.mLeaves.mShadeByDepth, true);
+        EXPECT_EQ(tree.mLeaves.mShadingAmount, 0.3f);
+        ASSERT_EQ(tree.mLeaves.mMaps.size(), 1u);
+        const Spt::LeafMap map = tree.mLeaves.mMaps.front();
         EXPECT_TRUE(map.mIsBlossom);
         EXPECT_EQ(map.mColour.mX, 0.1f);
         EXPECT_EQ(map.mColour.mY, 0.2f);
@@ -173,14 +178,16 @@ namespace
         EXPECT_EQ(map.mOrigin.mY, 0.7f);
         EXPECT_EQ(map.mSize.mX, 0.8f);
         EXPECT_EQ(map.mSize.mY, 0.9f);
+        EXPECT_EQ(map.mSizeInTreeWithoutSize.mX, 1.f);
+        EXPECT_EQ(map.mSizeInTreeWithoutSize.mY, 2.f);
     }
 
     TEST(ReadHeader, GeneralWind)
     {
         const TreeFile tree = readTree(everyHeaderField().data());
-        EXPECT_EQ(require(require(tree.mWind).mSettings).mX, 0.1f);
-        EXPECT_EQ(require(require(tree.mWind).mSettings).mY, 0.5f);
-        EXPECT_EQ(require(tree.mWind).mStrength, 0.35f);
+        EXPECT_EQ(tree.mWind.mSettings.mX, 0.1f);
+        EXPECT_EQ(tree.mWind.mSettings.mY, 0.5f);
+        EXPECT_EQ(tree.mWind.mStrength, 0.35f);
     }
 
     TEST(ReadHeader, BlocksInAnyOrderAndMissing)
@@ -188,18 +195,18 @@ namespace
         SptWriter blocks;
         blocks.number(1011).number(5005).real(1).number(1012).append(treeProperties(seedField()));
         const TreeFile tree = readTree(fileWith(blocks).data());
-        EXPECT_TRUE(tree.mWind.has_value());
-        EXPECT_FALSE(tree.mLeaves.has_value());
-        EXPECT_EQ(require(tree.mProperties).mSeed, 7);
-        EXPECT_FALSE(require(tree.mProperties).mSize.has_value());
+        EXPECT_EQ(tree.mWind.mStrength, 1.f);
+        EXPECT_TRUE(tree.mLeaves.mMaps.empty());
+        EXPECT_EQ(tree.mProperties.mSeed, 7);
+        EXPECT_EQ(tree.mProperties.mSize, 50.f);
     }
 
     TEST(ReadHeader, LeafMapDefaults)
     {
         const SptWriter map = SptWriter().number(1007).number(4000).byte(0).number(1008);
         const TreeFile tree = readTree(fileWith(leafMaps(map, 1)).data());
-        ASSERT_EQ(require(tree.mLeaves).mMaps.size(), 1u);
-        const Spt::LeafMap read = require(tree.mLeaves).mMaps.front();
+        ASSERT_EQ(tree.mLeaves.mMaps.size(), 1u);
+        const Spt::LeafMap read = tree.mLeaves.mMaps.front();
         EXPECT_EQ(read.mColour.mX, 0.8f);
         EXPECT_EQ(read.mColour.mY, 0.8f);
         EXPECT_EQ(read.mColour.mZ, 0.8f);
@@ -217,8 +224,8 @@ namespace
         blocks.number(1004).number(1009).number(-1).number(1).number(-2);
         blocks.number(4003).string("leaf").number(1008).number(-3).number(1005);
         const TreeFile tree = readTree(fileWith(blocks).data());
-        ASSERT_EQ(require(tree.mLeaves).mMaps.size(), 1u);
-        EXPECT_EQ(require(tree.mLeaves).mMaps.front().mTexture, "leaf");
+        ASSERT_EQ(tree.mLeaves.mMaps.size(), 1u);
+        EXPECT_EQ(tree.mLeaves.mMaps.front().mTexture, "leaf");
     }
 
     TEST(ReadHeader, ZeroOrNegativeStringLengthIsEmptyAndTakesNoBytes)
@@ -227,16 +234,27 @@ namespace
         {
             const SptWriter fields = SptWriter().number(2000).number(length).append(seedField());
             const TreeFile tree = readTree(fileWith(treeProperties(fields)).data());
-            EXPECT_EQ(require(tree.mProperties).mBranchTexture, "");
-            EXPECT_EQ(require(tree.mProperties).mSeed, 7);
+            EXPECT_EQ(tree.mProperties.mBranchTexture, "");
+            EXPECT_EQ(tree.mProperties.mSeed, 7);
         }
     }
 
-    TEST(ReadHeader, LevelCountZero)
+    TEST(ReadHeader, ZeroOrFewerLevelsAreNone)
     {
-        const SptWriter fields = SptWriter().number(1014).number(0).number(1015);
-        const TreeFile tree = readTree(fileWith(treeProperties(fields)).data());
-        EXPECT_TRUE(require(tree.mProperties).mLevels.empty());
+        for (const std::int32_t count : { 0, -1 })
+        {
+            const SptWriter fields = SptWriter().number(1014).number(count).number(1015);
+            EXPECT_TRUE(readTree(fileWith(treeProperties(fields)).data()).mProperties.mLevels.empty());
+        }
+    }
+
+    TEST(ReadHeader, TheLaterOfRepeatedFieldsAndBlocksCounts)
+    {
+        SptWriter blocks = treeProperties(seedField().append(SptWriter().number(2005).number(8).number(2006).real(9)));
+        blocks.append(treeProperties(SptWriter().number(2005).number(10)));
+        const TreeFile tree = readTree(fileWith(blocks).data());
+        EXPECT_EQ(tree.mProperties.mSeed, 10);
+        EXPECT_EQ(tree.mProperties.mSize, 9.f);
     }
 
     TEST(ReadHeaderErrors, FirstTagIsNotTheFileStart)
@@ -293,17 +311,14 @@ namespace
         EXPECT_TRUE(errorFrom(fileWith(leafMaps(SptWriter(), huge))).has_value());
     }
 
-    TEST(ReadHeaderErrors, CasesTheSpecificationLeavesOpenAreRefused)
+    TEST(ReadHeaderErrors, EntriesWithoutFieldsAndNegativeCounts)
     {
         const SptWriter level = SptWriter().number(1016).number(6008).number(3).number(1017);
         const SptWriter emptyLevel = SptWriter().number(1014).number(1).number(1016).number(1017).number(1015);
         const SptWriter negativeLevels = SptWriter().number(1014).number(-1).append(level).number(1015);
         const SptWriter emptyMap = SptWriter().number(1007).number(1008);
-        const SptWriter properties = treeProperties(seedField());
 
         EXPECT_TRUE(errorFrom(fileWith(SptWriter())).has_value());
-        EXPECT_TRUE(errorFrom(fileWith(treeProperties(seedField().append(seedField())))).has_value());
-        EXPECT_TRUE(errorFrom(fileWith(SptWriter(properties).append(properties))).has_value());
         EXPECT_TRUE(errorFrom(fileWith(treeProperties(emptyLevel))).has_value());
         EXPECT_TRUE(errorFrom(fileWith(treeProperties(negativeLevels))).has_value());
         EXPECT_TRUE(errorFrom(fileWith(leafMaps(emptyMap, 1))).has_value());

@@ -70,7 +70,7 @@ namespace Spt
         LeafMapTexture = 4003,
         LeafMapOrigin = 4004,
         LeafMapSize = 4005,
-        UnusedLeafMapVector = 4006,
+        LeafMapSizeInTreeWithoutSize = 4006,
         UnusedLeafMapFloat = 4007,
 
         GeneralWindStart = 1011,
@@ -130,8 +130,8 @@ namespace Spt
         CompositeMapEnd = 10001,
         LeafQuads = 10002,
         BillboardQuads = 10003,
-        UnusedQuads = 10004,
-        UnusedCompositeMapString = 10005,
+        FrondQuads = 10004,
+        CompositeMapTexture = 10005,
         UnusedCompositeMapFlag1 = 10006,
         UnusedCompositeMapFlag2 = 10007,
 
@@ -202,10 +202,10 @@ namespace Spt
 
         GlobalCompositeMapStart = 20000,
         GlobalCompositeMapEnd = 20001,
-        UnusedGlobalMapString = 20002,
+        GlobalMapTexture = 20002,
         UnusedGlobalMapFlag1 = 20003,
         UnusedGlobalMapFlag2 = 20004,
-        UnusedGlobalMapQuad = 20005,
+        GlobalMapSelfShadowQuad = 20005,
 
         LeafRustleScale = 21000,
         LeafRockScale = 21001,

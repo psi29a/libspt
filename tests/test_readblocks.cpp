@@ -128,7 +128,7 @@ namespace
     {
         SptWriter block;
         block.number(13000).number(13002).number(1).number(13003).number(1).number(13004).number(3);
-        block.number(13005).string("BezierSpline 1 2 3").number(13006).number(4).number(13007).byte(1);
+        block.number(13005).string("BezierSpline 1 2 3 { 1 0 0 0 0 0 }").number(13006).number(4).number(13007).byte(1);
         block.number(13008).number(2);
         block.number(14000).number(14002).string("frond").number(14003).real(1).number(14004).real(2);
         block.number(14005).real(3).number(14006).real(4).number(14001);
@@ -189,35 +189,36 @@ namespace
 
     TEST(ReadBlocks, LeafLods)
     {
-        const Spt::LeafLods lods = require(readBlocks(leafLods(3)).mLeafLods);
-        EXPECT_EQ(lods.mCount, 3);
-        ASSERT_EQ(lods.mLods.size(), 1u);
-        ASSERT_EQ(lods.mLods.front().size(), 2u);
-        const Spt::LeafCard& card = lods.mLods.front().front();
+        const TreeFile tree = readBlocks(leafLods(3));
+        const std::vector<Spt::LeafCards> lods = require(tree.mLeafLods);
+        EXPECT_EQ(tree.mLod.mLeafLodCount, 3);
+        ASSERT_EQ(lods.size(), 1u);
+        ASSERT_EQ(lods.front().size(), 2u);
+        const Spt::LeafCard& card = lods.front().front();
         EXPECT_EQ(card.mColour, (std::array<std::uint8_t, 4>{ 1, 2, 3, 4 }));
         EXPECT_EQ(card.mGroup, 5);
         EXPECT_EQ(card.mShade, 6);
-        EXPECT_EQ(require(card.mNormal).mZ, 3.f);
+        EXPECT_EQ(card.mNormal.mZ, 3.f);
         EXPECT_EQ(card.mMapEntry, 7);
         EXPECT_EQ(card.mWindWeight, 0.2f);
         EXPECT_EQ(card.mWindMatrixInput, 8);
-        EXPECT_EQ(require(card.mCentre).mX, 4.f);
-        EXPECT_EQ(lods.mLods.front().back().mGroup, 9);
+        EXPECT_EQ(card.mCentre.mX, 4.f);
+        EXPECT_EQ(lods.front().back().mGroup, 9);
     }
 
     TEST(ReadBlocks, LeafLighting)
     {
-        const Spt::LeafLighting read = require(readBlocks(lighting()).mLeafLighting);
+        const Spt::LeafLighting read = readBlocks(lighting()).mLeafLighting;
         EXPECT_EQ(read.mMethod, 2);
-        EXPECT_EQ(require(read.mMaterial).front(), 1.f);
-        EXPECT_EQ(require(read.mMaterial).back(), 13.f);
+        EXPECT_EQ(read.mMaterial.front(), 1.f);
+        EXPECT_EQ(read.mMaterial.back(), 13.f);
         EXPECT_EQ(read.mDarkestLevel, 0.25f);
         EXPECT_EQ(read.mStaticMethods, 3);
     }
 
     TEST(ReadBlocks, Lod)
     {
-        const Spt::Lod read = require(readBlocks(lod()).mLod);
+        const Spt::Lod read = readBlocks(lod()).mLod;
         EXPECT_EQ(read.mChoice, 1);
         EXPECT_EQ(read.mLeafFadeWidth, 0.1f);
         EXPECT_EQ(read.mLeafFadeExponent, 2.f);
@@ -233,18 +234,29 @@ namespace
 
     TEST(ReadBlocks, CompositeMap)
     {
-        const Spt::CompositeMap map = require(readBlocks(compositeMap()).mCompositeMap);
+        const Spt::CompositeMap map = readBlocks(compositeMap()).mCompositeMap;
         ASSERT_EQ(map.mLeafQuads.size(), 2u);
         EXPECT_EQ(map.mLeafQuads.back().front().mX, 10.f);
         EXPECT_EQ(map.mLeafQuads.back().back().mY, 17.f);
         ASSERT_EQ(map.mBillboardQuads.size(), 1u);
         EXPECT_EQ(map.mBillboardQuads.front().back().mY, 7.f);
+        ASSERT_EQ(map.mFrondQuads.size(), 1u);
+        EXPECT_EQ(map.mFrondQuads.front().back().mX, 6.f);
+        EXPECT_EQ(map.mTexture, "map");
+        EXPECT_FALSE(map.mSelfShadowQuad.has_value());
+    }
+
+    TEST(ReadBlocks, GlobalCompositeMap)
+    {
+        const Spt::CompositeMap map = readBlocks(compositeMap().append(globalCompositeMap())).mCompositeMap;
+        EXPECT_EQ(map.mTexture, "global");
+        EXPECT_EQ(require(map.mSelfShadowQuad).back().mY, 8.f);
     }
 
     TEST(ReadBlocks, FlippedBillboardTextures)
     {
-        const TreeFile tree = readTree(fileWith(compositeMap()).data(), { .mFlipBillboardTextures = true });
-        const Spt::CompositeMap map = require(tree.mCompositeMap);
+        const TreeFile tree = readTree(fileWith(compositeMap()).data(), { .mFlipTextures = true });
+        const Spt::CompositeMap map = tree.mCompositeMap;
         ASSERT_EQ(map.mBillboardQuads.size(), 1u);
         EXPECT_EQ(map.mBillboardQuads.front().back().mX, 6.f);
         EXPECT_EQ(map.mBillboardQuads.front().back().mY, -7.f);
@@ -257,7 +269,7 @@ namespace
         for (const std::int32_t count : { 0, -5 })
         {
             const SptWriter block = SptWriter().number(10000).number(10002).number(count).number(10001);
-            EXPECT_TRUE(require(readBlocks(block).mCompositeMap).mLeafQuads.empty());
+            EXPECT_TRUE(readBlocks(block).mCompositeMap.mLeafQuads.empty());
         }
     }
 
@@ -281,11 +293,11 @@ namespace
 
     TEST(ReadBlocks, Fronds)
     {
-        const Spt::Fronds read = require(readBlocks(fronds()).mFronds);
+        const Spt::Fronds read = readBlocks(fronds()).mFronds;
         EXPECT_EQ(read.mLevel, 1);
         EXPECT_EQ(read.mType, 1);
         EXPECT_EQ(read.mBladeCount, 3);
-        EXPECT_EQ(require(read.mProfileCurve).mMaximum, 2.f);
+        EXPECT_EQ(read.mProfileCurve.mMaximum, 2.f);
         EXPECT_EQ(read.mHalfProfilePoints, 4);
         EXPECT_EQ(read.mEnabled, true);
         EXPECT_EQ(read.mLodCount, 5);
@@ -299,7 +311,7 @@ namespace
 
     TEST(ReadBlocks, FrondTexturesAndTheirDefaults)
     {
-        const std::vector<Spt::FrondTexture> textures = require(readBlocks(fronds()).mFronds).mTextures;
+        const std::vector<Spt::FrondTexture> textures = readBlocks(fronds()).mFronds.mTextures;
         ASSERT_EQ(textures.size(), 2u);
         EXPECT_EQ(textures.front().mTexture, "frond");
         EXPECT_EQ(textures.front().mSize, 1.f);
@@ -341,8 +353,8 @@ namespace
     TEST(ReadBlocks, SelfShadow)
     {
         const Spt::SelfShadow shadow = require(readBlocks(selfShadow()).mSelfShadow);
-        EXPECT_EQ(require(shadow.mAxisU).mX, 1.f);
-        EXPECT_EQ(require(shadow.mAxisV).mX, 4.f);
+        EXPECT_EQ(shadow.mAxisU.mX, 1.f);
+        EXPECT_EQ(shadow.mAxisV.mX, 4.f);
         EXPECT_EQ(shadow.mTexture, "shadow");
     }
 
@@ -381,6 +393,49 @@ namespace
         EXPECT_EQ(tree.mFlareSeed, 444);
         EXPECT_EQ(tree.mLeafFadeOffset, 0.f);
         EXPECT_FALSE(tree.mBranchesAboveWindLevelSway);
+    }
+
+    TEST(ReadBlocks, TheLaterOfRepeatedFieldsAndBlocksCounts)
+    {
+        SptWriter blocks = compositeMap().append(SptWriter().number(10000).append(quads(10002, 1)).number(10001));
+        blocks.append(wind()).append(SptWriter().number(11000).number(11002).number(3).number(11002).number(4));
+        blocks.number(11001).append(fronds());
+        blocks.number(13000).number(13002).number(7).number(13008).number(0).number(13001);
+        const TreeFile tree = readTree(fileWith(blocks).data(), { .mFlipTextures = true });
+        EXPECT_EQ(tree.mCompositeMap.mLeafQuads.size(), 1u);
+        ASSERT_EQ(tree.mCompositeMap.mBillboardQuads.size(), 1u);
+        EXPECT_EQ(tree.mCompositeMap.mBillboardQuads.front().back().mY, -7.f);
+        EXPECT_EQ(tree.mWindLevel, 4);
+        EXPECT_EQ(tree.mFronds.mLevel, 7);
+        EXPECT_EQ(tree.mFronds.mBladeCount, 3);
+        EXPECT_TRUE(tree.mFronds.mTextures.empty());
+    }
+
+    TEST(ReadBlocks, LeafLodCountGivesWayToTheLodBlock)
+    {
+        EXPECT_EQ(readBlocks(leafLods(3).append(lod())).mLod.mLeafLodCount, 4);
+    }
+
+    TEST(ReadBlocks, LeafLodsMayBeEmpty)
+    {
+        const SptWriter none = SptWriter().number(7000).number(2).number(7001);
+        EXPECT_TRUE(require(readBlocks(none).mLeafLods).empty());
+        const SptWriter empty = SptWriter().number(7000).number(1).number(7002).number(7003).number(7001);
+        ASSERT_EQ(require(readBlocks(empty).mLeafLods).size(), 1u);
+        EXPECT_TRUE(require(readBlocks(empty).mLeafLods).front().empty());
+    }
+
+    TEST(ReadBlocks, NegativeFrondTextureCountHasNoTextures)
+    {
+        EXPECT_TRUE(
+            readBlocks(SptWriter().number(13000).number(13008).number(-1).number(13001)).mFronds.mTextures.empty());
+    }
+
+    TEST(ReadBlocks, EntriesPerLevelOfATreeWithoutLevels)
+    {
+        const SptWriter file = headerWithLevels(0).append(textureControls(0)).append(flares(0));
+        EXPECT_EQ(readTree(file.data()).mBytesRead, file.size());
+        EXPECT_THROW(readTree(headerWithLevels(0).append(flares(1)).data()), ReadError);
     }
 
     TEST(ReadBlocks, UnknownTagStopsReading)
@@ -440,19 +495,12 @@ namespace
         expectRefused(SptWriter().number(13000).number(13008).number(huge));
     }
 
-    TEST(ReadBlocksErrors, CasesTheSpecificationLeavesOpenAreRefused)
+    TEST(ReadBlocksErrors, EntriesWithoutFieldsAndNegativeCounts)
     {
-        expectRefused(SptWriter(wind()).append(wind()));
-        expectRefused(SptWriter().number(11000).number(11002).number(1).number(11002).number(1).number(11001));
         expectRefused(SptWriter().number(9000).number(9005).number(9006).number(9001));
         expectRefused(SptWriter().number(13000).number(13008).number(1).number(14000).number(14001).number(13001));
-        expectRefused(SptWriter().number(13000).number(13008).number(-1).number(13001));
         expectRefused(SptWriter().number(7000).number(-1).number(7001));
-        expectRefused(SptWriter().number(7000).number(0).number(7001));
-        expectRefused(SptWriter().number(7000).number(1).number(7002).number(7003).number(7001));
         expectRefused(SptWriter().number(7000).number(1).number(7002).number(7004).number(7005).number(7003));
-        expectRefused(SptWriter().number(19000).number(19002).string("a").number(19002).string("b").number(19001));
-        EXPECT_THROW(readTree(headerWithLevels(0).append(textureControls(0)).data()), ReadError);
     }
 
     TEST(ReadBlocksErrors, DataEndsInsideABlock)

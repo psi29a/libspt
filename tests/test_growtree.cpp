@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "digest.hpp"
+#include "geometrydigest.hpp"
 #include "oraclefile.hpp"
 #include "require.hpp"
 #include "shippedfiles.hpp"
@@ -42,68 +43,16 @@ namespace
     using Spt::GrowthSettings;
     using Spt::Leaf;
     using Spt::Tree;
+    using SptTest::addTo;
     using SptTest::Digest;
+    using SptTest::digestOf;
+    using SptTest::digestOfCentres;
+    using SptTest::digestOfLeaves;
+    using SptTest::digestOfStrip;
     using SptTest::edit;
     using SptTest::floatFromBits;
     using SptTest::OracleCase;
     using SptTest::readOracle;
-
-    void addTo(Digest& digest, const Spt::Vector3& vector)
-    {
-        digest.add(vector.mX).add(vector.mY).add(vector.mZ);
-    }
-
-    void addTo(Digest& digest, const Spt::Vector2& vector)
-    {
-        digest.add(vector.mX).add(vector.mY);
-    }
-
-    void addTo(Digest& digest, const Spt::Colour& colour)
-    {
-        for (const std::uint8_t channel : colour)
-            digest.add(channel);
-    }
-
-    void addTo(Digest& digest, std::uint8_t value)
-    {
-        digest.add(value);
-    }
-
-    void addTo(Digest& digest, float value)
-    {
-        digest.add(value);
-    }
-
-    template <class T>
-    std::string digestOf(const std::vector<T>& values)
-    {
-        Digest digest;
-        for (const T& value : values)
-            addTo(digest, value);
-        return digest.get();
-    }
-
-    std::string digestOfStrip(const Spt::TriangleStrip& strip)
-    {
-        Digest digest;
-        for (const std::uint32_t index : strip)
-            digest.add(static_cast<std::uint16_t>(index));
-        return digest.get();
-    }
-
-    template <class Get>
-    std::string digestOfLeaves(const std::vector<Leaf>& leaves, Get&& get)
-    {
-        Digest digest;
-        for (const Leaf& leaf : leaves)
-            addTo(digest, get(leaf));
-        return digest.get();
-    }
-
-    std::string digestOfCentres(const std::vector<Leaf>& leaves)
-    {
-        return digestOfLeaves(leaves, [](const Leaf& leaf) { return leaf.mCentre; });
-    }
 
     class ShippedTrees : public SptTest::ShippedFiles
     {
@@ -415,7 +364,7 @@ namespace
             Spt::TreeFile file = read(oracle.at("file"));
             GrowthSettings settings;
             settings.mBranchDimming = std::stof(oracle.at("branch_dimming"));
-            edit(file.mLeaves).mShadingAmount = std::stof(oracle.at("leaf_dimming"));
+            file.mLeaves.mShadingAmount = std::stof(oracle.at("leaf_dimming"));
             const Tree tree = Spt::growTree(file, settings);
             EXPECT_EQ(digestOf(tree.mBranches.mColours), oracle.at("branch_colours_sha256"));
             EXPECT_EQ(digestOfLeaves(tree.mLeafLods.at(0).mLeaves, [](const Leaf& leaf) { return leaf.mColour; }),
@@ -455,7 +404,7 @@ namespace
             Spt::TreeFile file = read(oracle.at("file"));
             std::istringstream variant(oracle.at("variant"));
             for (std::string change; std::getline(variant, change, ',');)
-                setFrondField(edit(file.mFronds), change.substr(0, 5), change.substr(6));
+                setFrondField(file.mFronds, change.substr(0, 5), change.substr(6));
             GrowthSettings settings;
             settings.mGame = GetParam();
             const Tree tree = Spt::growTree(file, settings);

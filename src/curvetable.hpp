@@ -16,13 +16,22 @@
 
 namespace Spt
 {
+    enum class MissingCurve : std::uint8_t
+    {
+        ReadsAsZero,
+        IsAnError,
+    };
+
+    // A curve with one point has a table of values that aren't numbers
+    void requireUsablePoints(const std::optional<Curve>& curve, std::int32_t tag);
+
     template <class Real>
     class CurveTable
     {
     public:
         static constexpr std::size_t sSize = 500;
 
-        CurveTable(const std::optional<Curve>& curve, std::int32_t tag);
+        CurveTable(const std::optional<Curve>& curve, std::int32_t tag, MissingCurve missingCurve);
 
         float read(float x, RandomGenerator& random) const;
         float readSpread(float x, RandomGenerator& random) const;
@@ -33,6 +42,7 @@ namespace Spt
         std::size_t checkedIndex(double index) const;
 
         std::int32_t mTag;
+        MissingCurve mMissingCurve;
         float mMinimum = 0;
         float mMaximum = 0;
         float mVariance = 0;

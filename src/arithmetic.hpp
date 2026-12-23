@@ -30,6 +30,9 @@ namespace Spt
     inline constexpr float sTwoPi = 2 * sPi;
     inline constexpr float sHalfPi = sPi / 2;
 
+    // The one the x87 gives for an invalid operation
+    inline constexpr float sNotANumber = -std::numeric_limits<float>::quiet_NaN();
+
     using Matrix3 = std::array<float, 9>;
 
     inline float rounded(double value)
@@ -148,6 +151,14 @@ namespace Spt
     float interpolated(float from, float upTo, float fraction)
     {
         return rounded(Real(from) + (Real(upTo) - Real(from)) * Real(fraction));
+    }
+
+    // Corner 0 is where (1, 1) goes, corner 1 gives the u of 0 and corner 2 the v of 0
+    template <class Real>
+    Vector2 mappedInto(const Quad& quad, const Vector2& coordinates)
+    {
+        return { .mX = interpolated<Real>(quad[1].mX, quad[0].mX, coordinates.mX),
+            .mY = interpolated<Real>(quad[2].mY, quad[0].mY, coordinates.mY) };
     }
 
     inline Vector3 rowOf(const Matrix3& matrix, std::size_t row)

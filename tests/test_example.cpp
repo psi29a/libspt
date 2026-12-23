@@ -90,7 +90,7 @@ namespace
     Spt::LodChoice chooseForCamera(const LoadedTree& tree, const Spt::Vector3& position, const Spt::Vector3& camera)
     {
         constexpr bool countsBillboard = true;
-        const float level = Spt::getLodLevel(tree.mFile, position, camera, Spt::Game::Oblivion);
+        const float level = Spt::getLodLevel(tree.mFile, position, camera);
         return Spt::chooseLods(tree.mFile, level, countsBillboard, Spt::Game::Oblivion);
     }
 

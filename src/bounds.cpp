@@ -94,24 +94,29 @@ namespace Spt
     }
 
     template <class Real>
-    void addSelfShadowCoordinates(const SelfShadow& shadow, const Bounds& bounds, Geometry& geometry)
+    void addSelfShadowCoordinates(const SelfShadowMap& map, const Bounds& bounds, Geometry& geometry)
     {
-        if (!shadow.mAxisU.has_value() || !shadow.mAxisV.has_value())
-            return;
         const Vector3 centre = scaled(sum(bounds.mMaximum, bounds.mMinimum), 0.5f);
         const Real x = Real(bounds.mMaximum.mX) - Real(bounds.mMinimum.mX);
         const Real y = Real(bounds.mMaximum.mY) - Real(bounds.mMinimum.mY);
         const Real z = Real(bounds.mMaximum.mZ) - Real(bounds.mMinimum.mZ);
         const float reach = approximateSquareRoot(rounded((y * y + x * x) + z * z)) * 0.5f;
-        const ShadowAxis<Real> axisU(*shadow.mAxisU, centre, reach);
-        const ShadowAxis<Real> axisV(*shadow.mAxisV, centre, reach);
+        const ShadowAxis<Real> axisU(map.mShadow.mAxisU, centre, reach);
+        const ShadowAxis<Real> axisV(map.mShadow.mAxisV, centre, reach);
         geometry.mSelfShadowCoordinates.reserve(geometry.mPositions.size());
         for (const Vector3& position : geometry.mPositions)
-            geometry.mSelfShadowCoordinates.push_back({ .mX = axisU.locate(position), .mY = axisV.locate(position) });
+        {
+            Vector2 coordinates{ .mX = axisU.locate(position), .mY = axisV.locate(position) };
+            if (map.mQuad.has_value())
+                coordinates = mappedInto<Real>(*map.mQuad, coordinates);
+            if (map.mIsFlipped)
+                coordinates.mY = -coordinates.mY;
+            geometry.mSelfShadowCoordinates.push_back(coordinates);
+        }
     }
 
     template Bounds findBounds(const Tree&, const LeafMaps<float>&);
     template Bounds findBounds(const Tree&, const LeafMaps<double>&);
-    template void addSelfShadowCoordinates<float>(const SelfShadow&, const Bounds&, Geometry&);
-    template void addSelfShadowCoordinates<double>(const SelfShadow&, const Bounds&, Geometry&);
+    template void addSelfShadowCoordinates<float>(const SelfShadowMap&, const Bounds&, Geometry&);
+    template void addSelfShadowCoordinates<double>(const SelfShadowMap&, const Bounds&, Geometry&);
 }

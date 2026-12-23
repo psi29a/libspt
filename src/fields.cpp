@@ -31,10 +31,12 @@ namespace Spt
             reader.fail(std::format("expected tag {}, found {}", expected, tag), tagOffset);
     }
 
-    std::size_t readListEntryCount(ByteReader& reader)
+    std::size_t readListEntryCount(ByteReader& reader, NegativeCount negativeCount)
     {
         const std::size_t countOffset = reader.getOffset();
         const std::int32_t count = reader.readInt();
+        if (count < 0 && negativeCount == NegativeCount::IsNone)
+            return 0;
         if (count < 0)
             reader.fail(std::format("negative count {}", count), countOffset);
         const auto entries = static_cast<std::size_t>(count);

@@ -27,10 +27,8 @@ namespace Spt
         WindState makeState(const GeneralWind& wind)
         {
             WindState state;
-            if (wind.mSettings.has_value())
-                state.mSettings = *wind.mSettings;
-            if (wind.mStrength.has_value())
-                state.mStrength = *wind.mStrength;
+            state.mSettings = wind.mSettings;
+            state.mStrength = wind.mStrength;
             state.mRates = ratesOf<Real>(state.mStrength, state.mSettings);
             return state;
         }
@@ -69,8 +67,7 @@ namespace Spt
 
     WindState makeWindState(const TreeFile& file, Game game)
     {
-        const GeneralWind wind = file.mWind.value_or(GeneralWind());
-        return game == Game::Fallout3 ? makeState<float>(wind) : makeState<double>(wind);
+        return game == Game::Fallout3 ? makeState<float>(file.mWind) : makeState<double>(file.mWind);
     }
 
     void setWindStrength(WindState& wind, float strength, float time, Game game, std::optional<float> previousStrength,

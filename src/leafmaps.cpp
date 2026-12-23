@@ -5,9 +5,7 @@
 #include "leafmaps.hpp"
 
 #include "arithmetic.hpp"
-#include "levelvalues.hpp"
 #include "randomgenerator.hpp"
-#include "tags.hpp"
 
 #include <spt/growtherror.hpp>
 #include <spt/treefile.hpp>
@@ -24,27 +22,26 @@ namespace Spt
 {
     template <class Real>
     LeafMaps<Real>::LeafMaps(const TreeFile& file)
+        : mMaps(file.mLeaves.mMaps)
+        , mBlossomStart(file.mLeaves.mBlossomStart)
+        , mBlossomShare(file.mLeaves.mBlossomShare)
     {
-        if (!file.mLeaves.has_value())
-            return;
-        const float size = require(require(file.mProperties, TreePropertiesStart).mSize, Size);
-        mMaps = file.mLeaves->mMaps;
-        mBlossomStart = file.mLeaves->mBlossomStart;
-        mBlossomShare = file.mLeaves->mBlossomShare;
+        const float size = file.mProperties.mSize;
         for (const LeafMap& map : mMaps)
         {
             const auto entry = static_cast<std::int32_t>(2 * mSizes.size());
             std::vector<std::int32_t>& entries = map.mIsBlossom ? mBlossomEntries : mLeafEntries;
             entries.insert(entries.end(), { entry, entry + 1 });
-            mSizes.push_back({ .mX = map.mSize.mX * size, .mY = map.mSize.mY * size });
+            mSizes.push_back(size <= 0 ? map.mSizeInTreeWithoutSize
+                                       : Vector2{ .mX = map.mSize.mX * size, .mY = map.mSize.mY * size });
         }
     }
 
     template <class Real>
     std::optional<std::int32_t> LeafMaps<Real>::pickEntry(float blossomX, RandomGenerator& random) const
     {
-        const bool isBlossom = !mBlossomEntries.empty() && require(mBlossomStart, BlossomStart) < blossomX
-            && random.drawBetween(0, 1) <= require(mBlossomShare, BlossomShare);
+        const bool isBlossom
+            = !mBlossomEntries.empty() && mBlossomStart < blossomX && random.drawBetween(0, 1) <= mBlossomShare;
         const std::vector<std::int32_t>& entries = isBlossom ? mBlossomEntries : mLeafEntries;
         if (entries.empty())
             return std::nullopt;
@@ -123,14 +120,18 @@ namespace Spt
     {
         constexpr Quad wholeTexture{ Vector2{ .mX = 0, .mY = 1 }, { .mX = 1, .mY = 1 }, { .mX = 1, .mY = 0 },
             { .mX = 0, .mY = 0 } };
-        const bool hasQuads = file.mCompositeMap.has_value() && file.mCompositeMap->mLeafQuads.size() >= mMaps.size();
+        const std::vector<Quad>& quads = file.mCompositeMap.mLeafQuads;
+        constexpr std::size_t tooManyForOneMap = 3;
+        if (mMaps.size() == 1 && quads.size() >= tooManyForOneMap)
+            throw GrowthError("the tree has a single leaf map, but texture coordinates for more");
         std::vector<Quad> coordinates;
         coordinates.reserve(getEntryCount());
         for (std::size_t map = 0; map < mMaps.size(); ++map)
         {
-            const Quad quad = hasQuads ? file.mCompositeMap->mLeafQuads[map] : wholeTexture;
+            const bool hasQuad = map < quads.size();
+            const Quad quad = hasQuad ? quads[map] : wholeTexture;
             Quad mirrored = quad;
-            if (hasQuads)
+            if (hasQuad)
             {
                 std::swap(mirrored[0].mX, mirrored[1].mX);
                 std::swap(mirrored[2].mX, mirrored[3].mX);

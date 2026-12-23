@@ -8,6 +8,7 @@
 #include "branch.hpp"
 #include "branchgeometry.hpp"
 #include "colour.hpp"
+#include "curvetable.hpp"
 #include "flareshape.hpp"
 #include "levelvalues.hpp"
 #include "randomgenerator.hpp"
@@ -33,10 +34,26 @@ namespace Spt
         const std::vector<Level>& getLevels(const TreeFile& file)
         {
             constexpr std::size_t mostLevels = 32;
-            const std::vector<Level>& levels = require(file.mProperties, TreePropertiesStart).mLevels;
+            const std::vector<Level>& levels = file.mProperties.mLevels;
             if (levels.size() < 2 || levels.size() > mostLevels)
                 throw GrowthError("a tree needs a trunk, a leaf level and at most 30 levels between them");
             return levels;
+        }
+
+        void requireUsableCurves(const TreeFile& file)
+        {
+            for (const Level& level : file.mProperties.mLevels)
+            {
+                requireUsablePoints(level.mDisturbanceCurve, DisturbanceCurve);
+                requireUsablePoints(level.mGravityCurve, GravityCurve);
+                requireUsablePoints(level.mFlexibilityCurve, FlexibilityCurve);
+                requireUsablePoints(level.mFlexibilityProfileCurve, FlexibilityProfileCurve);
+                requireUsablePoints(level.mLengthCurve, LengthCurve);
+                requireUsablePoints(level.mRadiusCurve, RadiusCurve);
+                requireUsablePoints(level.mRadiusProfileCurve, RadiusProfileCurve);
+                requireUsablePoints(level.mStartAngleCurve, StartAngleCurve);
+                requireUsablePoints(level.mGravityProfileCurve, GravityProfileCurve);
+            }
         }
 
         template <class Real>
@@ -102,8 +119,9 @@ namespace Spt
     template <class Real>
     void Growth<Real>::grow()
     {
-        const float size = require(require(mFile.mProperties, TreePropertiesStart).mSize, Size);
-        const float variance = require(require(mFile.mProperties, TreePropertiesStart).mSizeVariance, SizeVariance);
+        requireUsableCurves(mFile);
+        const float size = mFile.mProperties.mSize;
+        const float variance = mFile.mProperties.mSizeVariance;
         mRandom.seed(mSeed);
         mSize = mRandom.drawBetween(size - variance, size + variance);
         mRandom.seed(mSeed);
@@ -116,8 +134,7 @@ namespace Spt
     template <class Real>
     bool Growth<Real>::isFrondLevel(std::size_t level) const
     {
-        return mFile.mFronds.has_value() && mFile.mFronds->mEnabled.value_or(false)
-            && std::cmp_greater_equal(level, require(mFile.mFronds->mLevel, FrondLevel));
+        return mFile.mFronds.mEnabled && std::cmp_greater_equal(level, mFile.mFronds.mLevel);
     }
 
     template <class Real>
@@ -137,8 +154,11 @@ namespace Spt
     void Growth<Real>::growBranch(const BranchStart& start)
     {
         const BranchLevel<Real>& level = mLevels[start.mLevel];
+        if (level.mSegmentsAround < 0)
+            throw GrowthError("a branch level has a negative number of segments around");
         const std::size_t ringSize = static_cast<std::size_t>(level.mSegmentsAround) + 1;
-        const std::size_t sectionCount = static_cast<std::size_t>(level.mSegmentsAlong) + 1;
+        const std::size_t sectionCount
+            = level.mSegmentsAlong > 0 ? static_cast<std::size_t>(level.mSegmentsAlong) + 1 : 0;
         const std::size_t free = mSettings.mLimits.mVertices - mGeometry.mPositions.size();
         if (sectionCount > free / ringSize || mBranches.size() >= mSettings.mLimits.mVertices)
             throw GrowthError("the tree has more vertices than the limit");
@@ -176,6 +196,8 @@ namespace Spt
             }
             mBranches.push_back(std::move(branch));
         }
+        if (mBranches[index].mSections.empty())
+            return;
         if (mBranches[index].mIsFrond)
             addGuide(index);
 
@@ -213,6 +235,8 @@ namespace Spt
         frame = multiplied<Real>(
             turn(sineCosineOfDegrees(startSpread2 + startAngle), sineCosineOfDegrees(startSpread1)), frame);
 
+        if (level.mSegmentsAlong <= 0)
+            return;
         const auto segments = static_cast<std::size_t>(level.mSegmentsAlong);
         for (std::size_t i = 0; i <= segments; ++i)
         {
@@ -248,18 +272,16 @@ namespace Spt
     }
 
     template <class Real>
-    typename Growth<Real>::PlaceOnBranch Growth<Real>::findPlace(
-        const Branch& branch, float position, std::size_t& section) const
+    typename Growth<Real>::PlaceOnBranch Growth<Real>::findPlace(const Branch& branch, float position) const
     {
         const float distance = position * branch.mLength;
-        std::optional<std::size_t> found;
-        for (std::size_t i = 1; i < branch.mSections.size() && !found.has_value(); ++i)
-            if (branch.mSections[i].mDistance > distance)
-                found = i - 1;
-        section = found.value_or(sIsFallout3<Real> ? section : 0);
-
-        const CrossSection& before = branch.mSections[section];
-        const CrossSection& after = branch.mSections[section + 1];
+        std::size_t next = 1;
+        while (next < branch.mSections.size() && !(branch.mSections[next].mDistance > distance))
+            ++next;
+        if (next == branch.mSections.size())
+            next = 1;
+        const CrossSection& before = branch.mSections[next - 1];
+        const CrossSection& after = branch.mSections[next];
         const float fraction
             = rounded((Real(distance) - Real(before.mDistance)) / (Real(after.mDistance) - Real(before.mDistance)));
         const bool usesSectionWeights
@@ -283,6 +305,12 @@ namespace Spt
                 return 1;
             return rounded((Real(position) - Real(first)) / (Real(last) - Real(first)));
         }
+
+        template <class Real>
+        float leafDistance(float length, std::int32_t segmentsAlong)
+        {
+            return rounded(std::max(static_cast<Real>(0.01), Real(length) / static_cast<Real>(segmentsAlong)));
+        }
     }
 
     template <class Real>
@@ -301,7 +329,6 @@ namespace Spt
         const float last = level.mLastChildPosition;
         const auto along = [&](float share) { return rounded((Real(last) - Real(first)) * Real(share) + Real(first)); };
         std::int32_t seed = mBranches[branchIndex].mStart.mSeed;
-        std::size_t section = 0;
         for (std::int32_t i = 0; i < count; ++i)
         {
             const Branch& parent = mBranches[branchIndex];
@@ -312,7 +339,7 @@ namespace Spt
             mRandom.seed(seed);
             mRandom.drawBetween(0, 100);
 
-            const PlaceOnBranch place = findPlace(parent, position, section);
+            const PlaceOnBranch place = findPlace(parent, position);
             BranchStart start;
             start.mLevel = parent.mStart.mLevel + 1;
             start.mSeed = seed;
@@ -342,13 +369,12 @@ namespace Spt
             throw GrowthError("the tree tries more leaves than the limit");
         mTriedLeafCount += static_cast<std::size_t>(count);
         const std::size_t firstLeafOfBranch = mLeaves.size();
-        std::size_t section = 0;
         for (std::int32_t i = 0; i < count; ++i)
-            growLeaf(branchIndex, firstLeafOfBranch, section);
+            growLeaf(branchIndex, firstLeafOfBranch);
     }
 
     template <class Real>
-    void Growth<Real>::growLeaf(std::size_t branchIndex, std::size_t firstLeafOfBranch, std::size_t& section)
+    void Growth<Real>::growLeaf(std::size_t branchIndex, std::size_t firstLeafOfBranch)
     {
         const Branch& branch = mBranches[branchIndex];
         const BranchLevel<Real>& level = mLevels[branch.mStart.mLevel];
@@ -356,18 +382,14 @@ namespace Spt
         const float x = positionOnLevel(level, position);
         const float reading = mLeafLevel.mDistance.read(x, mRandom);
         const float rotation = mRandom.drawBetween(-180, 180);
-        if (!mFile.mLeaves.has_value())
-            return;
-        const LeafData& leaves = *mFile.mLeaves;
 
-        const bool usesOwnX = require(leaves.mOrientationLevelsUp, OrientationLevelsUp) != 0;
+        const bool usesOwnX = mFile.mLeaves.mOrientationLevelsUp != 0;
         const std::optional<std::int32_t> mapEntry = mLeafMaps.pickEntry(usesOwnX ? x : branch.mStart.mX, mRandom);
         if (!mapEntry.has_value())
             return;
 
-        const PlaceOnBranch place = findPlace(branch, position, section);
-        const float distance = rounded(
-            std::max(Real(reading * mSize) / static_cast<Real>(mLeafLevel.mSegmentsAlong), static_cast<Real>(0.01)));
+        const PlaceOnBranch place = findPlace(branch, position);
+        const float distance = leafDistance<Real>(reading * mSize, mLeafLevel.mSegmentsAlong);
         const SineCosine tilt = sineCosineOfDegrees(60);
         const Matrix3 tilted{ tilt.mCosine, 0, -tilt.mSine, 0, 1, 0, tilt.mSine, 0, tilt.mCosine };
         const Matrix3 frame = multiplied<Real>(tilted,
@@ -398,11 +420,10 @@ namespace Spt
     {
         constexpr std::int32_t againstSameBranch = 1;
         constexpr std::int32_t againstAll = 2;
-        const std::int32_t test = require(require(mFile.mLeaves, LeafDataStart).mCollisionTest, CollisionTest);
+        const std::int32_t test = mFile.mLeaves.mCollisionTest;
         if (test != againstSameBranch && test != againstAll)
             return false;
-        const float reach = require(require(mFile.mLeaves, LeafDataStart).mCollisionReach, CollisionReach)
-            * mLeafMaps.getLargerSize(mapEntry);
+        const float reach = mFile.mLeaves.mCollisionReach * mLeafMaps.getLargerSize(mapEntry);
         const auto isNear = [&](float other, float own) {
             return Real(other) - Real(reach) < Real(own) && Real(own) < Real(other) + Real(reach);
         };
@@ -417,11 +438,11 @@ namespace Spt
     template <class Real>
     float Growth<Real>::shadeOf(const Branch& branch, float x) const
     {
-        if (!require(require(mFile.mLeaves, LeafDataStart).mShadeByDepth, ShadeByDepth))
+        if (!mFile.mLeaves.mShadeByDepth)
             return 1;
         const float depth = depthAt(branch.mStart, x);
         const float cubed = rounded(Real(depth) * Real(depth) * Real(depth));
-        const float lightest = 1 - require(require(mFile.mLeaves, LeafDataStart).mShadingAmount, ShadingAmount);
+        const float lightest = 1 - mFile.mLeaves.mShadingAmount;
         return rounded(Real(cubed) + Real(lightest) * (Real(1) - Real(cubed)));
     }
 
@@ -429,8 +450,7 @@ namespace Spt
     Vector3 Growth<Real>::leafNormal(
         std::size_t branchIndex, const Vector3& centre, const Vector3& place, float variance) const
     {
-        const std::int32_t levelsUp
-            = require(require(mFile.mLeaves, LeafDataStart).mOrientationLevelsUp, OrientationLevelsUp);
+        const std::int32_t levelsUp = mFile.mLeaves.mOrientationLevelsUp;
         std::size_t origin = branchIndex;
         for (std::int32_t i = 0; i < levelsUp; ++i)
         {
@@ -458,7 +478,7 @@ namespace Spt
         for (std::size_t i = 1; i < branch.mSections.size(); ++i)
             guide.mLength
                 += approximateDistance<Real>(branch.mSections[i - 1].mPosition, branch.mSections[i].mPosition);
-        const std::vector<FrondTexture>& textures = require(mFile.mFronds, FrondsStart).mTextures;
+        const std::vector<FrondTexture>& textures = mFile.mFronds.mTextures;
         if (textures.empty())
         {
             guide.mSize = guide.mLength * 0.5f;
@@ -466,7 +486,8 @@ namespace Spt
         else
         {
             const auto number = static_cast<std::size_t>(std::max(truncated(mRandom.drawBetween(0, 100000)), 0));
-            const FrondTexture& texture = textures[number % textures.size()];
+            guide.mTexture = number % textures.size();
+            const FrondTexture& texture = textures[guide.mTexture];
             guide.mSize = rounded(Real(texture.mSize) * Real(guide.mLength) * Real(0.5));
             guide.mSize = texture.mSizeFactor * guide.mSize;
             guide.mOffset = mRandom.drawBetween(texture.mLowestOffset, texture.mHighestOffset);

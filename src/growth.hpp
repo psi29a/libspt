@@ -53,11 +53,11 @@ namespace Spt
         void growSections(Branch& branch);
         void growChildBranches(std::size_t branchIndex, std::int32_t count);
         void growLeaves(std::size_t branchIndex, std::int32_t count);
-        void growLeaf(std::size_t branchIndex, std::size_t firstLeafOfBranch, std::size_t& section);
+        void growLeaf(std::size_t branchIndex, std::size_t firstLeafOfBranch);
         std::int32_t countChildren(const Branch& branch) const;
         void addGuide(std::size_t branchIndex);
 
-        PlaceOnBranch findPlace(const Branch& branch, float position, std::size_t& section) const;
+        PlaceOnBranch findPlace(const Branch& branch, float position) const;
         bool collides(const Vector3& centre, std::int32_t mapEntry, std::size_t firstLeafOfBranch) const;
         float shadeOf(const Branch& branch, float x) const;
         float depthAt(const BranchStart& branch, float x) const;

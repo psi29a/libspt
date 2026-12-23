@@ -57,7 +57,7 @@ namespace SptTest
     Spt::TreeFile makeSampleTree()
     {
         Spt::TreeFile file;
-        Spt::TreeProperties& properties = file.mProperties.emplace();
+        Spt::TreeProperties& properties = file.mProperties;
         properties.mFarLodDistance = 1000;
         properties.mNearLodDistance = 100;
         properties.mSeed = 4321;
@@ -66,7 +66,7 @@ namespace SptTest
         properties.mLevels = { makeLevel(1, 0.04f, 6, 9), makeLevel(0.4f, 0.02f, 4, 12), makeLevel(0.02f, 0, 1, 0) };
         properties.mLevels.front().mStartAngleCurve = makeConstant(0);
 
-        Spt::LeafData& leaves = file.mLeaves.emplace();
+        Spt::LeafData& leaves = file.mLeaves;
         leaves.mBlossomStart = 0.5f;
         leaves.mOrientationLevelsUp = 1;
         leaves.mBlossomShare = 0.5f;
@@ -77,17 +77,17 @@ namespace SptTest
         leaves.mMaps.resize(2);
         leaves.mMaps.back().mIsBlossom = true;
 
-        Spt::GeneralWind& wind = file.mWind.emplace();
-        wind.mSettings = Spt::Vector2{ .mX = 0.1f, .mY = 0.5f };
+        Spt::GeneralWind& wind = file.mWind;
+        wind.mSettings = { .mX = 0.1f, .mY = 0.5f };
         wind.mStrength = 0.3f;
 
-        Spt::LeafLighting& lighting = file.mLeafLighting.emplace();
+        Spt::LeafLighting& lighting = file.mLeafLighting;
         lighting.mMethod = 0;
-        lighting.mMaterial = std::array<float, 13>{ 1, 1, 1, 0.5f, 0.5f, 0.5f };
+        lighting.mMaterial = { 1, 1, 1, 0.5f, 0.5f, 0.5f };
         lighting.mDarkestLevel = 0.4f;
         lighting.mStaticMethods = 1;
 
-        Spt::Lod& lod = file.mLod.emplace();
+        Spt::Lod& lod = file.mLod;
         lod.mChoice = 1;
         lod.mLeafFadeWidth = 0.1f;
         lod.mLeafFadeExponent = 1;
@@ -99,7 +99,7 @@ namespace SptTest
         lod.mBranchRandomness = 0.2f;
         lod.mBigBranchMargin = 0.1f;
 
-        Spt::Fronds& fronds = file.mFronds.emplace();
+        Spt::Fronds& fronds = file.mFronds;
         fronds.mEnabled = false;
         fronds.mLevel = 1;
         fronds.mType = 1;

@@ -41,8 +41,8 @@ namespace Spt
         std::vector<Vector2> mSizes;
         std::vector<std::int32_t> mLeafEntries;
         std::vector<std::int32_t> mBlossomEntries;
-        std::optional<float> mBlossomStart;
-        std::optional<float> mBlossomShare;
+        float mBlossomStart;
+        float mBlossomShare;
     };
 
     extern template class LeafMaps<float>;

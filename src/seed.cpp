@@ -5,9 +5,7 @@
 #include "seed.hpp"
 
 #include "arithmetic.hpp"
-#include "levelvalues.hpp"
 #include "randomgenerator.hpp"
-#include "tags.hpp"
 
 #include <spt/growtherror.hpp>
 #include <spt/growtree.hpp>
@@ -20,11 +18,16 @@ namespace Spt
 {
     std::int32_t chooseSeed(const TreeFile& file, const GrowthSettings& settings)
     {
+        constexpr std::int32_t refusedFileSeed = -1;
         std::int32_t seed = settings.mSeed;
         if (seed == sFileSeed)
-            seed = require(require(file.mProperties, TreePropertiesStart).mSeed, Seed);
-        if (seed == sFileSeed)
-            throw GrowthError("the file keeps the seed in use, so growth needs one in its settings");
+        {
+            seed = file.mProperties.mSeed;
+            if (seed == refusedFileSeed)
+                throw GrowthError("the file has seed -1");
+            if (seed == sFileSeed)
+                seed = TreeProperties::sStartingSeed;
+        }
         if (seed != sPickSeed)
             return seed;
         const auto time = std::chrono::system_clock::now().time_since_epoch();

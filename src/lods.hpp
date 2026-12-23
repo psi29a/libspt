@@ -22,7 +22,7 @@ namespace Spt
     // The items each LOD keeps, in the order of their strips
     using KeptItems = std::vector<std::vector<std::size_t>>;
 
-    std::size_t checkedLodCount(std::int32_t count);
+    std::size_t checkedLodCount(std::int32_t count, std::int32_t fewest);
 
     template <class Real>
     float getLeafSizeFactor(const Lod& lod, std::size_t index)

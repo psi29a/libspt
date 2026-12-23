@@ -43,6 +43,7 @@ namespace Spt
         std::int32_t mSeed = sFileSeed;
         std::int32_t mLeafGroupCount = 3;
         float mBranchDimming = 0;
+        bool mFlipTextures = false;
         std::vector<Light> mStaticLights;
         GrowthLimits mLimits;
     };

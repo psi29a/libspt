@@ -27,7 +27,7 @@ namespace Spt
         std::vector<DrawnLod> mLeaves;
     };
 
-    float getLodLevel(const TreeFile& file, const Vector3& tree, const Vector3& camera, Game game);
+    float getLodLevel(const TreeFile& file, const Vector3& tree, const Vector3& camera);
 
     LodChoice chooseLods(const TreeFile& file, float lodLevel, bool countsBillboard, Game game);
 }
