@@ -11,7 +11,7 @@ comes out.
 | Headers | `spt/` | `spt/games/` |
 | What it is | what SpeedTree's own runtime does: read a `.spt` file, grow the tree, choose LODs, move it by wind | what Oblivion and Fallout 3 do around that: seeds, size, texture folders, leaf meshes, wind over time, physics, distant trees |
 | Needed | always | only to show trees as these games do |
-| Pages | [reading.md](reading.md), [growing.md](growing.md) | [games.md](games.md), [distant-trees.md](distant-trees.md) |
+| Pages | [reading.md](reading.md), [growing.md](growing.md) | [games.md](games.md), [lighting.md](lighting.md), [distant-trees.md](distant-trees.md) |
 
 The games' part uses SpeedTree's part, never the other way round. A test checks
 that (`tests/test_boundary.cpp`). Both are in the namespace `Spt` and in the one
@@ -42,6 +42,7 @@ Spt::Tree growAsInFile(std::span<const std::byte> bytes)
 | [reading.md](reading.md) | `readTree`: from bytes to a `TreeFile` |
 | [growing.md](growing.md) | `growTree`: from a `TreeFile` to geometry, LODs and bounds |
 | [games.md](games.md) | the games' part: setup before growth, texture paths, leaf meshes, wind over time and physics shapes |
+| [lighting.md](lighting.md) | how the games light branches, leaves and fronds, to test shaders against, and how Skyrim's leaves sway |
 | [distant-trees.md](distant-trees.md) | Fallout 3's and Skyrim's files, and Oblivion's `.lod` files and billboards |
 | [research-todo.md](research-todo.md) | What the specification still has to answer |
 
@@ -122,6 +123,7 @@ Spt::LodChoice chooseForCamera(const LoadedTree& tree, const Spt::Vector3& posit
   branches*, *Drawing leaves*);
 - moving vertices by the wind matrices, and the rock and rustle of leaves; libspt
   gives the matrices, amounts and times of each frame ([games.md](games.md));
+- lighting, on the GPU; libspt has the games' formulas ([lighting.md](lighting.md));
 - drawing distant trees; libspt gives the corners, the light, and Oblivion's fade
   ([distant-trees.md](distant-trees.md));
 - physics; libspt gives the shapes ([games.md](games.md)).
@@ -146,10 +148,12 @@ games, to the bit. That is checked against what the games' own code gave
 One thing isn't exact in play. The games' loading threads compute at 53 bits, as libspt does for Oblivion. A tree
 that Oblivion grows on its main thread is computed at 24 bits, and can then have a few vertices or leaves
 more or less. libspt always grows the first. The LOD level and the wind, which always run on
-that thread, are at 24 bits here too.
+that thread, are at 24 bits here too. The tests check the counts: 28 of the 149 files differ
+in Oblivion, one in Fallout 3.
 
 The placed corners of distant trees, and the light, fog and fade of Oblivion's
-billboards, match the games' within single-precision rounding, not to the bit.
+billboards, match the games' within single-precision rounding, not to the bit. The tree
+lighting matches their shaders to 0.000002, and leaves to 0.0001. Skyrim's leaves are within 0.0002 units.
 
 For New Vegas, use `Game::Fallout3`; that is an assumption, since its code is encrypted
 by its copy protection and can't be studied.

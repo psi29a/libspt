@@ -83,6 +83,10 @@ has no mipmap bias.
 `getDistantTreeFogAmount` gives the share of the fog colour in Fallout 3. The distance is the
 length of the vertex's clip-space *x*, *y* and *z*, and `fogEnd` and `fogStart` must differ.
 
+`shadeDistantTree` is the pixel shader's work: light times texture, then fog. In water, Fallout 3
+reflects distant trees as flat shapes on all but its highest quality setting.
+`shadeDistantTreeSilhouette` does that: it uses only the texture's alpha.
+
 ### Skyrim
 
 Both editions of Skyrim have the same two files under other names
@@ -193,7 +197,7 @@ ColourWithAlpha shadeBillboard(
 ### What the engine does
 
 - Blend the result by its alpha, and leave out pixels of alpha 0.
-- Give the texture a mipmap bias of −0.75 (`fLODTreeMipMapLODBias`).
+- Give the texture a mipmap bias of `sBillboardMipmapBias` (−0.75, `fLODTreeMipMapLODBias`).
 - Show and hide billboards by whole cells, where `showsBillboards` says so. With the
   default settings that is from 3 to 17 cells from the centre cell, along *x* or *y*,
   whichever is more. Nearer cells have the grown trees, and nothing fades from one to
@@ -241,4 +245,5 @@ While a tree that is visible when distant still loads, Oblivion shows its
 billboard in its place, lit like an ordinary object. It has the reference's rotation
 and doesn't turn with the camera. There is none behind a loading screen. Its alpha test is another
 one: keep alpha, of 255, greater than `sStandInBillboardKeepsAlphaAbove`
-(84), and blend nothing.
+(84), and blend nothing. Its mipmap bias is `sStandInBillboardMipmapBias` (−0.25), and only while no
+nearby lamp lights it.
