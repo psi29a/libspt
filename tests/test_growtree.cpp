@@ -141,6 +141,19 @@ namespace
         }
     }
 
+    // How the games' main thread grows a tree, which libspt doesn't follow (docs/library/README.md)
+    TEST_P(BothGames, CountsOnTheMainThread)
+    {
+        for (const OracleCase& oracle : readOracle(pick("spt-main-thread-growth", "spt-fo3-main-thread-growth")))
+        {
+            SCOPED_TRACE(oracle.at("file"));
+            const Tree& tree = grownFor(oracle);
+            const bool hasSameCounts = std::to_string(tree.mBranches.mPositions.size()) == oracle.at("vertices")
+                && std::to_string(tree.mLeafLods.at(0).mLeaves.size()) == oracle.at("leaves");
+            EXPECT_EQ(hasSameCounts, oracle.at("same_counts_at_53_bits") == "1");
+        }
+    }
+
     TEST_P(BothGames, Bounds)
     {
         for (const OracleCase& oracle : readOracle(pick("spt-bounds", "spt-fo3-growth")))
