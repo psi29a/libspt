@@ -7,6 +7,7 @@
 #include "sptwriter.hpp"
 
 #include <spt/games/distantbillboards.hpp>
+#include <spt/games/shading.hpp>
 #include <spt/treefile.hpp>
 
 #include <gtest/gtest.h>
@@ -278,5 +279,21 @@ namespace
             EXPECT_EQ(fade.mStart, number(oracle, "start"));
             EXPECT_EQ(fade.mLength, number(oracle, "length"));
         }
+    }
+
+    TEST(DistantBillboards, MipmapBiases)
+    {
+        std::size_t compared = 0;
+        for (const SptTest::OracleCase& oracle : SptTest::readOracle("spt-billboard-mipmap-bias"))
+        {
+            // The other rows have settings that no game ships
+            if (SptTest::number(oracle, "lod_tree_bias") != -0.75f)
+                continue;
+            const float bias = oracle.at("what") == "distant billboards" ? Spt::sBillboardMipmapBias
+                                                                         : Spt::sStandInBillboardMipmapBias;
+            EXPECT_EQ(bias, SptTest::number(oracle, "bias_while_drawn")) << oracle.at("what");
+            ++compared;
+        }
+        EXPECT_GT(compared, 0u);
     }
 }

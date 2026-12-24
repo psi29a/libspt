@@ -5,6 +5,7 @@
 #ifndef LIBSPT_GAMES_DISTANTTREES_HPP
 #define LIBSPT_GAMES_DISTANTTREES_HPP
 
+#include <spt/games/shading.hpp>
 #include <spt/games/sunlight.hpp>
 #include <spt/readtree.hpp> // IWYU pragma: export
 #include <spt/treefile.hpp>
@@ -78,6 +79,11 @@ namespace Spt
     inline constexpr std::uint8_t sCrossedQuadsKeepAlphaAbove = 128;
 
     float getDistantTreeFogAmount(float distance, float fogStart, float fogEnd, float fogPower);
+
+    ColourWithAlpha shadeDistantTree(
+        const ColourWithAlpha& texel, const Vector3& light, const Vector3& fogColour, float fogAmount);
+    ColourWithAlpha shadeDistantTreeSilhouette(
+        float textureAlpha, const Vector3& light, const Vector3& fogColour, float fogAmount);
 }
 
 #endif

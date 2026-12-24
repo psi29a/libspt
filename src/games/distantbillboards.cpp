@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <spt/games/distantbillboards.hpp>
+#include <spt/games/shading.hpp>
 #include <spt/games/sunlight.hpp>
 #include <spt/treefile.hpp>
 

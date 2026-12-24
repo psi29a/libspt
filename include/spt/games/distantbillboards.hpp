@@ -5,6 +5,7 @@
 #ifndef LIBSPT_GAMES_DISTANTBILLBOARDS_HPP
 #define LIBSPT_GAMES_DISTANTBILLBOARDS_HPP
 
+#include <spt/games/shading.hpp>
 #include <spt/games/sunlight.hpp>
 #include <spt/readtree.hpp> // IWYU pragma: export
 #include <spt/treefile.hpp>
@@ -62,12 +63,6 @@ namespace Spt
     bool showsBillboards(std::int32_t cellsFromCentreX, std::int32_t cellsFromCentreY, bool worldspaceHasParent,
         const DistantGridSettings& settings = {});
 
-    struct FogRange
-    {
-        float mStart = 0;
-        float mEnd = 0;
-    };
-
     struct FadeRange
     {
         float mStart = 0;
@@ -77,14 +72,11 @@ namespace Spt
     FadeRange getBillboardFadeRange(
         const DistantGridSettings& settings = {}, const std::optional<FogRange>& fog = std::nullopt);
 
-    struct ColourWithAlpha
-    {
-        Vector3 mColour;
-        float mAlpha = 0;
-    };
-
     inline constexpr float sBillboardKeepsAlphaAbove = 0.45f;
+    inline constexpr float sBillboardMipmapBias = -0.75f;
+
     inline constexpr std::uint8_t sStandInBillboardKeepsAlphaAbove = 84;
+    inline constexpr float sStandInBillboardMipmapBias = -0.25f;
 
     ColourWithAlpha shadeBillboard(
         const ColourWithAlpha& texel, const Vector3& light, const Vector3& fogColour, float fogAmount, float fade);

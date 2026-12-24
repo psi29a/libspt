@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <spt/games/distanttrees.hpp>
+#include <spt/games/shading.hpp>
 #include <spt/games/sunlight.hpp>
 #include <spt/treefile.hpp>
 
@@ -160,5 +161,18 @@ namespace Spt
     float getDistantTreeFogAmount(float distance, float fogStart, float fogEnd, float fogPower)
     {
         return std::pow(1 - std::clamp((fogEnd - distance) / (fogEnd - fogStart), 0.f, 1.f), fogPower);
+    }
+
+    ColourWithAlpha shadeDistantTree(
+        const ColourWithAlpha& texel, const Vector3& light, const Vector3& fogColour, float fogAmount)
+    {
+        const Vector3 lit = forEachComponent(texel.mColour, light, [](float one, float two) { return one * two; });
+        return shadeDistantTreeSilhouette(texel.mAlpha, lit, fogColour, fogAmount);
+    }
+
+    ColourWithAlpha shadeDistantTreeSilhouette(
+        float textureAlpha, const Vector3& light, const Vector3& fogColour, float fogAmount)
+    {
+        return { .mColour = sum(scaled(light, 1 - fogAmount), scaled(fogColour, fogAmount)), .mAlpha = textureAlpha };
     }
 }

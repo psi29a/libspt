@@ -41,6 +41,7 @@ add_executable(
     test_readcurve.cpp
     test_readheader.cpp
     test_shippedfiles.cpp
+    test_treelighting.cpp
     test_version.cpp
     test_winddriver.cpp
 )
