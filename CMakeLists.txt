@@ -61,6 +61,7 @@ add_library(
     src/games/leafmesh.cpp
     src/games/physicsshapes.cpp
     src/games/skyrimdistanttrees.cpp
+    src/games/skyrimleafsway.cpp
     src/games/textures.cpp
     src/games/treelighting.cpp
     src/games/winddriver.cpp
