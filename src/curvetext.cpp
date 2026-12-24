@@ -40,6 +40,7 @@ namespace Spt
             if (std::from_chars(exponentText.data(), exponentText.data() + exponentText.size(), exponent).ec
                 == std::errc::result_out_of_range)
                 return !isNegative;
+            exponent = std::min(exponent, std::numeric_limits<std::int64_t>::max() / 2);
             return point - firstDigit + (isNegative ? -exponent : exponent) > 0;
         }
 

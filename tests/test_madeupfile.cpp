@@ -209,7 +209,11 @@ namespace
             // The specification and the oracle disagree on which map's texture this is
             // (docs/library/research-todo.md)
             if (oracle.at("case").starts_with("7000: a group of 7"))
+            {
+                EXPECT_NE(leaves.at("leaf_texcoords_sha256"), oracle.at("leaf_texcoords_sha256"))
+                    << "they agree now: compare them like the others, and remove the question";
                 leaves.erase("leaf_texcoords_sha256");
+            }
             compareWhatTheOracleGives(describeBranches(tree), oracle);
             compareWhatTheOracleGives(leaves, oracle);
         }

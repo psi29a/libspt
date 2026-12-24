@@ -53,7 +53,11 @@ namespace Spt
 
             double getLength() const { return std::sqrt(dot(*this)); }
 
-            Triple normalised() const { return *this * (1 / getLength()); }
+            Triple normalised() const
+            {
+                const double length = getLength();
+                return length > 0 ? *this * (1 / length) : *this;
+            }
 
             Triple limited(double low, double high) const
             {

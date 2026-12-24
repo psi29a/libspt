@@ -331,4 +331,23 @@ namespace
                 .mColour = { .mX = 1, .mY = 0.5f, .mZ = 0 } } } };
         expectNear(Spt::lightLeaf(point, lights, Spt::sTreeSunDimmer), { .mX = 0.75f, .mY = 0.375f, .mZ = 0 }, 1e-6f);
     }
+
+    TEST(NearbyLight, GivesNothingToAPointAtItsOwnPlace)
+    {
+        const Vector3 place{ .mX = 1, .mY = 2, .mZ = 3 };
+        const Vector3 white{ .mX = 1, .mY = 1, .mZ = 1 };
+        const Vector3 upward{ .mX = 0, .mY = 0, .mZ = 1 };
+        const Spt::TreeLights lights{ .mAmbientColour = { .mX = 0.25f, .mY = 0.5f, .mZ = 0.75f },
+            .mUnitVectorToSun = upward,
+            .mSunColour = {},
+            .mNearby = { { .mPosition = place, .mRadius = 100, .mColour = white } } };
+        expectNear(Spt::lightLeaf({ .mPosition = place, .mNormal = upward }, lights, 1), lights.mAmbientColour, 0);
+
+        const Spt::BranchPoint point{ .mPosition = place,
+            .mTangent = { .mX = 1, .mY = 0, .mZ = 0 },
+            .mBinormal = { .mX = 0, .mY = 1, .mZ = 0 },
+            .mNormal = upward };
+        const Spt::BranchTexels texels{ .mTexture = { .mColour = white, .mAlpha = 1 } };
+        expectNear(Spt::shadeBranch(point, texels, lights, {}).mColour, lights.mAmbientColour, 0);
+    }
 }
