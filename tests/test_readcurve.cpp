@@ -106,11 +106,13 @@ namespace
     TEST(ReadCurve, NumbersThatDontFitAreInfiniteOrZero)
     {
         constexpr float infinity = std::numeric_limits<float>::infinity();
-        for (const std::string_view large : { "1e39", "1e999", "+1e99999999999999999999", "10e308" })
+        for (const std::string_view large :
+            { "1e39", "1e999", "+1e99999999999999999999", "10e308", "10e9223372036854775807" })
             EXPECT_EQ(minimumOf(large), infinity) << large;
         EXPECT_EQ(minimumOf("-1e999"), -infinity);
         EXPECT_EQ(minimumOf("1" + std::string(400, '0')), infinity);
-        for (const std::string_view small : { "1e-60", "1e-999", "1e-99999999999999999999", "0.001e-330" })
+        for (const std::string_view small :
+            { "1e-60", "1e-999", "1e-99999999999999999999", "0.001e-330", "0.001e-9223372036854775807" })
             EXPECT_EQ(minimumOf(small), 0.f) << small;
         EXPECT_EQ(minimumOf("0." + std::string(400, '0') + "1"), 0.f);
     }

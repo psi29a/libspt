@@ -35,7 +35,8 @@ the rule can give.
 
 `TreeLights` has the ambient light, the sun and the nearby lights. The direction is
 **toward** the sun and of length 1, unlike `SunLight::mTravelDirection` of the distant
-trees. All colours already have the light's own dimmer in them. For a branch with HDR on, the
+trees. A nearby light needs a radius above 0, and gives nothing
+to a point exactly at its position. All colours already have the light's own dimmer in them. For a branch with HDR on, the
 sun's also has `sBranchSunDimmer` (1.3, `fSunlightDimmer`). Leaves get theirs as an argument.
 
 ## Branches
@@ -68,8 +69,8 @@ The games split a branch with several lights over passes that they add up.
 | `mHighlight` | to limit to 1, then multiply by `getSunShadow` for the sun, and add last |
 | `mShine` | the highlight's strength without the light's colour |
 
-Oblivion lets the separate highlights fade out between 500 and 800 units from the
-tree. The engine multiplies the light's colour by that.
+Oblivion lets the separate highlights fade out from 500 to 800 units, measured from the camera to
+the tree and less the radius of the tree's bounds. The engine multiplies the light's colour by that.
 
 `makeAttenuationMap` gives the 128 × 128 texture, one byte a texel, that the games' shaders read
 a nearby light's falloff from. The functions here use the formula behind it instead, so a
