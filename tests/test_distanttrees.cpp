@@ -6,6 +6,7 @@
 #include "sptwriter.hpp"
 
 #include <spt/games/distanttrees.hpp>
+#include <spt/games/shading.hpp>
 #include <spt/games/skyrimdistanttrees.hpp>
 #include <spt/treefile.hpp>
 
@@ -160,6 +161,21 @@ namespace
         EXPECT_EQ(Spt::getDistantTreeFogAmount(50, 100, 300, 2), 0.f);
         EXPECT_EQ(Spt::getDistantTreeFogAmount(200, 100, 300, 2), 0.25f);
         EXPECT_EQ(Spt::getDistantTreeFogAmount(500, 100, 300, 2), 1.f);
+    }
+
+    TEST(DistantTrees, ASilhouetteHasTheTexturesAlphaOnly)
+    {
+        const Spt::Vector3 light{ .mX = 1, .mY = 0.5f, .mZ = 0.25f };
+        const Spt::Vector3 fogColour{ .mX = 0, .mY = 1, .mZ = 0 };
+        const Spt::ColourWithAlpha texel{ .mColour = { .mX = 0.5f, .mY = 0.5f, .mZ = 0.5f }, .mAlpha = 0.75f };
+        const Spt::ColourWithAlpha tree = Spt::shadeDistantTree(texel, light, fogColour, 0.5f);
+        EXPECT_EQ(tree.mColour.mX, 0.25f);
+        EXPECT_EQ(tree.mColour.mY, 0.625f);
+        EXPECT_EQ(tree.mAlpha, 0.75f);
+        const Spt::ColourWithAlpha silhouette = Spt::shadeDistantTreeSilhouette(texel.mAlpha, light, fogColour, 0.5f);
+        EXPECT_EQ(silhouette.mColour.mX, 0.5f);
+        EXPECT_EQ(silhouette.mColour.mY, 0.75f);
+        EXPECT_EQ(silhouette.mAlpha, 0.75f);
     }
 
     TEST(SkyrimDistantTrees, AreDrawnAsInTheOracle)
