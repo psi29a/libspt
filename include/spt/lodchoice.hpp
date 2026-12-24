@@ -20,6 +20,8 @@ namespace Spt
         float mAlphaTest = 0;
     };
 
+    bool isVisible(const DrawnLod& lod);
+
     struct LodChoice
     {
         std::optional<DrawnLod> mBranches;

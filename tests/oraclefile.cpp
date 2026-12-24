@@ -64,6 +64,11 @@ namespace SptTest
         return cases;
     }
 
+    float number(const OracleCase& oracle, const std::string& column)
+    {
+        return std::stof(oracle.at(column));
+    }
+
     std::string unescape(std::string text)
     {
         for (const auto& [escaped, character] : { std::pair{ "\\t", "\t" }, { "\\n", "\n" }, { "\\r", "\r" } })

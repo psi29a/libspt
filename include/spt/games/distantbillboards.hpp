@@ -5,6 +5,7 @@
 #ifndef LIBSPT_GAMES_DISTANTBILLBOARDS_HPP
 #define LIBSPT_GAMES_DISTANTBILLBOARDS_HPP
 
+#include <spt/games/sunlight.hpp>
 #include <spt/readtree.hpp> // IWYU pragma: export
 #include <spt/treefile.hpp>
 
@@ -42,18 +43,39 @@ namespace Spt
     Vector3 placeBillboardCorner(
         const Vector2& corner, const BillboardTree& tree, const Vector2& horizontalViewDirection);
 
-    struct SunLight
-    {
-        Vector3 mTravelDirection;
-        Vector3 mColour;
-        Vector3 mAmbientColour;
-    };
-
     Vector3 lightBillboard(const BillboardTree& tree, const SunLight& sun);
 
     float getBillboardFogAmount(float distance, float fogStart, float fogEnd);
 
     float getBillboardFade(const Vector3& treePosition, const Vector3& camera, float fadeStart, float fadeLength);
+
+    struct DistantGridSettings
+    {
+        std::int32_t mGridsToLoad = 5;
+        std::int32_t mGridDistantCount = 25;
+        std::int32_t mGridDistantTreeRange = 15;
+        std::int32_t mGridDistantCountCity = 4;
+        std::int32_t mGridDistantTreeRangeCity = 4;
+        float mFadeDistance = 12288;
+    };
+
+    bool showsBillboards(std::int32_t cellsFromCentreX, std::int32_t cellsFromCentreY, bool worldspaceHasParent,
+        const DistantGridSettings& settings = {});
+
+    struct FogRange
+    {
+        float mStart = 0;
+        float mEnd = 0;
+    };
+
+    struct FadeRange
+    {
+        float mStart = 0;
+        float mLength = 0;
+    };
+
+    FadeRange getBillboardFadeRange(
+        const DistantGridSettings& settings = {}, const std::optional<FogRange>& fog = std::nullopt);
 
     struct ColourWithAlpha
     {

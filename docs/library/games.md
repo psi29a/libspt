@@ -10,7 +10,9 @@ show trees as these games do, and leave it out otherwise. The facts are from
 | -- | -- |
 | `spt/games/gamesetup.hpp` | the seed, size, LOD distances and dimming the games grow a tree with |
 | `spt/games/textures.hpp` | where the games keep a tree's textures |
-| `spt/games/treewind.hpp` | the wind matrices and the leaves' rock and rustle, frame by frame |
+| `spt/games/leafmesh.hpp` | the vertices and triangles the games draw leaves with |
+| `spt/games/winddriver.hpp` | the wind matrices, and the rock and rustle of leaves, over time |
+| `spt/games/sunlight.hpp` | `SunLight`, for both kinds of distant trees |
 | `spt/games/physicsshapes.hpp` | the physics shapes the games make from a file's collision objects |
 | `spt/games/distanttrees.hpp` | the `.lst`, `.DTL` and `.btt` files, and crossed quads: [distant-trees.md](distant-trees.md) |
 | `spt/games/skyrimdistanttrees.hpp` | the light and fog of Skyrim's distant trees: [distant-trees.md](distant-trees.md) |
@@ -62,7 +64,6 @@ second call scales the size again.
 #include <spt/games/textures.hpp>
 
 std::optional<BranchTextures> getBranchTextures(const TreeFile& file);
-bool isLeafTextureTurnedOver(const TreeFile& file);
 std::string getLeafTexture(std::string_view treeRecordIcon);
 std::string getBillboardTexture(std::string_view treeRecordModel);
 ```
@@ -81,44 +82,72 @@ the names they were made from. The games' file names ignore case.
   backslash. The path stops at the first dot, also one in a folder's name. A path
   without a dot gets no extension.
 
-When a tree's leaf maps don't all name the same texture, the games give vertex
-*k* of a leaf card the *u* of `mLeafTextureCoordinatesByMapEntry`'s corner *k* and the *v* of
-corner 3 − *k*. `isLeafTextureTurnedOver` says so: it compares the names without folders
-but with extensions, and case matters. 138 of the 149 shipped trees have names that
-differ. libspt leaves the coordinates as growth gives them, so the engine does
-this.
+When a tree's leaf maps don't all name the same texture, the games give corner
+*k* of a leaf card the *v* of corner 3 − *k*. They compare the names without folders
+but with extensions, and case matters; 138 of the 149 shipped trees have names that
+differ. libspt leaves
+`Tree::mLeafTextureCoordinatesByMapEntry` as growth gives it. `turnsLeafTextureOver`
+says whether a file needs this, and `makeLeafMesh` does it.
 
-## Leaf cards
-
-The games' leaf shader has room for the corners of 12 cards. `applyGameSetup` spreads the leaves
-over 2 groups for a tree of three leaf maps or fewer, else 1, so a tree of six maps fills
-them. A tree with more maps would read past them in the games; no shipped tree has
-more, and an engine can make its table as large as it needs. *Drawing leaves* in
-[spt-in-play.md](../spec/spt-in-play.md) has the vertices of a card and the shader.
-
-## Wind
+## Leaf meshes
 
 ```cpp
-#include <spt/games/treewind.hpp>
+#include <spt/games/leafmesh.hpp>
 
-void advanceTreeWind(
-    TreeWind& wind, float speed, float seconds, Game game, const LeafSwaySettings& settings = {});
+bool turnsLeafTextureOver(const TreeFile& file);
+LeafMesh makeLeafMesh(
+    const Tree& tree, std::size_t leafLod, bool turnTextureOver, const WindMatrixNumbers& matrices = {});
+std::array<Vector2, 48> makeLeafShaderCorners(const Tree& tree);
 ```
 
-The games have one wind for all trees. Keep a `TreeWind`, and call `advanceTreeWind` once
-per frame with the weather's wind speed (0 indoors) and the frame's length. Then:
+`makeLeafMesh` gives a leaf LOD the way the games hand it to their leaf shader. Each
+leaf has four vertices, all at its centre, and two triangles. The shader moves the
+vertices to the card's corners. `LeafWindAndCorner` has what it needs for that:
 
-- `mMatrices` are the four matrices for `getWindMatrix(input, 0, 4)`, in the layout
-  of `moveByWind`. They turn a tree about its own origin: apply them before the
-  reference's rotation, scale and place, which then turn and scale the sway too.
-- `mRockAmount`, `mRustleAmount`, `mRockTime` and `mRustleTime` are for the leaf cards. The
-  shader's times are these, times the tree record's rock speed (CNAM, 7th float) and rustle
-  speed (8th); its angles are scaled by `TreeFile::mLeafRockScale` and `mLeafRustleScale`.
+| Member | Meaning |
+| -- | -- |
+| `mWindWeight` | the leaf's wind weight |
+| `mWindMatrixTimes4` | four times the number of its wind matrix: the matrix's first shader register |
+| `mCornerAndColour` | the whole part is the index into `makeLeafShaderCorners`; the rest is the leaf's green, by which the light is multiplied. Green 255 is 0.99 |
+| `mSizeFactor` | how much larger the leaves of this LOD are |
 
-Call it in calm frames as well. When wind starts after a calm frame, the phases start again from 0,
-as in the games. While it only changes, the trees sway faster or slower without a jump.
-`LeafSwaySettings` are the game settings named `fLeaf…TimeScale` and
-`fLeaf…SwayInfluence`, with the games' defaults.
+`makeLeafShaderCorners` has the corners of the first 12 cards, without the size factor,
+and zeros after the last card. A tree with more cards draws wrongly in the games. No
+shipped tree has more, and an engine can take the corners from
+`LeafLod::mCornersByMapEntry` instead.
+
+*Drawing leaves* in [spt-in-play.md](../spec/spt-in-play.md) has the shader's steps. The
+camera's right and up vectors are used in the tree's own space there, before the
+reference's rotation.
+
+## Wind over time
+
+```cpp
+#include <spt/games/winddriver.hpp>
+
+void advanceWind(DrivenWind& wind, float speed, float seconds, const WindDriverSettings& settings, Game game);
+WindMatrix makeWindMatrix(const SwayAngles& angles);
+```
+
+Keep one `DrivenWind` for the whole world, not one per tree. Call `advanceWind` once per
+frame with the weather's wind speed, 0 indoors, and the frame's time in seconds. Then:
+
+- `makeWindMatrix(wind.mAngles[i])` gives each of the four matrices, for `moveByWind` or
+  a shader;
+- `mRockAmount` and `mRustleAmount` say how far the leaves turn, and `mRockTime` and
+  `mRustleTime` how far along they are. The shader's times are these, times the tree
+  record's rock speed (CNAM, 7th float) and rustle speed (8th). Its angles are scaled by
+  `TreeFile::mLeafRockScale` and `mLeafRustleScale`.
+
+Call it in frames without wind too. The phases start again from 0 after such a frame, as
+in the games.
+
+The matrices turn positions in the tree's own space, before the reference's rotation,
+scale and place. So a tree sways about its own origin, and a turned tree sways in a turned
+direction.
+
+`WindDriverSettings` has the game settings `fLeafRockTimeScale`, `fLeafRustleTimeScale`
+and the four sway influences, with the games' defaults.
 
 ## Physics shapes
 
@@ -126,12 +155,13 @@ as in the games. While it only changes, the trees sway faster or slower without 
 #include <spt/games/physicsshapes.hpp>
 
 std::vector<PhysicsShape> makePhysicsShapes(
-    const TreeFile& file, float referenceScale, Game game, float treeSizeConversion = 10);
+    const TreeFile& file, float scale, Game game, double physicsUnitsPerGameUnit = 1);
 ```
 
-The shapes are in the games' physics units, 0.14287672936916351 to a game unit.
-`treeSizeConversion` is the game setting `fTreeSizeConversion`, the same as in
-`GameSetup`.
+`scale` is the game setting `fTreeSizeConversion` (10) times the reference's
+scale. The shapes come in game units, or in the physics engine's with another last
+argument: `sHavokUnitsPerGameUnit` gives the games' own numbers. Use the file as it was
+read: `applyGameSetup` leaves the collision objects as they are.
 
 A `PhysicsShape` is a `std::variant`:
 

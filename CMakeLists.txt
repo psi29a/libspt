@@ -58,10 +58,11 @@ add_library(
     src/games/distantbillboards.cpp
     src/games/distanttrees.cpp
     src/games/gamesetup.cpp
+    src/games/leafmesh.cpp
     src/games/physicsshapes.cpp
     src/games/skyrimdistanttrees.cpp
     src/games/textures.cpp
-    src/games/treewind.cpp
+    src/games/winddriver.cpp
     src/growth.cpp
     src/growtree.cpp
     src/header.cpp

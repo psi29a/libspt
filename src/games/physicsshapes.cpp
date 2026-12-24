@@ -21,27 +21,27 @@ namespace Spt
             return sum(position, { .mX = 0, .mY = 0, .mZ = height });
         }
 
+        // Fallout 3 has the unit as a float, and rounds each step
         template <class Real>
         class ShapeMaker
         {
         public:
-            explicit ShapeMaker(float scale)
+            ShapeMaker(float scale, double unit)
                 : mScale(scale)
+                , mUnit(static_cast<Real>(unit))
             {
             }
 
             PhysicsShape operator()(const CollisionSphere& sphere) const
             {
-                return PhysicsSphere{ .mCentre = inPhysicsUnits(sphere.mPosition),
-                    .mRadius = inPhysicsUnits(sphere.mRadius) };
+                return PhysicsSphere{ .mCentre = convert(sphere.mPosition), .mRadius = convert(sphere.mRadius) };
             }
 
             PhysicsShape operator()(const CollisionCapsule& capsule) const
             {
-                const Vector3 foot = inPhysicsUnits(capsule.mPosition);
-                const float radius = inPhysicsUnits(capsule.mRadius);
-                const float length = inPhysicsUnits(capsule.mLength);
-                const float top = rounded((Real(foot.mZ) + Real(length)) - Real(radius));
+                const Vector3 foot = convert(capsule.mPosition);
+                const float radius = convert(capsule.mRadius);
+                const float top = rounded((Real(foot.mZ) + Real(convert(capsule.mLength))) - Real(radius));
                 return PhysicsCapsule{ .mBottomCentre = raised(foot, radius),
                     .mTopCentre = { .mX = foot.mX, .mY = foot.mY, .mZ = top },
                     .mRadius = radius };
@@ -49,45 +49,39 @@ namespace Spt
 
             PhysicsShape operator()(const CollisionBox& box) const
             {
-                const Vector3 halfSize = scaled(inPhysicsUnits(box.mSize), 0.5f);
-                return PhysicsBox{ .mCentre = raised(inPhysicsUnits(box.mPosition), halfSize.mZ),
-                    .mHalfSize = halfSize };
+                const Vector3 halfSize = scaled(convert(box.mSize), 0.5f);
+                return PhysicsBox{ .mCentre = raised(convert(box.mPosition), halfSize.mZ), .mHalfSize = halfSize };
             }
 
         private:
-            float inPhysicsUnits(float length) const
-            {
-                constexpr Real unit = static_cast<Real>(0.14287672936916351);
-                return rounded(Real(length) * unit) * mScale;
-            }
+            float convert(float value) const { return rounded(Real(value) * mUnit) * mScale; }
 
-            Vector3 inPhysicsUnits(const Vector3& vector) const
+            Vector3 convert(const Vector3& vector) const
             {
-                return {
-                    .mX = inPhysicsUnits(vector.mX), .mY = inPhysicsUnits(vector.mY), .mZ = inPhysicsUnits(vector.mZ)
-                };
+                return { .mX = convert(vector.mX), .mY = convert(vector.mY), .mZ = convert(vector.mZ) };
             }
 
             float mScale;
+            Real mUnit;
         };
 
         template <class Real>
-        std::vector<PhysicsShape> makeShapes(const std::vector<CollisionObject>& objects, float scale)
+        std::vector<PhysicsShape> makeShapes(const TreeFile& file, const ShapeMaker<Real>& maker)
         {
-            const bool onlySpheresCount = objects.size() > 1;
+            const bool onlySpheresCount = file.mCollisionObjects.size() > 1;
             std::vector<PhysicsShape> shapes;
-            for (const CollisionObject& object : objects)
+            for (const CollisionObject& object : file.mCollisionObjects)
                 if (!onlySpheresCount || std::holds_alternative<CollisionSphere>(object))
-                    shapes.push_back(std::visit(ShapeMaker<Real>(scale), object));
+                    shapes.push_back(std::visit(maker, object));
             return shapes;
         }
     }
 
     std::vector<PhysicsShape> makePhysicsShapes(
-        const TreeFile& file, float referenceScale, Game game, float treeSizeConversion)
+        const TreeFile& file, float scale, Game game, double physicsUnitsPerGameUnit)
     {
-        const float scale = treeSizeConversion * referenceScale;
-        return game == Game::Fallout3 ? makeShapes<float>(file.mCollisionObjects, scale)
-                                      : makeShapes<double>(file.mCollisionObjects, scale);
+        if (game == Game::Fallout3)
+            return makeShapes(file, ShapeMaker<float>(scale, physicsUnitsPerGameUnit));
+        return makeShapes(file, ShapeMaker<double>(scale, physicsUnitsPerGameUnit));
     }
 }

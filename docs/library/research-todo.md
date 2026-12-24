@@ -30,12 +30,7 @@ with it: in columns, in a `#` header line, or in the specification's test cases.
    coordinates do the games hand out?
 3. **A single leaf map with two quads in 10002.** `spt-format.md` has the cases of no quad,
    one and three. The library uses the first quad.
-
-## 2. Distant trees
-
-1. **Oblivion:** a billboard's place comes from the horizontal part of the view
-   direction, normalised. What happens when the camera looks straight up or down?
-2. **Fallout 3:** the colour uses "the z of the sun's direction". Is that the
-   direction toward the sun or the light's direction of travel, and is it clamped
-   at 0? An oracle for a few sun directions would settle it. The library has no
-   function for this light until then.
+4. **Green below 255.** *Drawing leaves* in `spt-in-play.md` caps *h*, the green byte / 255,
+   at 0.99. In `spt-leaf-drawing` and `spt-fo3-leaf-drawing` only a green of 255 becomes
+   0.99: 253 and 254 stay 253/255 and 254/255, which are above it. The library
+   follows the oracles. Please correct the text, or say what else explains them.

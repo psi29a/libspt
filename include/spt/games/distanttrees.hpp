@@ -5,6 +5,7 @@
 #ifndef LIBSPT_GAMES_DISTANTTREES_HPP
 #define LIBSPT_GAMES_DISTANTTREES_HPP
 
+#include <spt/games/sunlight.hpp>
 #include <spt/readtree.hpp> // IWYU pragma: export
 #include <spt/treefile.hpp>
 
@@ -55,19 +56,26 @@ namespace Spt
     CrossedQuads makeCrossedQuads(const DistantTreeType& type);
     CrossedQuads placeDistantTree(const CrossedQuads& quads, const DistantTree& tree);
 
-    inline constexpr std::uint8_t sCrossedQuadsKeepAlphaAbove = 128;
+    // From here on Fallout 3 only; skyrimdistanttrees.hpp has what Skyrim does instead
 
-    // Fallout 3 only
+    Vector3 lightCrossedQuads(const SunLight& sun);
 
     std::string getDistantTreeAtlas(std::string_view worldspace);
 
-    // What DistantTree::mReference holds for a reference, whatever the load order
     std::uint32_t getDistantTreeReference(std::uint32_t referenceFormId, bool pluginHasMasters);
 
-    inline constexpr std::int32_t sLoadedBlockLevel = 8;
+    inline constexpr std::int32_t sLoadedDistantTreeBlockLevel = 8;
 
-    bool isDistantTreeBlockLoaded(
-        std::int32_t cornerCellX, std::int32_t cornerCellY, const Vector2& viewer, float loadDistance);
+    struct DistantTreeBlock
+    {
+        std::int32_t mLevel = sLoadedDistantTreeBlockLevel;
+        std::int32_t mCellX = 0;
+        std::int32_t mCellY = 0;
+    };
+
+    bool isDistantTreeBlockLoaded(const DistantTreeBlock& block, const Vector2& viewer, float loadDistance);
+
+    inline constexpr std::uint8_t sCrossedQuadsKeepAlphaAbove = 128;
 
     float getDistantTreeFogAmount(float distance, float fogStart, float fogEnd, float fogPower);
 }

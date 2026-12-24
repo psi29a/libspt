@@ -34,12 +34,13 @@ std::vector<Spt::DistantTreeGroup> readDistantTreeBlock(std::span<const std::byt
   radians, a scale, and the form ID of its reference. Don't draw it while that
   reference is loaded or disabled.
 - The highest byte of that form ID isn't a place in the load order. Compare it with
-  what `getDistantTreeReference` gives for the reference's own ID.
+  what `getDistantTreeReference` makes of the reference's own form ID.
 
 **Only load the blocks of level 8** (`<worldspace>.Level8.X<x>.Y<y>.DTL`), as the game
 does. The shipped level 4 blocks have trees that are also in the level 8 ones, so
-drawing both draws them twice. `isDistantTreeBlockLoaded` says whether the game shows a
-block, from the corner in its name, the viewer's *x* and *y* and `fTreeLoadDistance`.
+drawing both draws them twice. A level 8 block covers 32,768 × 32,768 units from the
+corner in its name. `isDistantTreeBlockLoaded` says whether it has its trees for a viewer
+and `fTreeLoadDistance`, and is false for every other level. Height doesn't count.
 
 Both ignore data after the last entry, as the game does, and throw `ReadError`
 when the data ends early or a count can't be right.
@@ -57,6 +58,20 @@ the indices of their four triangles. `placeDistantTree` scales them, turns them
 and moves them to the tree's place. To draw with instancing, upload a type's
 quads once and do that step in the shader.
 
+### Texture and light
+
+```cpp
+std::string getDistantTreeAtlas(std::string_view worldspace);
+Vector3 lightCrossedQuads(const SunLight& sun);
+```
+
+One atlas has all the trees of a worldspace. `getDistantTreeAtlas` takes the worldspace's
+editor ID, and the case of its first letters matters.
+
+`lightCrossedQuads` gives the one light for all distant trees, 0 to 1: multiply the
+texture's colour by it. Only the sun's height counts. `SunLight::mTravelDirection` is the
+way the light goes, from the sun to the ground.
+
 ### Alpha test
 
 Keep a pixel when the texture's alpha, of 255, is greater than
@@ -65,9 +80,8 @@ has no mipmap bias.
 
 ### Fog
 
-`getDistantTreeFogAmount` gives the share of the fog colour in Fallout 3, from the distance. The specification still has to settle the sun's
-direction in Fallout 3's light, so libspt has no function for it yet
-([research-todo.md](research-todo.md)).
+`getDistantTreeFogAmount` gives the share of the fog colour in Fallout 3. The distance is the
+length of the vertex's clip-space *x*, *y* and *z*, and `fogEnd` and `fogStart` must differ.
 
 ### Skyrim
 
@@ -141,16 +155,18 @@ Vector3 placeBillboardCorner(
   right. The texture is `getBillboardTexture` ([games.md](games.md)).
 - `placeBillboardCorner` gives a corner's place in the world.
   `horizontalViewDirection` is the *x* and *y* of the direction the camera looks
-  in, of any length but 0. All cards face the same way: they turn with the
-  camera's direction, not towards its position. For a camera that looks straight
-  up or down, keep the last direction that wasn't; the specification doesn't say
-  what the game does.
+  in, of any length. All cards face the same way: they turn with the
+  camera's direction, not towards its position. For a camera that looks exactly straight
+  up or down, *x* and *y* are 0 and the card has no width, so it isn't seen. Keep the
+  last direction that wasn't 0 to show it.
 
 ### Light, fog and fade
 
 ```cpp
 Vector3 lightBillboard(const BillboardTree& tree, const SunLight& sun);
 float getBillboardFogAmount(float distance, float fogStart, float fogEnd);
+FadeRange getBillboardFadeRange(
+    const DistantGridSettings& settings = {}, const std::optional<FogRange>& fog = std::nullopt);
 float getBillboardFade(const Vector3& treePosition, const Vector3& camera, float fadeStart, float fadeLength);
 ColourWithAlpha shadeBillboard(
     const ColourWithAlpha& texel, const Vector3& light, const Vector3& fogColour, float fogAmount, float fade);
@@ -164,6 +180,8 @@ ColourWithAlpha shadeBillboard(
 - `getBillboardFogAmount` goes from 0 at `fogStart` to 1 at `fogEnd`,
   which must differ. The distance is the length of the vertex's clip-space *x*,
   *y* and *z*. Use 0 without fog.
+- `getBillboardFadeRange` gives the fade's start and length from the game's settings and
+  the fog: 100,352 and 12,288 with the defaults and no fog.
 - `getBillboardFade` is 1 up to `fadeStart` and reaches 0 `fadeLength`
   further on.
 - `shadeBillboard` is the pixel shader's work: light times texture, then
@@ -176,14 +194,12 @@ ColourWithAlpha shadeBillboard(
 
 - Blend the result by its alpha, and leave out pixels of alpha 0.
 - Give the texture a mipmap bias of −0.75 (`fLODTreeMipMapLODBias`).
-- End the fade at 4096 · (`uGridDistantCount` + `uGridsToLoad` / 2), and start it
-  `fFadeDistance` before that: 112,640 and 100,352 with the default settings. With
-  fog, the end is at most the fog's end, and the start at most halfway between the
-  fog's start and end. `fadeLength` is the end minus the start.
-- Show and hide billboards by whole cells. With the default settings they show from 3
-  to 17 cells from the centre cell, along *x* or *y*, whichever is more. Nearer cells
-  have the grown trees, and nothing fades from one to the other.
-- In a worldspace with a parent, such as a walled city, use the parent's files.
+- Show and hide billboards by whole cells, where `showsBillboards` says so. With the
+  default settings that is from 3 to 17 cells from the centre cell, along *x* or *y*,
+  whichever is more. Nearer cells have the grown trees, and nothing fades from one to
+  the other.
+- In a worldspace with a parent, such as a walled city, use the parent's files, and pass
+  `worldspaceHasParent` as true: cities have a shorter range.
 
 [spt-in-play.md](../spec/spt-in-play.md) has the settings behind these numbers.
 
@@ -208,14 +224,13 @@ std::optional<DrawnBillboard> makeBillboard(const Spt::Vector2& treeRecordSize,
     if (!billboard.has_value())
         return std::nullopt;
 
-    constexpr float fadeStart = 100352;
-    constexpr float fadeLength = 12288;
+    const Spt::FadeRange fade = Spt::getBillboardFadeRange();
     DrawnBillboard drawn;
     for (std::size_t i = 0; i < drawn.mPositions.size(); ++i)
         drawn.mPositions[i] = Spt::placeBillboardCorner(billboard->mCorners[i], tree, viewDirection);
     drawn.mTextureCoordinates = billboard->mTextureCoordinates;
     drawn.mLight = Spt::lightBillboard(tree, sun);
-    drawn.mFade = Spt::getBillboardFade(tree.mPosition, camera, fadeStart, fadeLength);
+    drawn.mFade = Spt::getBillboardFade(tree.mPosition, camera, fade.mStart, fade.mLength);
     return drawn;
 }
 ```

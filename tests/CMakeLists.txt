@@ -33,6 +33,8 @@ add_executable(
     test_growthtrace.cpp
     test_growtree.cpp
     test_inplay.cpp
+    test_leafmesh.cpp
+    test_lodchoice.cpp
     test_madeupfile.cpp
     test_randomgenerator.cpp
     test_readblocks.cpp
@@ -40,6 +42,7 @@ add_executable(
     test_readheader.cpp
     test_shippedfiles.cpp
     test_version.cpp
+    test_winddriver.cpp
 )
 target_compile_definitions(
     spt-tests

@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#ifndef LIBSPT_TESTS_MADEUPFILE_H
-#define LIBSPT_TESTS_MADEUPFILE_H
+#ifndef LIBSPT_TESTS_MADEUPFILE_HPP
+#define LIBSPT_TESTS_MADEUPFILE_HPP
 
 #include <cstddef>
 #include <string>

@@ -23,6 +23,7 @@ namespace
 {
     using Spt::Vector2;
     using Spt::Vector3;
+    using SptTest::number;
     using SptTest::OracleCase;
     using SptTest::require;
     using SptTest::SptWriter;
@@ -38,11 +39,6 @@ namespace
         EXPECT_NEAR(actual.mX, expected.mX, tolerance);
         EXPECT_NEAR(actual.mY, expected.mY, tolerance);
         EXPECT_NEAR(actual.mZ, expected.mZ, tolerance);
-    }
-
-    float number(const OracleCase& oracle, const std::string& column)
-    {
-        return std::stof(oracle.at(column));
     }
 
     Vector3 point(const OracleCase& oracle, const std::string& prefix)
@@ -216,5 +212,71 @@ namespace
         ASSERT_EQ(oracles.size(), 1u);
         EXPECT_EQ(oracles.front().at("comparison"), "greater");
         EXPECT_EQ(std::stoi(oracles.front().at("reference")), Spt::sStandInBillboardKeepsAlphaAbove);
+    }
+
+    TEST(Billboard, OnlyTheHeadingOfTheViewCounts)
+    {
+        for (const OracleCase& oracle : SptTest::readOracle("spt-billboard-view"))
+        {
+            const Vector3 placed
+                = Spt::placeBillboardCorner({ .mX = number(oracle, "across"), .mY = number(oracle, "up") }, {},
+                    { .mX = number(oracle, "view_x"), .mY = number(oracle, "view_y") });
+            expectNear(placed, point(oracle, "placed_"), 1e-4f);
+        }
+    }
+
+    TEST(Billboard, HasNoWidthSeenFromStraightAbove)
+    {
+        const Vector3 placed = Spt::placeBillboardCorner({ .mX = 100, .mY = 300 }, {}, {});
+        expectNear(placed, { .mX = 0, .mY = 0, .mZ = 300 }, 0);
+    }
+
+    TEST(Billboard, ShowsInTheGamesCells)
+    {
+        for (const OracleCase& oracle : SptTest::readOracle("spt-billboard-cells"))
+        {
+            Spt::DistantGridSettings settings;
+            settings.mGridsToLoad = std::stoi(oracle.at("grids_to_load"));
+            settings.mGridDistantTreeRange = std::stoi(oracle.at("tree_range"));
+            EXPECT_EQ(Spt::showsBillboards(std::stoi(oracle.at("cells_from_centre_x")),
+                          std::stoi(oracle.at("cells_from_centre_y")), false, settings),
+                oracle.at("after") == "1");
+        }
+    }
+
+    TEST(Billboard, CitiesHaveTheirOwnRange)
+    {
+        for (const OracleCase& oracle : SptTest::readOracle("spt-billboard-city"))
+        {
+            const Spt::DistantGridSettings settings{ .mGridDistantCount = std::stoi(oracle.at("distant_count")),
+                .mGridDistantTreeRange = std::stoi(oracle.at("tree_range")),
+                .mGridDistantCountCity = std::stoi(oracle.at("distant_count_city")),
+                .mGridDistantTreeRangeCity = std::stoi(oracle.at("tree_range_city")) };
+            constexpr std::int32_t farthestTried = 20;
+            std::int32_t cellCount = 0;
+            for (std::int32_t x = -farthestTried; x <= farthestTried; ++x)
+                for (std::int32_t y = -farthestTried; y <= farthestTried; ++y)
+                    cellCount
+                        += Spt::showsBillboards(x, y, oracle.at("worldspace_has_parent") == "1", settings) ? 1 : 0;
+            EXPECT_EQ(std::to_string(cellCount), oracle.at("cells_shown"));
+            const Spt::FadeRange fade = Spt::getBillboardFadeRange(settings);
+            EXPECT_EQ(fade.mStart + fade.mLength, number(oracle, "fade_end"));
+        }
+    }
+
+    TEST(Billboard, FadesWhereTheGameDoes)
+    {
+        for (const OracleCase& oracle : SptTest::readOracle("spt-billboard-fade"))
+        {
+            const Spt::DistantGridSettings settings{ .mGridsToLoad = std::stoi(oracle.at("grids_to_load")),
+                .mGridDistantCount = std::stoi(oracle.at("distant_count")),
+                .mFadeDistance = number(oracle, "fade_distance") };
+            std::optional<Spt::FogRange> fog;
+            if (!oracle.at("fog_start").empty())
+                fog = { .mStart = number(oracle, "fog_start"), .mEnd = number(oracle, "fog_end") };
+            const Spt::FadeRange fade = Spt::getBillboardFadeRange(settings, fog);
+            EXPECT_EQ(fade.mStart, number(oracle, "start"));
+            EXPECT_EQ(fade.mLength, number(oracle, "length"));
+        }
     }
 }

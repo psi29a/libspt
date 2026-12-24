@@ -9,6 +9,7 @@
 #include <spt/game.hpp>
 #include <spt/games/distantbillboards.hpp>
 #include <spt/games/gamesetup.hpp>
+#include <spt/games/sunlight.hpp>
 #include <spt/growtherror.hpp>
 #include <spt/growtree.hpp>
 #include <spt/lodchoice.hpp>
@@ -133,14 +134,13 @@ namespace
         if (!billboard.has_value())
             return std::nullopt;
 
-        constexpr float fadeStart = 100352;
-        constexpr float fadeLength = 12288;
+        const Spt::FadeRange fade = Spt::getBillboardFadeRange();
         DrawnBillboard drawn;
         for (std::size_t i = 0; i < drawn.mPositions.size(); ++i)
             drawn.mPositions[i] = Spt::placeBillboardCorner(billboard->mCorners[i], tree, viewDirection);
         drawn.mTextureCoordinates = billboard->mTextureCoordinates;
         drawn.mLight = Spt::lightBillboard(tree, sun);
-        drawn.mFade = Spt::getBillboardFade(tree.mPosition, camera, fadeStart, fadeLength);
+        drawn.mFade = Spt::getBillboardFade(tree.mPosition, camera, fade.mStart, fade.mLength);
         return drawn;
     }
 

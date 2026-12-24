@@ -372,13 +372,11 @@ namespace
     TEST(LodChoice, LevelFallsWithDistance)
     {
         const TreeFile file = makeSampleTree();
-        {
-            const auto levelAt = [&](float x) { return Spt::getLodLevel(file, {}, { .mX = x, .mY = 0, .mZ = 0 }); };
-            EXPECT_EQ(levelAt(0), 1.f);
-            EXPECT_EQ(levelAt(50), 1.f);
-            EXPECT_GT(levelAt(300), levelAt(700));
-            EXPECT_EQ(levelAt(5000), 0.f);
-        }
+        const auto levelAt = [&](float x) { return Spt::getLodLevel(file, {}, { .mX = x, .mY = 0, .mZ = 0 }); };
+        EXPECT_EQ(levelAt(0), 1.f);
+        EXPECT_EQ(levelAt(50), 1.f);
+        EXPECT_GT(levelAt(300), levelAt(700));
+        EXPECT_EQ(levelAt(5000), 0.f);
     }
 
     TEST(LodChoice, AlwaysTheHighest)
