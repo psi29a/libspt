@@ -34,3 +34,16 @@ with it: in columns, in a `#` header line, or in the specification's test cases.
    at 0.99. In `spt-leaf-drawing` and `spt-fo3-leaf-drawing` only a green of 255 becomes
    0.99: 253 and 254 stay 253/255 and 254/255, which are above it. The library
    follows the oracles. Please correct the text, or say what else explains them.
+
+## 2. Without a formula
+
+1. **SpeedTree's own billboards (10003).** `spt-format.md` says which quad each takes and
+   where the flat one lies, but not how the corners of the one that faces the camera follow from
+   the tree and the camera's direction, or how two views are chosen and blended. The columns
+   `corners`, `second_corners`, `alpha` and `second_alpha` of `spt-library-billboards` and
+   `spt-fo3-library-billboards` have the answers for a few cases. No game asks for these
+   billboards, so this only matters to an engine that wants them. libspt reads the quads and makes no
+   geometry.
+2. **Highlights in Fallout 3.** What is the number that multiplies the sun's highlight on a branch,
+   and the alpha below which a fading tree's pixels are dropped? `tree-lighting.md` lists both as
+   open. libspt takes the first as an argument and leaves the second to the engine.

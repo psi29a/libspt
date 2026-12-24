@@ -12,10 +12,13 @@ show trees as these games do, and leave it out otherwise. The facts are from
 | `spt/games/textures.hpp` | where the games keep a tree's textures |
 | `spt/games/leafmesh.hpp` | the vertices and triangles the games draw leaves with |
 | `spt/games/winddriver.hpp` | the wind matrices, and the rock and rustle of leaves, over time |
+| `spt/games/treelighting.hpp` | how branches, leaves and fronds are lit: [lighting.md](lighting.md) |
+| `spt/games/shading.hpp` | fog, and a colour with alpha, for all that is drawn |
 | `spt/games/sunlight.hpp` | `SunLight`, for both kinds of distant trees |
 | `spt/games/physicsshapes.hpp` | the physics shapes the games make from a file's collision objects |
 | `spt/games/distanttrees.hpp` | the `.lst`, `.DTL` and `.btt` files, and crossed quads: [distant-trees.md](distant-trees.md) |
 | `spt/games/skyrimdistanttrees.hpp` | the light and fog of Skyrim's distant trees: [distant-trees.md](distant-trees.md) |
+| `spt/games/skyrimleafsway.hpp` | how the leaves of Skyrim's near trees sway: [lighting.md](lighting.md) |
 | `spt/games/distantbillboards.hpp` | the `.lod` files, and billboards: [distant-trees.md](distant-trees.md) |
 
 ## Setup before growth
