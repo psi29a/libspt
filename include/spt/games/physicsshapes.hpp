@@ -34,8 +34,10 @@ namespace Spt
 
     using PhysicsShape = std::variant<PhysicsSphere, PhysicsCapsule, PhysicsBox>;
 
+    inline constexpr double sHavokUnitsPerGameUnit = 0.14287672936916351;
+
     std::vector<PhysicsShape> makePhysicsShapes(
-        const TreeFile& file, float referenceScale, Game game, float treeSizeConversion = 10);
+        const TreeFile& file, float scale, Game game, double physicsUnitsPerGameUnit = 1);
 }
 
 #endif

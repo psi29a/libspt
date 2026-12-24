@@ -7,13 +7,15 @@
 
 #include <spt/games/distanttrees.hpp>
 #include <spt/games/skyrimdistanttrees.hpp>
+#include <spt/treefile.hpp>
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <format>
 #include <initializer_list>
 #include <string>
 #include <vector>
@@ -21,6 +23,7 @@
 namespace
 {
     using Spt::ReadError;
+    using SptTest::number;
     using SptTest::OracleCase;
     using SptTest::readOracle;
     using SptTest::SptWriter;
@@ -71,7 +74,7 @@ namespace
 
     TEST(DistantTrees, AlphaTest)
     {
-        const std::vector<SptTest::OracleCase> oracles = SptTest::readOracle("spt-fo3-billboard-alpha-test");
+        const std::vector<SptTest::OracleCase> oracles = readOracle("spt-fo3-billboard-alpha-test");
         ASSERT_EQ(oracles.size(), 1u);
         EXPECT_EQ(oracles.front().at("comparison"), "greater");
         EXPECT_EQ(std::stoi(oracles.front().at("reference")), Spt::sCrossedQuadsKeepAlphaAbove);
@@ -92,47 +95,64 @@ namespace
         }
     }
 
-    float numberIn(const OracleCase& oracle, const std::string& column)
+    TEST(DistantTrees, AreLitAsInTheGame)
     {
-        return std::stof(oracle.at(column));
+        for (const OracleCase& oracle : readOracle("spt-fo3-distant-tree-light"))
+        {
+            const auto vector = [&](const std::string& name, const std::array<std::string, 3>& parts) {
+                return Spt::Vector3{ .mX = number(oracle, name + parts[0]),
+                    .mY = number(oracle, name + parts[1]),
+                    .mZ = number(oracle, name + parts[2]) };
+            };
+            const Spt::Vector3 light
+                = Spt::lightCrossedQuads({ .mTravelDirection = vector("travel_", { "x", "y", "z" }),
+                    .mColour = vector("diffuse_", { "r", "g", "b" }),
+                    .mAmbientColour = vector("ambient_", { "r", "g", "b" }) });
+            // The oracle's light is from before Direct3D limits it
+            const Spt::Vector3 unlimited = vector("light_", { "r", "g", "b" });
+            EXPECT_NEAR(light.mX, std::clamp(unlimited.mX, 0.f, 1.f), 1e-6f);
+            EXPECT_NEAR(light.mY, std::clamp(unlimited.mY, 0.f, 1.f), 1e-6f);
+            EXPECT_NEAR(light.mZ, std::clamp(unlimited.mZ, 0.f, 1.f), 1e-6f);
+        }
     }
 
-    TEST(DistantTrees, AnEmptyListOfTypes)
-    {
-        EXPECT_TRUE(Spt::readDistantTreeTypes(SptWriter().number(0).data()).empty());
-    }
-
-    TEST(DistantTrees, AtlasIsTheOracles)
+    TEST(DistantTrees, Atlas)
     {
         for (const OracleCase& oracle : readOracle("spt-fo3-distant-tree-atlas"))
             EXPECT_EQ(Spt::getDistantTreeAtlas(oracle.at("worldspace")), oracle.at("atlas"));
     }
 
-    TEST(DistantTrees, ReferencesAreTheOracles)
+    TEST(DistantTrees, References)
     {
+        const auto formId
+            = [](const std::string& text) { return static_cast<std::uint32_t>(std::stoul(text, nullptr, 16)); };
         for (const OracleCase& oracle : readOracle("spt-fo3-distant-tree-form-ids"))
-        {
-            const auto reference = static_cast<std::uint32_t>(std::stoul(oracle.at("reference_form_id"), nullptr, 16));
-            EXPECT_EQ(
-                std::format("{:08x}", Spt::getDistantTreeReference(reference, oracle.at("file_has_masters") == "1")),
-                oracle.at("looked_up_form_id"));
-        }
+            EXPECT_EQ(Spt::getDistantTreeReference(
+                          formId(oracle.at("reference_form_id")), oracle.at("file_has_masters") == "1"),
+                formId(oracle.at("looked_up_form_id")));
     }
 
-    TEST(DistantTrees, LoadedBlocksAreTheOracles)
+    TEST(DistantTrees, LoadedBlocks)
     {
         for (const OracleCase& oracle : readOracle("spt-fo3-distant-tree-loading"))
         {
-            if (oracle.at("trees_of_level") != std::to_string(Spt::sLoadedBlockLevel)
-                || oracle.at("square_level") != oracle.at("trees_of_level"))
+            // The other squares only pass the question on, or were given trees that the game never gives them
+            if (oracle.at("trees_of_level") != "8" || oracle.at("square_level") != "8")
                 continue;
-            SCOPED_TRACE(oracle.at("viewer_x") + " " + oracle.at("viewer_y") + " " + oracle.at("load_distance"));
-            EXPECT_EQ(Spt::isDistantTreeBlockLoaded(std::stoi(oracle.at("corner_cell_x")),
-                          std::stoi(oracle.at("corner_cell_y")),
-                          { .mX = numberIn(oracle, "viewer_x"), .mY = numberIn(oracle, "viewer_y") },
-                          numberIn(oracle, "load_distance")),
+            const Spt::DistantTreeBlock block{ .mLevel = std::stoi(oracle.at("square_level")),
+                .mCellX = std::stoi(oracle.at("corner_cell_x")),
+                .mCellY = std::stoi(oracle.at("corner_cell_y")) };
+            EXPECT_EQ(Spt::isDistantTreeBlockLoaded(block,
+                          { .mX = number(oracle, "viewer_x"), .mY = number(oracle, "viewer_y") },
+                          number(oracle, "load_distance")),
                 oracle.at("loaded_after") == "1");
         }
+        EXPECT_FALSE(Spt::isDistantTreeBlockLoaded({ .mLevel = 4 }, {}, 40000));
+    }
+
+    TEST(DistantTrees, AnEmptyListOfTypes)
+    {
+        EXPECT_TRUE(Spt::readDistantTreeTypes(SptWriter().number(0).data()).empty());
     }
 
     TEST(DistantTrees, FogStartsAndEndsWhereItSays)
@@ -151,33 +171,33 @@ namespace
         {
             SCOPED_TRACE(oracle.at("placed_x") + " " + oracle.at("fog_power"));
             Spt::CrossedQuads quads{};
-            quads.mPositions[0] = { .mX = numberIn(oracle, "corner_x"),
-                .mY = numberIn(oracle, "corner_y"),
-                .mZ = numberIn(oracle, "corner_z") };
+            quads.mPositions[0] = {
+                .mX = number(oracle, "corner_x"), .mY = number(oracle, "corner_y"), .mZ = number(oracle, "corner_z")
+            };
             const Spt::DistantTree tree{
-                .mPosition = { .mX = numberIn(oracle, "x"), .mY = numberIn(oracle, "y"), .mZ = numberIn(oracle, "z") },
-                .mRotation = std::atan2(numberIn(oracle, "sine"), numberIn(oracle, "cosine")),
-                .mScale = numberIn(oracle, "scale"),
+                .mPosition = { .mX = number(oracle, "x"), .mY = number(oracle, "y"), .mZ = number(oracle, "z") },
+                .mRotation = std::atan2(number(oracle, "sine"), number(oracle, "cosine")),
+                .mScale = number(oracle, "scale"),
             };
             const Spt::Vector3 placed = Spt::placeDistantTree(quads, tree).mPositions[0];
             constexpr float positionTolerance = 2e-3f;
-            EXPECT_NEAR(placed.mX, numberIn(oracle, "placed_x"), positionTolerance);
-            EXPECT_NEAR(placed.mY, numberIn(oracle, "placed_y"), positionTolerance);
-            EXPECT_NEAR(placed.mZ, numberIn(oracle, "placed_z"), positionTolerance);
+            EXPECT_NEAR(placed.mX, number(oracle, "placed_x"), positionTolerance);
+            EXPECT_NEAR(placed.mY, number(oracle, "placed_y"), positionTolerance);
+            EXPECT_NEAR(placed.mZ, number(oracle, "placed_z"), positionTolerance);
 
-            const Spt::SkyrimFog fog{ .mScale = numberIn(oracle, "fog_scale"),
-                .mOffset = numberIn(oracle, "fog_offset"),
-                .mPower = numberIn(oracle, "fog_power"),
-                .mMostAmount = numberIn(oracle, "fog_most"),
+            const Spt::SkyrimFog fog{ .mScale = number(oracle, "fog_scale"),
+                .mOffset = number(oracle, "fog_offset"),
+                .mPower = number(oracle, "fog_power"),
+                .mMostAmount = number(oracle, "fog_most"),
                 .mNearColour = { .mX = 0.2f, .mY = 0.3f, .mZ = 0.4f },
                 .mFarColour = { .mX = 0.7f, .mY = 0.6f, .mZ = 0.5f } };
             const float amount = Spt::getSkyrimFogAmount(std::hypot(placed.mX, placed.mY, placed.mZ), fog);
-            EXPECT_NEAR(amount, numberIn(oracle, "fog_amount"), tolerance);
+            EXPECT_NEAR(amount, number(oracle, "fog_amount"), tolerance);
             const Spt::Vector3 colour
                 = Spt::shadeSkyrimDistantTree({ .mX = 0.4f, .mY = 0.55f, .mZ = 0.3f }, light, fog, amount, 1.25f);
-            EXPECT_NEAR(colour.mX, numberIn(oracle, "red"), tolerance);
-            EXPECT_NEAR(colour.mY, numberIn(oracle, "green"), tolerance);
-            EXPECT_NEAR(colour.mZ, numberIn(oracle, "blue"), tolerance);
+            EXPECT_NEAR(colour.mX, number(oracle, "red"), tolerance);
+            EXPECT_NEAR(colour.mY, number(oracle, "green"), tolerance);
+            EXPECT_NEAR(colour.mZ, number(oracle, "blue"), tolerance);
         }
     }
 }

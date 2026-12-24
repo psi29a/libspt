@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <spt/games/distanttrees.hpp>
+#include <spt/games/sunlight.hpp>
 #include <spt/treefile.hpp>
 
 #include "../arithmetic.hpp"
@@ -117,30 +118,43 @@ namespace Spt
         return placed;
     }
 
+    Vector3 lightCrossedQuads(const SunLight& sun)
+    {
+        const Vector3& travel = sun.mTravelDirection;
+        const double length = std::hypot(
+            static_cast<double>(travel.mX), static_cast<double>(travel.mY), static_cast<double>(travel.mZ));
+        const double sunHeight = length > 0 ? -static_cast<double>(travel.mZ) / length : 0;
+        return forEachComponent(sun.mColour, sun.mAmbientColour, [sunHeight](float colour, float ambient) {
+            return std::clamp(
+                rounded(sunHeight * static_cast<double>(colour) + static_cast<double>(ambient)), 0.f, 1.f);
+        });
+    }
+
     std::string getDistantTreeAtlas(std::string_view worldspace)
     {
-        return worldspace.starts_with("DLC4") ? R"(Textures\Landscape\Trees\TreeSwampLOD.dds)"
-                                              : R"(Textures\Landscape\Trees\TreeDeadLOD.dds)";
+        const std::string_view name = worldspace.starts_with("DLC4") ? "TreeSwampLOD.dds" : "TreeDeadLOD.dds";
+        return std::string(R"(Textures\Landscape\Trees\)").append(name);
     }
 
     std::uint32_t getDistantTreeReference(std::uint32_t referenceFormId, bool pluginHasMasters)
     {
-        constexpr std::uint32_t withoutPlugin = 0x00ffffff;
-        constexpr std::uint32_t firstPluginWithMasters = 0x01000000;
-        return (referenceFormId & withoutPlugin) | (pluginHasMasters ? firstPluginWithMasters : 0);
+        constexpr std::uint32_t numberInPlugin = 0x00ffffff;
+        constexpr std::uint32_t firstPluginAfterMaster = 0x01000000;
+        return (referenceFormId & numberInPlugin) | (pluginHasMasters ? firstPluginAfterMaster : 0);
     }
 
-    bool isDistantTreeBlockLoaded(
-        std::int32_t cornerCellX, std::int32_t cornerCellY, const Vector2& viewer, float loadDistance)
+    bool isDistantTreeBlockLoaded(const DistantTreeBlock& block, const Vector2& viewer, float loadDistance)
     {
-        constexpr float cellSize = 4096;
-        const auto distanceOutside = [&](std::int32_t cornerCell, float position) {
-            const float low = static_cast<float>(cornerCell) * cellSize;
-            const float high = low + static_cast<float>(sLoadedBlockLevel) * cellSize;
-            return std::max({ low - position, position - high, 0.f });
+        if (block.mLevel != sLoadedDistantTreeBlockLevel)
+            return false;
+        const auto distanceOutside = [&](float position, std::int32_t cell) {
+            constexpr double cellSize = 4096;
+            const double nearSide = cell * cellSize;
+            const double farSide = nearSide + block.mLevel * cellSize;
+            return std::max({ nearSide - static_cast<double>(position), static_cast<double>(position) - farSide, 0.0 });
         };
-        return std::hypot(distanceOutside(cornerCellX, viewer.mX), distanceOutside(cornerCellY, viewer.mY))
-            < loadDistance;
+        return std::hypot(distanceOutside(viewer.mX, block.mCellX), distanceOutside(viewer.mY, block.mCellY))
+            < static_cast<double>(loadDistance);
     }
 
     float getDistantTreeFogAmount(float distance, float fogStart, float fogEnd, float fogPower)

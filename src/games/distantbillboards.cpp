@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <spt/games/distantbillboards.hpp>
+#include <spt/games/sunlight.hpp>
 #include <spt/treefile.hpp>
 
 #include "../arithmetic.hpp"
@@ -12,6 +13,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <optional>
 #include <span>
 #include <vector>
@@ -85,9 +87,9 @@ namespace Spt
         const double viewY = horizontalViewDirection.mY;
         const double viewLength = std::hypot(viewX, viewY);
         const double scale = static_cast<double>(tree.mScalePercent) / 100;
-        const double across = corner.mX * scale;
-        return { .mX = rounded(tree.mPosition.mX + across * viewY / viewLength),
-            .mY = rounded(tree.mPosition.mY - across * viewX / viewLength),
+        const double across = viewLength > 0 ? corner.mX * scale / viewLength : 0;
+        return { .mX = rounded(tree.mPosition.mX + across * viewY),
+            .mY = rounded(tree.mPosition.mY - across * viewX),
             .mZ = rounded(tree.mPosition.mZ + corner.mY * scale) };
     }
 
@@ -118,6 +120,32 @@ namespace Spt
         if (distance <= fadeStart)
             return 1;
         return rounded(std::max(0.0, 1 - (distance - fadeStart) / fadeLength));
+    }
+
+    bool showsBillboards(std::int32_t cellsFromCentreX, std::int32_t cellsFromCentreY, bool worldspaceHasParent,
+        const DistantGridSettings& settings)
+    {
+        if (worldspaceHasParent && settings.mGridDistantCountCity == 0)
+            return false;
+        const std::int32_t cells = std::max(std::abs(cellsFromCentreX), std::abs(cellsFromCentreY));
+        const std::int32_t loaded = settings.mGridsToLoad / 2;
+        const std::int32_t range
+            = worldspaceHasParent ? settings.mGridDistantTreeRangeCity : settings.mGridDistantTreeRange;
+        return cells > loaded && cells - loaded <= std::min(range, settings.mGridDistantCount);
+    }
+
+    FadeRange getBillboardFadeRange(const DistantGridSettings& settings, const std::optional<FogRange>& fog)
+    {
+        constexpr float cellSize = 4096;
+        float end = cellSize
+            * (static_cast<float>(settings.mGridDistantCount) + static_cast<float>(settings.mGridsToLoad) / 2);
+        float start = end - settings.mFadeDistance;
+        if (fog.has_value())
+        {
+            end = std::min(end, fog->mEnd);
+            start = std::min(start, (fog->mStart + fog->mEnd) / 2);
+        }
+        return { .mStart = start, .mLength = end - start };
     }
 
     ColourWithAlpha shadeBillboard(

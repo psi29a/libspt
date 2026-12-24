@@ -9,7 +9,7 @@ comes out.
 |  | SpeedTree | The games |
 | -- | -- | -- |
 | Headers | `spt/` | `spt/games/` |
-| What it is | what SpeedTree's own runtime does: read a `.spt` file, grow the tree, choose LODs, move it by wind | what Oblivion and Fallout 3 do around that: seeds, size, texture folders, wind, physics, distant trees |
+| What it is | what SpeedTree's own runtime does: read a `.spt` file, grow the tree, choose LODs, move it by wind | what Oblivion and Fallout 3 do around that: seeds, size, texture folders, leaf meshes, wind over time, physics, distant trees |
 | Needed | always | only to show trees as these games do |
 | Pages | [reading.md](reading.md), [growing.md](growing.md) | [games.md](games.md), [distant-trees.md](distant-trees.md) |
 
@@ -41,7 +41,7 @@ Spt::Tree growAsInFile(std::span<const std::byte> bytes)
 | -- | -- |
 | [reading.md](reading.md) | `readTree`: from bytes to a `TreeFile` |
 | [growing.md](growing.md) | `growTree`: from a `TreeFile` to geometry, LODs and bounds |
-| [games.md](games.md) | the games' part: setup before growth, texture paths, wind and physics shapes |
+| [games.md](games.md) | the games' part: setup before growth, texture paths, leaf meshes, wind over time and physics shapes |
 | [distant-trees.md](distant-trees.md) | Fallout 3's and Skyrim's files, and Oblivion's `.lod` files and billboards |
 | [research-todo.md](research-todo.md) | What the specification still has to answer |
 
@@ -99,15 +99,15 @@ Spt::LodChoice chooseForCamera(const LoadedTree& tree, const Spt::Vector3& posit
 2. **Apply the game's setup** with `applyGameSetup`, from the games' part. Without it the tree is
    the one in the file, about a tenth of the size it has in play.
 3. **Choose a seed** with `getRecordSeed`, also from the games' part, from the tree record's list of seeds
-   (SNAM) and the reference's byte (XSED), or a random number when the reference
-   has none. The games keep one grown tree per record, so all its references
+   (SNAM), the reference's byte (XSED) and a random number. The games keep one grown tree per record, so all its references
    look the same.
 4. **Grow** it with `growTree`, once. This can be done on any thread.
 5. **Upload the geometry.** Branches share one set of vertices, and each LOD is
-   a triangle strip into it. Leaves are cards: see *Leaves* in
-   [growing.md](growing.md).
-6. **Each frame**, move the wind on with `advanceTreeWind` ([games.md](games.md)), once for all
-   trees, choose the LODs with `getLodLevel` and `chooseLods`, and draw
+   a triangle strip into it. Leaves are cards: take them as they are (*Leaves* in
+   [growing.md](growing.md)), or as the games' own meshes with `makeLeafMesh`
+   ([games.md](games.md)).
+6. **Each frame**, move the wind on once with `advanceWind` ([games.md](games.md)).
+   Then, for each tree, choose the LODs with `getLodLevel` and `chooseLods`, and draw
    each part with its alpha-test value.
 
 `readTree` and `growTree` throw `ReadError` and `GrowthError`, both
@@ -120,11 +120,9 @@ Spt::LodChoice chooseForCamera(const LoadedTree& tree, const Spt::Vector3& posit
 - loading the textures; libspt gives their paths ([games.md](games.md));
 - drawing branches and leaves, with the camera-facing leaf cards (*Drawing
   branches*, *Drawing leaves*);
-- applying the wind on the GPU; libspt gives the matrices and the leaves' rock and rustle for each
-  frame ([games.md](games.md));
-- lighting: libspt gives the normals and colours,
-  [tree-lighting.md](../spec/tree-lighting.md) how the games light them;
-- drawing distant trees; libspt gives the corners, and Oblivion's light and fade
+- moving vertices by the wind matrices, and the rock and rustle of leaves; libspt
+  gives the matrices, amounts and times of each frame ([games.md](games.md));
+- drawing distant trees; libspt gives the corners, the light, and Oblivion's fade
   ([distant-trees.md](distant-trees.md));
 - physics; libspt gives the shapes ([games.md](games.md)).
 

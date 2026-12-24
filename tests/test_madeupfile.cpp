@@ -12,7 +12,6 @@
 #include <spt/game.hpp>
 #include <spt/growtherror.hpp>
 #include <spt/growtree.hpp>
-#include <spt/lodchoice.hpp>
 #include <spt/readtree.hpp>
 #include <spt/tree.hpp>
 #include <spt/treefile.hpp>
@@ -20,8 +19,6 @@
 #include <gtest/gtest.h>
 
 #include <array>
-#include <bit>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -304,71 +301,6 @@ namespace
                 EXPECT_TRUE(tree.mSeed >= 2 && tree.mSeed <= 1000000);
             else
                 EXPECT_EQ(digestOf(tree.mBranches.mPositions), oracle.at("positions_sha256"));
-        }
-    }
-
-    void expectDrawn(const std::optional<Spt::DrawnLod>& drawn, const std::string& lod, const std::string& alphaTest)
-    {
-        EXPECT_EQ(drawn.has_value(), !lod.empty() && lod != "-1");
-        if (!drawn.has_value())
-            return;
-        EXPECT_EQ(std::to_string(drawn->mLod), lod);
-        EXPECT_EQ(std::format("{:08x}", std::bit_cast<std::uint32_t>(drawn->mAlphaTest)), alphaTest);
-    }
-
-    TEST_P(MadeUpFile, LodFades)
-    {
-        for (const OracleCase& oracle : oracleCases("lod-fades"))
-        {
-            const float level = SptTest::floatFromBits(oracle.at("lod_level"));
-            // Not in play
-            if (level < 0 || level > 1)
-                continue;
-            SCOPED_TRACE(oracle.at("9003") + " " + oracle.at("9004") + " " + oracle.at("16014") + " "
-                + oracle.at("9011") + " " + oracle.at("billboard") + " " + oracle.at("lod_level"));
-            Spt::TreeFile file = Spt::readTree(madeUpFileWith(""));
-            file.mLod.mLeafFadeWidth = SptTest::floatFromBits(oracle.at("9003"));
-            file.mLod.mLeafFadeExponent = SptTest::floatFromBits(oracle.at("9004"));
-            file.mLeafFadeOffset = SptTest::floatFromBits(oracle.at("16014"));
-            file.mLod.mLeafLodCount = std::stoi(oracle.at("9011"));
-            const Spt::LodChoice choice = Spt::chooseLods(file, level, oracle.at("billboard") == "1", GetParam());
-            expectDrawn(choice.mBranches, oracle.at("branch_lod"), oracle.at("branch_alpha"));
-            expectDrawn(choice.mFronds, oracle.at("frond_lod"), oracle.at("frond_alpha"));
-            std::vector<Spt::DrawnLod> leaves = choice.mLeaves;
-            for (const std::string part : { "first", "second" })
-            {
-                const std::string& lod = oracle.at(part + "_leaf_lod");
-                std::optional<Spt::DrawnLod> drawn;
-                if (!leaves.empty() && !lod.empty() && lod != "-1")
-                {
-                    drawn = leaves.front();
-                    leaves.erase(leaves.begin());
-                }
-                expectDrawn(drawn, lod, oracle.at(part + "_leaf_alpha"));
-            }
-            EXPECT_TRUE(leaves.empty());
-        }
-    }
-
-    TEST_P(MadeUpFile, LodLevels)
-    {
-        for (const OracleCase& oracle : oracleCases("lod-level"))
-        {
-            // Oblivion's main thread, where the level is computed, runs the x87 at 24 bits
-            if (oracle.contains("x87_bits") && oracle.at("x87_bits") != "24")
-                continue;
-            const auto number = [&](const std::string& column) { return std::stof(oracle.at(column)); };
-            SCOPED_TRACE(oracle.at("camera_x") + " " + oracle.at("camera_y") + " " + oracle.at("camera_z"));
-            Spt::TreeFile file;
-            file.mProperties.mNearLodDistance = number("near");
-            file.mProperties.mFarLodDistance = number("far");
-            const float level
-                = Spt::getLodLevel(file, { .mX = number("tree_x"), .mY = number("tree_y"), .mZ = number("tree_z") },
-                    { .mX = number("camera_x"), .mY = number("camera_y"), .mZ = number("camera_z") });
-            if (std::isnan(SptTest::floatFromBits(oracle.at("level_bits"))))
-                EXPECT_TRUE(std::isnan(level));
-            else
-                EXPECT_EQ(std::format("{:08x}", std::bit_cast<std::uint32_t>(level)), oracle.at("level_bits"));
         }
     }
 

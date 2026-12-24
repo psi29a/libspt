@@ -111,7 +111,8 @@ A `Leaf` is a card that faces the camera, placed at `mCentre`.
 `spt/lodchoice.hpp`:
 
 - `getLodLevel` gives the tree's level from its distance to the camera: 1 up to
-  the near distance, 0 from the far distance.
+  the near distance, 0 from the far distance. It is the same for both games. When the
+  two distances are equal, the level is NaN exactly at that distance.
 - `chooseLods` says what to draw at a level. A part without a value isn't
   drawn. `mLeaves` has two entries while one LOD fades into the next.
   `countsBillboard` adds a billboard after the last leaf LOD, as both games do:
@@ -119,16 +120,15 @@ A `Leaf` is a card that faces the camera, placed at `mCentre`.
 - Like the games, `chooseLods` goes by the file alone, so `mFronds` can name a
   LOD of a tree that grew no fronds. Check that `Tree::mFronds` has vertices
   before using it.
-- A fade whose width, exponent or offset makes no sense divides by 0 as the games do, so
-  an alpha-test value can be infinite or not a number. Every shipped file's fade is
-  fine.
-- When the near and far distance are equal, the level isn't a number at exactly that
-  distance, and `chooseLods` refuses it.
+- It throws `GrowthError` for a level outside 0 to 1, NaN included. When the near and far
+  distance are equal, the level isn't a number at exactly that distance.
+- A strange fade width, exponent or offset is no error: it gives the alpha test the games
+  get, which can be infinite or not a number. Every shipped file's fade is fine.
 
-Draw each part with its `mAlphaTest`, of 255: keep a pixel when its alpha is greater than
-that, and blend nothing. Don't draw a part whose value is 255. It is 84 normally,
-which is a setting of the games, and rises as a LOD fades out, so two leaf LODs that fade
-into each other are both drawn with alpha tests only.
+Draw each part with its `mAlphaTest`, from 0 to 255: keep a pixel when its alpha is
+greater than that, and blend nothing. `isVisible` is false at 255, where the games draw
+nothing. It is 84 normally, which is a setting of the games, and rises as a LOD fades out,
+so two leaf LODs that fade into each other are both drawn with alpha tests only.
 
 ## Wind
 
@@ -136,7 +136,8 @@ into each other are both drawn with alpha tests only.
 *P* + (*M* · *P* − *P*) · weight for every branch vertex and leaf.
 
 - `getWindMatrix(input, first, count)` gives a vertex's or leaf's matrix out
-  of `count` matrices. The games use four, and [games.md](games.md) has them.
+  of `count` matrices. The games use four, from 0, and `advanceWind`
+  ([games.md](games.md)) gives them for each frame.
 - `moveByWind` does the same on the CPU. The matrix has the translation in its
   last four floats.
 - `makeWindState` and `setWindStrength` keep a tree's wind strength and

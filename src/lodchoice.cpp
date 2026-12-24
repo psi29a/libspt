@@ -126,6 +126,7 @@ namespace Spt
         }
     }
 
+    // Single precision for Oblivion too: it does this on the main thread, where the x87 rounds each step to that
     float getLodLevel(const TreeFile& file, const Vector3& tree, const Vector3& camera)
     {
         const TreeProperties& properties = file.mProperties;
@@ -133,6 +134,11 @@ namespace Spt
         const float distance = approximateSquareRoot(dot<float>(offset, offset));
         const float range = properties.mFarLodDistance - properties.mNearLodDistance;
         return std::clamp(1.f - (distance - properties.mNearLodDistance) / range, 0.f, 1.f);
+    }
+
+    bool isVisible(const DrawnLod& lod)
+    {
+        return lod.mAlphaTest < sHighestAlphaTest;
     }
 
     LodChoice chooseLods(const TreeFile& file, float lodLevel, bool countsBillboard, Game game)

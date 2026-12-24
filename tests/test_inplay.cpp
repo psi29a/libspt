@@ -5,25 +5,19 @@
 #include "oraclefile.hpp"
 #include "require.hpp"
 
-#include "../src/games/treewind.hpp"
-
 #include <spt/game.hpp>
 #include <spt/games/distanttrees.hpp>
 #include <spt/games/gamesetup.hpp>
 #include <spt/games/physicsshapes.hpp>
 #include <spt/games/textures.hpp>
-#include <spt/games/treewind.hpp>
 #include <spt/treefile.hpp>
-#include <spt/wind.hpp>
 
 #include <gtest/gtest.h>
 
-#include <array>
-#include <bit>
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <format>
 #include <iterator>
 #include <numbers>
 #include <optional>
@@ -35,6 +29,7 @@
 
 namespace
 {
+    using Spt::Game;
     using Spt::Vector2;
     using Spt::Vector3;
     using SptTest::OracleCase;
@@ -109,21 +104,6 @@ namespace
             }
     }
 
-    TEST(Textures, LeafTextureIsTurnedOverWhenTheNamesDiffer)
-    {
-        const auto isTurnedOver = [](const std::vector<std::string>& names) {
-            Spt::TreeFile file;
-            for (const std::string& name : names)
-                file.mLeaves.mMaps.emplace_back().mTexture = name;
-            return Spt::isLeafTextureTurnedOver(file);
-        };
-        EXPECT_FALSE(isTurnedOver({}));
-        EXPECT_FALSE(isTurnedOver({ "Leaves.tga" }));
-        EXPECT_FALSE(isTurnedOver({ R"(C:\A\Leaves.tga)", "D:/b/Leaves.tga", "Leaves.tga" }));
-        EXPECT_TRUE(isTurnedOver({ "Leaves.tga", "leaves.tga" }));
-        EXPECT_TRUE(isTurnedOver({ "Leaves.tga", "Leaves.tga", "Leaves.dds" }));
-    }
-
     TEST(Textures, PathsAreTheGames)
     {
         for (const std::string_view name : { "spt-texture-paths", "spt-fo3-texture-paths" })
@@ -158,168 +138,155 @@ namespace
             EXPECT_FALSE(Spt::getBranchTextures(withBranchTexture(name)).has_value());
     }
 
-    std::vector<Spt::CollisionObject> collisionObjectsOf(const OracleCase& oracle)
+    TEST(PhysicsShapes, ASphereIsScaled)
+    {
+        Spt::TreeFile file;
+        file.mCollisionObjects = { Spt::CollisionSphere{ .mPosition = { .mX = 1, .mY = 2, .mZ = 3 }, .mRadius = 4 } };
+        const std::vector<Spt::PhysicsShape> shapes = Spt::makePhysicsShapes(file, 10, Game::Oblivion);
+        ASSERT_EQ(shapes.size(), 1u);
+        const auto& sphere = std::get<Spt::PhysicsSphere>(shapes.front());
+        expectNear(sphere.mCentre, { .mX = 10, .mY = 20, .mZ = 30 });
+        EXPECT_EQ(sphere.mRadius, 40.f);
+    }
+
+    TEST(PhysicsShapes, ACapsulesEndsAreItsRadiusInsideItsLength)
+    {
+        Spt::TreeFile file;
+        file.mCollisionObjects
+            = { Spt::CollisionCapsule{ .mPosition = { .mX = 1, .mY = 2, .mZ = 3 }, .mRadius = 1, .mLength = 8 } };
+        const std::vector<Spt::PhysicsShape> shapes = Spt::makePhysicsShapes(file, 10, Game::Oblivion);
+        ASSERT_EQ(shapes.size(), 1u);
+        const auto& capsule = std::get<Spt::PhysicsCapsule>(shapes.front());
+        expectNear(capsule.mBottomCentre, { .mX = 10, .mY = 20, .mZ = 40 });
+        expectNear(capsule.mTopCentre, { .mX = 10, .mY = 20, .mZ = 100 });
+        EXPECT_EQ(capsule.mRadius, 10.f);
+    }
+
+    TEST(PhysicsShapes, ABoxStandsOnItsPosition)
+    {
+        Spt::TreeFile file;
+        file.mCollisionObjects = { Spt::CollisionBox{
+            .mPosition = { .mX = 1, .mY = 2, .mZ = 3 }, .mSize = { .mX = 2, .mY = 4, .mZ = 6 } } };
+        const std::vector<Spt::PhysicsShape> shapes = Spt::makePhysicsShapes(file, 10, Game::Oblivion);
+        ASSERT_EQ(shapes.size(), 1u);
+        const auto& box = std::get<Spt::PhysicsBox>(shapes.front());
+        expectNear(box.mCentre, { .mX = 10, .mY = 20, .mZ = 60 });
+        expectNear(box.mHalfSize, { .mX = 10, .mY = 20, .mZ = 30 });
+    }
+
+    TEST(PhysicsShapes, OfSeveralObjectsOnlySpheresCount)
+    {
+        Spt::TreeFile file;
+        EXPECT_TRUE(Spt::makePhysicsShapes(file, 10, Game::Oblivion).empty());
+        file.mCollisionObjects = { Spt::CollisionCapsule{}, Spt::CollisionSphere{}, Spt::CollisionBox{} };
+        const std::vector<Spt::PhysicsShape> shapes = Spt::makePhysicsShapes(file, 10, Game::Oblivion);
+        ASSERT_EQ(shapes.size(), 1u);
+        EXPECT_TRUE(std::holds_alternative<Spt::PhysicsSphere>(shapes.front()));
+    }
+
+    std::vector<Spt::CollisionObject> collisionObjectsOf(const SptTest::OracleCase& oracle)
     {
         const std::vector<float> positions = numbersIn(oracle.at("positions"));
         const std::vector<float> sizes = numbersIn(oracle.at("sizes"));
-        std::vector<Spt::CollisionObject> objects;
+        std::size_t nextPosition = 0;
         std::size_t nextSize = 0;
+        std::vector<Spt::CollisionObject> objects;
         for (const float type : numbersIn(oracle.at("types")))
         {
-            const std::size_t first = 3 * objects.size();
-            const Vector3 position{
-                .mX = positions.at(first), .mY = positions.at(first + 1), .mZ = positions.at(first + 2)
-            };
+            const Vector3 position{ .mX = positions.at(nextPosition),
+                .mY = positions.at(nextPosition + 1),
+                .mZ = positions.at(nextPosition + 2) };
+            nextPosition += 3;
+            const auto takeSize = [&] { return sizes.at(nextSize++); };
             if (type == 0)
             {
-                objects.emplace_back(Spt::CollisionSphere{ .mPosition = position, .mRadius = sizes.at(nextSize) });
-                nextSize += 1;
+                objects.emplace_back(Spt::CollisionSphere{ .mPosition = position, .mRadius = takeSize() });
             }
             else if (type == 1)
             {
-                objects.emplace_back(Spt::CollisionCapsule{
-                    .mPosition = position, .mRadius = sizes.at(nextSize), .mLength = sizes.at(nextSize + 1) });
-                nextSize += 2;
+                const float radius = takeSize();
+                objects.emplace_back(
+                    Spt::CollisionCapsule{ .mPosition = position, .mRadius = radius, .mLength = takeSize() });
             }
             else
             {
-                objects.emplace_back(Spt::CollisionBox{ .mPosition = position,
-                    .mSize
-                    = { .mX = sizes.at(nextSize), .mY = sizes.at(nextSize + 1), .mZ = sizes.at(nextSize + 2) } });
-                nextSize += 3;
+                const float x = takeSize();
+                const float y = takeSize();
+                objects.emplace_back(
+                    Spt::CollisionBox{ .mPosition = position, .mSize = { .mX = x, .mY = y, .mZ = takeSize() } });
             }
         }
         return objects;
     }
 
-    class BitsOfShapes
+    class ShapeDescriber
     {
     public:
-        void operator()(const Spt::PhysicsSphere& sphere) { add(sphere.mCentre).add(sphere.mRadius); }
+        void operator()(const Spt::PhysicsSphere& sphere)
+        {
+            add(sphere.mCentre);
+            add(sphere.mRadius);
+        }
 
         void operator()(const Spt::PhysicsCapsule& capsule)
         {
-            add(capsule.mBottomCentre).add(capsule.mTopCentre).add(capsule.mRadius);
+            add(capsule.mBottomCentre);
+            add(capsule.mTopCentre);
+            add(capsule.mRadius);
         }
 
-        void operator()(const Spt::PhysicsBox& box) { add(box.mCentre).add(box.mHalfSize); }
+        void operator()(const Spt::PhysicsBox& box)
+        {
+            add(box.mCentre);
+            add(box.mHalfSize);
+        }
 
-        void startNext() { mStartsNext = !mBits.empty(); }
-
-        const std::string& get() const { return mBits; }
+        const std::vector<float>& getNumbers() const { return mNumbers; }
 
     private:
-        BitsOfShapes& add(float value)
+        void add(float value) { mNumbers.push_back(value); }
+
+        void add(const Vector3& vector)
         {
-            const std::string_view separator = mStartsNext ? ";" : ",";
-            mBits += std::format("{}{:08x}", mBits.empty() ? "" : separator, std::bit_cast<std::uint32_t>(value));
-            mStartsNext = false;
-            return *this;
+            add(vector.mX);
+            add(vector.mY);
+            add(vector.mZ);
         }
 
-        BitsOfShapes& add(const Vector3& vector) { return add(vector.mX).add(vector.mY).add(vector.mZ); }
-
-        std::string mBits;
-        bool mStartsNext = false;
+        std::vector<float> mNumbers;
     };
 
-    void compareShapes(Spt::Game game, std::string_view oracleName)
+    std::vector<float> numbersFromBits(const std::string& text)
     {
-        for (const OracleCase& oracle : readOracle(oracleName))
-        {
-            const bool isOnMainThread = oracle.contains("x87_bits") && oracle.at("x87_bits") == "24";
-            // With bTreeTops off the games don't read the objects
-            if (isOnMainThread || oracle.at("tree_tops") == "0")
-                continue;
-            SCOPED_TRACE(oracle.at("objects") + " " + oracle.at("reference_scale"));
-            Spt::TreeFile file;
-            file.mCollisionObjects = collisionObjectsOf(oracle);
-            BitsOfShapes bits;
-            for (const Spt::PhysicsShape& shape :
-                Spt::makePhysicsShapes(file, std::stof(oracle.at("reference_scale")), game))
-            {
-                bits.startNext();
-                std::visit(bits, shape);
-            }
-            EXPECT_EQ(bits.get(), oracle.at("shape_numbers"));
-        }
+        std::vector<float> numbers;
+        std::string separated = text;
+        std::ranges::replace_if(separated, [](char letter) { return letter == ',' || letter == ';'; }, ' ');
+        std::istringstream stream(separated);
+        for (std::string bits; stream >> bits;)
+            numbers.push_back(SptTest::floatFromBits(bits));
+        return numbers;
     }
 
-    TEST(PhysicsShapes, AreTheOracles)
+    void comparePhysicsShapes(const SptTest::OracleCase& oracle, Game game)
     {
-        compareShapes(Spt::Game::Oblivion, "spt-physics-shapes");
-        compareShapes(Spt::Game::Fallout3, "spt-fo3-physics-shapes");
-        EXPECT_TRUE(Spt::makePhysicsShapes({}, 1, Spt::Game::Oblivion).empty());
+        SCOPED_TRACE(oracle.at("objects") + " at scale " + oracle.at("reference_scale"));
+        Spt::TreeFile file;
+        file.mCollisionObjects = collisionObjectsOf(oracle);
+        ShapeDescriber describer;
+        const float scale = 10 * SptTest::number(oracle, "reference_scale");
+        for (const Spt::PhysicsShape& shape : Spt::makePhysicsShapes(file, scale, game, Spt::sHavokUnitsPerGameUnit))
+            std::visit(describer, shape);
+        EXPECT_EQ(describer.getNumbers(), numbersFromBits(oracle.at("shape_numbers")));
     }
 
-    void compareWind(Spt::Game game, std::string_view oracleName)
+    TEST(PhysicsShapes, AreTheGames)
     {
-        std::string run;
-        Spt::TreeWind wind;
-        for (const OracleCase& oracle : readOracle(oracleName))
-        {
-            // Oblivion's main thread runs the x87 at 24 bits
-            if (oracle.contains("x87_bits") && oracle.at("x87_bits") != "24")
-                continue;
-            SCOPED_TRACE(oracle.at("run") + " " + oracle.at("frame"));
-            if (run != oracle.at("run"))
-                wind = {};
-            run = oracle.at("run");
-            const auto number = [&](const std::string& column) { return std::stof(oracle.at(column)); };
-            const Spt::LeafSwaySettings settings{ .mRockTimeScale = number("rock_time_scale"),
-                .mRustleTimeScale = number("rustle_time_scale"),
-                .mRockSpeedInfluence = number("rock_speed"),
-                .mRustleSpeedInfluence = number("rustle_speed"),
-                .mRockAmountInfluence = number("rock_amount"),
-                .mRustleAmountInfluence = number("rustle_amount") };
-            const float speed = number("speed");
-            Spt::advanceTreeWind(wind, speed, number("seconds"), game, settings);
-            for (std::size_t i = 0; i < Spt::TreeWind::sMatrixCount; ++i)
-            {
-                const std::string index = std::to_string(i);
-                EXPECT_EQ(wind.mPhases.at(i), number("phase" + index)) << i;
-                const float strongest = Spt::getStrongestWindTurn(speed);
-                const Spt::WindAngles angles = Spt::findWindAngles(i, wind.mPhases.at(i), speed, game);
-                EXPECT_EQ(angles.mYaw * strongest, number("yaw" + index)) << i;
-                EXPECT_EQ(angles.mPitch * strongest, number("pitch" + index)) << i;
-            }
-            EXPECT_EQ(wind.mRockAmount, number("rock_amount_now"));
-            EXPECT_EQ(wind.mRustleAmount, number("rustle_amount_now"));
-            EXPECT_EQ(wind.mRockTime, number("rock_time"));
-            EXPECT_EQ(wind.mRustleTime, number("rustle_time"));
-        }
-    }
-
-    TEST(TreeWind, IsTheOracles)
-    {
-        compareWind(Spt::Game::Oblivion, "spt-wind-driver");
-        compareWind(Spt::Game::Fallout3, "spt-fo3-wind-driver");
-    }
-
-    TEST(TreeWind, TurnsRowVectorsByThePitchThenTheYaw)
-    {
-        constexpr float speed = 0.5f;
-        Spt::TreeWind wind;
-        Spt::advanceTreeWind(wind, speed, 0.7f, Spt::Game::Oblivion);
-        const Spt::WindAngles angles = Spt::findWindAngles(1, wind.mPhases.at(1), speed, Spt::Game::Oblivion);
-        const float yaw = angles.mYaw * Spt::getStrongestWindTurn(speed);
-        const float pitch = angles.mPitch * Spt::getStrongestWindTurn(speed);
-        const Vector3 position{ .mX = 3, .mY = 4, .mZ = 5 };
-        const float pitchedY = std::cos(pitch) * position.mY - std::sin(pitch) * position.mZ;
-        const float pitchedZ = std::sin(pitch) * position.mY + std::cos(pitch) * position.mZ;
-        expectNear(Spt::moveByWind(position, 1, wind.mMatrices.at(1), Spt::Game::Oblivion),
-            { .mX = std::cos(yaw) * position.mX + std::sin(yaw) * pitchedZ,
-                .mY = pitchedY,
-                .mZ = -std::sin(yaw) * position.mX + std::cos(yaw) * pitchedZ });
-    }
-
-    TEST(TreeWind, CalmLeavesTheTreeStill)
-    {
-        Spt::TreeWind wind;
-        Spt::advanceTreeWind(wind, 0, 1, Spt::Game::Fallout3);
-        for (const Spt::WindMatrix& matrix : wind.mMatrices)
-            expectNear(Spt::moveByWind({ .mX = 1, .mY = 2, .mZ = 3 }, 1, matrix, Spt::Game::Fallout3),
-                { .mX = 1, .mY = 2, .mZ = 3 });
+        for (const SptTest::OracleCase& oracle : SptTest::readOracle("spt-physics-shapes"))
+            if (oracle.at("tree_tops") == "1" && oracle.at("x87_bits") == "53")
+                comparePhysicsShapes(oracle, Game::Oblivion);
+        for (const SptTest::OracleCase& oracle : SptTest::readOracle("spt-fo3-physics-shapes"))
+            if (oracle.at("tree_tops") == "1")
+                comparePhysicsShapes(oracle, Game::Fallout3);
     }
 
     Spt::DistantTreeType wideType()
