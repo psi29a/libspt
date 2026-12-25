@@ -32,7 +32,10 @@ std::vector<Spt::DistantTreeGroup> readDistantTreeBlock(std::span<const std::byt
   than one group.
 - A `DistantTree` has a position, a rotation about the vertical axis in
   radians, a scale, and the form ID of its reference. Don't draw it while that
-  reference is loaded or disabled.
+  reference is loaded or disabled. The game gives such a tree scale 0. A tree whose
+  reference comes and goes before the block's file is read stays hidden there,
+  which is a fault. An engine that checks its loaded references when it reads a block needs none of
+  the game's waiting lists.
 - The highest byte of that form ID isn't a place in the load order. Compare it with
   what `getDistantTreeReference` makes of the reference's own form ID.
 
@@ -40,7 +43,8 @@ std::vector<Spt::DistantTreeGroup> readDistantTreeBlock(std::span<const std::byt
 does. The shipped level 4 blocks have trees that are also in the level 8 ones, so
 drawing both draws them twice. A level 8 block covers 32,768 × 32,768 units from the
 corner in its name. `isDistantTreeBlockLoaded` says whether it has its trees for a viewer
-and `fTreeLoadDistance`, and is false for every other level. Height doesn't count.
+and `fTreeLoadDistance`, and is false for every other level. Height doesn't count. With
+`bUseDistantTrees` off the game stops loading and dropping blocks; that is for the engine to check.
 
 Both ignore data after the last entry, as the game does, and throw `ReadError`
 when the data ends early or a count can't be right.
@@ -85,7 +89,8 @@ length of the vertex's clip-space *x*, *y* and *z*, and `fogEnd` and `fogStart` 
 
 `shadeDistantTree` is the pixel shader's work: light times texture, then fog. In water, Fallout 3
 reflects distant trees as flat shapes on all but its highest quality setting.
-`shadeDistantTreeSilhouette` does that: it uses only the texture's alpha.
+`shadeDistantTreeSilhouette` does that: it uses only the texture's alpha. Every other drawing mode of the
+game uses `shadeDistantTree`, but for one that draws no distant trees. The engine picks by what it is drawing.
 
 ### Skyrim
 
@@ -196,7 +201,8 @@ ColourWithAlpha shadeBillboard(
 
 ### What the engine does
 
-- Blend the result by its alpha, and leave out pixels of alpha 0.
+- Blend the result by its alpha (source alpha, one minus source alpha), and leave out pixels of
+  alpha 0. On cards of shader model 1 the game only leaves them out and doesn't blend.
 - Give the texture a mipmap bias of `sBillboardMipmapBias` (−0.75, `fLODTreeMipMapLODBias`).
 - Show and hide billboards by whole cells, where `showsBillboards` says so. With the
   default settings that is from 3 to 17 cells from the centre cell, along *x* or *y*,
@@ -243,7 +249,11 @@ std::optional<DrawnBillboard> makeBillboard(const Spt::Vector2& treeRecordSize,
 
 While a tree that is visible when distant still loads, Oblivion shows its
 billboard in its place, lit like an ordinary object. It has the reference's rotation
-and doesn't turn with the camera. There is none behind a loading screen. Its alpha test is another
+and doesn't turn with the camera. Its alpha test is another
 one: keep alpha, of 255, greater than `sStandInBillboardKeepsAlphaAbove`
 (84), and blend nothing. Its mipmap bias is `sStandInBillboardMipmapBias` (−0.25), and only while no
-nearby lamp lights it.
+nearby lamp lights it: with one or more the game draws it in other passes, which have no bias.
+
+When to show it depends on how the engine loads trees, so libspt has no function for it. The game makes one when it
+starts to load a tree, if the reference has the "visible when distant" flag, shows nothing yet, and no
+loading screen is up. It takes the stand-in away in the same step in which it puts the grown tree in place.

@@ -150,6 +150,7 @@ namespace Spt
     {
         std::vector<Quad> mLeafQuads;
         std::vector<Quad> mBillboardQuads;
+        bool mHasFlatBillboard = false;
         std::vector<Quad> mFrondQuads;
         std::string mTexture;
         std::optional<Quad> mSelfShadowQuad;

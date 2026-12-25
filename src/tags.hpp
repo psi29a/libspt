@@ -132,8 +132,8 @@ namespace Spt
         BillboardQuads = 10003,
         FrondQuads = 10004,
         CompositeMapTexture = 10005,
-        UnusedCompositeMapFlag1 = 10006,
-        UnusedCompositeMapFlag2 = 10007,
+        CompositeMapHasFlatBillboard = 10006,
+        UnusedCompositeMapFlag = 10007,
 
         WindStart = 11000,
         WindEnd = 11001,
@@ -203,8 +203,8 @@ namespace Spt
         GlobalCompositeMapStart = 20000,
         GlobalCompositeMapEnd = 20001,
         GlobalMapTexture = 20002,
-        UnusedGlobalMapFlag1 = 20003,
-        UnusedGlobalMapFlag2 = 20004,
+        GlobalMapHasFlatBillboard = 20003,
+        UnusedGlobalMapFlag = 20004,
         GlobalMapSelfShadowQuad = 20005,
 
         LeafRustleScale = 21000,

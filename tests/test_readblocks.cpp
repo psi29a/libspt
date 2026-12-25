@@ -174,7 +174,7 @@ namespace
     SptWriter globalCompositeMap()
     {
         SptWriter block;
-        block.number(20000).number(20002).string("global").number(20003).byte(1).number(20004).byte(0);
+        block.number(20000).number(20002).string("global").number(20003).byte(0).number(20004).byte(0);
         return block.append(reals(20005, 8)).number(20001);
     }
 
@@ -243,6 +243,7 @@ namespace
         ASSERT_EQ(map.mFrondQuads.size(), 1u);
         EXPECT_EQ(map.mFrondQuads.front().back().mX, 6.f);
         EXPECT_EQ(map.mTexture, "map");
+        EXPECT_TRUE(map.mHasFlatBillboard);
         EXPECT_FALSE(map.mSelfShadowQuad.has_value());
     }
 
@@ -250,6 +251,7 @@ namespace
     {
         const Spt::CompositeMap map = readBlocks(compositeMap().append(globalCompositeMap())).mCompositeMap;
         EXPECT_EQ(map.mTexture, "global");
+        EXPECT_FALSE(map.mHasFlatBillboard);
         EXPECT_EQ(require(map.mSelfShadowQuad).back().mY, 8.f);
     }
 
