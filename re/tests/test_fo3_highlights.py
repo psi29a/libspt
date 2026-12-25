@@ -36,7 +36,7 @@ def test_highlights_fade_with_distance() -> None:
         case = {name: float(value) for name, value in row.items()}
         distance = _distance(case)
         assert (
-            measured == "not measured" if case["start"] + case["range"] == 0 else rounded(float(measured)) == distance
+            measured == "not measured" if case["start"] + case["range"] <= 0 else rounded(float(measured)) == distance
         )
         fade = _fade(distance, case["start"], case["start"] + case["range"])
         assert rounded(case["fade"]) == fade
@@ -45,6 +45,20 @@ def test_highlights_fade_with_distance() -> None:
         assert case["point_in_one_pass"] == 1
         seen.add("none" if fade == 1 else "gone" if fade == 0 else "between")
     assert seen == {"none", "gone", "between"}
+
+
+def test_highlights_stop_at_the_end_of_the_fade() -> None:
+    seen = set()
+    for row in _cases("spt-fo3-highlight-passes"):
+        case = {name: float(value) for name, value in row.items()}
+        end = case["start"] + case["range"]
+        drawn = end == 0 or rounded(case["distance"]) < end
+        assert case["highlights_drawn"] == drawn, case
+        in_one_pass = case["points"] < 2
+        assert (case["passes_without_highlights"] == 1) == in_one_pass
+        assert (case["passes"] > case["passes_without_highlights"]) == (drawn and not in_one_pass)
+        seen.add((drawn, in_one_pass))
+    assert len(seen) == 4
 
 
 def test_a_fading_branch_keeps_only_opaque_pixels() -> None:

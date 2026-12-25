@@ -19,7 +19,7 @@ uv run --project re --group ghidra spt-ghidra import
 | `libspt_re/inspect_exe.py` | `spt-inspect`: strings, raw references, disassembly, constants, without Ghidra |
 | `libspt_re/spt_oracles.py` | `spt-oracles`: runs the game's SpeedTree code in Unicorn and writes `tests/oracles/` |
 | `libspt_re/fo3_oracles.py` | `spt-fo3-oracles`: the same for Fallout 3's build (`LIBSPT_FO3_EXE`, else the Steam path) |
-| `libspt_re/fo3_highlights.py` | `spt-fo3-highlight-oracles`: the fade of Fallout 3's highlights, and what it drops of fading branches |
+| `libspt_re/fo3_highlights.py` | `spt-fo3-highlight-oracles`: the fade of Fallout 3's highlights, where they stop, and what it drops of fading branches |
 | `libspt_re/library_billboards.py` | `spt-library-billboard-oracles`: the library's own billboards around made-up trees; `--sweep` compares `billboard_model.py` with both games |
 | `libspt_re/fo3_lod.py` | Reads Fallout 3's distant tree files (`LIBSPT_FO3_LOD_DIR` for its test) |
 | `libspt_re/ghidra.py` | Headless Ghidra through PyGhidra: import, decompile, cross-references, into `work/` |

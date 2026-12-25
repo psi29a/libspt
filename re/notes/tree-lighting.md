@@ -59,8 +59,12 @@ checked by `re/tests/test_tree_shaders.py`; the interpreter is
   +0x20, camera position at scene +0x1f0, times the accumulator's camera
   (+0x8) +0x110, the NiCamera level-of-detail factor (1 in the constructor
   `0x00c8fdb0`). No writer among the `+0x110` stores is a camera's.
-- F3's list builder (`0x00bffd90`) compares the distance only with the end. No
-  test for a fade of exactly 1, unlike Oblivion's.
+- F3's list builder (`0x00bffd90`) compares the distance only with the end, and
+  not at all when that is 0. No test for a fade of exactly 1, unlike Oblivion's.
+  It is slot 0x110 of the branch property's vtable (`0x01016c38`, installed at
+  `0x00bb17b8`). `spt-fo3-highlight-passes` runs it and records the numbers given
+  to `0x00b84f70`, which adds a pass: 0x9f and 0xb5 (no and one point light)
+  become 0x108 and 0x11f from the end on, and 0x15f and 0x171 go.
 - F3 alpha reference: Toggles (`0x0131b180`, c27).w. `0x00b87430` sets it from
   the alpha property (threshold / 255 with the test on, 1/256 with blending,
   else 0), then the branch shader's `0x00be6630` calls its own `0x00c3af80`
