@@ -234,12 +234,10 @@ given directly (*Passes*). [decompiled]
 ### Fading branches in Fallout 3
 
 Fade is below 1 only while the engine fades the whole tree in or out.
-[decompiled] The alpha a pixel is tested against is the constant 1: the code
-that prepares every object's constants first sets the reference from the
-object's alpha test, and the branch shader's own code then replaces it with 1.
-[decompiled] No setting, file value or record changes it. The test is
+[decompiled] The alpha a pixel is tested against is always 1. The object's own alpha
+test, the settings, the file and the tree's record don't change it. The test is
 "texture alpha ≥ 1 is kept", made before the alpha is multiplied by fade.
-[oracle: spt-fo3-fading-branches]
+[decompiled] [oracle: spt-fo3-fading-branches]
 
 The bark textures that Fallout 3 ships for its trees are all DXT1 without a
 transparent texel, in every mipmap. [game] So nothing is ever dropped in the
