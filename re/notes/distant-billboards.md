@@ -69,6 +69,12 @@ Oracles: `re/libspt_re/billboard_states.py`.
   directly, else through AttachDistant3DTask (vtable `0x00a3698c`); it sets
   reference flag 0x80000. Attaching the tree, `0x00441ef0`, first calls
   `0x0043fba0`, which takes the stand-in out.
+- `0x0043fba0` tests flag 0x8000 first. Its setter `0x004d6fe0` has two callers,
+  `0x0044a92f` and `0x0044dbdb`, both setting it for a base object that has it. A
+  scan for the constant 0xffff7fff found no other code that clears it in a
+  reference; a write of the whole flags word wouldn't show. With the flag gone,
+  `0x00441ef0` keeps the model the reference has, attaches that, and `0x004dc100` queues
+  the reference again because of flag 0x80000 (`tree_parts.py`).
 - `0x00437e60` gives the card the general lighting (`0x007b8940`) and property
   flags 0x402000. Flag 0x400000 leads `0x00856d60` to pass 0x17b. Passes are
   chosen in `0x0085ae20`; each is made by `0x007e2370`. A missing normal map
@@ -126,10 +132,16 @@ Oracles: `re/libspt_re/distant_directions.py`.
   `0x00b7f3c0`. The direction is the sun light's (+0xf0), normalised and then
   negated. Drawing mode 15, the silhouette, takes a fixed colour as ambient and
   no direction or diffuse.
+
 - DISTTREE.vso multiplies c7 by c6.z with no clamp and writes oD0; DISTTREE.pso
   is ps_2_x, so its v0 is limited to 0…1.
+
 - Oblivion: EyeDir is written in `0x007c78d0`. DISTLOD2003.vso normalises its x
   and y itself, then the cross product with the up vector.
+
+- Fallout 3's switches: `0x010fd834` is the value of the setting `0x010fd830`,
+  bUseNewTerrainSystem; `0x010fd84c` that of bUseDistantTrees. `0x010fd82c` has no
+  setting around it, starts as 1 and is only read (three places).
 
 ## Mipmap bias
 

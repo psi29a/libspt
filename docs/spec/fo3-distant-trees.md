@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 5 |
+| Specification version | 6 |
 | Games | Fallout 3 |
 
 Fallout 3 draws trees beyond the loaded cells from its own files, not from
@@ -25,6 +25,7 @@ have no distant form. [file]
 | 3 | An oracle for the placed corners; the fog; which blocks are loaded, and that level 4 never is |
 | 4 | Hiding a tree whose reference is loaded, with which form ID and when it goes wrong; the silhouette shader is for water reflections; the trees are static models, not `.spt` trees; oracles for the atlas and the switches |
 | 5 | The light: which way the sun's direction points, and where it's limited; the fog's distance |
+| 6 | The other two switches for looking for trees |
 
 ## Sources
 
@@ -101,6 +102,13 @@ group are ignored; 37 of the 75 shipped files have some. [decompiled] [file]
   shipped quality settings, low to very high. At 0 there are no distant trees.
   [game] With `bUseDistantTrees` (`[TerrainManager]`, default on) off, the game
   stops looking for blocks to load or drop.
+  [oracle: spt-fo3-distant-tree-switches]
+- Two more switches must be on for that, and always are in the unmodified game.
+  They stop the distant land as a whole, not only its trees. The oracle's
+  `land_manager` is the setting `bUseNewTerrainSystem` (`[TerrainManager]`), on
+  both in the program and in the shipped `Fallout_default.ini`. Its
+  `distant_land` isn't a setting but a value fixed at on, which no code found
+  changes. An engine needs neither. [decompiled] [game]
   [oracle: spt-fo3-distant-tree-switches]
 - The four level 4 files, all of `dcworld09`, are therefore leftovers. They
   hold 163 trees, and **each of them is also in that worldspace's level 8 files**

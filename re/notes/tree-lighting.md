@@ -78,6 +78,24 @@ checked by `re/tests/test_tree_shaders.py`; the interpreter is
   F3 `0x00b67f42` to `0x00b68066`, kept in `0x0131a4ac`. The first tier gets the
   inverse.
 
+### Alpha test, highlights and NaNs
+
+Oracle code for all of this: `re/libspt_re/tree_parts.py`.
+
+- Parts are made in `0x005610c0` / F3 `0x006cc210`. Both make an alpha property for
+  a branch (`0x00561030` / `0x006cc180`, test on) and clear its test bit (0x200)
+  at once; the leaves' keeps it. `spt-lod-alpha-test` ran only the maker, so it
+  shows the leaves' case. Setters by LOD: branches `0x00563d90` / `0x006d04a0`, leaves
+  `0x00563de0` / `0x006d04f0`, the tree's own billboard `0x00563e30` / `0x006d0450`.
+- Highlights are bit 0 of the lighting property's flags (+0x1c / F3 +0x20), set in
+  `0x007d8160` / F3 `0x00b83390` when the normal map's pixel format is number 1, 5
+  or 6 (also with flag 0x80, not studied: no tree sets it that we know of). From
+  Direct3D's format: `0x0076c3b0` / F3 `0x00d57830`.
+- NaN normals: `0x005616f0` / F3 `0x006cca30`, `_isnan` on each number, replaced with the
+  constant at `0x00b258e8` / F3 `0x01200ac0`. Tangents and binormals are copied in
+  the loops `0x00561d20` and `0x006ccff6` without a test. They can't be NaN where
+  the normal is: they come from the section's frame, not from other vertices.
+
 ## Leaves
 
 - `0x007f0bc0` / F3 `0x00bac9a0`. STLEAF000 to 003.vso: +1 fog, +2 point light;

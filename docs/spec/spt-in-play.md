@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 6 |
+| Specification version | 7 |
 | Games | Oblivion, Shivering Isles, Fallout 3 |
 
 What Oblivion and Fallout 3 do with a `.spt` tree outside the tree's own
@@ -24,6 +24,7 @@ games needs the rest.
 | 4 | Oracles for the billboards' blending, mipmap bias and city settings, the stand-in, the record's values, texture names and shared trees; when the stand-in comes and goes; which lights rule out the second mipmap bias; whose names rock and rustle are; corrected: branch dimming does show, and distant trees in four worldspaces have a light direction of their own; which precision applies in play |
 | 5 | A billboard when the camera looks straight up or down |
 | 6 | Corrected: a leaf's shade isn't capped at 0.99; only a green of 255 becomes 0.99 |
+| 7 | Corrected: the LOD's alpha test is for leaves, not for branches. New: a stand-in billboard whose reference has lost its flag |
 
 ## Sources
 
@@ -84,7 +85,15 @@ Tags as in [README.md](README.md). In this document:
   textures, and answering a series of requests for trees.
 
 - **[oracle: spt-lod-alpha-test]**, **[oracle: spt-fo3-lod-alpha-test]**: each
-  game's code giving a part of a grown tree a series of alpha-test values.
+  game's code giving a series of alpha-test values to a part of a grown tree, with
+  the test on as leaves have it.
+
+- **[oracle: spt-part-alpha-test]**, **[oracle: spt-fo3-part-alpha-test]**: the
+  same for a branch part and a leaf part as each game makes them.
+
+- **[oracle: spt-stand-in-replaced]**: Oblivion putting a grown tree in place, by
+  what the reference showed and whether it has the flag. `attached` is what is
+  drawn then, `asked_for_again` whether the tree is loaded once more.
 
 ## What the games ask of the library
 
@@ -333,12 +342,14 @@ detail, instead. [decompiled]
 
 Each part comes with an alpha-test value *a* (84 to 255, spt-growth.md,
 *Choosing LODs*). Both games use it the same way:
-[oracle: spt-lod-alpha-test] [oracle: spt-fo3-lod-alpha-test]
+[oracle: spt-part-alpha-test] [oracle: spt-fo3-part-alpha-test]
 
 - *a* = 255: the part isn't drawn.
-- Otherwise a pixel is kept when its alpha is **greater than** *a* (of 255).
+- Otherwise a leaf pixel is kept when its alpha is **greater than** *a* (of 255).
   Nothing is blended, so two leaf LODs that fade into each other are both
-  drawn with alpha tests only.
+  drawn with alpha tests only. [oracle: spt-lod-alpha-test] \[oracle:
+  spt-fo3-lod-alpha-test\]
+- **Branches have no alpha test**: with any *a* below 255 the whole part is drawn.
 
 ## Distant billboards
 
@@ -519,6 +530,12 @@ the tree's place, of the same size and texture as the distant one.
   [oracle: spt-billboard-stand-in]
 - Then the grown form is queued. When it is put in place the stand-in is taken
   away first, in the same step. [oracle: spt-billboard-stand-in] [decompiled]
+- The stand-in is only taken away while the reference still has the flag. Without
+  it, the stand-in stays, the grown tree is not drawn, and the game asks for the
+  tree again. [oracle: spt-stand-in-replaced] It shouldn't happen in play: the
+  only code found that changes the flag turns it on, when the game makes a
+  reference of an object that has it. [decompiled] [hypothesis] An engine can always
+  take the stand-in away.
 - It stands at the reference's position with its rotation and scale (without
   the scale's sign), a flat card that doesn't turn to the camera. [decompiled]
 - It is lit as an ordinary object by the general lighting, with the card's own
@@ -659,6 +676,7 @@ sway. [decompiled] [game]
 | Mipmap bias settings of −0.75 and −0.25, and others | the first on distant billboards, the second on the stand-in, 0 afterwards | [oracle: spt-billboard-mipmap-bias] |
 | A stand-in or plain object with 0 to 3 nearby lamps | a mipmap bias only with 0 | [oracle: spt-billboard-passes] |
 | A tree loading with and without the flag, with a model, behind a loading screen | a stand-in only with the flag, no model and no loading screen | [oracle: spt-billboard-stand-in] |
+| A grown tree arriving where a stand-in is, with and without the flag | the tree alone; the stand-in alone | [oracle: spt-stand-in-replaced] |
 | A worldspace with a parent, tree range 3 and city range 2 or 4 | the city range counts | [oracle: spt-billboard-city] |
 | City count 0; city count 1 with city range 4 | no billboards; four cells of them | [oracle: spt-billboard-city] |
 | Billboard texture alpha 0.44 and 0.46 | dropped, kept | [oracle: spt-billboard-light] |
@@ -671,7 +689,7 @@ sway. [decompiled] [game]
 | A leaf map name that differs only in the folder, or has a forward slash before the file name | not turned over | [oracle: spt-leaf-drawing] [oracle: spt-fo3-leaf-drawing] |
 | The leaf meshes of nine trees, every LOD | every array bit-exact | [oracle: spt-leaf-drawing] [oracle: spt-fo3-leaf-drawing] |
 | Wind speed 0 | matrices identity (*A* = 0), amounts 0; *s* = 1 (sin 0 = 0, cos 0 = 1) | [decompiled] |
-| Alpha-test value 84, texture alpha 84 and 85 | dropped, kept | [oracle: spt-lod-alpha-test] [oracle: spt-fo3-lod-alpha-test] |
+| Alpha-test value 84, leaf texture alpha 84 and 85 | dropped, kept | [oracle: spt-lod-alpha-test] [oracle: spt-fo3-lod-alpha-test] |
 | Alpha-test value 255 | the part is hidden | [oracle: spt-lod-alpha-test] [oracle: spt-fo3-lod-alpha-test] |
 
 ## Open questions

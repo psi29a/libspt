@@ -1,0 +1,18 @@
+# libspt oracle cases
+# generator: re/libspt_re/tree_parts.py (spt-fo3-part-alpha-test)
+# exe-sha256: c3f97c2255fa041a851c17cf372d69aaadd8694e2dc4230ba556001bbfbd2f3e
+part	lod_alpha	drawn	blending	alpha_test	comparison	reference
+branch	84	1	0	0	greater	84
+branch	85	1	0	0	greater	85
+branch	128	1	0	0	greater	128
+branch	200	1	0	0	greater	200
+branch	254	1	0	0	greater	254
+branch	255	0	0	0	greater	254
+branch	84	1	0	0	greater	84
+leaf	84	1	0	1	greater	84
+leaf	85	1	0	1	greater	85
+leaf	128	1	0	1	greater	128
+leaf	200	1	0	1	greater	200
+leaf	254	1	0	1	greater	254
+leaf	255	0	0	1	greater	254
+leaf	84	1	0	1	greater	84
