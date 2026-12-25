@@ -404,6 +404,7 @@ namespace Spt
         GrownLeaf leaf;
         leaf.mLeaf.mCentre = centre;
         leaf.mLeaf.mMapEntry = *mapEntry;
+        leaf.mLeaf.mTextureMapEntry = *mapEntry;
         leaf.mLeaf.mGroup = std::max(truncated(mRandom.drawBetween(0, 10000)), 0) % mSettings.mLeafGroupCount;
         leaf.mShade = static_cast<std::uint8_t>(truncated(Real(shadeOf(branch, x)) * Real(255)));
         leaf.mLeaf.mNormal = leafNormal(branchIndex, centre, place.mPosition, map.mColourVariance);

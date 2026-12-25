@@ -4,7 +4,7 @@
 
 cmake_minimum_required(VERSION 3.25)
 
-project(libspt VERSION 0.2.0 DESCRIPTION "Read SpeedTree 4 .spt files and grow trees from them" LANGUAGES CXX)
+project(libspt VERSION 0.3.0 DESCRIPTION "Read SpeedTree 4 .spt files and grow trees from them" LANGUAGES CXX)
 
 option(LIBSPT_BUILD_TESTS "Build libspt's tests" ${PROJECT_IS_TOP_LEVEL})
 option(LIBSPT_INSTALL "Add libspt to the install target" ${PROJECT_IS_TOP_LEVEL})
@@ -49,6 +49,7 @@ configure_file(cmake/version.hpp.in ${PROJECT_BINARY_DIR}/include/spt/version.hp
 
 add_library(
     spt
+    src/billboards.cpp
     src/blocks.cpp
     src/bounds.cpp
     src/branchgeometry.cpp

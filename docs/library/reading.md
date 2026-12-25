@@ -219,12 +219,7 @@ blue and a fourth byte, and `mWindWeight` is from 0 to 1.
 
 20000 repeats some fields of 10000 and only counts after it.
 
-libspt makes no geometry for SpeedTree's own billboards. The flat one is easy to make from a grown
-tree: it lies at half the height of `Tree::mBounds`, with the corners (max *x*, max *y*),
-(min *x*, max *y*), (min *x*, min *y*) and (max *x*, min *y*), and takes the last of
-`mBillboardQuads`. Without quads it has no texture coordinates to take. The one that faces the camera
-takes the first quad, but how its corners are found isn't specified yet
-([research-todo.md](research-todo.md)).
+`chooseBillboards` ([growing.md](growing.md)) places SpeedTree's own billboards and picks their quads.
 
 ### Collision objects
 

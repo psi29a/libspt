@@ -255,6 +255,7 @@ namespace Spt
                 .mNormal = card.mNormal,
                 .mColour = card.mColour,
                 .mMapEntry = card.mMapEntry + card.mGroup / leafGroupCount,
+                .mTextureMapEntry = card.mMapEntry,
                 .mGroup = card.mGroup % leafGroupCount,
                 .mWindWeight = card.mWindWeight,
                 .mWindMatrixInput = card.mWindMatrixInput };

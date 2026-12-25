@@ -66,7 +66,8 @@ namespace Spt
             for (std::int32_t i = 0; i < settings.mLeafGroupCount; ++i)
                 tree.mLeafGroupWindPhases.push_back(growth.getRandom().drawBetween(0, 10000));
 
-            tree.mLeafTextureCoordinatesByMapEntry = growth.getLeafMaps().getTextureCoordinates(file);
+            tree.mLeafTextureCoordinatesByMapEntry
+                = growth.getLeafMaps().getTextureCoordinates(file, settings.mFlipTextures);
             for (std::size_t i = 0; i < leafLods.size(); ++i)
             {
                 if (tree.mLeavesAreStaticallyLit)

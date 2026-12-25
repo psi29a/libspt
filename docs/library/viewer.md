@@ -130,7 +130,7 @@ Lines come in this order:
 
 | Line | Numbers |
 | -- | -- |
-| `sptmesh` | the format's version, 1 |
+| `sptmesh` | the format's version, 2 |
 | `game` | `oblivion` or `fallout3` |
 | `seed` | the seed used |
 | `size` | the size drawn |
@@ -143,7 +143,7 @@ Lines come in this order:
 | `uv`, for each map entry | the texture coordinates of the card's four corners, not turned over |
 | `leaflod`, for each LOD | how many leaves, how many map entries, and the size factor |
 | `card`, for each map entry | the four corners, right and up from the leaf's centre, with the size factor in them |
-| `leaf`, for each leaf | centre, normal (3 each), colour (3), map entry, group, wind weight, wind matrix input |
+| `leaf`, for each leaf | centre, normal (3 each), colour (3), map entry (its `card` line), group, wind weight, wind matrix input, texture map entry (its `uv` line) |
 
 The `card` and `leaf` lines follow their own `leaflod`. The values are those of `Tree`
 ([growing.md](growing.md)).

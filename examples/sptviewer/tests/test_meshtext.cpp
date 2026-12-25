@@ -59,6 +59,6 @@ namespace
     {
         const SptViewer::LoadedTree loaded
             = SptViewer::growForGame(SptTest::makeSampleTree(), { .mGame = Spt::Game::Fallout3, .mSeed = 7 });
-        EXPECT_TRUE(SptViewer::makeMeshText(loaded).starts_with("sptmesh 1\ngame fallout3\nseed 7\nsize "));
+        EXPECT_TRUE(SptViewer::makeMeshText(loaded).starts_with("sptmesh 2\ngame fallout3\nseed 7\nsize "));
     }
 }
