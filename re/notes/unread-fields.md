@@ -44,6 +44,37 @@ name (10005 or 20002), +0x34 20005. The flags are in the tree: +0x6d 10006 or
 - The number of views is the word at tree +0x54. Only the constructor (0) and
   the copy made for an instance write it, in both executables.
 
+### The camera and the billboards' corners
+
+`library_billboards.py` calls these for real; `billboard_model.py` is the
+specification's rules in Python. `--sweep 2000` compares the two on 68 trees
+and 286688 cameras: none differs in any bit.
+
+| What | Oblivion | Fallout 3 |
+| -- | -- | -- |
+| Set the camera (position, direction), cdecl | `0x0078d140` | `0x00c66180` |
+| Direction, position | `0x00b2b6d8`, `0x00b429ac` | `0x01200a58`, `0x01324ee8` |
+| Mark every tree's corners as out of date | `0x0078c4d0` | `0x00c65550` |
+| Turn the unit corners | `0x007a6700` | `0x00c70300` |
+| Unit corners, turned | `0x00b2ba7c` | `0x012007f8` |
+| Unit corners, unturned | in the function | `0x01200828` |
+| Scale them for a tree (its +0x14 object, flag +0x30) | `0x007878f0` | in `0x00c64240` |
+| The facing and the flat billboard | `0x00788430` | `0x00c64240` |
+| The views | `0x007887a0` | `0x00c62b50` |
+| The fade | `0x00787220` | `0x00c64770` |
+| The flat billboard's alpha | `0x00b2b604` | `0x012007b8` |
+| atan2, asin | `0x0098598a`, `0x00985870` | `0x00d86930`, `0x00d87350` |
+
+- The camera function compares all six floats with the stored ones and returns
+  when all are equal, so −0 after 0 isn't noticed.
+- Both games pass minus the view direction (spt-in-play.md, per frame). That
+  is why the views use −direction and the flat billboard +z.
+- `spt-library-billboards` wrote the direction's address and never called the
+  camera function. Its rows are right, but show the static starting state:
+  unturned corners and a flat alpha of 84. The model reproduces them all.
+- The fade returns index −1 for "no second LOD"; as a 16-bit number, *n* − 1
+  − (−1) = *n*, from which *n* is taken once. Hence view 0.
+
 ## 1011
 
 `0x00793c00` takes 5004 and 5005 from the inner tree's +0xf4. 5002 lies between

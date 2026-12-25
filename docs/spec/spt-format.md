@@ -42,6 +42,9 @@ Tags as in [README.md](README.md). In this document:
 - **[oracle: spt-library-billboards]**,
   **[oracle: spt-fo3-library-billboards]**: the library's own billboards for
   chosen 10003, 20003 and 20004.
+- **[oracle: spt-camera-billboards]**, **[oracle: spt-fo3-camera-billboards]**:
+  the same billboards for eight made-up trees, with the camera turned around
+  them through the library's own function.
 - **[oracle: spt-card-shades]**, **[oracle: spt-fo3-card-shades]**: 7008 in
   static light.
 - **[oracle: spt-frond-quads]**, **[oracle: spt-fo3-frond-quads]**: fronds with
@@ -401,15 +404,90 @@ Neither game asks for them, so a reader for these games needs none of this:
 
 - The billboard that faces the camera takes the first quad, or no texture
   coordinates when there are none.
-- With 20003 on, there is also a flat one, for a view from above. It lies at
-  half the height of the tree's bounding box and has its four corners: (max
-  *x*, max *y*), (min *x*, max *y*), (min *x*, min *y*), (max *x*, min *y*). It
-  takes the last quad; with no quads the library reads outside the list.
+- With 20003 on, there is also a flat one, for a view from above. It takes the
+  last quad; with no quads the library reads outside the list.
 - With 20004 on, the billboard would show the tree from several sides: the
   first quads are the views, and the camera's horizontal direction picks two
   neighbours to blend. The library keeps the number of views apart from the
   file, starts it at 0, and nothing in either game sets it. So 20004 has no
-  effect; the oracle's rows with 4 views were made by setting that number.
+  effect; the oracles' rows with views were made by setting that number. The
+  library doesn't compare it with the number of quads either: a view without a
+  quad is read outside the list.
+
+The rest of this section says where these billboards stand and how visible
+they are. *d* is the direction the library is given with the camera, the
+opposite of the way the camera looks (so *d_z* is positive for a camera
+above). Both games pass a unit vector. The box and the radius *D* are those of
+spt-growth.md, *Bounds*; note that *D* is twice the box's reach. 84 is
+the games' alpha-test setting; an alpha of 84 shows a billboard in full and
+255 hides it. *G* = rounded(180 / π). Oblivion computes in double and rounds
+where "rounded" is written; Fallout 3 rounds every step, except inside the
+C library's functions. All of it is [decompiled] [oracle: spt-camera-billboards]
+[oracle: spt-fo3-camera-billboards].
+
+*Whether they are drawn.* Take the fade of spt-growth.md (*Choosing LODs*)
+over 9011 + 1 LODs at the tree's LOD level, whatever 9002 says (9002 = 2 still
+means offset 0.5). When the last LOD, number 9011, is among those chosen, its
+alpha is *A*; otherwise no billboard is drawn, the flat one included. Nor is
+any drawn when the engine doesn't count its billboard as a LOD [decompiled].
+
+*The billboard facing the camera* turns about the vertical axis only: with
+*θ* = rounded(rounded(rounded(atan2(*d_y*, *d_x*)) · *G*) / *G*),
+*c* = rounded(cos *θ*) and *s* = rounded(sin *θ*), its corners are, in order,
+
+| Corner | *x* | *y* | *z* |
+| -- | -- | -- | -- |
+| 1 | rounded(*D* · (−*s* / 2)) | rounded(*D* · (*c* / 2)) | max *z* of the box |
+| 2 | rounded(*D* · (*s* / 2)) | rounded(*D* · (−*c* / 2)) | max *z* of the box |
+| 3 | as corner 2 | as corner 2 | 0 |
+| 4 | as corner 1 | as corner 1 | 0 |
+
+So it is *D* wide, centred on the trunk's axis, and stands on *z* = 0 even
+when the box goes below. Seen from the camera, corner 1 is the top right. A
+product that is 0 is +0, never −0. atan2 is the C library's, with its signed
+zeros: straight up or down, *d_x* = +0 gives *θ* = ±0, the billboard of
+*d* = (1, 0, 0), and *d_x* = −0 gives *θ* = ±π, that of (−1, 0, 0).
+
+*The flat billboard* has the corners (max *x*, max *y*), (min *x*, max *y*),
+(min *x*, min *y*) and (max *x*, min *y*) of the box, all at *z* =
+rounded((min *z* + max *z*) · 0.5). It is drawn whenever *A* exists, but its
+alpha follows only from how steeply the camera looks down: with *e* =
+rounded(rounded(asin(*d_z*)) · *G*) and *t* = rounded(1 − (*e* − 30) / 30)
+clamped to 0…1, it is rounded(*t* · (255 − 84) + 84). That is 255 up to 30°
+above the horizon and from below, and 84 from 60° on. The billboard facing the
+camera doesn't fade in return. When |*d_z*| is above 1, even by the last bit
+of a badly rounded unit vector, asin and so the alpha aren't numbers.
+
+*The views*, for *n* > 0 of them:
+
+1. How far the tree itself has faded: *q* = rounded((*A* − 84) / (255 − 84)).
+2. The camera's azimuth in degrees, seen the way it looks: *α* =
+   rounded(rounded(atan2(−*d_y*, −*d_x*)) · *G*), plus 360, rounded, when
+   below 0. Negating a zero changes its sign, which matters to atan2.
+3. *w* = rounded(0.5 / *n*), and *x* = rounded(*w* + rounded(*α* / 360) ·
+   (rounded(1 − *w*) − *w*)).
+4. The fade of spt-growth.md over *n* LODs, with *x* as the LOD level, *w* in
+   the place of 9003, and the tree's own offset and 9004. LOD *i* means view
+   *n* − 1 − *i*, counting the quads from 0. When the fade chooses only one,
+   the second view is view 0 with alpha 255, so it is there but not seen.
+5. Each of the two billboards has the corners above, its view's quad, and
+   alpha rounded(*q* · (255 − *a*) + *a*), with *a* its alpha in the fade.
+
+Views therefore are 360° / (*n* − 1) apart, not 360° / *n*: at the azimuth
+360° · *v* / (*n* − 1) view *v* is the middle of its range, and the first and
+last views both look along +*x*. Between two such azimuths both are drawn.
+
+The caller can ask otherwise. For the nearest view only, there is one
+billboard: the view with the smaller *a*, the second of the two on a tie (the
+lower number), with alpha rounded((255 − 84) · *q* + 84). For one billboard
+without views, it takes the first quad and alpha *A*, as with *n* = 0.
+
+*Before the first camera*, the corners are those of *d* = (1, 0, 0) and the
+flat billboard's alpha is 84. That is the state in the rows of
+[oracle: spt-library-billboards], where only the views were given a direction.
+A camera whose position and direction both equal the last one's changes
+nothing; −0 equals 0 there. [decompiled] [oracle: spt-library-billboards]
+[oracle: spt-fo3-library-billboards]
 
 The game negates every second number of 10003's quads (the second coordinate
 of each corner) when its texture flip setting is on; Oblivion turns it on at
@@ -660,6 +738,14 @@ the oracles*):
 - `library-billboards`: number *c* (from 1) of quad *q* (from 1) in 10003 is
   *q* + *c* / 16. The tree is at its farthest, with the billboard counted as
   a LOD. Floats are written as their bits, quads as numbers.
+- `camera-billboards`: every input of the rules is a column, so the file isn't
+  needed: the box, *D* (`diameter`), 9011, 9002, 9003, 9004 and 16014, the LOD
+  level, *d*, and the number of views. There are 16 quads, 20003 and 20004 are
+  on, and the billboard counts as a LOD. `ask_for` is `blend` for the two views,
+  `nearest` for the nearest only, `one` for the billboard without views. Views
+  are numbered from 0; an empty cell means not drawn. The flat billboard's quad
+  is always the last. Floats are written as their bits; ffc00000 is not a
+  number. Each row has a new camera position.
 
 ## Test cases
 
@@ -692,6 +778,10 @@ the oracles*):
 | Two frond textures with 0, 1 and 2 quads in 10004, flip on and off | the frond's texture coordinates | [oracle: spt-frond-quads] [oracle: spt-fo3-frond-quads] |
 | 9010 = 0 | read as 0.1 | [decompiled] |
 | 10003 quads with the flip setting on and off | every second number negated when on | [decompiled] |
+| The library's billboards for 536 cameras in each game | corners, views and alphas, bit for bit | [oracle: spt-camera-billboards] [oracle: spt-fo3-camera-billboards] |
+| *d* = (±0, ±0, ±1), and the zero vector | the sign of the zero in *d_x* turns the billboard round | [oracle: spt-camera-billboards] [oracle: spt-fo3-camera-billboards] |
+| *d* along each axis with 1, 4 and 5 views, and the nearest of 4 | one view, a blend, or a tie | [oracle: spt-camera-billboards] [oracle: spt-fo3-camera-billboards] |
+| *d_z* one bit above 1 or below −1 | the flat alpha is not a number; the rest is as usual | [oracle: spt-camera-billboards] [oracle: spt-fo3-camera-billboards] |
 | Quad count 0 or negative | no quads | [decompiled] |
 | More quads in 10002 than leaf maps | no error; the extra ones change nothing | [oracle: spt-leaf-textures] [oracle: spt-fo3-leaf-textures] |
 | 20000 without a 10000 block before it | not read; reading stops at it | [decompiled] |
@@ -717,3 +807,6 @@ the oracles*):
   ones. It doesn't change what a reader keeps: the low half of a
   little-endian 64-bit number and the first of two 32-bit numbers are the
   same 4 bytes. [decompiled]
+- Which corner of the library's own billboards takes which pair of a 10003
+  quad. The library hands out both lists in order, so corner 1 with the first
+  pair is the natural reading [hypothesis]; neither game draws them.
