@@ -117,7 +117,9 @@ Where the games show nothing, or it isn't known, the viewer makes a choice:
 - **Fallout 3's LOD distances** use a multiplier of 0.5, from the INI file it ships, and Oblivion's 1.2.
 - **Highlights** are drawn only when the normal map's file has an alpha channel. A DXT1 file
   counts as having none.
-- **Oblivion's highlights don't fade with distance** here. In the game they do, from 500 to 800 units.
+- **Highlights fade** from 500 to 800 units, Oblivion's own distances and those of Fallout 3's
+  medium preset. The viewer measures to a sphere around the tree's box. Oblivion draws a fading highlight in a pass of its
+  own, the viewer always in one pass, so the two can differ slightly there.
 
 ## The mesh format
 

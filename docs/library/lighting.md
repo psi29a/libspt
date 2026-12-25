@@ -55,10 +55,9 @@ highlights and fog.
   `mNormalMap` as it is. Shadows are off while `mShadowMask` is 0.
 - The games draw highlights only when the normal map has an alpha channel and the sun isn't
   black. Set `BranchShading::mHasHighlights` by that.
-- `mSunHighlightFactor` is a number that only Fallout 3 has. What sets it isn't known, so it is
-  1 here.
-- `mTreeFade` is the tree's own alpha. Below 1, Fallout 3 also drops pixels whose texture
-  alpha is under a value that isn't known. libspt leaves that to the engine.
+- `mSunHighlightFactor` is the highlight fade below. In one pass only the sun's highlight fades.
+- `mTreeFade` is the tree's own alpha. While it is below 1, Fallout 3 drops every pixel whose texture
+  isn't fully opaque: `isDroppedWhileFading`. The bark it ships has no such pixels, but a mod's can.
 
 The games split a branch with several lights over passes that they add up.
 `lightBranchFromSun` and `lightBranchFromNearby` give one light's share for that:
@@ -69,8 +68,25 @@ The games split a branch with several lights over passes that they add up.
 | `mHighlight` | to limit to 1, then multiply by `getSunShadow` for the sun, and add last |
 | `mShine` | the highlight's strength without the light's colour |
 
-Oblivion lets the separate highlights fade out from 500 to 800 units, measured from the camera to
-the tree and less the radius of the tree's bounds. The engine multiplies the light's colour by that.
+### Highlights far away
+
+```cpp
+float getDistanceToSphere(const Vector3& from, const Vector3& centre, float radius);
+std::optional<float> getHighlightFade(float distance, const HighlightRange& range = {});
+```
+
+Both games draw highlights only near the camera. Pass the distance from the camera to the branch's
+bounding sphere. Without a value there are no highlights: set `mHasHighlights` to false. Otherwise
+the value is the fade, from 1 near to 0.
+
+- **Fallout 3** draws the sun and one nearby light in one pass, where the fade only counts for the sun:
+  set `mSunHighlightFactor`. In passes of their own it multiplies every light's colour.
+- **Oblivion** draws in one pass only while the fade is 1, and else gives each highlight its own pass,
+  with the light's colour times the fade.
+
+`HighlightRange` starts to fade at 500 and takes 300, which suits both. In Fallout 3 these are
+`fSpecularLODStartFade`, which its presets set from 200 to 2000, and `fSpecularLODRange`. In Oblivion the start is
+`fSpecularLOD1`, and the length is `fSpecularLOD2` less that.
 
 `makeAttenuationMap` gives the 128 × 128 texture, one byte a texel, that the games' shaders read
 a nearby light's falloff from. The functions here use the formula behind it instead, so a

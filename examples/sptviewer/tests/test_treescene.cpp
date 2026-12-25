@@ -254,6 +254,18 @@ namespace
         SptViewer::FrameSettings night;
         night.mLight.mSunColour = {};
         EXPECT_FALSE(scene.makeFrame(fitTo(scene), {}, night).mLighting.mHasHighlights);
+
+        const Spt::Bounds& bounds = scene.getTree().mTree.mBounds;
+        const float radius = SptViewer::getLength(SptViewer::difference(bounds.mMaximum, bounds.mMinimum)) / 2;
+        const auto lightingAt = [&](float distance) {
+            SptViewer::OrbitCamera camera = fitTo(scene);
+            camera.setDistance(radius + distance);
+            return scene.makeFrame(camera, {}, {}).mLighting;
+        };
+        EXPECT_EQ(lightingAt(400).mSunHighlightFactor, 1);
+        EXPECT_NEAR(lightingAt(650).mSunHighlightFactor, 0.5f, 1e-3f);
+        EXPECT_TRUE(lightingAt(790).mHasHighlights);
+        EXPECT_FALSE(lightingAt(810).mHasHighlights);
     }
 
     TEST(SteadyWind, DependsOnlyOnTheTotalTime)
