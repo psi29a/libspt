@@ -23,6 +23,12 @@ namespace SptViewer
 {
     namespace
     {
+        bool canLeaveTheFolder(const std::string& name)
+        {
+            return name == "." || name == ".." || name.find('\0') != std::string::npos
+                || name.find(':') != std::string::npos; // D:bark.dds is on another drive in Windows
+        }
+
         std::optional<std::filesystem::path> findEntry(const std::filesystem::path& folder, const std::string& name)
         {
             std::error_code error;
@@ -53,7 +59,7 @@ namespace SptViewer
             gamePath.remove_prefix(std::min(end + 1, gamePath.size()));
             if (name.empty())
                 continue;
-            if (name == "." || name == ".." || name.find('\0') != std::string::npos)
+            if (canLeaveTheFolder(name))
                 return std::nullopt;
             const std::optional<std::filesystem::path> entry = findEntry(path, name);
             if (!entry.has_value())

@@ -18,6 +18,7 @@ namespace
         const SptViewerTest::TemporaryFolder folder;
         for (const char* const name : { "b.SPT", "a.spt", "c.txt" })
             SptViewer::writeFile(folder.getPath() / name, "x");
+        std::filesystem::create_directory(folder.getPath() / "folder.spt");
         const std::vector<std::filesystem::path> expected{ folder.getPath() / "a.spt", folder.getPath() / "b.SPT" };
         EXPECT_EQ(SptViewer::listTrees(folder.getPath()), expected);
         EXPECT_EQ(SptViewer::listTrees(folder.getPath() / "c.txt").size(), 1u);

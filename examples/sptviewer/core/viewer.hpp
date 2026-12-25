@@ -65,6 +65,7 @@ namespace SptViewer
         void changeWind(float change);
         void switchRenderer();
         void makeRenderer();
+        void draw();
         bool handleKey(const KeyPress& press);
         void handleLetter(char letter);
         void save(const std::string& ending, const std::function<void(const std::filesystem::path&)>& write);

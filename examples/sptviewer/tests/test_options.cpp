@@ -76,6 +76,11 @@ namespace
         EXPECT_THROW(parse(GetParam()), SptViewer::OptionError);
     }
 
+    TEST(ParseOptions, MakesEvenTheShortestSunDirectionAUnitVector)
+    {
+        EXPECT_EQ(parse("a.spt --sun-direction 1e-39,0,0").mFrame.mLight.mUnitVectorToSun.mX, 1);
+    }
+
     TEST(ParseOptions, HelpNeedsNoFile)
     {
         EXPECT_TRUE(parse("--help").mWantsHelp);

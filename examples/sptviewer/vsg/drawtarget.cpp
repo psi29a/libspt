@@ -37,6 +37,12 @@ namespace SptViewer
         // vsg::CopyImageViewToWindow wants this one
         constexpr VkImageLayout sLayoutBetweenFrames = VK_IMAGE_LAYOUT_GENERAL;
 
+        void check(VkResult result, const char* what)
+        {
+            if (result != VK_SUCCESS)
+                throw vsg::Exception{ what, result };
+        }
+
         vsg::ref_ptr<vsg::ImageView> makeAttachment(
             vsg::Device& device, VkFormat format, VkImageUsageFlags usage, VkExtent2D size)
         {
@@ -48,16 +54,10 @@ namespace SptViewer
             image->arrayLayers = 1;
             image->usage = usage;
             image->compile(&device);
-            image->allocateAndBindMemory(&device);
+            check(image->allocateAndBindMemory(&device), "can't get memory for the picture");
             auto view = vsg::ImageView::create(image);
             view->compile(&device);
             return view;
-        }
-
-        void check(VkResult result, const char* what)
-        {
-            if (result != VK_SUCCESS)
-                throw vsg::Exception{ what, result };
         }
     }
 

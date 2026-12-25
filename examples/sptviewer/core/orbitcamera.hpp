@@ -24,6 +24,8 @@ namespace SptViewer
     {
     public:
         static constexpr float sHighestPitch = 90;
+        static constexpr float sClosest = 1e-3f;
+        static constexpr float sFurthest = 1e7f;
 
         void setAngles(float yawDegrees, float pitchDegrees);
         void setVerticalFieldOfView(float degrees) { mVerticalFieldOfView = degrees; }

@@ -28,13 +28,8 @@ namespace SptViewer
             explicit LineWriter(std::string& text, std::string_view word)
                 : mText(text)
             {
-                mText.append(word);
+                mText.append("\n").append(word);
             }
-
-            LineWriter(const LineWriter&) = delete;
-            LineWriter& operator=(const LineWriter&) = delete;
-
-            ~LineWriter() { mText.push_back('\n'); }
 
             template <class Number>
             LineWriter& add(Number number)
@@ -86,8 +81,8 @@ namespace SptViewer
     std::string makeMeshText(const LoadedTree& loaded)
     {
         const Spt::Tree& tree = loaded.mTree;
-        std::string text = "sptmesh 1\n";
-        text.append(loaded.mGame == Spt::Game::Oblivion ? "game oblivion\n" : "game fallout3\n");
+        std::string text = "sptmesh 1";
+        text.append(loaded.mGame == Spt::Game::Oblivion ? "\ngame oblivion" : "\ngame fallout3");
         LineWriter(text, "seed").add(tree.mSeed);
         LineWriter(text, "size").add(tree.mSize);
         LineWriter(text, "bounds").add(tree.mBounds.mMinimum).add(tree.mBounds.mMaximum).add(tree.mBounds.mRadius);
@@ -122,6 +117,7 @@ namespace SptViewer
                     .add(leaf.mWindWeight)
                     .add(leaf.mWindMatrixInput);
         }
+        text.push_back('\n');
         return text;
     }
 }

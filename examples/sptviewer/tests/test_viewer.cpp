@@ -19,7 +19,9 @@
 #include <filesystem>
 #include <memory>
 #include <sstream>
+#include <stdexcept>
 #include <string>
+#include <system_error>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -49,14 +51,56 @@ namespace
             mRecord.mSurfaces.push_back(surface);
         }
 
-        void setModel(const SptViewer::Model& model) override { mRecord.mModels.push_back(model); }
-        void draw(const SptViewer::Frame& frame) override { mRecord.mFrames.push_back(frame); }
-        SptViewer::Image capture() override { return { .mWidth = 1, .mHeight = 1, .mPixels = { 1, 2, 3, 4 } }; }
+        void setModel(const SptViewer::Model& model) override
+        {
+            mRecord.mModels.push_back(model);
+            mHasDrawnTheModel = false;
+        }
+
+        void draw(const SptViewer::Frame& frame) override
+        {
+            mRecord.mFrames.push_back(frame);
+            mHasDrawnTheModel = true;
+        }
+
+        SptViewer::Image capture() override
+        {
+            if (!mHasDrawnTheModel)
+                throw std::runtime_error("there is no frame to capture");
+            return { .mWidth = 1, .mHeight = 1, .mPixels = { 1, 2, 3, 4 } };
+        }
+
         SptViewer::Input takeInput() override { return std::exchange(mRecord.mNextInput, {}); }
         void setTitle(const std::string& title) override { mRecord.mTitle = title; }
 
     private:
         Record& mRecord;
+        bool mHasDrawnTheModel = false;
+    };
+
+    class RendererWithoutRoom : public RecordingRenderer
+    {
+    public:
+        using RecordingRenderer::RecordingRenderer;
+
+        void setModel(const SptViewer::Model& /*model*/) override { throw std::runtime_error("no room"); }
+    };
+
+    class WorkingFolder
+    {
+    public:
+        explicit WorkingFolder(const std::filesystem::path& folder) { std::filesystem::current_path(folder); }
+        WorkingFolder(const WorkingFolder&) = delete;
+        WorkingFolder& operator=(const WorkingFolder&) = delete;
+
+        ~WorkingFolder()
+        {
+            std::error_code ignored;
+            std::filesystem::current_path(mPrevious, ignored);
+        }
+
+    private:
+        std::filesystem::path mPrevious = std::filesystem::current_path();
     };
 
     class ViewerTest : public testing::Test
@@ -112,6 +156,25 @@ namespace
         EXPECT_THROW(SptViewer::runBatch(mOptions, {}, mMessages), SptViewer::OptionError);
     }
 
+    TEST_F(ViewerTest, BatchNeverReplacesAFileItJustSaved)
+    {
+        SptViewer::writeFile(mFolder.getPath() / "a.SPT", SptTest::madeUpFileWith(""));
+        if (SptViewer::listTrees(mFolder.getPath()).size() < 4)
+            GTEST_SKIP() << "a.spt and a.SPT are the same file here";
+        mOptions.mMesh = mFolder.getPath() / "meshes";
+        EXPECT_EQ(SptViewer::runBatch(mOptions, {}, mMessages), 2u);
+        EXPECT_NE(mMessages.str().find("a.txt would replace a file"), std::string::npos);
+        EXPECT_EQ(SptViewer::runBatch(mOptions, {}, mMessages), 2u);
+    }
+
+    TEST_F(ViewerTest, BatchRefusesOneNameForAMeshAndAPicture)
+    {
+        mOptions.mInput = mFolder.getPath() / "a.spt";
+        mOptions.mMesh = mFolder.getPath() / "same";
+        mOptions.mPicture = mFolder.getPath() / "." / "same";
+        EXPECT_EQ(SptViewer::runBatch(mOptions, mRenderers, mMessages), 1u);
+    }
+
     TEST_F(ViewerTest, StepsThroughTreesAlsoPastBrokenOnes)
     {
         SptViewer::Viewer viewer(mOptions, mRenderers, mMessages);
@@ -159,6 +222,28 @@ namespace
         EXPECT_TRUE(press(viewer, 'r'));
         EXPECT_EQ(viewer.getRendererName(), "first");
         EXPECT_NE(mMessages.str().find("second: no graphics"), std::string::npos);
+    }
+
+    TEST_F(ViewerTest, GoesBackWhenTheOtherRendererCannotTakeTheTree)
+    {
+        mRenderers.back().mMake = [this](const SptViewer::Surface& surface) {
+            return std::make_unique<RendererWithoutRoom>(mRecord, surface);
+        };
+        SptViewer::Viewer viewer(mOptions, mRenderers, mMessages);
+        EXPECT_TRUE(press(viewer, 'r'));
+        EXPECT_EQ(viewer.getRendererName(), "first");
+        EXPECT_NE(mMessages.str().find("second: no room"), std::string::npos);
+        EXPECT_FALSE(mRecord.mModels.back().mParts.empty());
+    }
+
+    TEST_F(ViewerTest, SavesThePictureOfATreeChosenInTheSameMoment)
+    {
+        const WorkingFolder working(mFolder.getPath());
+        SptViewer::Viewer viewer(mOptions, mRenderers, mMessages);
+        mRecord.mNextInput.mKeys
+            = { { .mKey = SptViewer::Key::Left, .mLetter = 0 }, { .mKey = SptViewer::Key::Letter, .mLetter = 's' } };
+        EXPECT_TRUE(viewer.update(0.1));
+        EXPECT_TRUE(std::filesystem::exists(mFolder.getPath() / "c-first.png")) << mMessages.str();
     }
 
     TEST_F(ViewerTest, KeysChangeTheSettings)

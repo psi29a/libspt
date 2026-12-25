@@ -4,6 +4,7 @@
 
 #include "options.hpp"
 
+#include "orbitcamera.hpp"
 #include "steadywind.hpp"
 #include "treescene.hpp"
 #include "vectors.hpp"
@@ -31,7 +32,6 @@ namespace SptViewer
     namespace
     {
         constexpr float sAnyNumber = std::numeric_limits<float>::max();
-        constexpr float sSmallest = 1e-3f;
 
         class Value
         {
@@ -143,7 +143,7 @@ namespace SptViewer
             const float length = getLength(direction);
             if (!(length > 0 && std::isfinite(length)))
                 value.refuse("a direction such as 0,0,1");
-            return scaled(direction, 1 / length);
+            return { .mX = direction.mX / length, .mY = direction.mY / length, .mZ = direction.mZ / length };
         }
 
         struct Option
@@ -235,7 +235,8 @@ namespace SptViewer
             Option{ .mName = "--distance",
                 .mApply =
                     [](Options& options, const Value& value) {
-                        options.mDistance = value.getNumber(sSmallest, 1e7f, "a number above 0");
+                        options.mDistance
+                            = value.getNumber(OrbitCamera::sClosest, OrbitCamera::sFurthest, "a number above 0");
                     } },
             Option{ .mName = "--target",
                 .mApply = [](Options& options, const Value& value) { options.mTarget = value.getVector(); } },
@@ -265,7 +266,7 @@ namespace SptViewer
             Option{ .mName = "--fog-power",
                 .mApply =
                     [](Options& options, const Value& value) {
-                        getFog(options).mPower = value.getNumber(sSmallest, 1000.f, "a number above 0");
+                        getFog(options).mPower = value.getNumber(1e-3f, 1000.f, "a number above 0");
                     } },
             Option{ .mName = "--size",
                 .mApply =
