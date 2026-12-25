@@ -57,3 +57,14 @@ with it: in columns, in a `#` header line, or in the specification's test cases.
 2. **Highlights in Fallout 3.** What is the number that multiplies the sun's highlight on a branch,
    and the alpha below which a fading tree's pixels are dropped? `tree-lighting.md` lists both as
    open. libspt takes the first as an argument and leaves the second to the engine.
+
+## 3. From the viewer
+
+1. **The alpha test of branches in Oblivion.** *Passes* in `tree-lighting.md` says that Oblivion draws branches
+   without an alpha test. *LOD in play* in `spt-in-play.md` says that each part comes with a value that both
+   games use the same way, which `spt-lod-alpha-test` shows. The viewer tests branches too. Which
+   is right for a branch? It only shows where a bark texture's alpha is 84 or less.
+2. **Which normal maps count as having an alpha channel.** Highlights need one (*Passes* in
+   `tree-lighting.md`). Does a DXT1 file, which can have one bit of alpha, count? The viewer says no.
+3. **Tangents and binormals that aren't numbers.** The games draw a NaN branch normal as (0, 0, 1). What do they do
+   with a NaN tangent or binormal? The viewer uses (1, 0, 0) and (0, 1, 0).
