@@ -453,9 +453,10 @@ def _numbers(made: MadeUpFile) -> dict[str, Case]:
 
 class DirtyOblivion(GameReaders):
     junk = 0
+    room_behind_arrays = 0
 
     def _allocate(self, emu: Emu) -> tuple[int, int]:
-        size = max(emu.stack_arg(0), 1)
+        size = max(emu.stack_arg(0), 1) + self.room_behind_arrays
         address = emu.alloc(size)
         emu.write(address, bytes([self.junk]) * size)
         return address, 0
@@ -463,10 +464,12 @@ class DirtyOblivion(GameReaders):
 
 class DirtyFallout3(Fallout3):
     junk = 0
+    room_behind_arrays = 0
 
     def _zeroed(self, emu: Emu, size: int) -> int:
-        address = emu.alloc(max(size, 1))
-        emu.write(address, bytes([self.junk]) * max(size, 1))
+        size = max(size, 1) + self.room_behind_arrays
+        address = emu.alloc(size)
+        emu.write(address, bytes([self.junk]) * size)
         return address
 
 

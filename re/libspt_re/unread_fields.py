@@ -213,7 +213,7 @@ def _effects(job: tuple[str, int, str, str]) -> tuple[list[object], dict[str, ob
     return [light, leaves, name, edits_text(edits)], _outputs(_lit_tree(game, edits))
 
 
-def _numbered_quads(count: int) -> list[tuple[float, ...]]:
+def numbered_quads(count: int) -> list[tuple[float, ...]]:
     return [tuple(view + corner / 16 for corner in range(1, 9)) for view in range(1, count + 1)]
 
 
@@ -232,7 +232,7 @@ def _own_billboards(job: tuple[str, int, int, int, int]) -> list[list[object]]:
     data = edited(
         made.data,
         (
-            made.replaced("10000/10003", valued(10003, _numbered_quads(count))),
+            made.replaced("10000/10003", valued(10003, numbered_quads(count))),
             made.after("10000", _global_map(valued(20003, flat) + valued(20004, around))),
         ),
     )
