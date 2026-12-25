@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 1 |
+| Specification version | 2 |
 | Games | Oblivion, Shivering Isles, Fallout 3; the shaders of New Vegas |
 
 What Oblivion and Fallout 3 compute for each pixel of a grown tree's branches
@@ -10,6 +10,13 @@ and leaves, what their unused frond shaders compute, and which set of shaders
 each graphics card gets. [spt-in-play.md](spt-in-play.md) covers where the
 vertices go (wind, leaf cards) and the distant billboards. A library that only
 grows trees needs none of this; an engine that wants the games' look does.
+
+## Versions
+
+| Version | Change |
+| -- | -- |
+| 1 | First version |
+| 2 | Fallout 3's fade of highlights with distance, and what it drops of a fading branch |
 
 ## Sources
 
@@ -29,6 +36,11 @@ Tags as in [README.md](README.md). In this document:
   frond shaders, vertex and pixel separately.
 - **[oracle: spt-attenuation-map]**, **[oracle: spt-fo3-attenuation-map]**:
   texels of the attenuation texture, made by the games' code.
+- **[oracle: spt-fo3-highlight-fade]**: Fallout 3's code from the settings, the
+  camera and an object's bounding sphere to what each light's highlight is
+  multiplied by.
+- **[oracle: spt-fo3-fading-branches]**: which pixels of a fading branch its
+  shaders drop, with the reference its code sets.
 - **[oracle: spt-shader-package]**, **[oracle: spt-fo3-shader-package]**: the
   package each game's code chooses.
 
@@ -172,10 +184,67 @@ spt-fo3-branch-pixels\]
 
 Fallout 3 differs in two more ways: [oracle: spt-fo3-branch-pixels]
 
-- When fade is below 1, it drops pixels whose texture alpha is below a
-  reference value.
-- The sun's specular in this pass is multiplied by one more number per light
-  before the clamp. What sets it wasn't followed.
+- When fade is below 1, it drops every pixel whose texture alpha is below 1
+  (255 of 255) and keeps those at exactly 1. With fade at 1 it drops nothing.
+  See *Fading branches in Fallout 3*.
+- The sun's specular in this pass is multiplied by the *highlight fade* before
+  the clamp: clamp(colour · *g* · highlight fade) · *s*. The point light's
+  isn't. See *Highlights fade with distance*.
+
+### Highlights fade with distance
+
+Both games draw highlights only near the camera. [decompiled] In Fallout 3,
+for each branch object: [decompiled] [oracle: spt-fo3-highlight-fade]
+
+1. *d* = the distance from the camera to the centre of the object's bounding
+   sphere, less the sphere's radius. It is negative inside the sphere. The game
+   also multiplies it by a level-of-detail factor that the camera carries, 1
+   when a camera is made; no code that sets another was found. [decompiled]
+2. start = `fSpecularLODStartFade`, end = start + `fSpecularLODRange` (both
+   `[Display]`).
+3. Highlight fade = 1 if *d* < start or end ≤ 0; 0 if *d* ≥ end; otherwise 1
+   − (*d* − start) / (end − start).
+
+So it lies between 0 and 1. It belongs to the whole object, not to a pixel, and
+no material, texture, weather or tree record changes it. [decompiled]
+
+| Setting | Built in | Shipped files |
+| -- | -- | -- |
+| `fSpecularLODStartFade` | the built-in `fSpecularLODDefaultStartFade`, 500 | 200, 500, 1000 and 2000 in the low, medium, high and very high presets |
+| `fSpecularLODRange` | 300 | 300 |
+
+The built-in values are [decompiled], the shipped ones [game]. The options menu
+moves the start between `fSpecularLODMinStartFade` (200) and
+`fSpecularLODMaxStartFade` (600 built in, 2000 in the shipped file).
+[decompiled] [game]
+
+What it multiplies: [decompiled] [oracle: spt-fo3-highlight-fade]
+
+| Highlight | Drawn with the texture in one pass | In a pass of its own (*Passes*) |
+| -- | -- | -- |
+| the sun's | times the highlight fade | colour times the highlight fade |
+| a point light's | not faded | colour times the highlight fade |
+
+From *d* = end on, the object gets no highlights at all, so in one pass the
+point light's stops at once there. [decompiled]
+
+Oblivion's fade is the same line between two settings of its own, the end
+given directly (*Passes*). [decompiled]
+
+### Fading branches in Fallout 3
+
+Fade is below 1 only while the engine fades the whole tree in or out.
+[decompiled] The alpha a pixel is tested against is the constant 1: the code
+that prepares every object's constants first sets the reference from the
+object's alpha test, and the branch shader's own code then replaces it with 1.
+[decompiled] No setting, file value or record changes it. The test is
+"texture alpha ≥ 1 is kept", made before the alpha is multiplied by fade.
+[oracle: spt-fo3-fading-branches]
+
+The bark textures that Fallout 3 ships for its trees are all DXT1 without a
+transparent texel, in every mipmap. [game] So nothing is ever dropped in the
+unmodified game. A mod's bark with an alpha channel loses every pixel below
+full alpha, and those filtering makes so, for as long as the tree is fading.
 
 ### Attenuation texture
 
@@ -193,7 +262,8 @@ specular computes it without the texture. [game]
 With at most one point light, a branch is drawn once, with everything above in
 one pass, provided that: [decompiled]
 
-- the specular fade (below) is exactly 1, and
+- in Oblivion, the specular fade (below) is exactly 1; Fallout 3's one pass
+  takes the highlight fade instead, and
 - there isn't both a point light and a shadow.
 
 Oblivion ships no pixel shader for a highlight, a point light and a shadow
@@ -310,7 +380,13 @@ shows what it should look like, so this is a choice, not a fact. [hypothesis]
 | -- | -- | -- |
 | Every branch pass on 14 inputs each, both package groups | rgba within 2e-6 | [oracle: spt-branch-pixels] [oracle: spt-fo3-branch-pixels] |
 | Bright sun (over 1) on a branch | above 1 in packages 10 to 19, limited in 2 to 9 | [oracle: spt-branch-pixels] |
-| Faded branch in Fallout 3, texture alpha below the reference | dropped | [oracle: spt-fo3-branch-pixels] |
+| Faded branch in Fallout 3, texture alpha below the reference (the oracle's references are made up, to test the comparison) | dropped | [oracle: spt-fo3-branch-pixels] |
+| Fade 1, 0.999, 0.5, 0.004 and 0 with texture alpha 0 to 255 in Fallout 3 | with fade 1 all kept; below 1 only 255 kept, also at fade 0 | [oracle: spt-fo3-fading-branches] |
+| Highlight fade in Fallout 3 for 7 pairs of settings, 70 places each | exact, with each step rounded to single precision (the square root taken in double) | [oracle: spt-fo3-highlight-fade] |
+| Start and range both 0 | fade 1 at every distance | [oracle: spt-fo3-highlight-fade] |
+| Range 0, start 500 | 1 below 500, 0 from 500 on | [oracle: spt-fo3-highlight-fade] |
+| Camera inside the bounding sphere | negative distance, fade 1 | [oracle: spt-fo3-highlight-fade] |
+| Point light's highlight between start and end | full in the one pass, faded in its own pass | [oracle: spt-fo3-highlight-fade] |
 | Leaves with and without fog and a point light | light and pixel within 1e-4 | [oracle: spt-leaf-pixels] [oracle: spt-fo3-leaf-pixels] |
 | Leaf with shade 0 next to a point light | lit by the point light alone | step 2 of *Leaves* |
 | Fronds with and without fog and a point light | within 2e-6 | [oracle: spt-frond-pixels] [oracle: spt-fo3-frond-pixels] |
@@ -321,8 +397,6 @@ shows what it should look like, so this is a choice, not a fact. [hypothesis]
 
 - How the canopy shadow map and its mask are drawn, and the pass that puts other
   objects' shadows on a tree. Both are general rendering, not tree code.
-- The number that multiplies the sun's specular in Fallout 3, and the
-  reference value of its test on fading trees.
 - Package 1, for shader model 1 cards.
 - Which package New Vegas chooses. Its shaders are Fallout 3's, but its
   executable is encrypted and wasn't read.
