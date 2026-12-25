@@ -1,0 +1,308 @@
+// SPDX-FileCopyrightText: 2026 The libspt contributors
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "ddswriter.hpp"
+#include "files.hpp"
+#include "loadedtree.hpp"
+#include "madeupfile.hpp"
+#include "oraclefile.hpp"
+#include "orbitcamera.hpp"
+#include "renderer.hpp"
+#include "sampletree.hpp"
+#include "sptwriter.hpp"
+#include "steadywind.hpp"
+#include "temporaryfolder.hpp"
+#include "texturefolder.hpp"
+#include "treescene.hpp"
+#include "vectors.hpp"
+
+#include <spt/game.hpp>
+#include <spt/games/winddriver.hpp>
+#include <spt/lodchoice.hpp>
+#include <spt/tree.hpp>
+#include <spt/treefile.hpp>
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <exception>
+#include <filesystem>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace
+{
+    using SptViewer::DrawnPart;
+    using SptViewer::Frame;
+    using SptViewer::TreeScene;
+    using SptViewer::Vertex;
+
+    TreeScene makeSampleScene(Spt::Game game = Spt::Game::Oblivion)
+    {
+        return { SptViewer::growForGame(SptTest::makeSampleTree(), { .mGame = game }), {} };
+    }
+
+    SptViewer::OrbitCamera fitTo(const TreeScene& scene)
+    {
+        SptViewer::OrbitCamera camera;
+        const Spt::Bounds& bounds = scene.getTree().mTree.mBounds;
+        camera.fit(bounds.mMinimum, bounds.mMaximum, 1);
+        return camera;
+    }
+
+    SptViewer::FrameSettings atLod(const SptViewer::LodSetting& lod)
+    {
+        SptViewer::FrameSettings settings;
+        settings.mLod = lod;
+        return settings;
+    }
+
+    std::vector<std::size_t> visiblePartsOf(const Frame& frame, const TreeScene& scene, SptViewer::Shading shading)
+    {
+        std::vector<std::size_t> visible;
+        for (std::size_t i = 0; i < frame.mParts.size(); ++i)
+            if (frame.mParts[i].mIsVisible && scene.getModel().mParts[i].mMaterial.mShading == shading)
+                visible.push_back(i);
+        return visible;
+    }
+
+    void expectFits(const Frame& frame, const TreeScene& scene)
+    {
+        const std::vector<SptViewer::Part>& parts = scene.getModel().mParts;
+        ASSERT_EQ(frame.mParts.size(), parts.size());
+        for (std::size_t i = 0; i < parts.size(); ++i)
+        {
+            EXPECT_FALSE(parts[i].mTriangles.empty());
+            EXPECT_EQ(parts[i].mTriangles.size() % 3, 0u);
+            EXPECT_LT(std::ranges::max(parts[i].mTriangles), parts[i].mVertexCount);
+            const DrawnPart& drawn = frame.mParts[i];
+            EXPECT_EQ(drawn.mVertices.size(), drawn.mIsVisible ? parts[i].mVertexCount : 0u);
+            for (const Vertex& vertex : drawn.mVertices)
+                ASSERT_TRUE(SptViewer::isFinite(vertex.mPosition) && SptViewer::isFinite(vertex.mNormal)
+                    && SptViewer::isFinite(vertex.mLight));
+        }
+    }
+
+    TEST(TreeScene, DrawsTheMostDetailedLodsUpClose)
+    {
+        for (const Spt::Game game : { Spt::Game::Oblivion, Spt::Game::Fallout3 })
+        {
+            const TreeScene scene = makeSampleScene(game);
+            const Frame frame = scene.makeFrame(fitTo(scene), {}, {});
+            expectFits(frame, scene);
+            EXPECT_EQ(visiblePartsOf(frame, scene, SptViewer::Shading::PerPixel), std::vector<std::size_t>{ 0 });
+            const std::vector<std::size_t> leaves = visiblePartsOf(frame, scene, SptViewer::Shading::PerVertex);
+            ASSERT_EQ(leaves.size(), 1u);
+            EXPECT_EQ(
+                frame.mParts[leaves[0]].mVertices.size(), 4 * scene.getTree().mTree.mLeafLods.front().mLeaves.size());
+            EXPECT_EQ(frame.mParts[leaves[0]].mAlphaTest, 84.f);
+        }
+    }
+
+    TEST(TreeScene, KeepsTheTrianglesOfTheStrips)
+    {
+        const TreeScene scene = makeSampleScene();
+        const Frame frame = scene.makeFrame(fitTo(scene), {}, {});
+        const Spt::Geometry& branches = scene.getTree().mTree.mBranches;
+        const Spt::TriangleStrip& strip = branches.mLodStrips.front();
+        const std::vector<std::uint32_t>& triangles = scene.getModel().mParts.front().mTriangles;
+        std::size_t next = 0;
+        for (std::size_t i = 2; i < strip.size(); ++i)
+        {
+            if (strip[i] == strip[i - 1] || strip[i] == strip[i - 2] || strip[i - 1] == strip[i - 2])
+                continue;
+            const std::size_t first = i % 2 == 0 ? i - 2 : i - 1;
+            const Spt::Vector3& drawn = frame.mParts.front().mVertices[triangles.at(next)].mPosition;
+            EXPECT_EQ(drawn.mX, branches.mPositions[strip[first]].mX);
+            EXPECT_EQ(drawn.mZ, branches.mPositions[strip[first]].mZ);
+            next += 3;
+        }
+        EXPECT_EQ(next, triangles.size());
+    }
+
+    TEST(TreeScene, TurnsLeafCardsToTheCamera)
+    {
+        const TreeScene scene = makeSampleScene();
+        SptViewer::OrbitCamera camera = fitTo(scene);
+        camera.setAngles(75, 20);
+        const Frame frame = scene.makeFrame(camera, {}, {});
+        const std::size_t part = visiblePartsOf(frame, scene, SptViewer::Shading::PerVertex).at(0);
+        const std::vector<Vertex>& vertices = frame.mParts[part].mVertices;
+        const Spt::LeafLod& lod = scene.getTree().mTree.mLeafLods.front();
+        const Spt::Quad& corners = lod.mCornersByMapEntry.at(static_cast<std::size_t>(lod.mLeaves[0].mMapEntry));
+        const auto [right, up, backward] = camera.getAxes();
+        constexpr std::size_t cornerOfFirstVertex = 2;
+        const Spt::Vector3 offset = SptViewer::difference(vertices[0].mPosition, lod.mLeaves[0].mCentre);
+        EXPECT_NEAR(SptViewer::dot(offset, right), corners.at(cornerOfFirstVertex).mX, 1e-3f);
+        EXPECT_NEAR(SptViewer::dot(offset, up), corners.at(cornerOfFirstVertex).mY, 1e-3f);
+        EXPECT_NEAR(SptViewer::dot(offset, backward), 0, 1e-3f);
+    }
+
+    TEST(TreeScene, RustleTurnsACardAboutTheVerticalAndRockInItsPlane)
+    {
+        const TreeScene scene = makeSampleScene();
+        SptViewer::OrbitCamera camera = fitTo(scene);
+        camera.setAngles(0, 0);
+        const auto offsetWith = [&](const Spt::DrivenWind& wind) {
+            const Frame frame = scene.makeFrame(camera, wind, {});
+            const std::size_t part = visiblePartsOf(frame, scene, SptViewer::Shading::PerVertex).at(0);
+            return SptViewer::difference(
+                frame.mParts[part].mVertices[0].mPosition, scene.getTree().mTree.mLeafLods.front().mLeaves[0].mCentre);
+        };
+        Spt::DrivenWind rustle;
+        rustle.mRustleAmount = 0.5f;
+        rustle.mRustleTime = 0.5f;
+        Spt::DrivenWind rock;
+        rock.mRockAmount = 0.5f;
+        rock.mRockTime = 0.5f;
+        const Spt::Vector3 still = offsetWith({});
+        const Spt::Vector3 rustled = offsetWith(rustle);
+        const Spt::Vector3 rocked = offsetWith(rock);
+        EXPECT_NEAR(rustled.mZ, still.mZ, 1e-3f);
+        EXPECT_GT(std::abs(rustled.mY), 1e-2f);
+        EXPECT_NEAR(rocked.mY, 0, 1e-3f);
+        EXPECT_GT(std::abs(rocked.mZ - still.mZ), 1e-2f);
+        EXPECT_NEAR(SptViewer::getLength(rocked), SptViewer::getLength(still), 1e-2f);
+    }
+
+    TEST(TreeScene, DrawsTwoLeafLodsWhileTheyFade)
+    {
+        const TreeScene scene = makeSampleScene();
+        const Frame frame = scene.makeFrame(fitTo(scene), {}, atLod(SptViewer::LodLevel{ .mLevel = 0.74f }));
+        expectFits(frame, scene);
+        const std::vector<std::size_t> leaves = visiblePartsOf(frame, scene, SptViewer::Shading::PerVertex);
+        ASSERT_EQ(leaves.size(), 2u);
+        const Spt::LodChoice expected = Spt::chooseLods(scene.getTree().mFile, 0.74f, true, Spt::Game::Oblivion);
+        EXPECT_EQ(frame.mParts[leaves[0]].mAlphaTest, expected.mLeaves.at(0).mAlphaTest);
+        EXPECT_EQ(frame.mParts[leaves[1]].mAlphaTest, expected.mLeaves.at(1).mAlphaTest);
+    }
+
+    TEST(TreeScene, ShowsAFixedLodAndNothingWhereABillboardWouldBe)
+    {
+        const TreeScene scene = makeSampleScene();
+        const Frame last = scene.makeFrame(fitTo(scene), {}, atLod(SptViewer::FixedLod{ .mLod = 99 }));
+        EXPECT_TRUE(last.mParts.back().mIsVisible);
+        EXPECT_FALSE(last.mParts.front().mIsVisible);
+        const Frame far = scene.makeFrame(fitTo(scene), {}, atLod(SptViewer::LodLevel{ .mLevel = 0 }));
+        EXPECT_TRUE(std::ranges::none_of(far.mParts, &DrawnPart::mIsVisible));
+    }
+
+    TEST(TreeScene, DrawsFronds)
+    {
+        Spt::TreeFile file = SptTest::makeSampleTree();
+        file.mFronds.mEnabled = true;
+        const TreeScene scene(SptViewer::growForGame(file, {}), {});
+        ASSERT_FALSE(scene.getTree().mTree.mFronds.mPositions.empty());
+        const Frame frame = scene.makeFrame(fitTo(scene), {}, {});
+        expectFits(frame, scene);
+        EXPECT_EQ(visiblePartsOf(frame, scene, SptViewer::Shading::PerVertex).size(), 2u);
+    }
+
+    TEST(TreeScene, FogsVertices)
+    {
+        const TreeScene scene = makeSampleScene();
+        SptViewer::FrameSettings settings;
+        settings.mLight.mFog = { .mRange = { .mStart = 0, .mEnd = 1 }, .mPower = 1, .mColour = {} };
+        const Frame frame = scene.makeFrame(fitTo(scene), {}, settings);
+        EXPECT_EQ(frame.mParts.front().mVertices.front().mFogAmount, 1.f);
+    }
+
+    TEST(TreeScene, StandInLeavesHaveAShape)
+    {
+        const TreeScene scene = makeSampleScene();
+        const SptViewer::Part& leaves = scene.getModel().mParts.back();
+        ASSERT_NE(leaves.mMaterial.mColour, nullptr);
+        const SptViewer::Texture& texture = *leaves.mMaterial.mColour;
+        EXPECT_EQ(texture.back().mWidth, 1u);
+        std::size_t solid = 0;
+        for (std::size_t i = 3; i < texture.front().mPixels.size(); i += 4)
+            solid += texture.front().mPixels[i] == 255 ? 1u : 0u;
+        const std::size_t texels = texture.front().mPixels.size() / 4;
+        EXPECT_GT(solid, texels / 10);
+        EXPECT_LT(solid, texels * 9 / 10);
+    }
+
+    TEST(TreeScene, TakesTexturesFromTheFolder)
+    {
+        const SptViewerTest::TemporaryFolder folder;
+        const auto save = [&](const std::string& place, std::string_view name, std::string_view compression) {
+            const std::filesystem::path path = folder.getPath() / "Textures" / "Trees" / place;
+            std::filesystem::create_directories(path);
+            SptTest::SptWriter dds = SptViewerTest::startDds({ .mCompression = compression });
+            SptViewer::writeFile(path / name, dds.number(0).number(0).number(0).number(0).data());
+        };
+        save("Branches", "bark.dds", "DXT1");
+        save("Branches", "bark_n.dds", "DXT5");
+        save("Leaves", "oak.dds", "DXT5");
+        Spt::TreeFile file = SptTest::makeSampleTree();
+        file.mProperties.mBranchTexture = R"(C:\Trees\bark.tga)";
+        const SptViewer::TextureChoice textures{
+            .mFolder = SptViewer::TextureFolder(folder.getPath()), .mLeafIcon = "", .mTreeName = "Oak"
+        };
+        const TreeScene scene(SptViewer::growForGame(file, {}), textures);
+        const std::vector<SptViewer::Part>& parts = scene.getModel().mParts;
+        EXPECT_EQ(parts.front().mMaterial.mColour->front().mWidth, 4u);
+        ASSERT_NE(parts.front().mMaterial.mNormal, nullptr);
+        EXPECT_EQ(parts.back().mMaterial.mColour->front().mWidth, 4u);
+        EXPECT_TRUE(scene.getTextureProblems().empty());
+        EXPECT_TRUE(scene.makeFrame(fitTo(scene), {}, {}).mLighting.mHasHighlights);
+        SptViewer::FrameSettings night;
+        night.mLight.mSunColour = {};
+        EXPECT_FALSE(scene.makeFrame(fitTo(scene), {}, night).mLighting.mHasHighlights);
+    }
+
+    TEST(SteadyWind, DependsOnlyOnTheTotalTime)
+    {
+        SptViewer::SteadyWind once;
+        once.advance(2, 0.4f, Spt::Game::Oblivion);
+        SptViewer::SteadyWind often;
+        for (int i = 0; i < 200; ++i)
+            often.advance(0.01, 0.4f, Spt::Game::Oblivion);
+        EXPECT_GT(once.get().mRockTime, 0);
+        EXPECT_EQ(once.get().mRockTime, often.get().mRockTime);
+        EXPECT_EQ(once.get().mAngles[1].mYaw, often.get().mAngles[1].mYaw);
+    }
+
+    class BrokenFiles : public testing::TestWithParam<Spt::Game>
+    {
+    };
+
+    INSTANTIATE_TEST_SUITE_P(, BrokenFiles, testing::Values(Spt::Game::Oblivion, Spt::Game::Fallout3),
+        [](const testing::TestParamInfo<Spt::Game>& game) {
+            return game.param == Spt::Game::Oblivion ? "Oblivion" : "Fallout3";
+        });
+
+    TEST_P(BrokenFiles, GiveAMessageOrAWholeFrame)
+    {
+        std::size_t grown = 0;
+        std::size_t refused = 0;
+        SptViewer::SteadyWind wind;
+        wind.advance(1, 0.5f, GetParam());
+        for (const SptTest::OracleCase& oracle :
+            SptTest::readOracle(GetParam() == Spt::Game::Oblivion ? "spt-malformed" : "spt-fo3-malformed"))
+        {
+            SCOPED_TRACE(oracle.at("case"));
+            try
+            {
+                const TreeScene scene(
+                    SptViewer::growForGame(SptTest::madeUpFileWith(oracle.at("edits")), { .mGame = GetParam() }), {});
+                for (const float level : { 1.f, 0.7f, 0.4f, 0.1f })
+                    expectFits(scene.makeFrame(fitTo(scene), wind.get(), atLod(SptViewer::LodLevel{ .mLevel = level })),
+                        scene);
+                ++grown;
+            }
+            catch (const std::exception& error)
+            {
+                EXPECT_FALSE(std::string_view(error.what()).empty());
+                ++refused;
+            }
+        }
+        EXPECT_GT(grown, 100u);
+        EXPECT_GT(refused, 10u);
+    }
+}

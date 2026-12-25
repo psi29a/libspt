@@ -1,0 +1,175 @@
+# The example viewer
+
+`examples/sptviewer` opens `.spt` files, grows them with libspt and draws them. It shows
+how an engine uses the library, and gives pictures and meshes to hold next to other
+programs. libspt itself doesn't need it, and a normal build neither builds it nor downloads
+anything for it.
+
+## Building
+
+| Option | Default | What it builds |
+| -- | -- | -- |
+| `LIBSPT_VIEWER_OSG` | off | the viewer with the OpenSceneGraph renderer. Downloads osgos, OpenMW's fork |
+| `LIBSPT_VIEWER_VSG` | off | the viewer with the VulkanSceneGraph renderer. Downloads VSG |
+| `LIBSPT_VIEWER_CORE` | off | the viewer without a renderer, which can only save meshes, and the tests of the shared code |
+
+```sh
+cmake -B build/viewer -DLIBSPT_VIEWER_OSG=ON -DLIBSPT_VIEWER_VSG=ON
+cmake --build build/viewer --target sptviewer
+build/viewer/examples/sptviewer/sptviewer --textures extracted/Data extracted/Data/trees
+```
+
+With `LIBSPT_BUILD_TESTS` on, each of the three also builds the viewer's tests.
+
+## Using it
+
+Give it one `.spt` file, or a folder. Of a folder it takes the `.spt` files directly in it,
+in the order of their names. `sptviewer --help` lists all options and keys.
+
+| Keys | What they do |
+| -- | -- |
+| left, right | previous and next tree |
+| up, down; f | next and previous seed; the file's own seed |
+| page up, page down; l | more and less detail; detail by distance |
+| + and -; p | more and less wind; pause the wind |
+| g | Oblivion or Fallout 3 rules |
+| r | next renderer. The tree, seed, camera and settings stay |
+| c | fit the camera to the tree |
+| s, m | save a picture or the mesh in the current folder |
+| q, escape | quit |
+
+Drag with the left button to turn, and use the wheel to zoom.
+
+A file that can't be read or grown gives a message. In the window its place stays empty,
+and the arrow keys go on to the next tree.
+
+### Without a window
+
+`--picture` and `--mesh` save files instead of opening a window. For one tree they name a
+file. For a folder they name a folder, which gets a file for each tree. `--mesh` on its own
+needs no graphics.
+
+```sh
+sptviewer --picture oak.png --size 800x800 --yaw 45 --wind 0.3 --time 5 --seed 1234 oak.spt
+sptviewer --picture pictures --mesh meshes --game fallout3 trees
+```
+
+The same options always draw the same scene. The wind doesn't follow the clock: it blows for
+`--time` seconds, in steps of 1/60 second, before the picture. After a broken file the others are
+still saved, and the exit code is 1.
+
+The files of a game belong to its makers, and so do pictures and meshes made from them.
+Keep them on your computer.
+
+### What a `.spt` file doesn't have
+
+The games take some values from the tree's record in their plugin files, which the viewer doesn't
+read. Set them by option:
+
+| Option | Default | In the record |
+| -- | -- | -- |
+| `--leaf-texture` | see *Textures* | ICON |
+| `--corner-bend` | 0 | CNAM, 1st float |
+| `--branch-dimming` | 0.5, as in most of Oblivion's records | CNAM, 4th float |
+| `--leaf-dimming` | 0.7, as in most of Oblivion's records | CNAM, 5th float |
+| `--rock-speed`, `--rustle-speed` | 1 | CNAM, 7th and 8th float |
+| `--seed` | the file's | SNAM, a list |
+
+`file` as a dimming keeps what the `.spt` file gives.
+
+### Textures
+
+`--textures` names a folder that has the game's `Textures` folder in it. Names are found in any
+case of letters. The viewer reads DXT1, DXT3, DXT5 and uncompressed RGB `.dds` files. When
+a file has fewer mipmaps than it could, the viewer makes the rest.
+
+- Branches use the paths of `getBranchTextures` ([games.md](games.md)).
+- Leaves use `--leaf-texture`. Without it the viewer tries, in `Textures\Trees\Leaves`, the
+  name of the file's composite map, that of the `.spt` file, and those of the leaf maps. This is a
+  guess of the viewer. The games only go by the record.
+
+Without a texture the viewer draws a stand-in: brown checks for bark, and a leaf shape in each
+part of the texture that a leaf card shows.
+
+## How it is made
+
+| Part | What it does |
+| -- | -- |
+| `core/loadedtree` | reads, sets up and grows a tree, as in [README.md](README.md) |
+| `core/treescene` | makes the triangles once, and every frame the vertices: LODs, wind, leaf cards, light and fog |
+| `core/steadywind` | moves the wind on in steps of one size |
+| `core/orbitcamera` | the camera |
+| `core/viewer` | keys, and saving without a window |
+| `core/renderer.hpp` | what a renderer gets: a `Model` once per tree, and a `Frame` for each picture |
+| `osg/`, `vsg/` | the two renderers, which only draw |
+
+The renderers do no arithmetic of the tree's own except shading each pixel, with the formulas
+of [lighting.md](lighting.md). This is on purpose not how an engine should do it: moving
+vertices on the CPU is slow for a forest, but it makes both renderers draw the same tree.
+
+Where the games show nothing, or it isn't known, the viewer makes a choice:
+
+- **Far away** the games go over to a billboard, which the viewer doesn't draw. So with LODs by
+  distance the tree disappears there.
+- **Fronds** are lit as `lightFrond` does, with the bark stand-in. No shipped tree has them.
+- **A branch's tangent or binormal that isn't a number**, where its radius is 0, becomes
+  (1, 0, 0) or (0, 1, 0). The normal becomes (0, 0, 1), as in the games.
+- **Fallout 3's LOD distances** use a multiplier of 0.5, from the INI file it ships, and Oblivion's 1.2.
+- **Highlights** are drawn only when the normal map's file has an alpha channel. A DXT1 file
+  counts as having none.
+- **Oblivion's highlights don't fade with distance** here. In the game they do, from 500 to 800 units.
+
+## The mesh format
+
+`--mesh` writes the tree as it was grown, with the game's setup and before any wind, as
+text. Each line is a word and its numbers, separated by single spaces. Floats are written with as
+many digits as it takes to read back the same float. A number can be `nan` or `inf`.
+Lines come in this order:
+
+| Line | Numbers |
+| -- | -- |
+| `sptmesh` | the format's version, 1 |
+| `game` | `oblivion` or `fallout3` |
+| `seed` | the seed used |
+| `size` | the size drawn |
+| `bounds` | the box's lowest corner and highest corner, 3 each, and the radius |
+| `branches` | how many vertices and how many LODs |
+| `v`, for each vertex | position, normal, binormal, tangent (3 each), texture coordinates (2), colour (3, 0 to 255), wind weight, wind matrix input |
+| `strip`, for each LOD | how many vertex numbers, and then those of a triangle strip. The first vertex is 0 |
+| `fronds` | as `branches`, followed by its own `v` and `strip` lines |
+| `leaves` | how many LODs, how many map entries, and 1 if the games turn the leaf texture over, else 0 |
+| `uv`, for each map entry | the texture coordinates of the card's four corners, not turned over |
+| `leaflod`, for each LOD | how many leaves, how many map entries, and the size factor |
+| `card`, for each map entry | the four corners, right and up from the leaf's centre, with the size factor in them |
+| `leaf`, for each leaf | centre, normal (3 each), colour (3), map entry, group, wind weight, wind matrix input |
+
+The `card` and `leaf` lines follow their own `leaflod`. The values are those of `Tree`
+([growing.md](growing.md)).
+
+## How the renderers are compared
+
+With both renderers built, `sptviewer-comparison` draws a made-up tree with each, off screen,
+and compares the pictures: near and far, from above, in wind, in fog, while two leaf LODs fade,
+and with a normal map. It is skipped when either can't draw on the computer.
+
+**The tolerance:** a pixel is different when one of its colours differs by more than 3 of
+255\. At most 0.2% of the tree's pixels may be, or 10 pixels when that is more. The tree's
+pixels are those that aren't background in one of the pictures.
+
+**Why it isn't 0:**
+
+- **Edges.** OpenGL and Vulkan drivers round the corners of triangles to slightly
+  different parts of a pixel. A pixel right at an edge then shows the leaf in one picture and
+  what is behind it in the other, so its colours can differ a lot. The alpha test does the same
+  at the edge of a leaf's shape. On an AMD card this is 1 to 5 pixels of a tree of 12,000 to 262,000.
+  It is why the share is limited, and not the size of a difference.
+- **Rounding.** Colours and texture filtering are rounded to 1/255 in slightly different places. The
+  same frame can also differ by 1 from itself in OpenGL, because the driver makes a faster
+  shader after the first picture.
+- **The highlight's step.** Highlights drop by almost a third at once where the light's
+  angle passes 0.2 ([tree-lighting.md](../spec/tree-lighting.md), *Branches*). Rounding decides on which side a
+  pixel is. With a normal map everywhere, 15 of 262,000 pixels differ in all.
+
+With Mesa's software drivers for both OpenGL and Vulkan, at most 2 pixels differ. OpenGL in
+software against Vulkan on a graphics card is outside the tolerance, up to 0.6%, because their textures are
+filtered with different precision. Compare on the same device.

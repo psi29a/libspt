@@ -1,0 +1,412 @@
+// SPDX-FileCopyrightText: 2026 The libspt contributors
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "viewer.hpp"
+
+#include "files.hpp"
+#include "loadedtree.hpp"
+#include "meshtext.hpp"
+#include "options.hpp"
+#include "orbitcamera.hpp"
+#include "pngwriter.hpp"
+#include "renderer.hpp"
+#include "steadywind.hpp"
+#include "treescene.hpp"
+
+#include <spt/game.hpp>
+#include <spt/growtree.hpp>
+#include <spt/tree.hpp>
+#include <spt/treefile.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <exception>
+#include <filesystem>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <ostream>
+#include <span>
+#include <sstream>
+#include <string>
+#include <system_error>
+#include <utility>
+#include <variant>
+#include <vector>
+
+namespace SptViewer
+{
+    namespace
+    {
+        constexpr float sFastestWind = 10;
+
+        TreeScene loadScene(const std::filesystem::path& path, const Options& options)
+        {
+            TextureChoice textures{
+                .mFolder = std::nullopt, .mLeafIcon = options.mLeafIcon, .mTreeName = path.stem().string()
+            };
+            if (options.mTextures.has_value())
+                textures.mFolder.emplace(*options.mTextures);
+            return { growForGame(readFile(path), options.mTree), textures };
+        }
+
+        Surface makeSurface(const Options& options, bool isWindow)
+        {
+            return {
+                .mWidth = options.mWidth, .mHeight = options.mHeight, .mIsWindow = isWindow, .mTitle = "sptviewer"
+            };
+        }
+
+        void fitCamera(OrbitCamera& camera, const TreeScene& scene, const Options& options)
+        {
+            const Spt::Bounds& bounds = scene.getTree().mTree.mBounds;
+            camera.fit(bounds.mMinimum, bounds.mMaximum,
+                static_cast<float>(options.mWidth) / static_cast<float>(options.mHeight));
+            if (options.mTarget.has_value())
+                camera.setTarget(*options.mTarget);
+        }
+
+        OrbitCamera makeCamera(const Options& options)
+        {
+            OrbitCamera camera;
+            camera.setAngles(options.mYaw, options.mPitch);
+            camera.setVerticalFieldOfView(options.mVerticalFieldOfView);
+            if (options.mTarget.has_value())
+                camera.setTarget(*options.mTarget);
+            if (options.mDistance.has_value())
+                camera.setDistance(*options.mDistance);
+            return camera;
+        }
+
+        SteadyWind makeWind(const Options& options)
+        {
+            SteadyWind wind;
+            wind.advance(options.mSeconds, options.mWindSpeed, options.mTree.mGame);
+            return wind;
+        }
+
+        std::filesystem::path chooseOutput(const std::filesystem::path& output, const std::filesystem::path& tree,
+            const std::string& extension, bool hasManyTrees)
+        {
+            if (!hasManyTrees)
+                return output;
+            std::filesystem::create_directories(output);
+            return output / (tree.stem().string() + extension);
+        }
+
+        std::string describeLod(const LodSetting& setting)
+        {
+            std::ostringstream text;
+            if (const auto* const fixed = std::get_if<FixedLod>(&setting))
+                text << "LOD " << fixed->mLod;
+            else if (const auto* const level = std::get_if<LodLevel>(&setting))
+                text << "LOD level " << level->mLevel;
+            else
+                text << "LOD by distance";
+            return text.str();
+        }
+    }
+
+    std::size_t findRenderer(std::span<const RendererChoice> renderers, const std::string& name)
+    {
+        if (renderers.empty())
+            throw OptionError("this sptviewer was built without a renderer, so it can only save meshes");
+        if (name.empty())
+            return 0;
+        const auto found = std::ranges::find(renderers, name, &RendererChoice::mName);
+        if (found == renderers.end())
+            throw OptionError("this sptviewer has no renderer called " + name);
+        return static_cast<std::size_t>(found - renderers.begin());
+    }
+
+    std::size_t runBatch(const Options& options, std::span<const RendererChoice> renderers, std::ostream& messages)
+    {
+        std::error_code error;
+        const bool hasManyTrees = std::filesystem::is_directory(options.mInput, error);
+        const std::filesystem::path picture = options.mPicture.value_or("");
+        std::unique_ptr<Renderer> renderer;
+        if (!picture.empty())
+            renderer = renderers[findRenderer(renderers, options.mRenderer)].mMake(makeSurface(options, false));
+
+        std::size_t failures = 0;
+        for (const std::filesystem::path& path : listTrees(options.mInput))
+        {
+            try
+            {
+                const TreeScene scene = loadScene(path, options);
+                messages << scene.getTextureProblems();
+                if (options.mMesh.has_value())
+                    writeFile(chooseOutput(*options.mMesh, path, ".txt", hasManyTrees), makeMeshText(scene.getTree()));
+                if (renderer != nullptr)
+                {
+                    OrbitCamera camera = makeCamera(options);
+                    fitCamera(camera, scene, options);
+                    if (options.mDistance.has_value())
+                        camera.setDistance(*options.mDistance);
+                    renderer->setModel(scene.getModel());
+                    renderer->draw(scene.makeFrame(camera, makeWind(options).get(), options.mFrame));
+                    writeFile(chooseOutput(picture, path, ".png", hasManyTrees), makePng(renderer->capture()));
+                }
+            }
+            catch (const std::exception& problem)
+            {
+                messages << path.string() << ": " << problem.what() << '\n';
+                ++failures;
+            }
+        }
+        return failures;
+    }
+
+    Viewer::Viewer(Options options, std::vector<RendererChoice> renderers, std::ostream& messages)
+        : mOptions(std::move(options))
+        , mRenderers(std::move(renderers))
+        , mMessages(messages)
+        , mTrees(listTrees(mOptions.mInput))
+        , mRendererNumber(findRenderer(mRenderers, mOptions.mRenderer))
+        , mCamera(makeCamera(mOptions))
+        , mWind(makeWind(mOptions))
+    {
+        makeRenderer();
+        loadTree(mOptions.mDistance.has_value() ? CameraMove::Follow : CameraMove::Fit);
+    }
+
+    bool Viewer::update(double seconds)
+    {
+        const Input input = mRenderer->takeInput();
+        if (input.mWantsToClose)
+            return false;
+        constexpr float degreesPerPixel = 0.3f;
+        constexpr float zoomPerNotch = 0.9f;
+        mCamera.turn(-input.mDragged.mX * degreesPerPixel, input.mDragged.mY * degreesPerPixel);
+        mCamera.zoom(std::pow(zoomPerNotch, input.mScrolled));
+        for (const KeyPress& press : input.mKeys)
+            if (!handleKey(press))
+                return false;
+
+        if (!mIsPaused)
+            mWind.advance(seconds, mOptions.mWindSpeed, mOptions.mTree.mGame);
+        if (mScene.has_value())
+        {
+            mRenderer->draw(mScene->makeFrame(mCamera, mWind.get(), mOptions.mFrame));
+            return true;
+        }
+        Frame empty;
+        empty.mCamera = mCamera.makeCamera(mCamera.getDistance());
+        empty.mBackground = mOptions.mFrame.mLight.mBackground;
+        mRenderer->draw(empty);
+        return true;
+    }
+
+    void Viewer::loadTree(CameraMove move)
+    {
+        try
+        {
+            mScene.emplace(loadScene(getTreePath(), mOptions));
+            mMessages << mScene->getTextureProblems();
+            placeCamera(move);
+        }
+        catch (const std::exception& problem)
+        {
+            mScene.reset();
+            mMessages << getTreePath().string() << ": " << problem.what() << '\n';
+        }
+        mRenderer->setModel(mScene.has_value() ? mScene->getModel() : Model{});
+        showTitle();
+    }
+
+    void Viewer::placeCamera(CameraMove move)
+    {
+        if (move == CameraMove::Stay || !mScene.has_value())
+            return;
+        const float distance = mCamera.getDistance();
+        const float previousFit = mFittingDistance;
+        fitCamera(mCamera, *mScene, mOptions);
+        mFittingDistance = mCamera.getDistance();
+        if (mOptions.mDistance.has_value())
+            mCamera.setDistance(distance);
+        else if (move == CameraMove::Follow && previousFit > 0)
+            mCamera.zoom(distance / previousFit);
+    }
+
+    void Viewer::stepTree(std::ptrdiff_t steps)
+    {
+        const auto count = static_cast<std::ptrdiff_t>(mTrees.size());
+        mTreeNumber = static_cast<std::size_t>((static_cast<std::ptrdiff_t>(mTreeNumber) + steps + count) % count);
+        loadTree(CameraMove::Follow);
+    }
+
+    void Viewer::stepSeed(int steps)
+    {
+        std::int64_t seed = mOptions.mTree.mSeed;
+        if (seed == Spt::sFileSeed && mScene.has_value())
+            seed = mScene->getTree().mTree.mSeed;
+        do
+            seed += steps;
+        while (seed == Spt::sPickSeed || seed == Spt::sFileSeed);
+        mOptions.mTree.mSeed = static_cast<std::int32_t>(std::clamp<std::int64_t>(
+            seed, std::numeric_limits<std::int32_t>::min(), std::numeric_limits<std::int32_t>::max()));
+        loadTree(CameraMove::Stay);
+    }
+
+    void Viewer::stepLod(int steps)
+    {
+        LodSetting& setting = mOptions.mFrame.mLod;
+        const std::size_t count = mScene.has_value() ? mScene->getLodCount() : 0;
+        if (const auto* const fixed = std::get_if<FixedLod>(&setting); fixed != nullptr && count > 0)
+        {
+            const auto next = static_cast<std::ptrdiff_t>(std::min(fixed->mLod, count - 1)) + steps;
+            setting = FixedLod{ .mLod = static_cast<std::size_t>(
+                                    std::clamp<std::ptrdiff_t>(next, 0, static_cast<std::ptrdiff_t>(count) - 1)) };
+        }
+        else
+            setting = FixedLod{ .mLod = 0 };
+        showTitle();
+    }
+
+    void Viewer::changeWind(float change)
+    {
+        mOptions.mWindSpeed = std::clamp(mOptions.mWindSpeed + change, 0.f, sFastestWind);
+        showTitle();
+    }
+
+    void Viewer::makeRenderer()
+    {
+        mRenderer = mRenderers[mRendererNumber].mMake(makeSurface(mOptions, true));
+    }
+
+    void Viewer::switchRenderer()
+    {
+        if (mRenderers.size() < 2)
+            return;
+        const std::size_t previous = mRendererNumber;
+        mRendererNumber = (mRendererNumber + 1) % mRenderers.size();
+        mRenderer.reset();
+        try
+        {
+            makeRenderer();
+        }
+        catch (const std::exception& problem)
+        {
+            mMessages << getRendererName() << ": " << problem.what() << '\n';
+            mRendererNumber = previous;
+            makeRenderer();
+        }
+        mRenderer->setModel(mScene.has_value() ? mScene->getModel() : Model{});
+        showTitle();
+    }
+
+    bool Viewer::handleKey(const KeyPress& press)
+    {
+        switch (press.mKey)
+        {
+            case Key::Escape:
+                return false;
+            case Key::Left:
+                stepTree(-1);
+                break;
+            case Key::Right:
+                stepTree(1);
+                break;
+            case Key::Up:
+                stepSeed(1);
+                break;
+            case Key::Down:
+                stepSeed(-1);
+                break;
+            case Key::PageUp:
+                stepLod(-1);
+                break;
+            case Key::PageDown:
+                stepLod(1);
+                break;
+            case Key::Letter:
+                if (press.mLetter == 'q')
+                    return false;
+                handleLetter(press.mLetter);
+                break;
+        }
+        return true;
+    }
+
+    void Viewer::handleLetter(char letter)
+    {
+        constexpr float windStep = 0.05f;
+        switch (letter)
+        {
+            case 'f':
+                mOptions.mTree.mSeed = Spt::sFileSeed;
+                loadTree(CameraMove::Stay);
+                break;
+            case 'g':
+                mOptions.mTree.mGame
+                    = mOptions.mTree.mGame == Spt::Game::Oblivion ? Spt::Game::Fallout3 : Spt::Game::Oblivion;
+                loadTree(CameraMove::Stay);
+                break;
+            case 'l':
+                mOptions.mFrame.mLod = LodByDistance{};
+                showTitle();
+                break;
+            case '+':
+            case '=':
+                changeWind(windStep);
+                break;
+            case '-':
+                changeWind(-windStep);
+                break;
+            case 'p':
+                mIsPaused = !mIsPaused;
+                break;
+            case 'r':
+                switchRenderer();
+                break;
+            case 'c':
+                mOptions.mDistance.reset();
+                mOptions.mTarget.reset();
+                placeCamera(CameraMove::Fit);
+                break;
+            case 's':
+                save("-" + getRendererName() + ".png",
+                    [&](const std::filesystem::path& path) { writeFile(path, makePng(mRenderer->capture())); });
+                break;
+            case 'm':
+                save(".txt",
+                    [&](const std::filesystem::path& path) { writeFile(path, makeMeshText(mScene->getTree())); });
+                break;
+            default:
+                break;
+        }
+    }
+
+    void Viewer::save(const std::string& ending, const std::function<void(const std::filesystem::path&)>& write)
+    {
+        if (!mScene.has_value())
+            return;
+        const std::filesystem::path path = getTreePath().stem().string() + ending;
+        try
+        {
+            write(path);
+            mMessages << "saved " << path.string() << '\n';
+        }
+        catch (const std::exception& problem)
+        {
+            mMessages << problem.what() << '\n';
+        }
+    }
+
+    void Viewer::showTitle()
+    {
+        std::ostringstream title;
+        title << getTreePath().filename().string() << " (" << mTreeNumber + 1 << " of " << mTrees.size() << ")";
+        if (mScene.has_value())
+            title << ", seed " << mScene->getTree().mTree.mSeed;
+        else
+            title << ", can't be grown";
+        title << (mOptions.mTree.mGame == Spt::Game::Oblivion ? ", Oblivion" : ", Fallout 3") << ", "
+              << describeLod(mOptions.mFrame.mLod) << ", wind " << mOptions.mWindSpeed << ", " << getRendererName();
+        mRenderer->setTitle(title.str());
+    }
+}

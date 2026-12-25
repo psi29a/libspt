@@ -1,0 +1,420 @@
+// SPDX-FileCopyrightText: 2026 The libspt contributors
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "treescene.hpp"
+
+#include "ddsreader.hpp"
+#include "loadedtree.hpp"
+#include "orbitcamera.hpp"
+#include "renderer.hpp"
+#include "standintextures.hpp"
+#include "vectors.hpp"
+
+#include <spt/game.hpp>
+#include <spt/games/leafmesh.hpp>
+#include <spt/games/shading.hpp>
+#include <spt/games/textures.hpp>
+#include <spt/games/treelighting.hpp>
+#include <spt/games/winddriver.hpp>
+#include <spt/lodchoice.hpp>
+#include <spt/tree.hpp>
+#include <spt/treefile.hpp>
+#include <spt/wind.hpp>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <numbers>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <variant>
+#include <vector>
+
+namespace SptViewer
+{
+    namespace
+    {
+        constexpr std::size_t sCornerCount = 4;
+        constexpr float sGamesAlphaTest = 84;
+        constexpr bool sCountsBillboard = true;
+
+        using WindMatrices = std::array<Spt::WindMatrix, Spt::sDrivenWindMatrixCount>;
+
+        WindMatrices makeWindMatrices(const Spt::DrivenWind& wind)
+        {
+            WindMatrices matrices{};
+            std::ranges::transform(wind.mAngles, matrices.begin(), Spt::makeWindMatrix);
+            return matrices;
+        }
+
+        Spt::Vector3 movedByWind(const Spt::Vector3& position, float weight, std::int32_t matrixInput,
+            const WindMatrices& matrices, Spt::Game game)
+        {
+            const std::uint8_t matrix
+                = Spt::getWindMatrix(matrixInput, 0, static_cast<std::int32_t>(Spt::sDrivenWindMatrixCount));
+            return Spt::moveByWind(position, weight, matrices.at(matrix), game);
+        }
+
+        Spt::Vector3 finiteOr(const Spt::Vector3& vector, const Spt::Vector3& replacement)
+        {
+            return isFinite(vector) ? vector : replacement;
+        }
+
+        Spt::Vector2 finiteOr0(const Spt::Vector2& vector)
+        {
+            return { .mX = std::isfinite(vector.mX) ? vector.mX : 0, .mY = std::isfinite(vector.mY) ? vector.mY : 0 };
+        }
+
+        std::vector<std::uint32_t> makeTriangles(const Spt::TriangleStrip& strip)
+        {
+            std::vector<std::uint32_t> triangles;
+            for (std::size_t i = 2; i < strip.size(); ++i)
+            {
+                const bool isTurned = i % 2 == 1;
+                const std::uint32_t first = strip[isTurned ? i - 1 : i - 2];
+                const std::uint32_t second = strip[isTurned ? i - 2 : i - 1];
+                const std::uint32_t third = strip[i];
+                if (first != second && second != third && first != third)
+                    triangles.insert(triangles.end(), { first, second, third });
+            }
+            return triangles;
+        }
+
+        // The sines of the games' leaf shaders, whose angle drifts slightly as it grows
+        float sineOfHalfTurns(float halfTurns, Spt::Game game)
+        {
+            constexpr float turn = 2 * std::numbers::pi_v<float>;
+            const auto fraction = [](float value) { return value - std::floor(value); };
+            if (game == Spt::Game::Fallout3)
+                return std::sin(turn * fraction(0.499999583f * halfTurns + 0.5f) - turn / 2);
+            return std::cos(turn * fraction(0.499999553f * halfTurns + 0.25f) - turn / 2);
+        }
+
+        Spt::Vector3 turnedAboutVertical(const Spt::Vector3& vector, float angle)
+        {
+            const float sine = std::sin(angle);
+            const float cosine = std::cos(angle);
+            return { .mX = cosine * vector.mX - sine * vector.mY,
+                .mY = sine * vector.mX + cosine * vector.mY,
+                .mZ = vector.mZ };
+        }
+
+        struct LeafMotion
+        {
+            float mRockAngle = 0;
+            float mRustleAngle = 0;
+        };
+
+        LeafMotion findLeafMotion(
+            float cornerAndColour, const Spt::DrivenWind& wind, const LoadedTree& tree, const LeafRecordValues& record)
+        {
+            const float share = cornerAndColour / static_cast<float>(Spt::sLeafShaderCornerCount);
+            const auto angleOf = [&](float amount, float scale, float time) {
+                return amount * scale * sineOfHalfTurns(share + time, tree.mGame);
+            };
+            return { .mRockAngle
+                = angleOf(wind.mRockAmount, tree.mFile.mLeafRockScale, wind.mRockTime * record.mRockSpeed),
+                .mRustleAngle
+                = angleOf(wind.mRustleAmount, tree.mFile.mLeafRustleScale, wind.mRustleTime * record.mRustleSpeed) };
+        }
+
+        Spt::Vector3 placeCorner(const Spt::Vector2& corner, const LeafMotion& motion, const CameraAxes& axes)
+        {
+            const float sine = std::sin(motion.mRockAngle);
+            const float cosine = std::cos(motion.mRockAngle);
+            const Spt::Vector3 right = turnedAboutVertical(axes.mRight, motion.mRustleAngle);
+            const Spt::Vector3 upward = turnedAboutVertical(axes.mUp, motion.mRustleAngle);
+            return sum(scaled(right, cosine * corner.mX - sine * corner.mY),
+                scaled(upward, sine * corner.mX + cosine * corner.mY));
+        }
+
+        std::string withDdsExtension(std::string_view path)
+        {
+            path.remove_prefix(path.find_last_of(R"(\/)") + 1);
+            return std::string(path.substr(0, path.rfind('.'))).append(".dds");
+        }
+
+        std::shared_ptr<const Texture> share(Texture texture)
+        {
+            return std::make_shared<const Texture>(std::move(texture));
+        }
+
+        template <class Part>
+        const Part* findPart(const std::vector<std::optional<Part>>& partsByLod, const Spt::DrawnLod& lod)
+        {
+            if (!Spt::isVisible(lod) || lod.mLod >= partsByLod.size())
+                return nullptr;
+            const std::optional<Part>& part = partsByLod[lod.mLod];
+            return part.has_value() ? &*part : nullptr;
+        }
+    }
+
+    TreeScene::TreeScene(LoadedTree tree, const TextureChoice& textures)
+        : mTree(std::move(tree))
+    {
+        addStrips(mTree.mTree.mBranches, makeBranchMaterial(textures), mBranchLods);
+        if (!mTree.mTree.mFronds.mPositions.empty())
+        {
+            const Material material{
+                .mShading = Shading::PerVertex, .mColour = share(makeStandInBark()), .mNormal = nullptr
+            };
+            addStrips(mTree.mTree.mFronds, material, mFrondLods);
+        }
+        addLeaves(makeLeafMaterial(textures), Spt::turnsLeafTextureOver(mTree.mFile));
+    }
+
+    std::size_t TreeScene::getLodCount() const
+    {
+        return std::max({ mBranchLods.size(), mFrondLods.size(), mLeafLods.size() });
+    }
+
+    void TreeScene::addStrips(
+        const Spt::Geometry& geometry, const Material& material, std::vector<std::optional<StripPart>>& parts)
+    {
+        for (const Spt::TriangleStrip& strip : geometry.mLodStrips)
+        {
+            std::vector<std::uint32_t> triangles = makeTriangles(strip);
+            if (triangles.empty())
+            {
+                parts.emplace_back(std::nullopt);
+                continue;
+            }
+            StripPart part{ .mPart = mModel.mParts.size(), .mVertices = {} };
+            std::unordered_map<std::uint32_t, std::uint32_t> newNumbers;
+            for (std::uint32_t& vertex : triangles)
+            {
+                const auto [found, isNew]
+                    = newNumbers.try_emplace(vertex, static_cast<std::uint32_t>(part.mVertices.size()));
+                if (isNew)
+                    part.mVertices.push_back(vertex);
+                vertex = found->second;
+            }
+            mModel.mParts.push_back(
+                { .mMaterial = material, .mVertexCount = part.mVertices.size(), .mTriangles = std::move(triangles) });
+            parts.emplace_back(std::move(part));
+        }
+    }
+
+    void TreeScene::addLeaves(const Material& material, bool turnsTextureOver)
+    {
+        for (std::size_t lod = 0; lod < mTree.mTree.mLeafLods.size(); ++lod)
+        {
+            Spt::LeafMesh mesh = Spt::makeLeafMesh(mTree.mTree, lod, turnsTextureOver);
+            if (mesh.mTriangles.empty())
+            {
+                mLeafLods.emplace_back(std::nullopt);
+                continue;
+            }
+            LeafPart part{ .mPart = mModel.mParts.size(), .mVertices = {}, .mCornersAndColours = {} };
+            for (std::size_t i = 0; i < mesh.mPositions.size(); ++i)
+            {
+                Vertex vertex;
+                vertex.mPosition = mesh.mPositions[i];
+                vertex.mNormal = finiteOr(mesh.mNormals[i], { .mX = 0, .mY = 0, .mZ = 1 });
+                vertex.mTextureCoordinates = finiteOr0(mesh.mTextureCoordinates[i]);
+                part.mVertices.push_back(vertex);
+                part.mCornersAndColours.push_back(mesh.mWindAndCorners[i].mCornerAndColour);
+            }
+            mModel.mParts.push_back({ .mMaterial = material,
+                .mVertexCount = part.mVertices.size(),
+                .mTriangles = std::move(mesh.mTriangles) });
+            mLeafLods.emplace_back(std::move(part));
+        }
+    }
+
+    Material TreeScene::makeBranchMaterial(const TextureChoice& textures)
+    {
+        Material material;
+        const std::optional<Spt::BranchTextures> names = Spt::getBranchTextures(mTree.mFile);
+        if (textures.mFolder.has_value() && names.has_value())
+        {
+            if (std::optional<DdsTexture> colour = textures.mFolder->load(names->mColour, mTextureProblems))
+                material.mColour = share(std::move(colour->mLevels));
+            if (names->mNormal.has_value())
+                if (std::optional<DdsTexture> normal = textures.mFolder->load(*names->mNormal, mTextureProblems))
+                {
+                    mNormalMapHasAlpha = normal->mHasAlphaChannel;
+                    material.mNormal = share(std::move(normal->mLevels));
+                }
+        }
+        if (material.mColour == nullptr)
+            material.mColour = share(makeStandInBark());
+        return material;
+    }
+
+    Material TreeScene::makeLeafMaterial(const TextureChoice& textures)
+    {
+        Material material{ .mShading = Shading::PerVertex, .mColour = nullptr, .mNormal = nullptr };
+        if (textures.mFolder.has_value())
+        {
+            std::vector<std::string> icons;
+            if (!textures.mLeafIcon.empty())
+                icons.push_back(textures.mLeafIcon);
+            else
+            {
+                icons.push_back(withDdsExtension(mTree.mFile.mCompositeMap.mTexture));
+                icons.push_back(textures.mTreeName + ".dds");
+                for (const Spt::LeafMap& map : mTree.mFile.mLeaves.mMaps)
+                    icons.push_back(withDdsExtension(map.mTexture));
+            }
+            for (const std::string& icon : icons)
+                if (material.mColour == nullptr)
+                    if (std::optional<DdsTexture> found
+                        = textures.mFolder->load(Spt::getLeafTexture(icon), mTextureProblems))
+                        material.mColour = share(std::move(found->mLevels));
+        }
+        if (material.mColour == nullptr)
+            material.mColour = share(makeStandInLeaves(mTree.mTree.mLeafTextureCoordinatesByMapEntry));
+        return material;
+    }
+
+    Spt::LodChoice TreeScene::chooseLods(const LodSetting& setting, const Spt::Vector3& camera) const
+    {
+        if (const auto* const fixed = std::get_if<FixedLod>(&setting))
+        {
+            const auto choose = [&](std::size_t count) -> std::optional<Spt::DrawnLod> {
+                if (count == 0)
+                    return std::nullopt;
+                return Spt::DrawnLod{ .mLod = std::min(fixed->mLod, count - 1), .mAlphaTest = sGamesAlphaTest };
+            };
+            Spt::LodChoice choice{
+                .mBranches = choose(mBranchLods.size()), .mFronds = choose(mFrondLods.size()), .mLeaves = {}
+            };
+            if (const std::optional<Spt::DrawnLod> leaves = choose(mLeafLods.size()))
+                choice.mLeaves.push_back(*leaves);
+            return choice;
+        }
+        const auto* const chosen = std::get_if<LodLevel>(&setting);
+        const float level = chosen != nullptr ? chosen->mLevel : Spt::getLodLevel(mTree.mFile, {}, camera);
+        return Spt::chooseLods(mTree.mFile, level, sCountsBillboard, mTree.mGame);
+    }
+
+    struct TreeScene::Surroundings
+    {
+        const FrameSettings& mSettings;
+        const Spt::DrivenWind& mWind;
+        WindMatrices mWindMatrices;
+        CameraAxes mAxes;
+        Spt::Vector3 mEye;
+        Spt::TreeLights mLights;
+
+        float getFogAmount(const Spt::Vector3& position) const
+        {
+            const std::optional<Spt::Fog>& fog = mSettings.mLight.mFog;
+            return fog.has_value() ? Spt::getFogAmount(position, mEye, *fog) : 0;
+        }
+    };
+
+    std::vector<Vertex> TreeScene::makeStripVertices(const VertexNumbers& numbers, const Spt::Geometry& geometry,
+        Shading shading, const Surroundings& surroundings) const
+    {
+        std::vector<Vertex> vertices;
+        vertices.reserve(numbers.size());
+        for (const std::size_t number : numbers)
+        {
+            Vertex vertex;
+            vertex.mPosition = movedByWind(geometry.mPositions[number], geometry.mWindWeights[number],
+                geometry.mWindMatrixInputs[number], surroundings.mWindMatrices, mTree.mGame);
+            vertex.mNormal = finiteOr(geometry.mNormals[number], { .mX = 0, .mY = 0, .mZ = 1 });
+            vertex.mTangent = finiteOr(geometry.mTangents[number], { .mX = 1, .mY = 0, .mZ = 0 });
+            vertex.mBinormal = finiteOr(geometry.mBinormals[number], { .mX = 0, .mY = 1, .mZ = 0 });
+            vertex.mTextureCoordinates = finiteOr0(geometry.mTextureCoordinates[number]);
+            vertex.mShade = static_cast<float>(geometry.mColours[number][1]) / 255;
+            vertex.mFogAmount = surroundings.getFogAmount(vertex.mPosition);
+            if (shading == Shading::PerVertex)
+                vertex.mLight
+                    = Spt::lightFrond({ .mPosition = vertex.mPosition,
+                                          .mNormal = vertex.mNormal,
+                                          .mVertexColour = scaled({ .mX = 1, .mY = 1, .mZ = 1 }, vertex.mShade) },
+                        surroundings.mLights, Spt::sTreeSunDimmer);
+            vertices.push_back(vertex);
+        }
+        return vertices;
+    }
+
+    std::vector<Vertex> TreeScene::makeLeafVertices(
+        const LeafPart& part, const Spt::LeafLod& lod, const Surroundings& surroundings) const
+    {
+        const LeafRecordValues& record = surroundings.mSettings.mLeaves;
+        std::vector<Vertex> vertices = part.mVertices;
+        for (std::size_t i = 0; i < vertices.size(); ++i)
+        {
+            const Spt::Leaf& leaf = lod.mLeaves[i / sCornerCount];
+            const float cornerAndColour = part.mCornersAndColours[i];
+            const float cornerIndex = std::floor(cornerAndColour);
+            const Spt::Vector2 corner = finiteOr0(lod.mCornersByMapEntry.at(static_cast<std::size_t>(leaf.mMapEntry))
+                    .at(static_cast<std::size_t>(cornerIndex) % sCornerCount));
+            const LeafMotion motion = findLeafMotion(cornerAndColour, surroundings.mWind, mTree, record);
+
+            Vertex& vertex = vertices[i];
+            vertex.mPosition = movedByWind(sum(leaf.mCentre, placeCorner(corner, motion, surroundings.mAxes)),
+                leaf.mWindWeight, leaf.mWindMatrixInput, surroundings.mWindMatrices, mTree.mGame);
+            vertex.mNormal = Spt::bendLeafNormal(vertex.mNormal, corner, record.mCornerBend);
+            vertex.mLight = Spt::lightLeaf(
+                { .mPosition = vertex.mPosition, .mNormal = vertex.mNormal, .mShade = cornerAndColour - cornerIndex },
+                surroundings.mLights, Spt::sTreeSunDimmer);
+            vertex.mFogAmount = surroundings.getFogAmount(vertex.mPosition);
+        }
+        return vertices;
+    }
+
+    Frame TreeScene::makeFrame(
+        const OrbitCamera& camera, const Spt::DrivenWind& wind, const FrameSettings& settings) const
+    {
+        const Spt::Bounds& bounds = mTree.mTree.mBounds;
+        const float radius = getLength(difference(bounds.mMaximum, bounds.mMinimum)) / 2;
+        const Spt::Vector3 middle = scaled(sum(bounds.mMinimum, bounds.mMaximum), 0.5f);
+        const float shift = getLength(difference(middle, camera.getTarget()));
+        constexpr float roomForWind = 2;
+
+        const SceneLight& light = settings.mLight;
+        const bool hasSun = light.mSunColour.mX > 0 || light.mSunColour.mY > 0 || light.mSunColour.mZ > 0;
+        Frame frame{ .mCamera = camera.makeCamera(radius * roomForWind + shift + 1),
+            .mLighting = { .mAmbientColour = light.mAmbientColour,
+                .mUnitVectorToSun = light.mUnitVectorToSun,
+                .mSunColour = scaled(light.mSunColour, Spt::sBranchSunDimmer),
+                .mFog = light.mFog,
+                .mHasHighlights = mNormalMapHasAlpha && hasSun,
+                .mGloss = Spt::sBranchGloss },
+            .mBackground = light.mBackground,
+            .mParts = std::vector<DrawnPart>(mModel.mParts.size(), { .mIsVisible = false, .mVertices = {} }) };
+
+        const Surroundings surroundings{ .mSettings = settings,
+            .mWind = wind,
+            .mWindMatrices = makeWindMatrices(wind),
+            .mAxes = camera.getAxes(),
+            .mEye = frame.mCamera.mPosition,
+            .mLights = { .mAmbientColour = light.mAmbientColour,
+                .mUnitVectorToSun = light.mUnitVectorToSun,
+                .mSunColour = light.mSunColour,
+                .mNearby = {} } };
+        const auto show = [&](std::size_t part, const Spt::DrawnLod& lod, std::vector<Vertex> vertices) {
+            frame.mParts[part] = { .mIsVisible = true, .mAlphaTest = lod.mAlphaTest, .mVertices = std::move(vertices) };
+        };
+
+        const auto showStrips
+            = [&](const std::vector<std::optional<StripPart>>& partsByLod, const std::optional<Spt::DrawnLod>& lod,
+                  const Spt::Geometry& geometry, Shading shading) {
+                  if (!lod.has_value())
+                      return;
+                  if (const StripPart* const part = findPart(partsByLod, *lod))
+                      show(part->mPart, *lod, makeStripVertices(part->mVertices, geometry, shading, surroundings));
+              };
+
+        const Spt::LodChoice choice = chooseLods(settings.mLod, surroundings.mEye);
+        const Spt::Tree& tree = mTree.mTree;
+        showStrips(mBranchLods, choice.mBranches, tree.mBranches, Shading::PerPixel);
+        showStrips(mFrondLods, choice.mFronds, tree.mFronds, Shading::PerVertex);
+        for (const Spt::DrawnLod& lod : choice.mLeaves)
+            if (const LeafPart* const part = findPart(mLeafLods, lod))
+                show(part->mPart, lod, makeLeafVertices(*part, tree.mLeafLods[lod.mLod], surroundings));
+        return frame;
+    }
+}
