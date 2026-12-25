@@ -1,0 +1,364 @@
+# libspt oracle cases
+# generator: re/libspt_re/fo3_highlights.py (dropped_rows)
+# exe-sha256: c3f97c2255fa041a851c17cf372d69aaadd8694e2dc4230ba556001bbfbd2f3e
+pass	points	shadow	fade	texture_alpha_byte	alpha_reference	dropped
+lit	0	0	1	0	1	0
+lit	0	0	1	1	1	0
+lit	0	0	1	84	1	0
+lit	0	0	1	127	1	0
+lit	0	0	1	128	1	0
+lit	0	0	1	200	1	0
+lit	0	0	1	253	1	0
+lit	0	0	1	254	1	0
+lit	0	0	1	255	1	0
+lit	0	0	0.999	0	1	1
+lit	0	0	0.999	1	1	1
+lit	0	0	0.999	84	1	1
+lit	0	0	0.999	127	1	1
+lit	0	0	0.999	128	1	1
+lit	0	0	0.999	200	1	1
+lit	0	0	0.999	253	1	1
+lit	0	0	0.999	254	1	1
+lit	0	0	0.999	255	1	0
+lit	0	0	0.5	0	1	1
+lit	0	0	0.5	1	1	1
+lit	0	0	0.5	84	1	1
+lit	0	0	0.5	127	1	1
+lit	0	0	0.5	128	1	1
+lit	0	0	0.5	200	1	1
+lit	0	0	0.5	253	1	1
+lit	0	0	0.5	254	1	1
+lit	0	0	0.5	255	1	0
+lit	0	0	0.004	0	1	1
+lit	0	0	0.004	1	1	1
+lit	0	0	0.004	84	1	1
+lit	0	0	0.004	127	1	1
+lit	0	0	0.004	128	1	1
+lit	0	0	0.004	200	1	1
+lit	0	0	0.004	253	1	1
+lit	0	0	0.004	254	1	1
+lit	0	0	0.004	255	1	0
+lit	0	0	0	0	1	1
+lit	0	0	0	1	1	1
+lit	0	0	0	84	1	1
+lit	0	0	0	127	1	1
+lit	0	0	0	128	1	1
+lit	0	0	0	200	1	1
+lit	0	0	0	253	1	1
+lit	0	0	0	254	1	1
+lit	0	0	0	255	1	0
+lit	0	1	1	0	1	0
+lit	0	1	1	1	1	0
+lit	0	1	1	84	1	0
+lit	0	1	1	127	1	0
+lit	0	1	1	128	1	0
+lit	0	1	1	200	1	0
+lit	0	1	1	253	1	0
+lit	0	1	1	254	1	0
+lit	0	1	1	255	1	0
+lit	0	1	0.999	0	1	1
+lit	0	1	0.999	1	1	1
+lit	0	1	0.999	84	1	1
+lit	0	1	0.999	127	1	1
+lit	0	1	0.999	128	1	1
+lit	0	1	0.999	200	1	1
+lit	0	1	0.999	253	1	1
+lit	0	1	0.999	254	1	1
+lit	0	1	0.999	255	1	0
+lit	0	1	0.5	0	1	1
+lit	0	1	0.5	1	1	1
+lit	0	1	0.5	84	1	1
+lit	0	1	0.5	127	1	1
+lit	0	1	0.5	128	1	1
+lit	0	1	0.5	200	1	1
+lit	0	1	0.5	253	1	1
+lit	0	1	0.5	254	1	1
+lit	0	1	0.5	255	1	0
+lit	0	1	0.004	0	1	1
+lit	0	1	0.004	1	1	1
+lit	0	1	0.004	84	1	1
+lit	0	1	0.004	127	1	1
+lit	0	1	0.004	128	1	1
+lit	0	1	0.004	200	1	1
+lit	0	1	0.004	253	1	1
+lit	0	1	0.004	254	1	1
+lit	0	1	0.004	255	1	0
+lit	0	1	0	0	1	1
+lit	0	1	0	1	1	1
+lit	0	1	0	84	1	1
+lit	0	1	0	127	1	1
+lit	0	1	0	128	1	1
+lit	0	1	0	200	1	1
+lit	0	1	0	253	1	1
+lit	0	1	0	254	1	1
+lit	0	1	0	255	1	0
+lit	1	0	1	0	1	0
+lit	1	0	1	1	1	0
+lit	1	0	1	84	1	0
+lit	1	0	1	127	1	0
+lit	1	0	1	128	1	0
+lit	1	0	1	200	1	0
+lit	1	0	1	253	1	0
+lit	1	0	1	254	1	0
+lit	1	0	1	255	1	0
+lit	1	0	0.999	0	1	1
+lit	1	0	0.999	1	1	1
+lit	1	0	0.999	84	1	1
+lit	1	0	0.999	127	1	1
+lit	1	0	0.999	128	1	1
+lit	1	0	0.999	200	1	1
+lit	1	0	0.999	253	1	1
+lit	1	0	0.999	254	1	1
+lit	1	0	0.999	255	1	0
+lit	1	0	0.5	0	1	1
+lit	1	0	0.5	1	1	1
+lit	1	0	0.5	84	1	1
+lit	1	0	0.5	127	1	1
+lit	1	0	0.5	128	1	1
+lit	1	0	0.5	200	1	1
+lit	1	0	0.5	253	1	1
+lit	1	0	0.5	254	1	1
+lit	1	0	0.5	255	1	0
+lit	1	0	0.004	0	1	1
+lit	1	0	0.004	1	1	1
+lit	1	0	0.004	84	1	1
+lit	1	0	0.004	127	1	1
+lit	1	0	0.004	128	1	1
+lit	1	0	0.004	200	1	1
+lit	1	0	0.004	253	1	1
+lit	1	0	0.004	254	1	1
+lit	1	0	0.004	255	1	0
+lit	1	0	0	0	1	1
+lit	1	0	0	1	1	1
+lit	1	0	0	84	1	1
+lit	1	0	0	127	1	1
+lit	1	0	0	128	1	1
+lit	1	0	0	200	1	1
+lit	1	0	0	253	1	1
+lit	1	0	0	254	1	1
+lit	1	0	0	255	1	0
+lit	1	1	1	0	1	0
+lit	1	1	1	1	1	0
+lit	1	1	1	84	1	0
+lit	1	1	1	127	1	0
+lit	1	1	1	128	1	0
+lit	1	1	1	200	1	0
+lit	1	1	1	253	1	0
+lit	1	1	1	254	1	0
+lit	1	1	1	255	1	0
+lit	1	1	0.999	0	1	1
+lit	1	1	0.999	1	1	1
+lit	1	1	0.999	84	1	1
+lit	1	1	0.999	127	1	1
+lit	1	1	0.999	128	1	1
+lit	1	1	0.999	200	1	1
+lit	1	1	0.999	253	1	1
+lit	1	1	0.999	254	1	1
+lit	1	1	0.999	255	1	0
+lit	1	1	0.5	0	1	1
+lit	1	1	0.5	1	1	1
+lit	1	1	0.5	84	1	1
+lit	1	1	0.5	127	1	1
+lit	1	1	0.5	128	1	1
+lit	1	1	0.5	200	1	1
+lit	1	1	0.5	253	1	1
+lit	1	1	0.5	254	1	1
+lit	1	1	0.5	255	1	0
+lit	1	1	0.004	0	1	1
+lit	1	1	0.004	1	1	1
+lit	1	1	0.004	84	1	1
+lit	1	1	0.004	127	1	1
+lit	1	1	0.004	128	1	1
+lit	1	1	0.004	200	1	1
+lit	1	1	0.004	253	1	1
+lit	1	1	0.004	254	1	1
+lit	1	1	0.004	255	1	0
+lit	1	1	0	0	1	1
+lit	1	1	0	1	1	1
+lit	1	1	0	84	1	1
+lit	1	1	0	127	1	1
+lit	1	1	0	128	1	1
+lit	1	1	0	200	1	1
+lit	1	1	0	253	1	1
+lit	1	1	0	254	1	1
+lit	1	1	0	255	1	0
+lit and specular	0	0	1	0	1	0
+lit and specular	0	0	1	1	1	0
+lit and specular	0	0	1	84	1	0
+lit and specular	0	0	1	127	1	0
+lit and specular	0	0	1	128	1	0
+lit and specular	0	0	1	200	1	0
+lit and specular	0	0	1	253	1	0
+lit and specular	0	0	1	254	1	0
+lit and specular	0	0	1	255	1	0
+lit and specular	0	0	0.999	0	1	1
+lit and specular	0	0	0.999	1	1	1
+lit and specular	0	0	0.999	84	1	1
+lit and specular	0	0	0.999	127	1	1
+lit and specular	0	0	0.999	128	1	1
+lit and specular	0	0	0.999	200	1	1
+lit and specular	0	0	0.999	253	1	1
+lit and specular	0	0	0.999	254	1	1
+lit and specular	0	0	0.999	255	1	0
+lit and specular	0	0	0.5	0	1	1
+lit and specular	0	0	0.5	1	1	1
+lit and specular	0	0	0.5	84	1	1
+lit and specular	0	0	0.5	127	1	1
+lit and specular	0	0	0.5	128	1	1
+lit and specular	0	0	0.5	200	1	1
+lit and specular	0	0	0.5	253	1	1
+lit and specular	0	0	0.5	254	1	1
+lit and specular	0	0	0.5	255	1	0
+lit and specular	0	0	0.004	0	1	1
+lit and specular	0	0	0.004	1	1	1
+lit and specular	0	0	0.004	84	1	1
+lit and specular	0	0	0.004	127	1	1
+lit and specular	0	0	0.004	128	1	1
+lit and specular	0	0	0.004	200	1	1
+lit and specular	0	0	0.004	253	1	1
+lit and specular	0	0	0.004	254	1	1
+lit and specular	0	0	0.004	255	1	0
+lit and specular	0	0	0	0	1	1
+lit and specular	0	0	0	1	1	1
+lit and specular	0	0	0	84	1	1
+lit and specular	0	0	0	127	1	1
+lit and specular	0	0	0	128	1	1
+lit and specular	0	0	0	200	1	1
+lit and specular	0	0	0	253	1	1
+lit and specular	0	0	0	254	1	1
+lit and specular	0	0	0	255	1	0
+lit and specular	0	1	1	0	1	0
+lit and specular	0	1	1	1	1	0
+lit and specular	0	1	1	84	1	0
+lit and specular	0	1	1	127	1	0
+lit and specular	0	1	1	128	1	0
+lit and specular	0	1	1	200	1	0
+lit and specular	0	1	1	253	1	0
+lit and specular	0	1	1	254	1	0
+lit and specular	0	1	1	255	1	0
+lit and specular	0	1	0.999	0	1	1
+lit and specular	0	1	0.999	1	1	1
+lit and specular	0	1	0.999	84	1	1
+lit and specular	0	1	0.999	127	1	1
+lit and specular	0	1	0.999	128	1	1
+lit and specular	0	1	0.999	200	1	1
+lit and specular	0	1	0.999	253	1	1
+lit and specular	0	1	0.999	254	1	1
+lit and specular	0	1	0.999	255	1	0
+lit and specular	0	1	0.5	0	1	1
+lit and specular	0	1	0.5	1	1	1
+lit and specular	0	1	0.5	84	1	1
+lit and specular	0	1	0.5	127	1	1
+lit and specular	0	1	0.5	128	1	1
+lit and specular	0	1	0.5	200	1	1
+lit and specular	0	1	0.5	253	1	1
+lit and specular	0	1	0.5	254	1	1
+lit and specular	0	1	0.5	255	1	0
+lit and specular	0	1	0.004	0	1	1
+lit and specular	0	1	0.004	1	1	1
+lit and specular	0	1	0.004	84	1	1
+lit and specular	0	1	0.004	127	1	1
+lit and specular	0	1	0.004	128	1	1
+lit and specular	0	1	0.004	200	1	1
+lit and specular	0	1	0.004	253	1	1
+lit and specular	0	1	0.004	254	1	1
+lit and specular	0	1	0.004	255	1	0
+lit and specular	0	1	0	0	1	1
+lit and specular	0	1	0	1	1	1
+lit and specular	0	1	0	84	1	1
+lit and specular	0	1	0	127	1	1
+lit and specular	0	1	0	128	1	1
+lit and specular	0	1	0	200	1	1
+lit and specular	0	1	0	253	1	1
+lit and specular	0	1	0	254	1	1
+lit and specular	0	1	0	255	1	0
+lit and specular	1	0	1	0	1	0
+lit and specular	1	0	1	1	1	0
+lit and specular	1	0	1	84	1	0
+lit and specular	1	0	1	127	1	0
+lit and specular	1	0	1	128	1	0
+lit and specular	1	0	1	200	1	0
+lit and specular	1	0	1	253	1	0
+lit and specular	1	0	1	254	1	0
+lit and specular	1	0	1	255	1	0
+lit and specular	1	0	0.999	0	1	1
+lit and specular	1	0	0.999	1	1	1
+lit and specular	1	0	0.999	84	1	1
+lit and specular	1	0	0.999	127	1	1
+lit and specular	1	0	0.999	128	1	1
+lit and specular	1	0	0.999	200	1	1
+lit and specular	1	0	0.999	253	1	1
+lit and specular	1	0	0.999	254	1	1
+lit and specular	1	0	0.999	255	1	0
+lit and specular	1	0	0.5	0	1	1
+lit and specular	1	0	0.5	1	1	1
+lit and specular	1	0	0.5	84	1	1
+lit and specular	1	0	0.5	127	1	1
+lit and specular	1	0	0.5	128	1	1
+lit and specular	1	0	0.5	200	1	1
+lit and specular	1	0	0.5	253	1	1
+lit and specular	1	0	0.5	254	1	1
+lit and specular	1	0	0.5	255	1	0
+lit and specular	1	0	0.004	0	1	1
+lit and specular	1	0	0.004	1	1	1
+lit and specular	1	0	0.004	84	1	1
+lit and specular	1	0	0.004	127	1	1
+lit and specular	1	0	0.004	128	1	1
+lit and specular	1	0	0.004	200	1	1
+lit and specular	1	0	0.004	253	1	1
+lit and specular	1	0	0.004	254	1	1
+lit and specular	1	0	0.004	255	1	0
+lit and specular	1	0	0	0	1	1
+lit and specular	1	0	0	1	1	1
+lit and specular	1	0	0	84	1	1
+lit and specular	1	0	0	127	1	1
+lit and specular	1	0	0	128	1	1
+lit and specular	1	0	0	200	1	1
+lit and specular	1	0	0	253	1	1
+lit and specular	1	0	0	254	1	1
+lit and specular	1	0	0	255	1	0
+lit and specular	1	1	1	0	1	0
+lit and specular	1	1	1	1	1	0
+lit and specular	1	1	1	84	1	0
+lit and specular	1	1	1	127	1	0
+lit and specular	1	1	1	128	1	0
+lit and specular	1	1	1	200	1	0
+lit and specular	1	1	1	253	1	0
+lit and specular	1	1	1	254	1	0
+lit and specular	1	1	1	255	1	0
+lit and specular	1	1	0.999	0	1	1
+lit and specular	1	1	0.999	1	1	1
+lit and specular	1	1	0.999	84	1	1
+lit and specular	1	1	0.999	127	1	1
+lit and specular	1	1	0.999	128	1	1
+lit and specular	1	1	0.999	200	1	1
+lit and specular	1	1	0.999	253	1	1
+lit and specular	1	1	0.999	254	1	1
+lit and specular	1	1	0.999	255	1	0
+lit and specular	1	1	0.5	0	1	1
+lit and specular	1	1	0.5	1	1	1
+lit and specular	1	1	0.5	84	1	1
+lit and specular	1	1	0.5	127	1	1
+lit and specular	1	1	0.5	128	1	1
+lit and specular	1	1	0.5	200	1	1
+lit and specular	1	1	0.5	253	1	1
+lit and specular	1	1	0.5	254	1	1
+lit and specular	1	1	0.5	255	1	0
+lit and specular	1	1	0.004	0	1	1
+lit and specular	1	1	0.004	1	1	1
+lit and specular	1	1	0.004	84	1	1
+lit and specular	1	1	0.004	127	1	1
+lit and specular	1	1	0.004	128	1	1
+lit and specular	1	1	0.004	200	1	1
+lit and specular	1	1	0.004	253	1	1
+lit and specular	1	1	0.004	254	1	1
+lit and specular	1	1	0.004	255	1	0
+lit and specular	1	1	0	0	1	1
+lit and specular	1	1	0	1	1	1
+lit and specular	1	1	0	84	1	1
+lit and specular	1	1	0	127	1	1
+lit and specular	1	1	0	128	1	1
+lit and specular	1	1	0	200	1	1
+lit and specular	1	1	0	253	1	1
+lit and specular	1	1	0	254	1	1
+lit and specular	1	1	0	255	1	0

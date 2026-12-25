@@ -44,6 +44,32 @@ checked by `re/tests/test_tree_shaders.py`; the interpreter is
   `0x006c9d9a`, not traced further. Neither sets a glossiness, so 4 holds
   either way.
 - F3 light constants `0x00b7d920`; sun dimmer global `0x0131a3d8`.
+- F3 highlight fade `0x00b835a0`: property +0x20 bit 0 (highlights), +0x34
+  distance; start `0x0131a400`, end `0x0131a404`. Written from the settings
+  `0x01104ce8` (start; the static initialiser `0x00530720` copies the default
+  `0x01104d00` = 500 into it) and `0x01104cf4` (range) at `0x006badd6` and by
+  the options menu `0x0096ff60`. `0x00b80400` prints it as "specular lod",
+  which confirms the meaning.
+- `0x00b7d920` asks for it when the property's type (+0x1c) is 7 to 11; the
+  branch property's is 9 (`0x00bb1760`). For the sun it goes to `0x0131b0ac`,
+  which `0x00b89cf0` copies to `0x0131fb9c`: the fourth number of the vertex
+  shader's LightData (c25), handed on in oT1.w. In passes 0x154 to 0x177 it
+  multiplies the colour instead, for every light.
+- The distance: `0x00b81d90` (property slot 0xa0), bounding sphere at geometry
+  +0x20, camera position at scene +0x1f0, times the accumulator's camera
+  (+0x8) +0x110, the NiCamera level-of-detail factor (1 in the constructor
+  `0x00c8fdb0`). No writer among the `+0x110` stores is a camera's.
+- F3's list builder (`0x00bffd90`) compares the distance only with the end. No
+  test for a fade of exactly 1, unlike Oblivion's.
+- F3 alpha reference: Toggles (`0x0131b180`, c27).w. `0x00b87430` sets it from
+  the alpha property (threshold / 255 with the test on, 1/256 with blending,
+  else 0), then the branch shader's `0x00be6630` calls its own `0x00c3af80`
+  and uploads again. That one copies `0x01201dc0`, the alpha of the engine's
+  constant black (`0x01201db4`): 1. No code writes it. The test is `texkill` on
+  (alpha − reference) when AmbientColor.w < 1.
+- AmbientColor.w (`0x0131af7c`) is property +0x28 (`0x00b89430`), set by
+  `0x00b81d90` to +0x2c times the fade node's current fade.
+- Oracle code: `re/libspt_re/fo3_highlights.py`.
 - Attenuation texture loop `0x007b9e58` to `0x007b9fdf`, kept in `0x00b43110` /
   F3 `0x00b67f42` to `0x00b68066`, kept in `0x0131a4ac`. The first tier gets the
   inverse.
