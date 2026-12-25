@@ -300,8 +300,8 @@ it decides: [oracle: spt-malformed] [oracle: spt-fo3-malformed]
 - A map entry past the leaf maps: Oblivion stops; Fallout 3 crashes, or hands
   out what lies in memory. A library reports an error.
 - A group (7007) at or past the number of leaf groups: not an error, but it
-  moves the card's corners to a later leaf map (*The 7000 block* in
-  [spt-growth.md](spt-growth.md)). [oracle: spt-leaf-textures]
+  moves the card's corners to a later entry, of the same leaf map, a later one
+  or none (*The 7000 block* in [spt-growth.md](spt-growth.md)). [oracle: spt-leaf-textures]
   [oracle: spt-fo3-leaf-textures]
 - The block is only read straight after the header. Inside the header it is
   an error. After any other block, or a second time, it is an unknown tag, so
@@ -474,7 +474,8 @@ of a badly rounded unit vector, asin and so the alpha aren't numbers.
 5. Each of the two billboards has the corners above, its view's quad, and
    alpha rounded(*q* · (255 − *a*) + *a*), with *a* its alpha in the fade.
 
-Views therefore are 360° / (*n* − 1) apart, not 360° / *n*: at the azimuth
+With one view, that is view 0 from every side. With more, views are
+360° / (*n* − 1) apart, not 360° / *n*: at the azimuth
 360° · *v* / (*n* − 1) view *v* is the middle of its range, and the first and
 last views both look along +*x*. Between two such azimuths both are drawn.
 

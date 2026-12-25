@@ -18,7 +18,7 @@ follow in later versions.
 | -- | -- |
 | 1 | Random numbers, curves, the order of growth, branch cross-sections, flares, branch vertex positions |
 | 2 | Corrected: a child past its parent's last cross-section starts from section 0 in Fallout 3 too; only 8004 = 1 is static leaf lighting. New: the 7000 block, seed 1 without a seed, the self-shadow rectangle, LOD fades that divide by 0, values no shipped file has, *Inputs of the oracles*, the x87's precision for each task and thread, growth at 24 bits, *New Vegas* |
-| 3 | Corrected: with fewer quads in 10002 than leaf maps, the maps that have one use it; a 7000 card whose group is too large keeps the texture coordinates of its own map, only its corners come from a later one. New: more quads than leaf maps, the texture flip setting on leaves |
+| 3 | Corrected: with fewer quads in 10002 than leaf maps, the maps that have one use it; a 7000 card whose group is too large keeps the texture coordinates of its own map, only its corners come from a later entry. New: more quads than leaf maps, the texture flip setting on leaves |
 
 ## Arithmetic
 

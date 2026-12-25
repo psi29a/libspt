@@ -286,7 +286,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--sweep", type=int, help="compare the model with this many random cameras per tree")
     arguments = parser.parse_args()
-    if arguments.sweep:
+    if arguments.sweep is not None:
         trees = [*TREES, *_sweep_trees(SWEPT_TREES)]
         different = sweep(arguments.sweep, trees)
         chosen = sum(len([*_chosen_cameras(settings)]) for settings in trees)
