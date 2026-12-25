@@ -43,6 +43,11 @@ name (10005 or 20002), +0x34 20005. The flags are in the tree: +0x6d 10006 or
   billboard's corners are at tree +0x70, built by `0x007875d0` in Compute.
 - The number of views is the word at tree +0x54. Only the constructor (0) and
   the copy made for an instance write it, in both executables.
+- The flip setting has one setter in each executable, `0x00787690` and
+  `0x00c66d40`, called once, with 1: at `0x0055ebb7` and `0x006c9ee9`, in the
+  constructors of the tree managers (`0x0055e850`, `0x006c9d10`), next to the
+  billboard as a LOD. The byte is 0 in both files. Fallout 3 negates 10003's
+  odd-indexed numbers at `0x00c65cd9`.
 
 ### The camera and the billboards' corners
 
