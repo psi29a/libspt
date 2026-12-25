@@ -23,7 +23,8 @@ code, and you never will in this session. Read
 - Work from `docs/spec/` and its source tags. A [hypothesis] isn't
   implemented, or is implemented behind a clear `// hypothesis:` note.
 - C++20 in `include/spt/` and `src/`, tests in `tests/` with GoogleTest.
-  Tests read the oracle files in `tests/oracles/` and compare.
+  Tests read the oracle files in `tests/oracles/` and compare. Programs built
+  on the library go in `examples/`.
 - Reading `.spt` files must survive broken input: never trust counts or
   lengths from the file, never read past the end.
 - `.spt` files from games are not test data in git. Build test input in the
@@ -57,7 +58,7 @@ specification.
 - `cmake --preset dev && cmake --build --preset dev && ctest --preset dev`
   must pass, clang-tidy included.
 - Commit with `Role: implementation`. Touch only `include/`, `src/`,
-  `tests/` (not `tests/oracles/`), `docs/library/`, and the CMake files for
-  those.
+  `examples/`, `tests/` (not `tests/oracles/`), `docs/library/`, and the CMake
+  files for those.
 - Export this session's log, then `uv run tools/record_session.py implementation <log> <commits>`. This log may be attached to the pull
   request.

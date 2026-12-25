@@ -6,8 +6,8 @@ description: libspt research session (the dirty side of the clean room) - find o
 # Research session
 
 You study the original and write down what it does. You never write library
-code (`include/`, `src/`, `tests/` outside `tests/oracles/`). Read
-[CLEANROOM.md](../../../CLEANROOM.md) first.
+code (`include/`, `src/`, `examples/`, `tests/` outside `tests/oracles/`).
+Read [CLEANROOM.md](../../../CLEANROOM.md) first.
 
 ## Where the work comes from
 

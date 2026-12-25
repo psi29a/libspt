@@ -71,6 +71,19 @@ def test_implementation_writes_library_and_tests(repo):
     assert guard(repo).returncode == 0
 
 
+def test_implementation_writes_examples(repo):
+    commit(repo, {"examples/viewer/main.cpp": "int x;\n", "examples/CMakeLists.txt": "\n"}, "implementation")
+    assert guard(repo).returncode == 0
+
+
+@pytest.mark.parametrize("role", ["research", "maintenance"])
+def test_other_roles_may_not_write_examples(repo, role):
+    commit(repo, {"examples/viewer/main.cpp": "int x;\n"}, role)
+    result = guard(repo)
+    assert result.returncode == 1
+    assert f"{role} commit may not touch examples/viewer/main.cpp" in result.stdout
+
+
 def test_maintenance_may_not_write_library_or_spec(repo):
     commit(repo, {"include/spt/curve.hpp": "\n", "docs/spec/curves.md": "\n"}, "maintenance")
     assert guard(repo).stdout.count("maintenance commit may not touch") == 2

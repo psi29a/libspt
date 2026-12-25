@@ -56,6 +56,7 @@ the specification still has to answer are in
 | `docs/library/` | implementation | [How to use the library](docs/library/README.md), and its questions for research |
 | `re/` | research | Ghidra and Unicorn tooling (uv), research notes |
 | `include/spt/`, `src/` | implementation | The library (C++20) |
+| `examples/` | implementation | Programs built on the library |
 | `tests/` | implementation | GoogleTest tests |
 | `tools/` | both | The role guard, session records, clean worktrees |
 | `provenance/` | both | Which session produced which commits |

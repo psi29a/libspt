@@ -6,8 +6,8 @@ exactly one side.
 
 |  | Research (the dirty side) | Implementation (the clean side) |
 | -- | -- | -- |
-| Reads | the game's executable (Ghidra, Unicorn), `.spt` files, the SpeedTree 4 editor and public documentation, `re/`, `docs/spec/`, `tests/oracles/`, and the questions in `docs/library/research-todo.md` | `docs/spec/`, `tests/oracles/`, `include/`, `src/`, `tests/`, `docs/library/`, and `.spt` files and the game's data, not its executable |
-| Writes | `re/`, `docs/spec/`, `tests/oracles/` | `include/`, `src/`, `tests/` (not `tests/oracles/`), `docs/library/` (the library's documentation) |
+| Reads | the game's executable (Ghidra, Unicorn), `.spt` files, the SpeedTree 4 editor and public documentation, `re/`, `docs/spec/`, `tests/oracles/`, and the questions in `docs/library/research-todo.md` | `docs/spec/`, `tests/oracles/`, `include/`, `src/`, `examples/`, `tests/`, `docs/library/`, and `.spt` files and the game's data, not its executable |
+| Writes | `re/`, `docs/spec/`, `tests/oracles/` | `include/`, `src/`, `examples/` (programs built on the library), `tests/` (not `tests/oracles/`), `docs/library/` (the library's documentation) |
 | Never | writes library code | reads `re/`, the executable, decompiled output, a research session's log or memory |
 
 `docs/spec/` and `tests/oracles/` are the only things that cross from research
