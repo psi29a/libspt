@@ -39,7 +39,9 @@ reference's byte (XSED, or its first byte when it has four). Pass `sNoReferenceS
 byte of 255 in the file does the same. An empty list gives `sPickSeed`.
 
 The games keep one grown tree per tree record. The first reference that needs it decides the seed,
-and all others show the same tree, even with another byte.
+and all others show the same tree, even with another byte. Two records that name the same file have a
+tree each. libspt keeps no trees, so this is the engine's to do: to match the games, store each `Tree` by
+its record's form ID, not by file name or seed, and ignore the seed once the record has a tree.
 
 `chooseRecordValues` gives the values of the record's CNAM that the games use: the corner bend
 (1st float), the branch dimming (4th) and the leaf dimming (5th). An INI setting

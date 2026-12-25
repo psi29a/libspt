@@ -211,12 +211,20 @@ blue and a fourth byte, and `mWindWeight` is from 0 to 1.
 | Member | Tag | Meaning |
 | -- | -- | -- |
 | `mLeafQuads` | 10002 | texture coordinates of each leaf map, in the order of `LeafData::mMaps` |
-| `mBillboardQuads` | 10003 | for billboards of SpeedTree's own, which neither game draws |
+| `mBillboardQuads` | 10003 | for billboards of SpeedTree's own, which neither game draws; see below |
+| `mHasFlatBillboard` | 10006, 20003 | whether those billboards include a flat one, for a view from above |
 | `mFrondQuads` | 10004 | texture coordinates of each frond texture |
 | `mTexture` | 10005, 20002 | file name of the composite texture |
 | `mSelfShadowQuad` | 20005 | the rectangle that self-shadow coordinates are mapped into |
 
 20000 repeats some fields of 10000 and only counts after it.
+
+libspt makes no geometry for SpeedTree's own billboards. The flat one is easy to make from a grown
+tree: it lies at half the height of `Tree::mBounds`, with the corners (max *x*, max *y*),
+(min *x*, max *y*), (min *x*, min *y*) and (max *x*, min *y*), and takes the last of
+`mBillboardQuads`. Without quads it has no texture coordinates to take. The one that faces the camera
+takes the first quad, but how its corners are found isn't specified yet
+([research-todo.md](research-todo.md)).
 
 ### Collision objects
 

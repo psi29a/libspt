@@ -34,16 +34,26 @@ with it: in columns, in a `#` header line, or in the specification's test cases.
    at 0.99. In `spt-leaf-drawing` and `spt-fo3-leaf-drawing` only a green of 255 becomes
    0.99: 253 and 254 stay 253/255 and 254/255, which are above it. The library
    follows the oracles. Please correct the text, or say what else explains them.
+5. **A stand-in billboard whose reference isn't "visible when distant".** *The stand-in billboard* in
+   `spt-in-play.md` says the stand-in is taken away when the grown tree is put in place. In
+   `spt-billboard-stand-in`, the two rows with `model_is_stand_in` 1 and `visible_when_distant` 0
+   keep it (`stand_in_removed` 0). Can that happen in play, for example when a script clears the
+   flag while the tree loads, and is the grown tree then drawn too? libspt leaves the stand-in to the engine.
+6. **When Fallout 3 looks for distant trees.** `spt-fo3-distant-tree-switches` has the columns
+   `distant_land` and `land_manager`, and all three switches must be on. `fo3-distant-trees.md` only
+   names `bUseDistantTrees`. What are the other two?
 
 ## 2. Without a formula
 
 1. **SpeedTree's own billboards (10003).** `spt-format.md` says which quad each takes and
    where the flat one lies, but not how the corners of the one that faces the camera follow from
-   the tree and the camera's direction, or how two views are chosen and blended. The columns
-   `corners`, `second_corners`, `alpha` and `second_alpha` of `spt-library-billboards` and
-   `spt-fo3-library-billboards` have the answers for a few cases. No game asks for these
-   billboards, so this only matters to an engine that wants them. libspt reads the quads and makes no
-   geometry.
+   the tree and the camera's direction, or how two views are chosen and blended. Nor does it say
+   when the flat one is drawn and with which alpha test. The columns
+   `corners`, `second_corners`, `alpha`, `second_alpha` and `flat_alpha` of `spt-library-billboards` and
+   `spt-fo3-library-billboards` have the answers for a few cases, and so do `quad` and `second_quad` in
+   the rows with 4 `views`. No game asks for these
+   billboards, so this only matters to an engine that wants them. libspt reads the quads and the flat one's
+   flag, and makes no geometry. Its tests compare the other columns.
 2. **Highlights in Fallout 3.** What is the number that multiplies the sun's highlight on a branch,
    and the alpha below which a fading tree's pixels are dropped? `tree-lighting.md` lists both as
    open. libspt takes the first as an argument and leaves the second to the engine.

@@ -237,8 +237,9 @@ namespace Spt
                         return readQuads(reader, map.mFrondQuads);
                     case CompositeMapTexture:
                         return readInto(reader, map.mTexture);
-                    case UnusedCompositeMapFlag1:
-                    case UnusedCompositeMapFlag2:
+                    case CompositeMapHasFlatBillboard:
+                        return readInto(reader, map.mHasFlatBillboard);
+                    case UnusedCompositeMapFlag:
                         return skip(reader, sByteSize);
                     default:
                         return false;
@@ -257,8 +258,9 @@ namespace Spt
                     case GlobalMapSelfShadowQuad:
                         map.mSelfShadowQuad = readQuad(reader);
                         return true;
-                    case UnusedGlobalMapFlag1:
-                    case UnusedGlobalMapFlag2:
+                    case GlobalMapHasFlatBillboard:
+                        return readInto(reader, map.mHasFlatBillboard);
+                    case UnusedGlobalMapFlag:
                         return skip(reader, sByteSize);
                     default:
                         return false;

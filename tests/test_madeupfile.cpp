@@ -8,6 +8,7 @@
 #include "oraclefile.hpp"
 #include "oraclelights.hpp"
 #include "require.hpp"
+#include "sptwriter.hpp"
 
 #include <spt/game.hpp>
 #include <spt/growtherror.hpp>
@@ -268,6 +269,82 @@ namespace
             const Tree tree = grow(file, oracle.at("flip") == "1");
             EXPECT_EQ(std::to_string(tree.mFronds.mPositions.size()), oracle.at("vertices"));
             EXPECT_EQ(hexOf(tree.mFronds.mTextureCoordinates), oracle.at("texcoords"));
+        }
+    }
+
+    // The oracle's quads: number c of quad q is q + c / 16
+    std::vector<std::byte> fileWithBillboards(const OracleCase& oracle)
+    {
+        const std::int32_t quadCount = std::stoi(oracle.at("10003"));
+        SptTest::SptWriter blocks;
+        blocks.number(10000).number(10003).number(quadCount);
+        for (std::int32_t quad = 1; quad <= quadCount; ++quad)
+            for (std::int32_t i = 1; i <= 8; ++i)
+                blocks.real(static_cast<float>(quad) + static_cast<float>(i) / 16);
+        blocks.number(10001).number(20000);
+        blocks.number(20003).byte(oracle.at("20003") == "1" ? 1 : 0);
+        blocks.number(20004).byte(oracle.at("20004") == "1" ? 1 : 0).number(20001);
+
+        std::vector<std::byte> bytes = madeUpFileWith("");
+        bytes.insert(bytes.end(), blocks.data().begin(), blocks.data().end());
+        return bytes;
+    }
+
+    std::vector<float> numbersOf(const Spt::Quad& quad)
+    {
+        std::vector<float> numbers;
+        for (const Spt::Vector2& corner : quad)
+            numbers.insert(numbers.end(), { corner.mX, corner.mY });
+        return numbers;
+    }
+
+    std::vector<float> numbersIn(const std::string& text)
+    {
+        std::istringstream stream(text);
+        return { std::istream_iterator<float>(stream), {} };
+    }
+
+    std::vector<float> floatsFromBitsIn(const std::string& text)
+    {
+        std::istringstream stream(text);
+        std::vector<float> floats;
+        for (std::string bits; stream >> bits;)
+            floats.push_back(SptTest::floatFromBits(bits));
+        return floats;
+    }
+
+    // Not compared: the corners and the fading of the billboard that faces the camera, and the quads of its
+    // views from several sides (docs/library/research-todo.md)
+    TEST_P(MadeUpFile, BillboardsOfSpeedTreesOwn)
+    {
+        const std::vector<OracleCase> oracles = oracleCases("library-billboards");
+        EXPECT_FALSE(oracles.empty());
+        const Tree tree = grow(Spt::readTree(madeUpFileWith("")));
+        for (const OracleCase& oracle : oracles)
+        {
+            SCOPED_TRACE(oracle.at("10003") + " quads, 20003 " + oracle.at("20003") + ", flip " + oracle.at("flip"));
+            const Spt::TreeFile file
+                = Spt::readTree(fileWithBillboards(oracle), { .mFlipTextures = oracle.at("flip") == "1" });
+            const std::vector<Spt::Quad>& quads = file.mCompositeMap.mBillboardQuads;
+            if (oracle.at("quad") == "none")
+                EXPECT_TRUE(quads.empty());
+            else if (oracle.at("views") == "0")
+                EXPECT_EQ(numbersOf(quads.at(0)), numbersIn(oracle.at("quad")));
+
+            const bool hasFlatBillboard = !oracle.at("flat_corners").empty();
+            EXPECT_EQ(file.mCompositeMap.mHasFlatBillboard, hasFlatBillboard);
+            if (!hasFlatBillboard)
+                continue;
+            if (oracle.at("flat_quad") == "outside the list")
+                EXPECT_TRUE(quads.empty());
+            else
+                EXPECT_EQ(numbersOf(quads.at(quads.size() - 1)), numbersIn(oracle.at("flat_quad")));
+            const Spt::Vector3& low = tree.mBounds.mMinimum;
+            const Spt::Vector3& high = tree.mBounds.mMaximum;
+            const float middle = (low.mZ + high.mZ) / 2;
+            EXPECT_EQ(floatsFromBitsIn(oracle.at("flat_corners")),
+                (std::vector{ high.mX, high.mY, middle, low.mX, high.mY, middle, low.mX, low.mY, middle, high.mX,
+                    low.mY, middle }));
         }
     }
 

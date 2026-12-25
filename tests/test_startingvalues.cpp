@@ -115,6 +115,7 @@ namespace
             { "18003 0", shadow.mAxisV.mX },
             { "18003 1", shadow.mAxisV.mY },
             { "18003 2", shadow.mAxisV.mZ },
+            { "10006", flag(file.mCompositeMap.mHasFlatBillboard) },
             { "11002", whole(file.mWindLevel) },
             { "16013", whole(file.mFlareSeed) },
             { "16014", file.mLeafFadeOffset },
@@ -129,7 +130,7 @@ namespace
     // Kept by the games without any effect on a tree (docs/spec/spt-format.md)
     bool isLeftOutByTheLibrary(const OracleCase& oracle)
     {
-        static const std::set<std::string> tags{ "5002", "8002", "8003", "8008", "8009", "10006", "10007", "18004" };
+        static const std::set<std::string> tags{ "5002", "8002", "8003", "8008", "8009", "10007", "18004" };
         const std::string& tag = oracle.at("tag");
         const bool isUnusedZ
             = (tag == "4004" || tag == "4005" || tag == "4006" || tag == "5004") && oracle.at("part") == "2";
