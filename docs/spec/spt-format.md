@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 4 |
+| Specification version | 5 |
 | File version covered | `__IdvSpt_02_` |
 | Games | Oblivion, Shivering Isles, Fallout 3, Fallout: New Vegas |
 
@@ -14,6 +14,7 @@
 | 2 | *Values a file doesn't give* and *Files no game ships* are new. Changed: a 7000 block's count gives way to 9011; a repeated 1009, 1014 or 13008 replaces the first; a curve without points is an error; the third numbers of 4004 to 4006 start as 0; 20005 is the self-shadow rectangle; the sizes of 12002 and 12003 are certain |
 | 3 | Every field has a meaning, or is said to be unused. Changed: only 8004 = 1 is static leaf lighting, any other number is dynamic; 7008 counts in static light and starts as 0; 10004 changes the fronds' texture coordinates; 10005 to 10007 are the same three values as 20002 to 20004 |
 | 4 | Changed: more quads in 10002 than leaf maps are ignored, not an error; fewer are used by the maps that have one |
+| 5 | *10003*: where the library's own billboards stand, how they fade and which views they show; Fallout 3 turns the texture flip setting on as Oblivion does |
 
 A change to this document that changes what a reader must do gets a new
 version and a row here. Another file version string gets its own section.
@@ -489,9 +490,12 @@ A camera whose position and direction both equal the last one's changes
 nothing; −0 equals 0 there. [decompiled] [oracle: spt-library-billboards]
 [oracle: spt-fo3-library-billboards]
 
-The game negates every second number of 10003's quads (the second coordinate
-of each corner) when its texture flip setting is on; Oblivion turns it on at
-start (spt-in-play.md). [decompiled] Running out
+Both games negate every second number of 10003's quads (the second coordinate
+of each corner) while they read the file, when the library's texture flip
+setting is on. [decompiled] [oracle: spt-library-billboards]
+[oracle: spt-fo3-library-billboards] The library starts with it off; both
+games turn it on once, when they set up their trees, before the first is
+loaded, and never off again (spt-in-play.md). [decompiled] Running out
 of data inside this block is an error. [decompiled]
 
 ### 11000: wind, ends with 11001
