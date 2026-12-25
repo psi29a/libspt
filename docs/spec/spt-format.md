@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 3 |
+| Specification version | 4 |
 | File version covered | `__IdvSpt_02_` |
 | Games | Oblivion, Shivering Isles, Fallout 3, Fallout: New Vegas |
 
@@ -13,6 +13,7 @@
 | 1 | First version: the whole layout of `__IdvSpt_02_` files |
 | 2 | *Values a file doesn't give* and *Files no game ships* are new. Changed: a 7000 block's count gives way to 9011; a repeated 1009, 1014 or 13008 replaces the first; a curve without points is an error; the third numbers of 4004 to 4006 start as 0; 20005 is the self-shadow rectangle; the sizes of 12002 and 12003 are certain |
 | 3 | Every field has a meaning, or is said to be unused. Changed: only 8004 = 1 is static leaf lighting, any other number is dynamic; 7008 counts in static light and starts as 0; 10004 changes the fronds' texture coordinates; 10005 to 10007 are the same three values as 20002 to 20004 |
+| 4 | Changed: more quads in 10002 than leaf maps are ignored, not an error; fewer are used by the maps that have one |
 
 A change to this document that changes what a reader must do gets a new
 version and a row here. Another file version string gets its own section.
@@ -294,6 +295,10 @@ it decides: [oracle: spt-malformed] [oracle: spt-fo3-malformed]
 - A LOD without cards is an empty LOD.
 - A map entry past the leaf maps: Oblivion stops; Fallout 3 crashes, or hands
   out what lies in memory. A library reports an error.
+- A group (7007) at or past the number of leaf groups: not an error, but it
+  moves the card's corners to a later leaf map (*The 7000 block* in
+  [spt-growth.md](spt-growth.md)). [oracle: spt-leaf-textures]
+  [oracle: spt-fo3-leaf-textures]
 - The block is only read straight after the header. Inside the header it is
   an error. After any other block, or a second time, it is an unknown tag, so
   reading stops there without an error.
@@ -371,7 +376,7 @@ coordinates. A count of zero or less has no quads. [decompiled]
 
 | Tag | Value | Meaning | Sources |
 | -- | -- | -- | -- |
-| 10002 | quad list | leaf maps' texture coordinates, in the order of the leaf map list | [decompiled] [oracle: spt-leaf-lods] |
+| 10002 | quad list | leaf maps' texture coordinates, in the order of the leaf map list; there may be fewer or more quads than maps, see *What the games hand out* in [spt-growth.md](spt-growth.md) | [decompiled] [oracle: spt-leaf-lods] |
 | 10003 | quad list | the library's own billboards; see below. Shipped files have 0 or 1 quad | [decompiled] [docs: spttools] [file] [oracle: spt-library-billboards] |
 | 10004 | quad list | frond textures' places, in the order of the frond texture list; see below. Empty in every shipped file | [decompiled] [docs: spttools] [file] [oracle: spt-frond-quads] |
 | 10005 | string | same as 20002; in no shipped file | [decompiled] [file] [oracle: spt-field-effects] |
@@ -591,7 +596,8 @@ variance) with three points: [oracle: spt-malformed]
 What the games do with files that a mod might bring. *Error* means the game's
 own error, *stops* that Oblivion ends on a failed range check, *endless* that
 growth never returns. For all of these a library reports an error, unless the
-last column says otherwise. [oracle: spt-malformed] [oracle: spt-fo3-malformed]
+last column says otherwise. [oracle: spt-malformed] [oracle: spt-fo3-malformed] For the quads in 10002 also
+[oracle: spt-leaf-textures] [oracle: spt-fo3-leaf-textures]
 
 | Case | Oblivion | Fallout 3 | Library |
 | -- | -- | -- | -- |
@@ -599,8 +605,8 @@ last column says otherwise. [oracle: spt-malformed] [oracle: spt-fo3-malformed]
 | 0, −1 or 1 levels, and no 15000 and 16000 entries for more | stops when grown | crashes when grown |  |
 | 15000 or 16000 in a tree without levels, without entries | loads | loads | no error in reading |
 | No 1004, no 1009 or 0 leaf maps | grows, without leaves | the same | the same |
-| A single leaf map, and no quad for it, or as many | grows | the same | the same |
-| A single leaf map with three quads in 10002 | grows, but crashes when the leaves are asked for | the same |  |
+| Fewer quads in 10002 than leaf maps, or none | grows; the maps without a quad get the whole texture | the same | the same |
+| More quads in 10002 than leaf maps | grows; the extra quads are written past the end of an array, which can crash the game when the leaves are asked for | the same | ignores the extra quads |
 | A curve with a single point | see *Curves* in spt-growth.md | the same |  |
 | 6008 = −1 | endless | endless |  |
 | 6008 = 0 | rings of one vertex; the normals come from memory | the same | rings of one vertex, no strips |
@@ -687,6 +693,7 @@ the oracles*):
 | 9010 = 0 | read as 0.1 | [decompiled] |
 | 10003 quads with the flip setting on and off | every second number negated when on | [decompiled] |
 | Quad count 0 or negative | no quads | [decompiled] |
+| More quads in 10002 than leaf maps | no error; the extra ones change nothing | [oracle: spt-leaf-textures] [oracle: spt-fo3-leaf-textures] |
 | 20000 without a 10000 block before it | not read; reading stops at it | [decompiled] |
 | 12000 with sphere, capsule and box | 1, 2 and 3 sizes after the position | [oracle: spt-physics-shapes] |
 | A 7000 block with one and two LODs, with and without 9011 | one leaf per card, bit-exact arrays | [oracle: spt-malformed] [oracle: spt-fo3-malformed] |

@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 5 |
+| Specification version | 6 |
 | Games | Oblivion, Shivering Isles, Fallout 3 |
 
 What Oblivion and Fallout 3 do with a `.spt` tree outside the tree's own
@@ -23,6 +23,7 @@ games needs the rest.
 | 3 | Oracles for the physics shapes and the billboards' sizes, fade and cells, and Fallout 3's for growth in play; the alpha test of grown trees; trees are shared by record, not by file; leaf vertices, texture names, wind over time and wind on turned trees |
 | 4 | Oracles for the billboards' blending, mipmap bias and city settings, the stand-in, the record's values, texture names and shared trees; when the stand-in comes and goes; which lights rule out the second mipmap bias; whose names rock and rustle are; corrected: branch dimming does show, and distant trees in four worldspaces have a light direction of their own; which precision applies in play |
 | 5 | A billboard when the camera looks straight up or down |
+| 6 | Corrected: a leaf's shade isn't capped at 0.99; only a green of 255 becomes 0.99 |
 
 ## Sources
 
@@ -251,13 +252,20 @@ LOD: [oracle: spt-leaf-drawing] [oracle: spt-fo3-leaf-drawing]
   *corner* + 4 × *card* + *h*, with *corner* the vertex's corner of the card
   (0 to 3; the four vertices take corners 2, 3, 0, 1 in that order), *card*
   the leaf's card byte (spt-growth.md, *What the games hand out*) and *h*
-  the leaf colour's green byte / 255, capped at 0.99; and the LOD's size
-  factor rounded(LOD · 9009 + 1), as in spt-growth.md (*Leaf LOD*,
-  merging);
+  the leaf's shade, below; and the LOD's size factor rounded(LOD · 9009 +
+  1), as in spt-growth.md (*Leaf LOD*, merging);
 - texture coordinates: vertex *k* (0 to 3) gets the leaf's *k*-th pair, or
   the turned-over pair (*Textures*). So the numbering differs from the
   corners': vertex 0 has corner 2 and texture pair 0;
 - two triangles per leaf: vertices 3, 1, 2 and 0, 1, 3 of the four.
+
+**The shade** *h* is rounded(green / 255), with *green* the second byte of the
+leaf's colour, except for a green of 255, which gives 0.99 instead of 1. That
+isn't a cap: 253 and 254 stay 253/255 and 254/255 (0.992 and 0.996), so a leaf
+with green 254 is slightly brighter than one with 255. A 1 would move the
+number on to the next corner, anything less doesn't. The third number is
+rounded(*corner* + 4 × *card* + *h*). [decompiled] [oracle: spt-leaf-shades]
+[oracle: spt-fo3-leaf-shades]
 
 The shader also gets the corners of every card at LOD 0 (spt-growth.md,
 *Corners*, with *S* = 1), four per card in card order, 48 in all. With the
@@ -611,6 +619,15 @@ reference's rotation, scale and place. So a tree sways about its own origin,
 its rotation turns the wind's direction with it, and its scale enlarges the
 sway. [decompiled] [game]
 
+## Inputs of the oracles
+
+- `leaf-shades`: the made-up file (spt-growth.md, *Inputs of the oracles*) with a
+  7000 block of two LODs of 256 cards each, in dynamic lighting. `7006` holds
+  the first 4 bytes of the card's 7006 in the file's order, `green` the second
+  of them, and `card` the leaf's card (0, and 11 from 7011 = 3 and 7007 = 2 with 3
+  leaf groups). `third_numbers`: the third of the four numbers, for the leaf's
+  four vertices in order, so for corners 2, 3, 0 and 1.
+
 ## Test cases
 
 | Case | Expected | Source |
@@ -624,7 +641,8 @@ sway. [decompiled] [game]
 | Texture names with underscores, several dots, no dot or a long extension | the paths as in *Textures* | [oracle: spt-texture-paths] [oracle: spt-fo3-texture-paths] |
 | Min and max bud angles | no effect on any geometry | [decompiled] |
 | A NaN branch normal | drawn as (0, 0, 1) | [decompiled] |
-| Leaf vertex with *h* = 0.99 | still the corner ⌊*corner* + 4 × *card*⌋ | [game] |
+| Leaf vertex with *h* = 0.99, and with 254/255, the largest | still the corner ⌊*corner* + 4 × *card*⌋ | [game] [oracle: spt-leaf-shades] [oracle: spt-fo3-leaf-shades] |
+| Leaf colours with every green from 0 to 255, on cards 0 and 11 | *h* = rounded(green / 255), but 0.99 for 255; the third number bit-exact | [oracle: spt-leaf-shades] [oracle: spt-fo3-leaf-shades] |
 | Leaf shader on random inputs | position within the shaders' sine error (3·10⁻⁷ Fallout 3, 4·10⁻⁴ Oblivion), colour exact | [game] |
 | `bTreeTops` off (the default) | the collision objects aren't read | [oracle: spt-physics-shapes] [game] |
 | Two collision objects, a sphere and a capsule | one shape of the sphere only | [oracle: spt-physics-shapes] [oracle: spt-fo3-physics-shapes] |

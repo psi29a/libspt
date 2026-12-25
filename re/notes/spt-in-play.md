@@ -178,9 +178,15 @@ games' group rule (2 groups for ≤ 3 maps, else 1).
 
 The address register: vs_1_1 `mov a0.x` floors; Fallout 3's vs_2_0 does
 `frc` + `add` before `mova` (round), i.e. floor as well. So the shade h
-(≤ 0.99) never moves the corner index.
+(at most 254/255) never moves the corner index.
 
-Fallout 3: leaf mesh builder `0x006cd6a0` (same packing; cap 0.99 at
+The replacement is no cap: Oblivion compares colour byte 1 / 255 with 1.0
+and takes 0.99 (`0x00a65520`) only when it isn't less; Fallout 3 the same at
+`0x006cdc3e` (divss, comiss with `0x00f3ccfc` = 1.0). So 253 and 254 pass. An
+earlier spec said "capped at 0.99"; `spt-leaf-drawing` was right.
+`leaf_textures.py` sweeps all 256 (`spt-leaf-shades`).
+
+Fallout 3: leaf mesh builder `0x006cd6a0` (same packing; 0.99 at
 `0x00f63f50` when the shade ≥ 1). Record values `0x006cbaa0` (same rule;
 form slots 0x1ac branch dimming, 0x1b4 leaf dimming, 0x194 CS, 0x19c/0x1a4
 angles; INI values `0x01105114`, `0x01105120`, `0x01105108`, `0x0110512c`,
