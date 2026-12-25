@@ -327,18 +327,26 @@ namespace
                 = Spt::readTree(fileWithBillboards(oracle), { .mFlipTextures = oracle.at("flip") == "1" });
             const std::vector<Spt::Quad>& quads = file.mCompositeMap.mBillboardQuads;
             if (oracle.at("quad") == "none")
+            {
                 EXPECT_TRUE(quads.empty());
+            }
             else if (oracle.at("views") == "0")
+            {
                 EXPECT_EQ(numbersOf(quads.at(0)), numbersIn(oracle.at("quad")));
+            }
 
             const bool hasFlatBillboard = !oracle.at("flat_corners").empty();
             EXPECT_EQ(file.mCompositeMap.mHasFlatBillboard, hasFlatBillboard);
             if (!hasFlatBillboard)
                 continue;
             if (oracle.at("flat_quad") == "outside the list")
+            {
                 EXPECT_TRUE(quads.empty());
+            }
             else
+            {
                 EXPECT_EQ(numbersOf(quads.at(quads.size() - 1)), numbersIn(oracle.at("flat_quad")));
+            }
             const Spt::Vector3& low = tree.mBounds.mMinimum;
             const Spt::Vector3& high = tree.mBounds.mMaximum;
             const float middle = (low.mZ + high.mZ) / 2;
