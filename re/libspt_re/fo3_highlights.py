@@ -39,6 +39,9 @@ FORGET_PASSES = 0x00B850D0
 HIGHLIGHT_FADE = 0x00B835A0
 SET_LIGHT = 0x00B7D920
 ACCUMULATOR = 0x0131A564
+BRANCH_PROPERTY_VTABLE = 0x01016C38
+ADD_PASSES, ADD_PASS = 0x00BFFD90, 0x00B84F70
+EVERY_KIND_OF_PASS = 0xFFFFFFFF
 DRAWN_NOW, PASS_NUMBER = 0x0131A384, 0x0131A27C
 LIGHT_COLOURS, SUN_DIRECTIONS = 0x0131AF80, 0x0131B0A0
 ONE_PASS, SEPARATE_HIGHLIGHT_PASS = 0x9F, 0x15F
@@ -137,6 +140,7 @@ class Highlights:
 
 
 SETTINGS = ((500.0, 300.0), (200.0, 300.0), (1000.0, 300.0), (2000.0, 300.0), (0.0, 300.0), (0.0, 0.0), (500.0, 0.0))
+NEGATIVE_END = (-500.0, 300.0)
 FADE_COLUMNS = [
     *("start", "range", "camera_x", "camera_y", "camera_z", "centre_x", "centre_y", "centre_z", "radius"),
     *("distance", "fade", "sun_in_one_pass", "sun_apart", "point_in_one_pass", "point_apart"),
@@ -148,7 +152,7 @@ def fade_rows(exe: GameExe) -> Rows:
     generator = random.Random(31)
     scene = Highlights(exe)
     rows: Rows = []
-    for start, over in SETTINGS:
+    for start, over in (*SETTINGS, NEGATIVE_END):
         end = start + over
         along = [0.0, 100.0, start - 1, start, start + 1, start + over / 4, start + over / 2, end - 1, end, end + 1]
         places = [((0.0, 0.0, 0.0), (away + 100, 0.0, 0.0, 100.0)) for away in along]
@@ -161,6 +165,77 @@ def fade_rows(exe: GameExe) -> Rows:
             taken = [struct.unpack("<f", _floats(value))[0] for value in (*camera, *sphere)]
             rows.append([start, over, *taken, *scene.fade(start, over, camera, sphere)])
     return rows
+
+
+class ChosenPasses(Highlights):
+    """The passes Fallout 3 chooses for a branch at a distance."""
+
+    def __init__(self, exe: GameExe) -> None:
+        super().__init__(exe)
+        emu, branch_property = self.emu, self.shader_property
+        emu.w32(branch_property, BRANCH_PROPERTY_VTABLE)
+        emu.write(branch_property + 0x28, _floats(1.0, 1.0))
+        emu.w32(branch_property + 0xB4, _block(emu))
+        passes, pointers, self.added_pass = _block(emu), _block(emu), _block(emu)
+        emu.w32(branch_property + 0x3C, passes)
+        emu.w32(passes + 0x4, pointers)
+        emu.w32(pointers, self.added_pass)
+        emu.w32(passes + 0x10, 1)
+        for offset in (0x9C, 0xB8):
+            emu.w32(self.branch + offset, _block(emu))
+        emu.write(emu.r32(self.sun + 0xF8) + 0xE0, _floats(1.0, 1.0, 1.0))
+        emu.w32(self.scene + 0xE0, self.sun)
+        self.added: list[int] = []
+        emu.replace_function(ADD_PASS, self._on_added)
+
+    def _on_added(self, emu: Emu) -> tuple[int, int]:
+        self.added.append(emu.stack_arg(1))
+        return self.added_pass, 8
+
+    def _light_with(self, points: int) -> None:
+        emu, following = self.emu, 0
+        for _ in range(points):
+            node = _block(emu, 0x10)
+            emu.w32(node, following)
+            emu.w32(node + 0x8, self.lamp)
+            following = node
+        emu.w32(self.shader_property + 0x60, following)
+
+    def at(self, distance: float, settings: tuple[float, float], points: int, has_highlights: bool) -> list[int]:
+        emu = self.emu
+        emu.wf32(START_SETTING, settings[0])
+        emu.wf32(RANGE_SETTING, settings[1])
+        emu.call(TAKE_SETTINGS, *([0] * 16))
+        emu.w32(self.shader_property + 0x20, HAS_HIGHLIGHTS if has_highlights else 0)
+        emu.wf32(self.shader_property + 0x34, distance)
+        self._light_with(points)
+        self.added = []
+        count = _block(emu, 0x10)
+        emu.call(ADD_PASSES, self.branch, EVERY_KIND_OF_PASS, count, 0, self.accumulator, 1, ecx=self.shader_property)
+        return self.added
+
+
+PASS_COLUMNS = ["start", "range", "distance", "points", "passes", "passes_without_highlights", "highlights_drawn"]
+MOST_POINTS = 4
+
+
+def pass_rows(exe: GameExe) -> Rows:
+    scene = ChosenPasses(exe)
+    rows: Rows = []
+    for settings in (*SETTINGS, NEGATIVE_END):
+        start, end = settings[0], sum(settings)
+        around_end = [struct.unpack("<f", struct.pack("<I", bits))[0] for bits in _neighbours(end)]
+        distances = sorted({-1000.0, -10.0, 0.0, start, (start + end) / 2, *around_end, end + 5000})
+        for distance, points in itertools.product(distances, range(MOST_POINTS + 1)):
+            plain = scene.at(distance, settings, points, has_highlights=False)
+            chosen = scene.at(distance, settings, points, has_highlights=True)
+            rows.append([*settings, distance, points, len(chosen), len(plain), int(chosen != plain)])
+    return rows
+
+
+def _neighbours(value: float) -> tuple[int, ...]:
+    bits: int = struct.unpack("<I", _floats(value))[0]
+    return (bits - 1, bits, bits + 1) if value else (bits, bits + 1)
 
 
 class AlphaReference:
@@ -245,6 +320,7 @@ def main() -> None:
     exe = locate_fallout3()
     for name, source, columns, rows in (
         ("spt-fo3-highlight-fade", "fade_rows", FADE_COLUMNS, fade_rows(exe)),
+        ("spt-fo3-highlight-passes", "pass_rows", PASS_COLUMNS, pass_rows(exe)),
         ("spt-fo3-fading-branches", "dropped_rows", DROP_COLUMNS, dropped_rows(exe)),
     ):
         generator = f"re/libspt_re/fo3_highlights.py ({source})"

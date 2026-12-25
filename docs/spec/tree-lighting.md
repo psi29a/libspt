@@ -39,6 +39,9 @@ Tags as in [README.md](README.md). In this document:
 - **[oracle: spt-fo3-highlight-fade]**: Fallout 3's code from the settings, the
   camera and an object's bounding sphere to what each light's highlight is
   multiplied by.
+- **[oracle: spt-fo3-highlight-passes]**: how many passes Fallout 3 chooses for
+  a branch at a distance *d* with 0 to 4 point lights, with highlights and for
+  the same branch without. `highlights_drawn` is 1 where the two differ.
 - **[oracle: spt-fo3-fading-branches]**: which pixels of a fading branch its
   shaders drop, with the reference its code sets.
 - **[oracle: spt-shader-package]**, **[oracle: spt-fo3-shader-package]**: the
@@ -225,8 +228,12 @@ What it multiplies: [decompiled] [oracle: spt-fo3-highlight-fade]
 | the sun's | times the highlight fade | colour times the highlight fade |
 | a point light's | not faded | colour times the highlight fade |
 
-From *d* = end on, the object gets no highlights at all, so in one pass the
-point light's stops at once there. [decompiled]
+From *d* = end on, the object gets no highlights at all: the game chooses the
+passes of an object without any. So in one pass the point light's highlight, not
+faded before, stops at once there. With end = 0 this never happens, at any
+distance. A negative end contradicts itself: the fade is 1, but from *d* = end on
+there are no highlights either. No shipped file has one.
+[oracle: spt-fo3-highlight-passes]
 
 Oblivion's fade is the same line between two settings of its own, the end
 given directly (*Passes*). [decompiled]
@@ -380,8 +387,10 @@ shows what it should look like, so this is a choice, not a fact. [hypothesis]
 | Bright sun (over 1) on a branch | above 1 in packages 10 to 19, limited in 2 to 9 | [oracle: spt-branch-pixels] |
 | Faded branch in Fallout 3, texture alpha below the reference (the oracle's references are made up, to test the comparison) | dropped | [oracle: spt-fo3-branch-pixels] |
 | Fade 1, 0.999, 0.5, 0.004 and 0 with texture alpha 0 to 255 in Fallout 3 | with fade 1 all kept; below 1 only 255 kept, also at fade 0 | [oracle: spt-fo3-fading-branches] |
-| Highlight fade in Fallout 3 for 7 pairs of settings, 70 places each | exact, with each step rounded to single precision (the square root taken in double) | [oracle: spt-fo3-highlight-fade] |
-| Start and range both 0 | fade 1 at every distance | [oracle: spt-fo3-highlight-fade] |
+| Highlight fade in Fallout 3 for 8 pairs of settings, 70 places each | exact, with each step rounded to single precision (the square root taken in double) | [oracle: spt-fo3-highlight-fade] |
+| Start and range both 0 | fade 1 and highlights at every distance | [oracle: spt-fo3-highlight-fade] [oracle: spt-fo3-highlight-passes] |
+| *d* one bit below end, at end and one bit above it, with 0 to 4 point lights | highlights below it only, in one pass and in passes of their own | [oracle: spt-fo3-highlight-passes] |
+| Start −500, range 300 | fade 1; highlights only for *d* < −200 | [oracle: spt-fo3-highlight-fade] [oracle: spt-fo3-highlight-passes] |
 | Range 0, start 500 | 1 below 500, 0 from 500 on | [oracle: spt-fo3-highlight-fade] |
 | Camera inside the bounding sphere | negative distance, fade 1 | [oracle: spt-fo3-highlight-fade] |
 | Point light's highlight between start and end | full in the one pass, faded in its own pass | [oracle: spt-fo3-highlight-fade] |
