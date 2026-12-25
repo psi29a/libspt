@@ -149,10 +149,12 @@ def _seed(job: tuple[str, tuple[int, int, str]]) -> list[object]:
     return [*seeds, *(a if a == b else "by the clock" for a, b in zip(first, second, strict=True))]
 
 
-def _write(game: str, name: str, columns: list[str], rows: list[list[object]]) -> None:
+def _write(
+    game: str, name: str, columns: list[str], rows: list[list[object]], *, script: str = "made_up_extras.py"
+) -> None:
     table = f"{GAMES[game]}-{name}"
     exe = GameExe.locate() if game == "oblivion" else locate_fallout3()
-    generator = f"re/libspt_re/made_up_extras.py ({table})"
+    generator = f"re/libspt_re/{script} ({table})"
     written = write_cases(table, generator=generator, exe_sha256=exe.sha256, columns=columns, rows=rows)
     print(f"{written}: {len(rows)} cases")
 

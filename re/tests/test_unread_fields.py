@@ -13,7 +13,7 @@ import pytest
 
 from libspt_re.oracle import read_cases
 from libspt_re.spt_models import pack_colour, rounded, unpack_colour
-from libspt_re.unread_fields import FROND_QUADS, _numbered_quads
+from libspt_re.unread_fields import FROND_QUADS, numbered_quads
 
 ORACLES = Path(__file__).resolve().parents[2] / "tests" / "oracles"
 GAMES = ("spt", "spt-fo3")
@@ -64,7 +64,7 @@ def test_library_billboards_take_the_first_and_the_last_quad(game: str) -> None:
     for row in _rows(f"{game}-library-billboards"):
         quads = [
             " ".join(f"{-value if index % 2 and row['flip'] == '1' else value:g}" for index, value in enumerate(quad))
-            for quad in _numbered_quads(int(row["10003"]))
+            for quad in numbered_quads(int(row["10003"]))
         ]
         if row["views"] == "0":
             assert row["quad"] == (quads[0] if quads else "none")

@@ -1890,11 +1890,11 @@ def light_leaf(tree: Tree, leaf: Leaf, lights: list[Light] | None = None, *, sin
     return colour
 
 
-def leaf_texcoords(tree: Tree, entry: int) -> tuple[float, ...]:
+def leaf_texcoords(tree: Tree, entry: int, *, flip: bool = False) -> tuple[float, ...]:
     quads = tree.composite.get(10002) or []
     if entry // 2 >= len(quads):
         return TEXCOORDS
-    q = quads[entry // 2]
+    q = tuple(-value if flip and index % 2 else value for index, value in enumerate(quads[entry // 2]))
     return q if entry % 2 == 0 else (q[2], q[1], q[0], q[3], q[6], q[5], q[4], q[7])
 
 
