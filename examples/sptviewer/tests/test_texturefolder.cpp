@@ -31,6 +31,9 @@ namespace
         EXPECT_FALSE(textures.find(R"(Textures\..\Textures\Trees\bark.dds)").has_value());
         EXPECT_FALSE(textures.find(R"(Textures\Trees\oak.dds)").has_value());
 
+        SptViewer::writeFile(folder.getPath() / "bark:dds", "x");
+        EXPECT_FALSE(textures.find("bark:dds").has_value());
+
         std::string problems;
         const std::optional<SptViewer::DdsTexture> loaded = textures.load(R"(Textures\Trees\bark.dds)", problems);
         EXPECT_EQ(SptTest::require(loaded).mLevels.size(), 3u);

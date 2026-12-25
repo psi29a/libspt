@@ -76,6 +76,8 @@ function(sptviewer_add_vsg_libraries)
 endfunction()
 sptviewer_add_vsg_libraries()
 
+# Only Ninja makes the folder of a custom command's output
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/shaders)
 set(shader_headers)
 foreach(shader tree.vert branch.frag leaf.frag)
     string(REPLACE "." "_" name ${shader})

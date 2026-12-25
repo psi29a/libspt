@@ -63,7 +63,8 @@ namespace SptViewer
         std::vector<std::filesystem::path> trees;
         std::filesystem::directory_iterator entries(fileOrFolder, error);
         for (; !error && entries != std::filesystem::directory_iterator(); entries.increment(error))
-            if (toLowerCase(entries->path().extension().string()) == ".spt")
+            if (std::error_code ignored;
+                toLowerCase(entries->path().extension().string()) == ".spt" && !entries->is_directory(ignored))
                 trees.push_back(entries->path());
         if (error)
             throw std::runtime_error("can't list " + fileOrFolder.string() + ": " + error.message());

@@ -8,7 +8,9 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <random>
 #include <string>
+#include <system_error>
 
 namespace SptViewerTest
 {
@@ -17,11 +19,10 @@ namespace SptViewerTest
     public:
         TemporaryFolder()
         {
-            const testing::TestInfo& test = *testing::UnitTest::GetInstance()->current_test_info();
-            mPath = std::filesystem::path(testing::TempDir())
-                / (std::string("sptviewer-") + test.test_suite_name() + "-" + test.name());
-            std::filesystem::remove_all(mPath);
-            std::filesystem::create_directories(mPath);
+            std::random_device random;
+            do
+                mPath = std::filesystem::path(testing::TempDir()) / ("sptviewer-" + std::to_string(random()));
+            while (!std::filesystem::create_directory(mPath));
         }
 
         TemporaryFolder(const TemporaryFolder&) = delete;

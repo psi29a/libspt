@@ -32,6 +32,7 @@
 #include <ostream>
 #include <span>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <system_error>
 #include <utility>
@@ -98,6 +99,26 @@ namespace SptViewer
             return output / (tree.stem().string() + extension);
         }
 
+        class NewFiles
+        {
+        public:
+            template <class Contents>
+            void write(const std::filesystem::path& path, const Contents& contents)
+            {
+                std::error_code error;
+                const auto isSameFile = [&](const std::filesystem::path& written) {
+                    return std::filesystem::equivalent(written, path, error);
+                };
+                if (std::filesystem::exists(path, error) && std::ranges::any_of(mWritten, isSameFile))
+                    throw std::runtime_error(path.string() + " would replace a file that was just saved");
+                writeFile(path, contents);
+                mWritten.push_back(path);
+            }
+
+        private:
+            std::vector<std::filesystem::path> mWritten;
+        };
+
         std::string describeLod(const LodSetting& setting)
         {
             std::ostringstream text;
@@ -132,6 +153,7 @@ namespace SptViewer
         if (!picture.empty())
             renderer = renderers[findRenderer(renderers, options.mRenderer)].mMake(makeSurface(options, false));
 
+        NewFiles files;
         std::size_t failures = 0;
         for (const std::filesystem::path& path : listTrees(options.mInput))
         {
@@ -140,7 +162,8 @@ namespace SptViewer
                 const TreeScene scene = loadScene(path, options);
                 messages << scene.getTextureProblems();
                 if (options.mMesh.has_value())
-                    writeFile(chooseOutput(*options.mMesh, path, ".txt", hasManyTrees), makeMeshText(scene.getTree()));
+                    files.write(
+                        chooseOutput(*options.mMesh, path, ".txt", hasManyTrees), makeMeshText(scene.getTree()));
                 if (renderer != nullptr)
                 {
                     OrbitCamera camera = makeCamera(options);
@@ -149,7 +172,7 @@ namespace SptViewer
                         camera.setDistance(*options.mDistance);
                     renderer->setModel(scene.getModel());
                     renderer->draw(scene.makeFrame(camera, makeWind(options).get(), options.mFrame));
-                    writeFile(chooseOutput(picture, path, ".png", hasManyTrees), makePng(renderer->capture()));
+                    files.write(chooseOutput(picture, path, ".png", hasManyTrees), makePng(renderer->capture()));
                 }
             }
             catch (const std::exception& problem)
@@ -189,16 +212,21 @@ namespace SptViewer
 
         if (!mIsPaused)
             mWind.advance(seconds, mOptions.mWindSpeed, mOptions.mTree.mGame);
+        draw();
+        return true;
+    }
+
+    void Viewer::draw()
+    {
         if (mScene.has_value())
         {
             mRenderer->draw(mScene->makeFrame(mCamera, mWind.get(), mOptions.mFrame));
-            return true;
+            return;
         }
         Frame empty;
         empty.mCamera = mCamera.makeCamera(mCamera.getDistance());
         empty.mBackground = mOptions.mFrame.mLight.mBackground;
         mRenderer->draw(empty);
-        return true;
     }
 
     void Viewer::loadTree(CameraMove move)
@@ -275,7 +303,9 @@ namespace SptViewer
 
     void Viewer::makeRenderer()
     {
+        mRenderer.reset();
         mRenderer = mRenderers[mRendererNumber].mMake(makeSurface(mOptions, true));
+        mRenderer->setModel(mScene.has_value() ? mScene->getModel() : Model{});
     }
 
     void Viewer::switchRenderer()
@@ -284,7 +314,6 @@ namespace SptViewer
             return;
         const std::size_t previous = mRendererNumber;
         mRendererNumber = (mRendererNumber + 1) % mRenderers.size();
-        mRenderer.reset();
         try
         {
             makeRenderer();
@@ -295,7 +324,6 @@ namespace SptViewer
             mRendererNumber = previous;
             makeRenderer();
         }
-        mRenderer->setModel(mScene.has_value() ? mScene->getModel() : Model{});
         showTitle();
     }
 
@@ -369,8 +397,10 @@ namespace SptViewer
                 placeCamera(CameraMove::Fit);
                 break;
             case 's':
-                save("-" + getRendererName() + ".png",
-                    [&](const std::filesystem::path& path) { writeFile(path, makePng(mRenderer->capture())); });
+                save("-" + getRendererName() + ".png", [&](const std::filesystem::path& path) {
+                    draw();
+                    writeFile(path, makePng(mRenderer->capture()));
+                });
                 break;
             case 'm':
                 save(".txt",

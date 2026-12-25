@@ -83,6 +83,17 @@ namespace
         }
     }
 
+    TEST(OrbitCamera, KeepsEveryAllowedDistanceWithoutZoom)
+    {
+        for (const float distance : { SptViewer::OrbitCamera::sClosest, SptViewer::OrbitCamera::sFurthest })
+        {
+            SptViewer::OrbitCamera orbit;
+            orbit.setDistance(distance);
+            orbit.zoom(1);
+            EXPECT_EQ(orbit.getDistance(), distance);
+        }
+    }
+
     TEST(OrbitCamera, StaysUsableAtItsLimits)
     {
         SptViewer::OrbitCamera orbit;

@@ -17,9 +17,6 @@ namespace SptViewer
 {
     namespace
     {
-        constexpr float sClosest = 0.01f;
-        constexpr float sFurthest = 1e7f;
-
         float toRadians(float degrees)
         {
             return degrees * std::numbers::pi_v<float> / 180;
