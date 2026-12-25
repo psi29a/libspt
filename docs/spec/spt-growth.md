@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 2 (in progress) |
+| Specification version | 3 (in progress) |
 | Applies to | trees read from `__IdvSpt_02_` files ([spt-format.md](spt-format.md)) |
 | Games | Oblivion, Shivering Isles, Fallout 3, Fallout: New Vegas |
 
@@ -18,6 +18,7 @@ follow in later versions.
 | -- | -- |
 | 1 | Random numbers, curves, the order of growth, branch cross-sections, flares, branch vertex positions |
 | 2 | Corrected: a child past its parent's last cross-section starts from section 0 in Fallout 3 too; only 8004 = 1 is static leaf lighting. New: the 7000 block, seed 1 without a seed, the self-shadow rectangle, LOD fades that divide by 0, values no shipped file has, *Inputs of the oracles*, the x87's precision for each task and thread, growth at 24 bits, *New Vegas* |
+| 3 | Corrected: with fewer quads in 10002 than leaf maps, the maps that have one use it; a 7000 card whose group is too large keeps the texture coordinates of its own map, only its corners come from a later one. New: more quads than leaf maps, the texture flip setting on leaves |
 
 ## Arithmetic
 
@@ -999,11 +1000,29 @@ For each light that is on, in order, with the leaf's normal *n* and centre
 
 [oracle: spt-leaf-wind]
 
-**Texture coordinates** of entry *e*: without a 10000 block (or with fewer
-quads than maps), (0, 1), (1, 1), (1, 0), (0, 0). Otherwise quad *e* / 2 of
-10002, (*u₀*, *v₀*, …, *u₃*, *v₃*), as it is for an even *e*; for an odd *e*
-the *u*s of corners 0 and 1, and of 2 and 3, change places: (*u₁*, *v₀*,
-*u₀*, *v₁*, *u₃*, *v₂*, *u₂*, *v₃*). [oracle: spt-leaf-lods]
+**Texture coordinates** of entry *e*, which belongs to leaf map *m* = ⌊*e* /
+2⌋, counted from 0. Each map is on its own: whether it has a quad in 10002
+doesn't depend on the other maps. [decompiled] [oracle: spt-leaf-lods]
+[oracle: spt-leaf-textures] [oracle: spt-fo3-leaf-textures]
+
+- 10002 has more than *m* quads: quad *m*, (*u₀*, *v₀*, …, *u₃*, *v₃*), as it
+  is for an even *e*; for an odd *e* the *u*s of corners 0 and 1, and of 2 and
+  3, change places: (*u₁*, *v₀*, *u₀*, *v₁*, *u₃*, *v₂*, *u₂*, *v₃*).
+- Otherwise, also without a 10000 block: (0, 1), (1, 1), (1, 0), (0, 0), for
+  an even and an odd *e*. So with two quads for three maps, the first two maps
+  use theirs and only the third gets these.
+- With the games' texture flip setting on, as both have it in play
+  (spt-in-play.md), every *v* of a quad is negated. The coordinates of a map
+  without a quad are not.
+
+**More quads than leaf maps.** The quads past the last map belong to no leaf:
+the maps get the same coordinates as without them, so a single map with two
+quads uses the first. But both games write the extra ones into memory behind
+their array, 64 bytes for each. Whether that does harm depends on what lies
+there; it can crash the game when it hands out the leaves. A library ignores
+the extra quads. [decompiled] [oracle: spt-leaf-textures]
+[oracle: spt-fo3-leaf-textures] Every shipped file has either no quad or as
+many as leaf maps. [file]
 
 **Corners** of entry *e* at LOD *k*, with *S* = 1 at LOD 0 and as above
 otherwise, (*w*, *h*) the map's size and 4004 its origin (*a*, *b*): for an
@@ -1019,10 +1038,18 @@ the leaf LODs, and nothing is merged. spt-format.md (*7000: leaf LOD*) says
 how many LODs there are and which field sets what.
 [oracle: spt-malformed] [oracle: spt-fo3-malformed]
 
-- The arrays above are filled from the cards as from grown leaves. The
-  corners and texture coordinates belong to entry ⌊card / groups⌋, with
-  *card* = groups · 7011 + 7007, so a group (7007) at or past the number of
-  leaf groups moves on to a later map.
+- The arrays above are filled from the cards as from grown leaves, with the
+  entry 7011 and the group 7007.
+- A group at or past the number of leaf groups isn't an error. The texture
+  coordinates are still those of entry 7011. The corners belong to entry
+  ⌊card / groups⌋, with *card* = groups · 7011 + 7007, so they move on to a
+  later entry. With 2 groups, 7011 = 0 and 7007 = 7, the card is 7: the
+  texture coordinates of entry 0 on the corners of entry 3. Grown leaves have no
+  such groups. [decompiled] [oracle: spt-leaf-textures]
+  [oracle: spt-fo3-leaf-textures]
+- When that later entry is past the last map, the corners are whatever lies
+  in memory (`undefined` in the oracles). A library reports an error, as for
+  a map entry that is too large.
 - Unless 8004 is 1, the colour is 7006 as it is and the normal 7010 as it is,
   not normalised.
 - With static lighting, the colour is computed as above from 7006.
@@ -1241,8 +1268,8 @@ rounded(*u₁* + *u* · (*u₀* − *u₁*)) and rounded(*v₂* + *v* · (*v₀*
 in double in Oblivion and every step rounded in Fallout 3. So corner 0 is
 where (1, 1) goes, and corner 3 and the other halves of 1 and 2 aren't used.
 A file without 20005 has no such mapping, with or without a 10000 block.
-After that *v* is negated when the games' texture flip setting is on, which
-Oblivion turns on at start (spt-in-play.md); the oracle has both.
+After that *v* is negated when the games' texture flip setting is on, as both
+turn it on at start (spt-in-play.md); the oracle has both.
 [oracle: spt-self-shadow-rectangle] [oracle: spt-fo3-self-shadow-rectangle]
 
 Only one shipped tree has axes; in the others they are 0 and
@@ -1411,6 +1438,24 @@ A tree is grown with the file's own seed unless stated.
   `coordinates_sha256` over the *u*, *v* pairs of every branch vertex;
   `first_coordinates` the first four pairs, as bits.
 
+- **[oracle: spt-leaf-textures]**, and the same for Fallout 3: the leaves of
+  the first leaf LOD, one a row, of the made-up file grown as for
+  [oracle: spt-malformed].
+
+  - `edits`: as there. They keep the first `leaf_maps` leaf maps and give 10002
+    `quads` quads; number *c* (from 1) of quad *q* (from 1) is *q* + *c* / 16.
+    Where `leaves_from` is `7000`, a 7000 block has the leaves, and 9011 is 1.
+  - `groups`: the leaf group count, set before growth. `flip`: the texture flip
+    setting.
+  - `leaf` counts from 0. `7011` and `7007` are the block's, or for grown
+    leaves the entry and the group. `undefined`: as in [oracle: spt-malformed].
+  - `texcoords` and `corners`: 8 and 16 floats.
+  - Every array has 4096 unused bytes behind it here, so that quads past the
+    last map do no harm. `without_room` says what the same run does with no such
+    bytes: `ok`, or `crash` on handing out the leaves. The crash belongs to the
+    order of the arrays in the oracle's memory, and so do the ones in
+    [oracle: spt-malformed] for a single leaf map with three quads.
+
 - **[oracle: spt-kept-seeds]**, and the same for Fallout 3: the made-up file
   with its 2005 replaced. `before`: what the same running game grew first.
   `by the clock`: the result changes with the clock.
@@ -1501,6 +1546,11 @@ A tree is grown with the file's own seed unless stated.
 | 8007 bit 1 set, no lights on | black leaves | [oracle: spt-leaf-lods] |
 | A directional and a positional light on, every LOD of every shipped tree | colours bit-exact | [oracle: spt-leaf-lighting] |
 | A 10000 block with leaf quads (Fallout 3 trees) | texture coordinates from the quads, *u* swapped for odd entries | [oracle: spt-leaf-lods] |
+| 1, 2 and 3 leaf maps with 0 quads up to one less than maps | each map with a quad uses it, each other (0, 1), (1, 1), (1, 0), (0, 0) | [oracle: spt-leaf-textures] [oracle: spt-fo3-leaf-textures] |
+| 1, 2 and 3 leaf maps with one and two quads too many | the coordinates as without the extra quads; no error | [oracle: spt-leaf-textures] [oracle: spt-fo3-leaf-textures] |
+| 0 to 3 quads for 3 leaf maps with the flip setting on | *v* negated from a quad, not without one | [oracle: spt-leaf-textures] [oracle: spt-fo3-leaf-textures] |
+| 7000 cards with 7007 at and past the leaf group count, for 1, 2 and 3 groups | texture coordinates of 7011's map, corners of entry ⌊card / groups⌋ | [oracle: spt-leaf-textures] [oracle: spt-fo3-leaf-textures] |
+| Such a card past the last map | error; the games' corners come from memory | [oracle: spt-leaf-textures] [oracle: spt-fo3-leaf-textures] |
 | 9010 = 0 | merge share 0.1 | [oracle: spt-leaf-lods] |
 | A leaf already taken as a partner | still pairs as the first of a later pair | [oracle: spt-leaf-lods] |
 | A taken leaf right after *i* | *i* gets no partner, even with free leaves further on | [oracle: spt-leaf-lods] |

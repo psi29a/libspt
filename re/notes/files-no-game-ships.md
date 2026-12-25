@@ -23,9 +23,19 @@ Three things were the emulator's fault first: Fallout 3's maths error handler
 second entry to the per-thread data (`0x00d93ac1`); branch dimming is only set
 by the engine, so the oracle sets 0 through the tree's own setter.
 
+A crash can also come from the emulator's heap: it packs allocations 16 bytes
+apart, so what a game writes past an array lands in the next one at once. The
+rows "1 leaf map" and "1009 twice, the second with one map" (one map, three
+quads) crash for that reason only; with room behind every array
+(`room_behind_arrays`) the same trees hand out their leaves. See *Leaf textures*
+in spt-reader.md. And memory never allocated is 0 in both runs, so junk read
+from there isn't marked `undefined`: Fallout 3's "7000: a map entry past the
+maps, no 9011" has the hash of 64 zero bytes for its corners.
+
 ## Settings
 
-The texture flip is `0x00b4297d` and `0x01324e60`; the billboard as a LOD
+The texture flip is `0x00b4297d` and `0x01324e60`, set by `0x00787690` (called
+at `0x0055ebb7` with 1) and `0x00c66d40` (`0x006c9ee9`, also 1); the billboard as a LOD
 `0x00b4297c` and `0x01324e61`. The composite map object hangs at +0x4c of
 the outer tree, with 20005's floats from +0x34; `0x00787480` hands them to
 `0x007a51c0`, for the branches and then the fronds. 20003 and 20004 are kept

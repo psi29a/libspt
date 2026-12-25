@@ -341,6 +341,27 @@ is 0, i.e. 8004 = 0), +0x34/+0x38/+0x40 wind (byte +1 on). Leaf geometry
 object at tree +8; its +4 wind settings (+0x10 method, +0x28 first matrix,
 +0x2c count). Getter `0x00788120`.
 
+**Leaf textures.** `0x007a5740(maps)`, Fallout 3 `0x00c6d280`: allocates 64
+bytes per leaf map, 32 for each of its two entries, and fills all of them with
+the default (0, 1), (1, 1), (1, 0), (0, 0). Compute then calls `0x00798550`
+(Fallout 3 `0x00c72070`) once per quad of 10002, with the quad's number and
+without looking at the number of maps; it overwrites both entries of that map,
+the second one mirrored, *v* times −1 with the flip setting on. Hence: fewer
+quads leave the default for the other maps only, and more write behind the
+allocation. The next allocation is the list of the LODs' corner arrays, and
+leaf GetGeometry writes the corners through it: with the emulator's packed heap
+those pointers are quad numbers by then, so it crashes. The games' own heap may
+have anything there.
+
+`0x00798cc0` (Fallout 3 `0x00c71ab0`) points each leaf at its texture coordinates by the
+entry alone (leaf +0x40) and at its corners by groups · entry + group (leaf
++0x10), so a group that is too large moves only the corners. `spt-malformed`
+showed both rightly and the specification's text was wrong twice. Oracle
+`spt-leaf-textures` (`leaf_textures.py`).
+
+Quads per file: 138 of the 149 have as many as leaf maps (one has none of
+either), 11 have maps and no quads.
+
 Static lighting `0x0078c370` → `0x00793e10` (lighting object: 8002 at +0,
 8003 +4, 8004 +0x38, 8005 +0x3c, 8006 +0x70, 8007 +0x74, 8008 +0x78, 8009
 +0x7c; reader `0x00794340`), lights table `0x00b2b7d0` (8 × 0x40), on flags
