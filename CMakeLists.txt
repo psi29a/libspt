@@ -4,7 +4,7 @@
 
 cmake_minimum_required(VERSION 3.25)
 
-project(libspt VERSION 0.1.0 DESCRIPTION "Read SpeedTree 4 .spt files and grow trees from them" LANGUAGES CXX)
+project(libspt VERSION 0.2.0 DESCRIPTION "Read SpeedTree 4 .spt files and grow trees from them" LANGUAGES CXX)
 
 option(LIBSPT_BUILD_TESTS "Build libspt's tests" ${PROJECT_IS_TOP_LEVEL})
 option(LIBSPT_INSTALL "Add libspt to the install target" ${PROJECT_IS_TOP_LEVEL})
@@ -80,6 +80,10 @@ add_library(
     src/wind.cpp
 )
 add_library(libspt::spt ALIAS spt)
+set_target_properties(
+    spt
+    PROPERTIES VERSION ${PROJECT_VERSION} SOVERSION ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
+)
 target_include_directories(
     spt
     PUBLIC

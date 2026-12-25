@@ -56,12 +56,14 @@ which is there in both ways to use libspt:
 - installed, with `cmake --install <build folder>`:
 
 ```cmake
-find_package(libspt 0.1 CONFIG REQUIRED)
+find_package(libspt 0.2 CONFIG REQUIRED)
 target_link_libraries(engine PRIVATE libspt::spt)
 ```
 
 While the version starts with 0, a change of its second number can break code
-that uses libspt, so `find_package` only accepts the same one.
+that uses libspt, so `find_package` only accepts the same one. A shared
+libspt (`-DBUILD_SHARED_LIBS=ON`) carries both numbers in its soname, such as
+`libspt.so.0.2`. A change to a public struct raises the second number.
 
 ## A tree on the screen, as in the games
 
