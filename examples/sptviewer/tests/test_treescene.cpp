@@ -31,8 +31,10 @@
 #include <cstdint>
 #include <exception>
 #include <filesystem>
+#include <limits>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace
@@ -266,6 +268,41 @@ namespace
         EXPECT_NEAR(lightingAt(650).mSunHighlightFactor, 0.5f, 1e-3f);
         EXPECT_TRUE(lightingAt(790).mHasHighlights);
         EXPECT_FALSE(lightingAt(810).mHasHighlights);
+    }
+
+    TEST(TreeScene, DrawsNanVectorsOfABranchAsNumbers)
+    {
+        for (const Spt::Game game : { Spt::Game::Oblivion, Spt::Game::Fallout3 })
+        {
+            const std::vector<SptTest::OracleCase> oracles = SptTest::readOracle(
+                game == Spt::Game::Oblivion ? "spt-spoilt-branch-vertices" : "spt-fo3-spoilt-branch-vertices");
+            EXPECT_EQ(oracles.size(), 9u);
+            for (const SptTest::OracleCase& oracle : oracles)
+            {
+                const std::string& spoilt = oracle.at("nan_vector");
+                SCOPED_TRACE(spoilt + " " + oracle.at("nan_component"));
+                SptViewer::LoadedTree tree = SptViewer::growForGame(SptTest::makeSampleTree(), { .mGame = game });
+                Spt::Geometry& branches = tree.mTree.mBranches;
+                std::vector<Spt::Vector3>& vectors = spoilt == "normal" ? branches.mNormals
+                    : spoilt == "tangent"                               ? branches.mTangents
+                                                                        : branches.mBinormals;
+                Spt::Vector3& vector = vectors.at(branches.mLodStrips.front().front());
+                const std::string& component = oracle.at("nan_component");
+                (component == "x"          ? vector.mX
+                        : component == "y" ? vector.mY
+                                           : vector.mZ) = std::numeric_limits<float>::quiet_NaN();
+
+                const TreeScene scene(std::move(tree), {});
+                const Vertex vertex = scene.makeFrame(fitTo(scene), {}, {}).mParts.front().mVertices.front();
+                EXPECT_TRUE(SptViewer::isFinite(vertex.mTangent) && SptViewer::isFinite(vertex.mBinormal));
+                if (spoilt == "normal")
+                {
+                    EXPECT_EQ(vertex.mNormal.mX, SptTest::number(oracle, "normal_x"));
+                    EXPECT_EQ(vertex.mNormal.mY, SptTest::number(oracle, "normal_y"));
+                    EXPECT_EQ(vertex.mNormal.mZ, SptTest::number(oracle, "normal_z"));
+                }
+            }
+        }
     }
 
     TEST(SteadyWind, DependsOnlyOnTheTotalTime)

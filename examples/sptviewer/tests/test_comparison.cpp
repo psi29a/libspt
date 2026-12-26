@@ -107,6 +107,47 @@ namespace
         return renderer.capture();
     }
 
+    std::shared_ptr<const SptViewer::Texture> withoutAlpha(SptViewer::Texture texture)
+    {
+        for (SptViewer::Image& level : texture)
+            for (std::size_t alpha = 3; alpha < level.mPixels.size(); alpha += 4)
+                level.mPixels[alpha] = 0;
+        return std::make_shared<const SptViewer::Texture>(std::move(texture));
+    }
+
+    TEST(Renderers, DrawBarkWithoutAnAlphaTest)
+    {
+        const SptViewer::TreeScene scene(SptViewer::growForGame(SptTest::makeSampleTree(), {}), {});
+        SptViewer::OrbitCamera camera;
+        const Spt::Bounds& bounds = scene.getTree().mTree.mBounds;
+        camera.fit(bounds.mMinimum, bounds.mMaximum, 1);
+        const SptViewer::Frame frame = scene.makeFrame(camera, {}, {});
+        const SptViewer::Model& opaque = scene.getModel();
+        SptViewer::Model transparent = opaque;
+        for (SptViewer::Part& part : transparent.mParts)
+            if (part.mMaterial.mShading == SptViewer::Shading::PerPixel)
+                part.mMaterial.mColour = withoutAlpha(*part.mMaterial.mColour);
+
+        const SptViewer::Surface surface{ .mWidth = sSide, .mHeight = sSide, .mIsWindow = false, .mTitle = "" };
+        for (const auto& [name, makeRenderer] :
+            { std::pair{ "OSG", SptViewer::makeOsgRenderer }, std::pair{ "VSG", SptViewer::makeVsgRenderer } })
+        {
+            SCOPED_TRACE(name);
+            try
+            {
+                const std::unique_ptr<SptViewer::Renderer> renderer = makeRenderer(surface);
+                const SptViewer::Image expected = drawWith(*renderer, opaque, frame);
+                const Difference difference = compare(expected, drawWith(*renderer, transparent, frame));
+                EXPECT_GT(difference.mTreePixels, 200u);
+                EXPECT_EQ(difference.mDifferentPixels, 0u);
+            }
+            catch (const SptViewer::NoGraphics& reason)
+            {
+                GTEST_SKIP() << reason.what();
+            }
+        }
+    }
+
     class RendererComparison : public testing::TestWithParam<View>
     {
     };

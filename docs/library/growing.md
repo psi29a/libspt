@@ -89,7 +89,8 @@ empty when the file has no self-shadow block.
 
 Strips of several branches are joined with degenerate triangles. A normal,
 tangent or binormal can be NaN where a branch has radius 0; the games draw
-such a normal as (0, 0, 1).
+such a normal as (0, 0, 1). They don't check the other two, and no shipped tree has one that is NaN,
+so replace those with any vector you like.
 
 ### Leaves
 
@@ -128,9 +129,9 @@ A `Leaf` is a card that faces the camera, placed at `mCentre`.
 - A strange fade width, exponent or offset is no error: it gives the alpha test the games
   get, which can be infinite or not a number. Every shipped file's fade is fine.
 
-Draw each part with its `mAlphaTest`, from 0 to 255: keep a pixel when its alpha is
-greater than that, and blend nothing. `isVisible` is false at 255, where the games draw
-nothing. It is 84 normally, which is a setting of the games, and rises as a LOD fades out,
+Draw leaves with their `mAlphaTest`, from 0 to 255: keep a pixel when its alpha is
+greater than that, and blend nothing. **Branches have no alpha test**: draw every pixel of them. `isVisible`
+is false at 255, where the games draw nothing, also for branches. It is 84 normally, which is a setting of the games, and rises as a LOD fades out,
 so two leaf LODs that fade into each other are both drawn with alpha tests only.
 
 ## SpeedTree's own billboards

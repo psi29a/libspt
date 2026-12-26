@@ -107,16 +107,18 @@ The renderers do no arithmetic of the tree's own except shading each pixel, with
 of [lighting.md](lighting.md). This is on purpose not how an engine should do it: moving
 vertices on the CPU is slow for a forest, but it makes both renderers draw the same tree.
 
+As in the games, highlights need a normal map with an alpha channel, and a DXT1 file counts as having
+none, even with transparent pixels. Only leaves and fronds are alpha-tested, never branches.
+
 Where the games show nothing, or it isn't known, the viewer makes a choice:
 
 - **Far away** the games go over to a billboard, which the viewer doesn't draw. So with LODs by
   distance the tree disappears there.
 - **Fronds** are lit as `lightFrond` does, with the bark stand-in. No shipped tree has them.
 - **A branch's tangent or binormal that isn't a number**, where its radius is 0, becomes
-  (1, 0, 0) or (0, 1, 0). The normal becomes (0, 0, 1), as in the games.
+  (1, 0, 0) or (0, 1, 0). The games don't check these two, and no shipped tree has one. The normal
+  becomes (0, 0, 1), as in the games.
 - **Fallout 3's LOD distances** use a multiplier of 0.5, from the INI file it ships, and Oblivion's 1.2.
-- **Highlights** are drawn only when the normal map's file has an alpha channel. A DXT1 file
-  counts as having none.
 - **Highlights fade** from 500 to 800 units, Oblivion's own distances and those of Fallout 3's
   medium preset. The viewer measures to a sphere around the tree's box. Oblivion draws a fading highlight in a pass of its
   own, the viewer always in one pass, so the two can differ slightly there.

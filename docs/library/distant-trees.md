@@ -44,7 +44,8 @@ does. The shipped level 4 blocks have trees that are also in the level 8 ones, s
 drawing both draws them twice. A level 8 block covers 32,768 × 32,768 units from the
 corner in its name. `isDistantTreeBlockLoaded` says whether it has its trees for a viewer
 and `fTreeLoadDistance`, and is false for every other level. Height doesn't count. With
-`bUseDistantTrees` off the game stops loading and dropping blocks; that is for the engine to check.
+`bUseDistantTrees` off the game stops loading and dropping blocks; that is for the engine to check. The game has
+two more switches for its distant land as a whole. Both are always on in the unmodified game, and an engine needs neither.
 
 Both ignore data after the last entry, as the game does, and throw `ReadError`
 when the data ends early or a count can't be right.
@@ -257,3 +258,5 @@ nearby lamp lights it: with one or more the game draws it in other passes, which
 When to show it depends on how the engine loads trees, so libspt has no function for it. The game makes one when it
 starts to load a tree, if the reference has the "visible when distant" flag, shows nothing yet, and no
 loading screen is up. It takes the stand-in away in the same step in which it puts the grown tree in place.
+If the reference had lost its flag by then, the game would keep the stand-in and load the tree again, but nothing found
+in the game takes the flag away. An engine can always remove the stand-in.

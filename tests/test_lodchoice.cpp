@@ -35,6 +35,19 @@ namespace
             EXPECT_EQ(actual, expected);
     }
 
+    TEST(DrawnLod, IsHiddenWhereTheGamesHideAPart)
+    {
+        for (const std::string_view name : { "spt-part-alpha-test", "spt-fo3-part-alpha-test" })
+        {
+            const std::vector<OracleCase> oracles = SptTest::readOracle(name);
+            EXPECT_FALSE(oracles.empty());
+            for (const OracleCase& oracle : oracles)
+                EXPECT_EQ(
+                    Spt::isVisible({ .mLod = 0, .mAlphaTest = number(oracle, "lod_alpha") }), oracle.at("drawn") == "1")
+                    << name << " " << oracle.at("part") << " " << oracle.at("lod_alpha");
+        }
+    }
+
     TEST(LodLevel, IsTheGames)
     {
         for (const std::string_view name : { "spt-lod-level", "spt-fo3-lod-level" })
