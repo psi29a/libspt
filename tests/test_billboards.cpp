@@ -41,8 +41,7 @@ namespace
 
     Spt::Vector3 vectorOf(const OracleCase& oracle, const std::string& start, const std::string& end)
     {
-        const auto component
-            = [&](const char* axis) { return SptTest::floatFromBits(oracle.at(start + axis + end)); };
+        const auto component = [&](const char* axis) { return SptTest::floatFromBits(oracle.at(start + axis + end)); };
         return { .mX = component("x"), .mY = component("y"), .mZ = component("z") };
     }
 
@@ -71,8 +70,8 @@ namespace
 
     TEST_P(CameraBillboards, AreSpeedTreesBitForBit)
     {
-        const std::vector<OracleCase> oracles = SptTest::readOracle(
-            GetParam() == Game::Fallout3 ? "spt-fo3-camera-billboards" : "spt-camera-billboards");
+        const std::vector<OracleCase> oracles
+            = SptTest::readOracle(GetParam() == Game::Fallout3 ? "spt-fo3-camera-billboards" : "spt-camera-billboards");
         EXPECT_FALSE(oracles.empty());
         for (const OracleCase& oracle : oracles)
         {
