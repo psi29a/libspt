@@ -44,6 +44,7 @@ namespace
         SptViewer::LodSetting mLod = SptViewer::FixedLod{};
         bool mHasFog = false;
         bool mHasNormalMap = false;
+        bool mIsBillboard = false;
     };
 
     std::ostream& operator<<(std::ostream& stream, const View& view)
@@ -163,6 +164,41 @@ namespace
         }
     }
 
+    TEST_P(EachRenderer, BlendsWhatIsNotOpaque)
+    {
+        const SptViewer::TreeScene scene(SptViewer::growForGame(SptTest::makeSampleTree(), {}), {});
+        SptViewer::OrbitCamera camera;
+        camera.setTarget({ .mX = 0, .mY = 0, .mZ = 500 });
+        camera.setDistance(2000);
+        SptViewer::FrameSettings settings;
+        settings.mLod = SptViewer::LodLevel{ .mLevel = 0 };
+        settings.mBillboardSize = { .mX = 1000, .mY = 1000 };
+        SptViewer::Frame frame = scene.makeFrame(camera, {}, settings);
+        const SptViewer::Surface surface{ .mWidth = sSide, .mHeight = sSide, .mIsWindow = false, .mTitle = "" };
+        try
+        {
+            const std::unique_ptr<SptViewer::Renderer> renderer = GetParam().mMake(surface);
+            const SptViewer::Image opaque = drawWith(*renderer, scene.getModel(), frame);
+            constexpr float opacity = 0.25f;
+            for (SptViewer::DrawnPart& part : frame.mParts)
+                part.mOpacity = opacity;
+            const SptViewer::Image faded = drawWith(*renderer, scene.getModel(), frame);
+            constexpr std::size_t middle = 4 * (std::size_t{ sSide } * sSide / 2 + sSide / 2);
+            for (std::size_t channel = 0; channel < 3; ++channel)
+            {
+                const auto background = static_cast<float>(opaque.mPixels.at(channel));
+                const auto tree = static_cast<float>(opaque.mPixels.at(middle + channel));
+                EXPECT_GT(std::abs(tree - background), 20);
+                EXPECT_NEAR(faded.mPixels.at(middle + channel), opacity * tree + (1 - opacity) * background, 1.5f);
+            }
+            EXPECT_EQ(faded.mPixels.at(middle + 3), 255);
+        }
+        catch (const SptViewer::NoGraphics& reason)
+        {
+            GTEST_SKIP() << reason.what();
+        }
+    }
+
     class RendererComparison : public testing::TestWithParam<View>
     {
     };
@@ -173,6 +209,11 @@ namespace
             View{ .mName = "Fallout3InWind", .mGame = Spt::Game::Fallout3, .mWindSpeed = 0.6f },
             View{ .mName = "FadingLeaves", .mLod = SptViewer::LodLevel{ .mLevel = 0.74f } },
             View{ .mName = "Fog", .mHasFog = true },
+            View{ .mName = "Billboard", .mLod = SptViewer::LodLevel{ .mLevel = 0 }, .mIsBillboard = true },
+            View{ .mName = "FadingBillboard",
+                .mLod = SptViewer::LodLevel{ .mLevel = 0 },
+                .mHasFog = true,
+                .mIsBillboard = true },
             View{ .mName = "NormalMap", .mZoom = 0.3f, .mHasNormalMap = true }),
         [](const testing::TestParamInfo<View>& view) { return view.param.mName; });
 
@@ -190,6 +231,12 @@ namespace
         wind.advance(1.5, view.mWindSpeed, view.mGame);
         SptViewer::FrameSettings settings;
         settings.mLod = view.mLod;
+        if (view.mIsBillboard)
+        {
+            settings.mBillboardSize = { .mX = 1000, .mY = 1000 };
+            camera.setTarget({ .mX = 0, .mY = 0, .mZ = 500 });
+            camera.setDistance(2000);
+        }
         if (view.mHasFog)
             settings.mLight.mFog = { .mRange = { .mStart = 0, .mEnd = camera.getDistance() * 1.5f },
                 .mPower = 1.5f,

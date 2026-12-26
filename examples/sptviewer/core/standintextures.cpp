@@ -113,4 +113,27 @@ namespace SptViewer
         }
         return withAllLevels(std::move(image));
     }
+
+    Texture makeStandInBillboard()
+    {
+        Image image = makeSquare();
+        for (std::uint32_t y = 0; y < sSide; ++y)
+            for (std::uint32_t x = 0; x < sSide; ++x)
+            {
+                const float across = (static_cast<float>(x) + 0.5f) / sSide * 2 - 1;
+                const float down = (static_cast<float>(y) + 0.5f) / sSide;
+                constexpr float crownMiddle = 0.4f;
+                constexpr float crownHalfHeight = 0.38f;
+                constexpr float crownHalfWidth = 0.7f;
+                constexpr float trunkHalfWidth = 0.06f;
+                const bool isCrown = std::hypot(across / crownHalfWidth, (down - crownMiddle) / crownHalfHeight) < 1;
+                const bool isTrunk = down > crownMiddle && std::abs(across) < trunkHalfWidth;
+                const std::uint8_t alpha = isCrown || isTrunk ? 255 : 0;
+                if (isTrunk && !isCrown)
+                    setPixel(image, x, y, { 115, 86, 57, alpha });
+                else
+                    setPixel(image, x, y, { 80, 140, 50, alpha });
+            }
+        return withAllLevels(std::move(image));
+    }
 }

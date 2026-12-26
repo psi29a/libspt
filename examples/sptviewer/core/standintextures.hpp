@@ -17,6 +17,9 @@ namespace SptViewer
 
     // A leaf shape in the part of the texture that each quad shows, and holes everywhere else
     Texture makeStandInLeaves(std::span<const Spt::Quad> quads);
+
+    // A round crown on a trunk that reaches the texture's lower edge
+    Texture makeStandInBillboard();
 }
 
 #endif

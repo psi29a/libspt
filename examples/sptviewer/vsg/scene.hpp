@@ -54,7 +54,7 @@ namespace SptViewer
         {
             std::size_t mVertexCount = 0;
             vsg::ref_ptr<vsg::Switch> mSwitch;
-            vsg::ref_ptr<vsg::floatValue> mAlphaTest;
+            vsg::ref_ptr<vsg::vec4Value> mPixelValues;
             vsg::ref_ptr<vsg::floatArray> mVertices;
         };
 
