@@ -137,13 +137,6 @@ namespace SptViewer
                 scaled(upward, sine * corner.mX + cosine * corner.mY));
         }
 
-        bool isGrownTreeDrawn(const Spt::LodChoice& choice)
-        {
-            const auto isDrawn = [](const std::optional<Spt::DrawnLod>& lod) { return lod && Spt::isVisible(*lod); };
-            return isDrawn(choice.mBranches) || isDrawn(choice.mFronds)
-                || std::ranges::any_of(choice.mLeaves, Spt::isVisible);
-        }
-
         // The fractions of the position and the scale, which hold the light, are those of most shipped trees
         Spt::Vector3 lightBillboardOnFlatLand(const SceneLight& light)
         {
@@ -373,6 +366,15 @@ namespace SptViewer
         const auto* const chosen = std::get_if<LodLevel>(&setting);
         const float level = chosen != nullptr ? chosen->mLevel : Spt::getLodLevel(mTree.mFile, {}, camera);
         return Spt::chooseLods(mTree.mFile, level, sCountsBillboard, mTree.mGame);
+    }
+
+    bool TreeScene::isGrownTreeDrawn(const Spt::LodChoice& choice) const
+    {
+        const auto isDrawn = [](const auto& partsByLod, const std::optional<Spt::DrawnLod>& lod) {
+            return lod.has_value() && findPart(partsByLod, *lod) != nullptr;
+        };
+        return isDrawn(mBranchLods, choice.mBranches) || isDrawn(mFrondLods, choice.mFronds)
+            || std::ranges::any_of(choice.mLeaves, [&](const Spt::DrawnLod& lod) { return isDrawn(mLeafLods, lod); });
     }
 
     struct TreeScene::Surroundings

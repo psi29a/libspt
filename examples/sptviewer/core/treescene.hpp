@@ -83,6 +83,7 @@ namespace SptViewer
         std::size_t getLodCount() const;
 
         Spt::LodChoice chooseLods(const LodSetting& setting, const Spt::Vector3& camera) const;
+        bool isGrownTreeDrawn(const Spt::LodChoice& choice) const;
 
         Frame makeFrame(const OrbitCamera& camera, const Spt::DrivenWind& wind, const FrameSettings& settings) const;
 

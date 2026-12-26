@@ -232,6 +232,45 @@ namespace
             0.94f * light.mUnitVectorToSun.mZ * 0.97f * light.mSunColour.mX + light.mAmbientColour.mX, 1e-3f);
     }
 
+    TEST(TreeScene, GivesABillboardTheHeightOfTheGrownTreeByDefault)
+    {
+        Spt::TreeFile file = SptTest::makeSampleTree();
+        file.mProperties.mSize = 1000;
+        const TreeScene scene(SptViewer::growForGame(file, {}), {});
+        const Spt::Bounds& bounds = scene.getTree().mTree.mBounds;
+        ASSERT_LT(bounds.mMinimum.mZ, 0);
+        const SptViewer::OrbitCamera camera = fitTo(scene);
+        const Frame frame = scene.makeFrame(camera, {}, atLod(SptViewer::LodLevel{ .mLevel = 0 }));
+        const std::vector<std::size_t> visible = visiblePartsOf(frame, scene, SptViewer::Shading::PerVertex);
+        ASSERT_EQ(visible.size(), 1u);
+        const std::vector<Vertex>& corners = frame.mParts[visible[0]].mVertices;
+        ASSERT_EQ(corners.size(), 4u);
+        const float height = bounds.mMaximum.mZ;
+        const Spt::Vector3 right = camera.getAxes().mRight;
+        EXPECT_EQ(corners.at(0).mPosition.mZ, 0);
+        EXPECT_FLOAT_EQ(corners.at(2).mPosition.mZ, height);
+        EXPECT_NEAR(SptViewer::dot(corners.at(0).mPosition, right), -height / 2, 0.1f);
+        EXPECT_NEAR(SptViewer::dot(corners.at(2).mPosition, right), height / 2, 0.1f);
+    }
+
+    TEST(TreeScene, DrawsABillboardWhereTheChosenLodsAreEmpty)
+    {
+        Spt::TreeFile file = SptTest::makeSampleTree();
+        file.mLod.mLastBranchLodShare = 0;
+        file.mLod.mLeafMergeThreshold = 1;
+        const TreeScene scene(SptViewer::growForGame(file, {}), {});
+        ASSERT_TRUE(scene.getTree().mTree.mLeafLods.back().mLeaves.empty());
+        SptViewer::FrameSettings settings = farAway();
+        constexpr int steps = 100;
+        for (int step = 0; step <= steps; ++step)
+        {
+            const float level = static_cast<float>(step) / steps;
+            settings.mLod = SptViewer::LodLevel{ .mLevel = level };
+            const Frame frame = scene.makeFrame(fitTo(scene), {}, settings);
+            EXPECT_TRUE(std::ranges::any_of(frame.mParts, &DrawnPart::mIsVisible)) << "at LOD level " << level;
+        }
+    }
+
     TEST(TreeScene, HasNoBillboardUpCloseAtAFixedLodOrInFallout3)
     {
         const auto countVisible
