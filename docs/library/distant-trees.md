@@ -258,5 +258,5 @@ nearby lamp lights it: with one or more the game draws it in other passes, which
 When to show it depends on how the engine loads trees, so libspt has no function for it. The game makes one when it
 starts to load a tree, if the reference has the "visible when distant" flag, shows nothing yet, and no
 loading screen is up. It takes the stand-in away in the same step in which it puts the grown tree in place.
-If the reference had lost its flag by then, the game would keep the stand-in and load the tree again, but nothing found
+If the reference had lost its flag by then, the game would keep the stand-in, not draw the grown tree and load it again, but nothing found
 in the game takes the flag away. An engine can always remove the stand-in.
