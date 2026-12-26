@@ -18,7 +18,7 @@
 namespace Spt
 {
     // The quad can be missing: neither the file nor SpeedTree makes sure that there are enough
-    struct Billboard
+    struct SpeedTreeBillboard
     {
         std::array<Vector3, 4> mCorners;
         std::size_t mQuad = 0; // in CompositeMap::mBillboardQuads
@@ -33,8 +33,8 @@ namespace Spt
 
     struct BillboardChoice
     {
-        std::vector<Billboard> mFacingCamera;
-        std::optional<Billboard> mFlat;
+        std::vector<SpeedTreeBillboard> mFacingCamera;
+        std::optional<SpeedTreeBillboard> mFlat;
     };
 
     // The direction is of length 1, and the opposite of the way the camera looks

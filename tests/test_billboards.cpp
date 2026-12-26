@@ -6,6 +6,7 @@
 
 #include <spt/billboards.hpp>
 #include <spt/game.hpp>
+#include <spt/games/distantbillboards.hpp>
 #include <spt/growtherror.hpp>
 #include <spt/tree.hpp>
 #include <spt/treefile.hpp>
@@ -18,10 +19,13 @@
 #include <format>
 #include <limits>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 namespace
 {
+    static_assert(!std::is_same_v<Spt::SpeedTreeBillboard, Spt::Billboard>);
+
     using Spt::Game;
     using SptTest::OracleCase;
 
@@ -30,7 +34,7 @@ namespace
         return std::format("{:08x}", std::bit_cast<std::uint32_t>(value));
     }
 
-    std::string bitsOfCorners(const Spt::Billboard& billboard)
+    std::string bitsOfCorners(const Spt::SpeedTreeBillboard& billboard)
     {
         std::string text;
         for (const Spt::Vector3& corner : billboard.mCorners)
@@ -93,7 +97,7 @@ namespace
                 if (oracle.at(prefix + "corners").empty())
                     continue;
                 ASSERT_GT(choice.mFacingCamera.size(), expectedCount);
-                const Spt::Billboard& billboard = choice.mFacingCamera[expectedCount++];
+                const Spt::SpeedTreeBillboard& billboard = choice.mFacingCamera[expectedCount++];
                 EXPECT_EQ(std::to_string(billboard.mQuad), oracle.at(prefix + "view"));
                 EXPECT_EQ(bitsOfCorners(billboard), oracle.at(prefix + "corners"));
                 EXPECT_EQ(bitsOf(billboard.mAlphaTest), oracle.at(prefix + "alpha"));

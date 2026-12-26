@@ -291,7 +291,7 @@ namespace
         return numbers;
     }
 
-    std::vector<float> cornersOf(const Spt::Billboard& billboard)
+    std::vector<float> cornersOf(const Spt::SpeedTreeBillboard& billboard)
     {
         std::vector<float> numbers;
         for (const Spt::Vector3& corner : billboard.mCorners)
@@ -343,7 +343,7 @@ namespace
                 if (oracle.at(prefix + "corners").empty())
                     continue;
                 ASSERT_GT(seen.mFacingCamera.size(), count);
-                const Spt::Billboard& billboard = seen.mFacingCamera[count];
+                const Spt::SpeedTreeBillboard& billboard = seen.mFacingCamera[count];
                 if (oracle.at(prefix + "quad") == "none")
                 {
                     EXPECT_TRUE(quads.empty());
