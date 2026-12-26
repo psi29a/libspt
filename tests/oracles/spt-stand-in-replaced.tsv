@@ -1,0 +1,8 @@
+# libspt oracle cases
+# generator: re/libspt_re/tree_parts.py (spt-stand-in-replaced)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+visible_when_distant	stand_in	attached	asked_for_again
+0	0	grown tree	0
+0	1	stand-in	1
+1	0	grown tree	0
+1	1	grown tree	0

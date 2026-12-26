@@ -832,7 +832,8 @@ made, and that order is the order of the leaf centres the games hand out.
 **Leaf maps.** Once per tree, before the trunk grows, every leaf map *i*
 gives two entries, 2*i* and 2*i* + 1: into the blossom list when its 4000
 is set, else into the leaf list, in map order. A leaf records its entry; the
-map is entry / 2. What the low bit chooses is not known yet. Each map's size
+map is entry / 2, and an odd entry of a map with a quad in 10002 has its
+texture mirrored (*Texture coordinates* below). Each map's size
 is (rounded(4005ₓ · *S*), rounded(4005ᵧ · *S*)), *S* the tree size 2006 (not
 the drawn size), each a float product. [decompiled] [oracle: spt-leaves] When
 2006 is 0 or less, the sizes are the map's 4006 as it is.

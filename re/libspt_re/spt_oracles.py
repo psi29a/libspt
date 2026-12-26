@@ -12,6 +12,7 @@ says what each function is.
 
 import argparse
 import hashlib
+import math
 import struct
 from collections.abc import Callable
 from pathlib import Path
@@ -415,7 +416,7 @@ def _digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()[:16]
 
 
-def grow(readers: GameReaders, data: bytes, seed: int = 1) -> int:
+def grow(readers: GameReaders, data: bytes, seed: int = 1, *, branch_wind: bool = False) -> int:
     """Load and grow the tree, by default with the file's own seed, as the game does; return the tree object."""
     emu = readers.emu
     # As in a game that has grown a tree before: LOD draws continue from growth instead of the clock.
@@ -426,6 +427,12 @@ def grow(readers: GameReaders, data: bytes, seed: int = 1) -> int:
     emu.write(buffer, data)
     if not emu.call(LOAD_TREE, buffer, len(data), ecx=tree) & 0xFF:
         raise ValueError("the game's reader refused the file")
+    if branch_wind:
+        mesh = emu.r32(tree + BRANCH_MESH)
+        settings = emu.r32(mesh + BRANCH_WIND_SETTINGS)
+        emu.write(mesh + BRANCH_WIND_ON, b"\x01")
+        emu.write(settings + WIND_MATRIX_START, bytes([CHOSEN_MATRIX_START]))
+        emu.write(settings + WIND_MATRIX_COUNT, bytes([CHOSEN_MATRIX_COUNT]))
     if not emu.call(COMPUTE, 0, seed & 0xFFFFFFFF, 1, ecx=tree, instruction_limit=4_000_000_000) & 0xFF:
         raise ValueError("the game's growth failed")
     return tree
@@ -465,6 +472,18 @@ def branches(readers: GameReaders, name: str, data: bytes) -> list[list[object]]
             _digest(emu.read(words[10], 8 * vertices) if vertices else b""),
         ]
     ]
+
+
+def branch_nans(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
+    """How many of the highest-detail branch vertices have a vector that isn't a number."""
+    emu = readers.emu
+    tree = grow(readers, data)
+    out = readers.zeroed(GEOMETRY_OUT_SIZE)
+    emu.call(GET_GEOMETRY, out, GEOMETRY_BRANCHES, 0, -1, -1, ecx=tree)
+    words = struct.unpack("<16I", emu.read(out, 64))
+    vertices = words[4] & 0xFFFF
+    vectors = [struct.iter_unpack("<3f", _vectors(emu, words[word], vertices)) for word in (6, 8, 7)]
+    return [[name, vertices, *(sum(any(map(math.isnan, vector)) for vector in array) for array in vectors)]]
 
 
 BRANCH_LOD_COUNT = 0x70  # field 9007, in the object the tree points to first
@@ -981,20 +1000,7 @@ BRANCH_WIND_SETTINGS = 4  # pointer in it to the wind settings, shared with the 
 def branch_wind(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
     """With branch wind arrays switched on: each vertex's wind weight and wind matrix index."""
     emu = readers.emu
-    emu.write(SEEDED_FROM_CLOCK, b"\x01")
-    tree = readers.zeroed(TREE_OBJECT_SIZE)
-    emu.call(TREE_CONSTRUCTOR, ecx=tree)
-    buffer = emu.alloc(len(data))
-    emu.write(buffer, data)
-    if not emu.call(LOAD_TREE, buffer, len(data), ecx=tree) & 0xFF:
-        raise ValueError("the game's reader refused the file")
-    mesh = emu.r32(tree + BRANCH_MESH)
-    settings = emu.r32(mesh + BRANCH_WIND_SETTINGS)
-    emu.write(mesh + BRANCH_WIND_ON, b"\x01")
-    emu.write(settings + WIND_MATRIX_START, bytes([CHOSEN_MATRIX_START]))
-    emu.write(settings + WIND_MATRIX_COUNT, bytes([CHOSEN_MATRIX_COUNT]))
-    if not emu.call(COMPUTE, 0, 1, 1, ecx=tree, instruction_limit=4_000_000_000) & 0xFF:
-        raise ValueError("the game's growth failed")
+    tree = grow(readers, data, branch_wind=True)
     out = readers.zeroed(GEOMETRY_OUT_SIZE)
     emu.call(GET_GEOMETRY, out, GEOMETRY_BRANCHES, 0, -1, -1, ecx=tree)
     words = struct.unpack("<16I", emu.read(out, 64))
@@ -1105,6 +1111,7 @@ ORACLES: dict[str, tuple[list[str], Callable[[GameReaders, str, bytes], list[lis
         lambda readers, name, data: [tree_properties(readers, name, data)],
     ),
     "spt-blocks": (["file", "tag", "start", "end"], blocks),
+    "spt-branch-nans": (["file", "vertices", "nan_normals", "nan_tangents", "nan_binormals"], branch_nans),
     "spt-branch-lods": (["file", "lod", "strips", "indices", "indices_sha256"], branch_lods),
     "spt-cross-sections": (
         [

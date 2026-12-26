@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 2 |
+| Specification version | 3 |
 | Games | Oblivion, Shivering Isles, Fallout 3; the shaders of New Vegas |
 
 What Oblivion and Fallout 3 compute for each pixel of a grown tree's branches
@@ -17,6 +17,7 @@ grows trees needs none of this; an engine that wants the games' look does.
 | -- | -- |
 | 1 | First version |
 | 2 | Fallout 3's fade of highlights with distance, and what it drops of a fading branch |
+| 3 | Neither game alpha-tests branches; which normal map formats count as having an alpha channel; what a NaN normal, tangent or binormal becomes |
 
 ## Sources
 
@@ -44,6 +45,17 @@ Tags as in [README.md](README.md). In this document:
   the same branch without. `highlights_drawn` is 1 where the two differ.
 - **[oracle: spt-fo3-fading-branches]**: which pixels of a fading branch its
   shaders drop, with the reference its code sets.
+- **[oracle: spt-part-alpha-test]**, **[oracle: spt-fo3-part-alpha-test]**: each
+  game's code making a branch part and a leaf part of a grown tree, and then giving
+  them a series of alpha-test values.
+- **[oracle: spt-highlight-formats]**, **[oracle: spt-fo3-highlight-formats]**:
+  whether each game draws highlights with a normal map of a Direct3D format.
+- **[oracle: spt-spoilt-branch-vertices]**, **\[oracle:
+  spt-fo3-spoilt-branch-vertices\]**: one vertex of a grown branch, with one
+  number of its normal, tangent or binormal made NaN, as each game hands it to the
+  graphics card.
+- **[oracle: spt-branch-nans]**: how many vertices of each shipped tree have a
+  NaN in each of the three.
 - **[oracle: spt-shader-package]**, **[oracle: spt-fo3-shader-package]**: the
   package each game's code chooses.
 
@@ -169,6 +181,15 @@ the camera at *E*: [oracle: spt-branch-pixels] [oracle: spt-fo3-branch-pixels]
    multiplied by max(*d* + 0.5, 0), so the highlight drops by almost a third
    at once at *d* = 0.2 and is gone at *d* = −0.5.
 8. Specular = clamp(colour · *g* · *a*) · *s*.
+
+A NaN normal is replaced with (0, 0, 1) before drawing, whichever of its numbers
+is NaN. The tangent and the binormal aren't checked: a NaN in one of them goes to
+the graphics card as it is. [oracle: spt-spoilt-branch-vertices] \[oracle:
+spt-fo3-spoilt-branch-vertices\] What is drawn then depends on the card
+[hypothesis], so any finite vector will do in a library. It doesn't come up with
+the shipped trees: none of their branch vertices has a NaN tangent or binormal,
+not even where the normal is NaN.
+[oracle: spt-branch-nans]
 
 *L*, *H* and the point light's offset are computed per vertex and
 interpolated. Per pixel, point lights' *l* and every *h* are brought back to
@@ -300,16 +321,26 @@ spt-branch-pixels\] [oracle: spt-fo3-branch-pixels]
 An engine that lights a pixel in one go should use the single-pass formula
 with every light in its sums.
 
-- Specular is drawn only if the normal map's file has an alpha channel and the
-  sun isn't black. [decompiled]
+- Specular is drawn only if the normal map has an alpha channel and the sun isn't
+  black. [decompiled] What counts is the texture's format, not its texels, and it
+  is the same in both games: DXT3, DXT5, and uncompressed with red, green, blue
+  and alpha (A8R8G8B8, A8B8G8R8, A1R5G5B5, A4R4G4B4). **DXT1 doesn't count**, also
+  when it has transparent texels, and neither do DXT2 and DXT4.
+  [oracle: spt-highlight-formats] [oracle: spt-fo3-highlight-formats]
+- So most shipped bark in Oblivion has no highlights: DXT1 is the format of 39 of the 46
+  normal maps for bark in Oblivion with Shivering Isles, and of 4 of the 8 in
+  Fallout 3. [game]
 - In Oblivion the specular fade falls from 1 to 0 as the camera's distance to
   the object, less its radius, goes from `fSpecularLOD1:Display` (500) to
   `fSpecularLOD2:Display` (800). It multiplies the light colour of the separate
   specular passes. [decompiled] [game]
 - The sun's shadow on a tree is the game's canopy shadow map. Shaders with
   shadow run only when there is one and the package isn't 1. [decompiled]
-- Branches aren't blended. Oblivion draws them without an alpha test.
-  [decompiled]
+- Branches are neither blended nor alpha-tested, in either game. The LOD's
+  alpha-test value (spt-in-play.md, *LOD in play*) only hides a branch part when it
+  is 255; any other value changes nothing. [oracle: spt-part-alpha-test]
+  [oracle: spt-fo3-part-alpha-test] What Fallout 3's shaders drop of a fading branch
+  is separate (*Fading branches in Fallout 3*).
 
 ## Leaves
 
@@ -386,6 +417,9 @@ shows what it should look like, so this is a choice, not a fact. [hypothesis]
 | Every branch pass on 14 inputs each, both package groups | rgba within 2e-6 | [oracle: spt-branch-pixels] [oracle: spt-fo3-branch-pixels] |
 | Bright sun (over 1) on a branch | above 1 in packages 10 to 19, limited in 2 to 9 | [oracle: spt-branch-pixels] |
 | Faded branch in Fallout 3, texture alpha below the reference (the oracle's references are made up, to test the comparison) | dropped | [oracle: spt-fo3-branch-pixels] |
+| A branch part with alpha-test values 84 to 254, and 255 | drawn without an alpha test; hidden | [oracle: spt-part-alpha-test] [oracle: spt-fo3-part-alpha-test] |
+| A normal map in DXT1, and in DXT5 | no highlights; highlights | [oracle: spt-highlight-formats] [oracle: spt-fo3-highlight-formats] |
+| A branch normal with one NaN, and a tangent with one | (0, 0, 1); unchanged | [oracle: spt-spoilt-branch-vertices] [oracle: spt-fo3-spoilt-branch-vertices] |
 | Fade 1, 0.999, 0.5, 0.004 and 0 with texture alpha 0 to 255 in Fallout 3 | with fade 1 all kept; below 1 only 255 kept, also at fade 0 | [oracle: spt-fo3-fading-branches] |
 | Highlight fade in Fallout 3 for 8 pairs of settings, 70 places each | exact, with each step rounded to single precision (the square root taken in double) | [oracle: spt-fo3-highlight-fade] |
 | Start and range both 0 | fade 1 and highlights at every distance | [oracle: spt-fo3-highlight-fade] [oracle: spt-fo3-highlight-passes] |
