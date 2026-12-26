@@ -5,6 +5,7 @@
 #include "ddsreader.hpp"
 #include "ddswriter.hpp"
 #include "mipmaps.hpp"
+#include "oraclefile.hpp"
 #include "renderer.hpp"
 
 #include <gtest/gtest.h>
@@ -12,8 +13,10 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <random>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -86,6 +89,42 @@ namespace
         };
         EXPECT_EQ(readWithAlphaEnds(210, 0), (std::array{ 210, 0, 180, 150, 120, 90, 60, 30 }));
         EXPECT_EQ(readWithAlphaEnds(0, 200), (std::array{ 0, 200, 40, 80, 120, 160, 0, 255 }));
+    }
+
+    TEST(DdsReader, FindsAnAlphaChannelWhereTheGamesDo)
+    {
+        const std::map<std::string, SptViewerTest::DdsHeader> readable{
+            { "DXT1", { .mCompression = "DXT1" } },
+            { "DXT3", { .mCompression = "DXT3" } },
+            { "DXT5", { .mCompression = "DXT5" } },
+            { "R8G8B8", { .mBits = 24, .mMasks = { 0xff0000u, 0xff00u, 0xffu, 0 } } },
+            { "A8R8G8B8", { .mBits = 32, .mMasks = { 0xff0000u, 0xff00u, 0xffu, 0xff000000u } } },
+            { "X8R8G8B8", { .mBits = 32, .mMasks = { 0xff0000u, 0xff00u, 0xffu, 0 } } },
+            { "A8B8G8R8", { .mBits = 32, .mMasks = { 0xffu, 0xff00u, 0xff0000u, 0xff000000u } } },
+            { "X8B8G8R8", { .mBits = 32, .mMasks = { 0xffu, 0xff00u, 0xff0000u, 0 } } },
+            { "R5G6B5", { .mBits = 16, .mMasks = { 0xf800u, 0x7e0u, 0x1fu, 0 } } },
+            { "A1R5G5B5", { .mBits = 16, .mMasks = { 0x7c00u, 0x3e0u, 0x1fu, 0x8000u } } },
+            { "X1R5G5B5", { .mBits = 16, .mMasks = { 0x7c00u, 0x3e0u, 0x1fu, 0 } } },
+            { "A4R4G4B4", { .mBits = 16, .mMasks = { 0xf00u, 0xf0u, 0xfu, 0xf000u } } },
+            { "X4R4G4B4", { .mBits = 16, .mMasks = { 0xf00u, 0xf0u, 0xfu, 0 } } },
+        };
+        for (const std::string_view name : { "spt-highlight-formats", "spt-fo3-highlight-formats" })
+        {
+            std::size_t compared = 0;
+            for (const SptTest::OracleCase& oracle : SptTest::readOracle(name))
+            {
+                SCOPED_TRACE(oracle.at("normal_map_format"));
+                const auto header = readable.find(oracle.at("normal_map_format"));
+                if (header == readable.end())
+                    continue;
+                SptTest::SptWriter dds = startDds(header->second);
+                for (int i = 0; i < 16; ++i)
+                    dds.number(0);
+                EXPECT_EQ(readDds(dds.data()).mHasAlphaChannel, oracle.at("highlights") == "1");
+                ++compared;
+            }
+            EXPECT_EQ(compared, readable.size()) << name;
+        }
     }
 
     TEST(DdsReader, ReadsPlainColours)

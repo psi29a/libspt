@@ -31,8 +31,10 @@
 #include <cstdint>
 #include <exception>
 #include <filesystem>
+#include <limits>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace
@@ -266,6 +268,51 @@ namespace
         EXPECT_NEAR(lightingAt(650).mSunHighlightFactor, 0.5f, 1e-3f);
         EXPECT_TRUE(lightingAt(790).mHasHighlights);
         EXPECT_FALSE(lightingAt(810).mHasHighlights);
+    }
+
+    TEST(TreeScene, DrawsNanVectorsOfABranchAsNumbers)
+    {
+        for (const Spt::Game game : { Spt::Game::Oblivion, Spt::Game::Fallout3 })
+        {
+            const std::vector<SptTest::OracleCase> oracles = SptTest::readOracle(
+                game == Spt::Game::Oblivion ? "spt-spoilt-branch-vertices" : "spt-fo3-spoilt-branch-vertices");
+            EXPECT_EQ(oracles.size(), 9u);
+            for (const SptTest::OracleCase& oracle : oracles)
+            {
+                const std::string& spoilt = oracle.at("nan_vector");
+                SCOPED_TRACE(spoilt + " " + oracle.at("nan_component"));
+                SptViewer::LoadedTree tree = SptViewer::growForGame(SptTest::makeSampleTree(), { .mGame = game });
+                Spt::Geometry& branches = tree.mTree.mBranches;
+                std::vector<Spt::Vector3>& vectors = spoilt == "normal" ? branches.mNormals
+                    : spoilt == "tangent"                               ? branches.mTangents
+                                                                        : branches.mBinormals;
+                const std::size_t first = branches.mLodStrips.front().front();
+                const Spt::Vector3 ownNormal = branches.mNormals.at(first);
+                const Spt::Vector3 ownTangent = branches.mTangents.at(first);
+                const Spt::Vector3 ownBinormal = branches.mBinormals.at(first);
+                Spt::Vector3& vector = vectors.at(first);
+                const std::string& component = oracle.at("nan_component");
+                (component == "x"          ? vector.mX
+                        : component == "y" ? vector.mY
+                                           : vector.mZ) = std::numeric_limits<float>::quiet_NaN();
+
+                const TreeScene scene(std::move(tree), {});
+                const Vertex vertex = scene.makeFrame(fitTo(scene), {}, {}).mParts.front().mVertices.front();
+                const auto expectVector = [](const Spt::Vector3& actual, const Spt::Vector3& expected) {
+                    EXPECT_EQ(actual.mX, expected.mX);
+                    EXPECT_EQ(actual.mY, expected.mY);
+                    EXPECT_EQ(actual.mZ, expected.mZ);
+                };
+                const Spt::Vector3 gamesNormal{ .mX = SptTest::number(oracle, "normal_x"),
+                    .mY = SptTest::number(oracle, "normal_y"),
+                    .mZ = SptTest::number(oracle, "normal_z") };
+                expectVector(vertex.mNormal, spoilt == "normal" ? gamesNormal : ownNormal);
+                expectVector(
+                    vertex.mTangent, spoilt == "tangent" ? Spt::Vector3{ .mX = 1, .mY = 0, .mZ = 0 } : ownTangent);
+                expectVector(
+                    vertex.mBinormal, spoilt == "binormal" ? Spt::Vector3{ .mX = 0, .mY = 1, .mZ = 0 } : ownBinormal);
+            }
+        }
     }
 
     TEST(SteadyWind, DependsOnlyOnTheTotalTime)

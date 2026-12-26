@@ -95,7 +95,7 @@ namespace SptViewer
     struct DrawnPart
     {
         bool mIsVisible = true;
-        float mAlphaTest = 0; // out of 255: a pixel stays when its alpha * 255 is above this
+        float mAlphaTest = 0; // out of 255: a PerVertex pixel stays when its alpha * 255 is above this
         std::vector<Vertex> mVertices; // mVertexCount of them, or none when not visible
     };
 

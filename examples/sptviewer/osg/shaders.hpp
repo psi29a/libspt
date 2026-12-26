@@ -38,7 +38,6 @@ void main()
     inline constexpr const char* sPerPixelFragmentShader = R"(#version 120
 uniform sampler2D colourTexture;
 uniform sampler2D normalTexture;
-uniform float alphaTest;
 uniform vec3 cameraPosition;
 uniform vec3 ambientColour;
 uniform vec3 unitVectorToSun;
@@ -80,8 +79,6 @@ void main()
 {
     vec4 texel = texture2D(colourTexture, texturePoint);
     vec4 bump = texture2D(normalTexture, texturePoint);
-    if (!(texel.a * 255.0 > alphaTest))
-        discard;
 
     vec3 bumpNormal = unit(bump.rgb - 0.5);
     vec3 halfway = unit(unitVectorToSun + unit(cameraPosition - worldPosition));

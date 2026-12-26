@@ -107,6 +107,62 @@ namespace
         return renderer.capture();
     }
 
+    std::shared_ptr<const SptViewer::Texture> withoutAlpha(SptViewer::Texture texture)
+    {
+        for (SptViewer::Image& level : texture)
+            for (std::size_t alpha = 3; alpha < level.mPixels.size(); alpha += 4)
+                level.mPixels[alpha] = 0;
+        return std::make_shared<const SptViewer::Texture>(std::move(texture));
+    }
+
+    struct NamedRenderer
+    {
+        std::string mName;
+        std::unique_ptr<SptViewer::Renderer> (*mMake)(const SptViewer::Surface& surface) = nullptr;
+    };
+
+    std::ostream& operator<<(std::ostream& stream, const NamedRenderer& renderer)
+    {
+        return stream << renderer.mName;
+    }
+
+    class EachRenderer : public testing::TestWithParam<NamedRenderer>
+    {
+    };
+
+    INSTANTIATE_TEST_SUITE_P(, EachRenderer,
+        testing::Values(NamedRenderer{ .mName = "Osg", .mMake = SptViewer::makeOsgRenderer },
+            NamedRenderer{ .mName = "Vsg", .mMake = SptViewer::makeVsgRenderer }),
+        [](const testing::TestParamInfo<NamedRenderer>& renderer) { return renderer.param.mName; });
+
+    TEST_P(EachRenderer, DrawsBarkWithoutAnAlphaTest)
+    {
+        const SptViewer::TreeScene scene(SptViewer::growForGame(SptTest::makeSampleTree(), {}), {});
+        SptViewer::OrbitCamera camera;
+        const Spt::Bounds& bounds = scene.getTree().mTree.mBounds;
+        camera.fit(bounds.mMinimum, bounds.mMaximum, 1);
+        const SptViewer::Frame frame = scene.makeFrame(camera, {}, {});
+        const SptViewer::Model& opaque = scene.getModel();
+        SptViewer::Model transparent = opaque;
+        for (SptViewer::Part& part : transparent.mParts)
+            if (part.mMaterial.mShading == SptViewer::Shading::PerPixel)
+                part.mMaterial.mColour = withoutAlpha(*part.mMaterial.mColour);
+
+        const SptViewer::Surface surface{ .mWidth = sSide, .mHeight = sSide, .mIsWindow = false, .mTitle = "" };
+        try
+        {
+            const std::unique_ptr<SptViewer::Renderer> renderer = GetParam().mMake(surface);
+            const SptViewer::Image expected = drawWith(*renderer, opaque, frame);
+            const Difference difference = compare(expected, drawWith(*renderer, transparent, frame));
+            EXPECT_GT(difference.mTreePixels, 200u);
+            EXPECT_EQ(difference.mDifferentPixels, 0u);
+        }
+        catch (const SptViewer::NoGraphics& reason)
+        {
+            GTEST_SKIP() << reason.what();
+        }
+    }
+
     class RendererComparison : public testing::TestWithParam<View>
     {
     };

@@ -27,6 +27,7 @@
 
 #include <algorithm>
 #include <bit>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -120,6 +121,25 @@ namespace
         , BothGames, testing::Values(Game::Oblivion, Game::Fallout3), [](const testing::TestParamInfo<Game>& game) {
             return game.param == Game::Oblivion ? "Oblivion" : "Fallout3";
         });
+
+    TEST_F(ShippedTrees, HaveNanVectorsWhereTheGamesDo)
+    {
+        const auto countNans = [](const std::vector<Spt::Vector3>& vectors) {
+            return std::to_string(std::ranges::count_if(vectors, [](const Spt::Vector3& vector) {
+                return std::isnan(vector.mX) || std::isnan(vector.mY) || std::isnan(vector.mZ);
+            }));
+        };
+        for (const OracleCase& oracle : readOracle("spt-branch-nans"))
+        {
+            const std::string& name = oracle.at("file");
+            SCOPED_TRACE(name);
+            const Geometry& branches = grown(name, Game::Oblivion).mBranches;
+            EXPECT_EQ(std::to_string(branches.mPositions.size()), oracle.at("vertices"));
+            EXPECT_EQ(countNans(branches.mNormals), oracle.at("nan_normals"));
+            EXPECT_EQ(countNans(branches.mTangents), oracle.at("nan_tangents"));
+            EXPECT_EQ(countNans(branches.mBinormals), oracle.at("nan_binormals"));
+        }
+    }
 
     TEST_P(BothGames, BranchArrays)
     {

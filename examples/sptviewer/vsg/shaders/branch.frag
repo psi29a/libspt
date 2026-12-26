@@ -18,10 +18,6 @@ layout(set = 0, binding = 0) uniform Lighting
     float fogStart;
     float fogEnd;
 };
-layout(set = 0, binding = 1) uniform Part
-{
-    float alphaTest;
-};
 layout(set = 0, binding = 2) uniform sampler2D colourMap;
 layout(set = 0, binding = 3) uniform sampler2D normalMap;
 
@@ -54,8 +50,6 @@ void main()
 {
     vec4 texel = texture(colourMap, textureCoordinates);
     vec4 normalTexel = texture(normalMap, textureCoordinates);
-    if (!(texel.a * 255.0 > alphaTest))
-        discard;
 
     vec3 bump = normalised(normalTexel.rgb - 0.5);
     vec3 toCamera = normalised(cameraPosition - position);
