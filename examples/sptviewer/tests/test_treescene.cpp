@@ -286,7 +286,11 @@ namespace
                 std::vector<Spt::Vector3>& vectors = spoilt == "normal" ? branches.mNormals
                     : spoilt == "tangent"                               ? branches.mTangents
                                                                         : branches.mBinormals;
-                Spt::Vector3& vector = vectors.at(branches.mLodStrips.front().front());
+                const std::size_t first = branches.mLodStrips.front().front();
+                const Spt::Vector3 ownNormal = branches.mNormals.at(first);
+                const Spt::Vector3 ownTangent = branches.mTangents.at(first);
+                const Spt::Vector3 ownBinormal = branches.mBinormals.at(first);
+                Spt::Vector3& vector = vectors.at(first);
                 const std::string& component = oracle.at("nan_component");
                 (component == "x"          ? vector.mX
                         : component == "y" ? vector.mY
@@ -294,13 +298,19 @@ namespace
 
                 const TreeScene scene(std::move(tree), {});
                 const Vertex vertex = scene.makeFrame(fitTo(scene), {}, {}).mParts.front().mVertices.front();
-                EXPECT_TRUE(SptViewer::isFinite(vertex.mTangent) && SptViewer::isFinite(vertex.mBinormal));
-                if (spoilt == "normal")
-                {
-                    EXPECT_EQ(vertex.mNormal.mX, SptTest::number(oracle, "normal_x"));
-                    EXPECT_EQ(vertex.mNormal.mY, SptTest::number(oracle, "normal_y"));
-                    EXPECT_EQ(vertex.mNormal.mZ, SptTest::number(oracle, "normal_z"));
-                }
+                const auto expectVector = [](const Spt::Vector3& actual, const Spt::Vector3& expected) {
+                    EXPECT_EQ(actual.mX, expected.mX);
+                    EXPECT_EQ(actual.mY, expected.mY);
+                    EXPECT_EQ(actual.mZ, expected.mZ);
+                };
+                const Spt::Vector3 gamesNormal{ .mX = SptTest::number(oracle, "normal_x"),
+                    .mY = SptTest::number(oracle, "normal_y"),
+                    .mZ = SptTest::number(oracle, "normal_z") };
+                expectVector(vertex.mNormal, spoilt == "normal" ? gamesNormal : ownNormal);
+                expectVector(
+                    vertex.mTangent, spoilt == "tangent" ? Spt::Vector3{ .mX = 1, .mY = 0, .mZ = 0 } : ownTangent);
+                expectVector(
+                    vertex.mBinormal, spoilt == "binormal" ? Spt::Vector3{ .mX = 0, .mY = 1, .mZ = 0 } : ownBinormal);
             }
         }
     }

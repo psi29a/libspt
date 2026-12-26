@@ -115,7 +115,27 @@ namespace
         return std::make_shared<const SptViewer::Texture>(std::move(texture));
     }
 
-    TEST(Renderers, DrawBarkWithoutAnAlphaTest)
+    struct NamedRenderer
+    {
+        std::string mName;
+        std::unique_ptr<SptViewer::Renderer> (*mMake)(const SptViewer::Surface& surface) = nullptr;
+    };
+
+    std::ostream& operator<<(std::ostream& stream, const NamedRenderer& renderer)
+    {
+        return stream << renderer.mName;
+    }
+
+    class EachRenderer : public testing::TestWithParam<NamedRenderer>
+    {
+    };
+
+    INSTANTIATE_TEST_SUITE_P(, EachRenderer,
+        testing::Values(NamedRenderer{ .mName = "Osg", .mMake = SptViewer::makeOsgRenderer },
+            NamedRenderer{ .mName = "Vsg", .mMake = SptViewer::makeVsgRenderer }),
+        [](const testing::TestParamInfo<NamedRenderer>& renderer) { return renderer.param.mName; });
+
+    TEST_P(EachRenderer, DrawsBarkWithoutAnAlphaTest)
     {
         const SptViewer::TreeScene scene(SptViewer::growForGame(SptTest::makeSampleTree(), {}), {});
         SptViewer::OrbitCamera camera;
@@ -129,22 +149,17 @@ namespace
                 part.mMaterial.mColour = withoutAlpha(*part.mMaterial.mColour);
 
         const SptViewer::Surface surface{ .mWidth = sSide, .mHeight = sSide, .mIsWindow = false, .mTitle = "" };
-        for (const auto& [name, makeRenderer] :
-            { std::pair{ "OSG", SptViewer::makeOsgRenderer }, std::pair{ "VSG", SptViewer::makeVsgRenderer } })
+        try
         {
-            SCOPED_TRACE(name);
-            try
-            {
-                const std::unique_ptr<SptViewer::Renderer> renderer = makeRenderer(surface);
-                const SptViewer::Image expected = drawWith(*renderer, opaque, frame);
-                const Difference difference = compare(expected, drawWith(*renderer, transparent, frame));
-                EXPECT_GT(difference.mTreePixels, 200u);
-                EXPECT_EQ(difference.mDifferentPixels, 0u);
-            }
-            catch (const SptViewer::NoGraphics& reason)
-            {
-                GTEST_SKIP() << reason.what();
-            }
+            const std::unique_ptr<SptViewer::Renderer> renderer = GetParam().mMake(surface);
+            const SptViewer::Image expected = drawWith(*renderer, opaque, frame);
+            const Difference difference = compare(expected, drawWith(*renderer, transparent, frame));
+            EXPECT_GT(difference.mTreePixels, 200u);
+            EXPECT_EQ(difference.mDifferentPixels, 0u);
+        }
+        catch (const SptViewer::NoGraphics& reason)
+        {
+            GTEST_SKIP() << reason.what();
         }
     }
 
