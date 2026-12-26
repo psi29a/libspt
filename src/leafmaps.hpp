@@ -34,7 +34,7 @@ namespace Spt
         float getMergeReach(float collisionReach) const;
         float getBoundsReach(std::int32_t entry) const;
         Quad getCorners(std::int32_t entry, float sizeFactor) const;
-        std::vector<Quad> getTextureCoordinates(const TreeFile& file) const;
+        std::vector<Quad> getTextureCoordinates(const TreeFile& file, bool isFlipped) const;
 
     private:
         std::vector<LeafMap> mMaps;

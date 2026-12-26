@@ -10,7 +10,9 @@
 #include "require.hpp"
 #include "sptwriter.hpp"
 
+#include <spt/billboards.hpp>
 #include <spt/game.hpp>
+#include <spt/games/leafmesh.hpp>
 #include <spt/growtherror.hpp>
 #include <spt/growtree.hpp>
 #include <spt/readtree.hpp>
@@ -99,7 +101,7 @@ namespace
     {
         const auto addTextures = [&](Digest& digest, const Spt::LeafLod&, const Leaf& leaf) {
             for (const Spt::Vector2& coordinate :
-                tree.mLeafTextureCoordinatesByMapEntry.at(static_cast<std::size_t>(leaf.mMapEntry)))
+                tree.mLeafTextureCoordinatesByMapEntry.at(static_cast<std::size_t>(leaf.mTextureMapEntry)))
                 addTo(digest, coordinate);
         };
         const auto addCorners = [](Digest& digest, const Spt::LeafLod& lod, const Leaf& leaf) {
@@ -147,9 +149,8 @@ namespace
     bool isRefusedByTheLibraryOnly(const OracleCase& oracle)
     {
         const std::string& name = oracle.at("case");
-        return name.find(": 1 point") != std::string::npos || oracle.at("leaves") == "crash"
-            || name.starts_with("7000: a map entry past the maps") || name.starts_with("14008 = -1")
-            || name.starts_with("2005 = -1");
+        return name.find(": 1 point") != std::string::npos || name.starts_with("7000: a map entry past the maps")
+            || name.starts_with("14008 = -1") || name.starts_with("2005 = -1");
     }
 
     bool isGrownByTheLibraryOnly(const OracleCase& oracle)
@@ -206,17 +207,9 @@ namespace
             ASSERT_NO_THROW(tree = grow(file));
             if (!growsInTheGame)
                 continue;
-            OracleCase leaves = describeLeaves(tree);
-            // The specification and the oracle disagree on which map's texture this is
-            // (docs/library/research-todo.md)
-            if (oracle.at("case").starts_with("7000: a group of 7"))
-            {
-                EXPECT_NE(leaves.at("leaf_texcoords_sha256"), oracle.at("leaf_texcoords_sha256"))
-                    << "they agree now: compare them like the others, and remove the question";
-                leaves.erase("leaf_texcoords_sha256");
-            }
             compareWhatTheOracleGives(describeBranches(tree), oracle);
-            compareWhatTheOracleGives(leaves, oracle);
+            if (oracle.at("leaves") != "crash")
+                compareWhatTheOracleGives(describeLeaves(tree), oracle);
         }
     }
 
@@ -298,6 +291,14 @@ namespace
         return numbers;
     }
 
+    std::vector<float> cornersOf(const Spt::SpeedTreeBillboard& billboard)
+    {
+        std::vector<float> numbers;
+        for (const Spt::Vector3& corner : billboard.mCorners)
+            numbers.insert(numbers.end(), { corner.mX, corner.mY, corner.mZ });
+        return numbers;
+    }
+
     std::vector<float> numbersIn(const std::string& text)
     {
         std::istringstream stream(text);
@@ -313,31 +314,52 @@ namespace
         return floats;
     }
 
-    // Not compared: the corners and the fading of the billboard that faces the camera, and the quads of its
-    // views from several sides (docs/library/research-todo.md)
+    // The oracle has the billboards as they are before the first camera: only the views know its direction
     TEST_P(MadeUpFile, BillboardsOfSpeedTreesOwn)
     {
         const std::vector<OracleCase> oracles = oracleCases("library-billboards");
         EXPECT_FALSE(oracles.empty());
-        const Tree tree = grow(Spt::readTree(madeUpFileWith("")));
+        const Spt::Bounds bounds = grow(Spt::readTree(madeUpFileWith(""))).mBounds;
         for (const OracleCase& oracle : oracles)
         {
-            SCOPED_TRACE(oracle.at("10003") + " quads, 20003 " + oracle.at("20003") + ", flip " + oracle.at("flip"));
+            SCOPED_TRACE(oracle.at("10003") + " quads, 20003 " + oracle.at("20003") + ", flip " + oracle.at("flip")
+                + ", " + oracle.at("views") + " views from " + oracle.at("direction_x"));
             const Spt::TreeFile file
                 = Spt::readTree(fileWithBillboards(oracle), { .mFlipTextures = oracle.at("flip") == "1" });
             const std::vector<Spt::Quad>& quads = file.mCompositeMap.mBillboardQuads;
-            if (oracle.at("quad") == "none")
-            {
-                EXPECT_TRUE(quads.empty());
-            }
-            else if (oracle.at("views") == "0")
-            {
-                EXPECT_EQ(numbersOf(quads.at(0)), numbersIn(oracle.at("quad")));
-            }
+            const auto choose = [&](const Spt::Vector3& oppositeOfView) {
+                return Spt::chooseBillboards(file, bounds, 0, oppositeOfView,
+                    { .mCount = std::stoi(oracle.at("views")), .mShowsNearestOnly = oracle.at("nearest_only") == "1" },
+                    GetParam());
+            };
+            const Spt::BillboardChoice seen = choose({ .mX = SptTest::floatFromBits(oracle.at("direction_x")),
+                .mY = SptTest::floatFromBits(oracle.at("direction_y")),
+                .mZ = 0 });
+            const Spt::BillboardChoice atStart = choose({ .mX = 1, .mY = 0, .mZ = 0 });
 
-            const bool hasFlatBillboard = !oracle.at("flat_corners").empty();
-            EXPECT_EQ(file.mCompositeMap.mHasFlatBillboard, hasFlatBillboard);
-            if (!hasFlatBillboard)
+            std::size_t count = 0;
+            for (const std::string prefix : { "", "second_" })
+            {
+                if (oracle.at(prefix + "corners").empty())
+                    continue;
+                ASSERT_GT(seen.mFacingCamera.size(), count);
+                const Spt::SpeedTreeBillboard& billboard = seen.mFacingCamera[count];
+                if (oracle.at(prefix + "quad") == "none")
+                {
+                    EXPECT_TRUE(quads.empty());
+                }
+                else
+                {
+                    EXPECT_EQ(numbersOf(quads.at(billboard.mQuad)), numbersIn(oracle.at(prefix + "quad")));
+                }
+                EXPECT_EQ(billboard.mAlphaTest, SptTest::floatFromBits(oracle.at(prefix + "alpha")));
+                EXPECT_EQ(cornersOf(atStart.mFacingCamera[count]), floatsFromBitsIn(oracle.at(prefix + "corners")));
+                ++count;
+            }
+            EXPECT_EQ(seen.mFacingCamera.size(), count);
+
+            ASSERT_EQ(seen.mFlat.has_value(), !oracle.at("flat_corners").empty());
+            if (!seen.mFlat.has_value())
                 continue;
             if (oracle.at("flat_quad") == "outside the list")
             {
@@ -345,15 +367,76 @@ namespace
             }
             else
             {
-                EXPECT_EQ(numbersOf(quads.at(quads.size() - 1)), numbersIn(oracle.at("flat_quad")));
+                EXPECT_EQ(numbersOf(quads.at(seen.mFlat->mQuad)), numbersIn(oracle.at("flat_quad")));
             }
-            const Spt::Vector3& low = tree.mBounds.mMinimum;
-            const Spt::Vector3& high = tree.mBounds.mMaximum;
-            const float middle = (low.mZ + high.mZ) / 2;
-            EXPECT_EQ(floatsFromBitsIn(oracle.at("flat_corners")),
-                (std::vector{ high.mX, high.mY, middle, low.mX, high.mY, middle, low.mX, low.mY, middle, high.mX,
-                    low.mY, middle }));
+            EXPECT_EQ(cornersOf(*seen.mFlat), floatsFromBitsIn(oracle.at("flat_corners")));
         }
+    }
+
+    TEST_P(MadeUpFile, LeafTexturesAndCorners)
+    {
+        const std::vector<OracleCase> oracles = oracleCases("leaf-textures");
+        std::set<std::string> grownWithCornersFromMemory;
+        const auto growthOf = [](const OracleCase& oracle) { return oracle.at("groups") + " " + oracle.at("edits"); };
+        for (const OracleCase& oracle : oracles)
+            if (oracle.at("undefined") == "corners")
+                grownWithCornersFromMemory.insert(growthOf(oracle));
+        EXPECT_FALSE(grownWithCornersFromMemory.empty());
+        for (const OracleCase& oracle : oracles)
+        {
+            SCOPED_TRACE(oracle.at("leaf_maps") + " maps, " + oracle.at("quads") + " quads, " + oracle.at("groups")
+                + " groups, flip " + oracle.at("flip") + ", leaf " + oracle.at("leaf") + " from "
+                + oracle.at("leaves_from"));
+            const Spt::TreeFile file = Spt::readTree(madeUpFileWith(oracle.at("edits")));
+            Spt::GrowthSettings settings;
+            settings.mGame = GetParam();
+            settings.mLeafGroupCount = std::stoi(oracle.at("groups"));
+            settings.mFlipTextures = oracle.at("flip") == "1";
+            if (grownWithCornersFromMemory.contains(growthOf(oracle)))
+            {
+                EXPECT_THROW(Spt::growTree(file, settings), Spt::GrowthError);
+                continue;
+            }
+            const Tree tree = Spt::growTree(file, settings);
+            const Spt::LeafLod& lod = tree.mLeafLods.at(0);
+            const Leaf& leaf = lod.mLeaves.at(std::stoul(oracle.at("leaf")));
+            EXPECT_EQ(std::to_string(Spt::getLeafCard(leaf, tree.mLeafGroupCount)), oracle.at("card"));
+            EXPECT_EQ(std::to_string(leaf.mTextureMapEntry), oracle.at("7011"));
+            EXPECT_EQ(
+                numbersOf(tree.mLeafTextureCoordinatesByMapEntry.at(static_cast<std::size_t>(leaf.mTextureMapEntry))),
+                numbersIn(oracle.at("texcoords")));
+            std::vector<float> corners;
+            for (const Spt::Vector2& corner : lod.mCornersByMapEntry.at(static_cast<std::size_t>(leaf.mMapEntry)))
+                corners.insert(corners.end(), { 0, corner.mX, corner.mY, 0 });
+            EXPECT_EQ(corners, numbersIn(oracle.at("corners")));
+        }
+    }
+
+    TEST_P(MadeUpFile, LeafShades)
+    {
+        const std::vector<OracleCase> oracles = oracleCases("leaf-shades");
+        EXPECT_EQ(oracles.size(), 512u);
+        Tree tree;
+        tree.mLeafGroupCount = 3;
+        tree.mLeafTextureCoordinatesByMapEntry.resize(4);
+        std::vector<float> expected;
+        Spt::LeafLod& lod = tree.mLeafLods.emplace_back();
+        for (const OracleCase& oracle : oracles)
+        {
+            const std::int32_t card = std::stoi(oracle.at("card"));
+            Leaf& leaf = lod.mLeaves.emplace_back();
+            leaf.mColour[1] = static_cast<std::uint8_t>(std::stoi(oracle.at("green")));
+            leaf.mMapEntry = card / tree.mLeafGroupCount;
+            leaf.mGroup = card % tree.mLeafGroupCount;
+            const std::vector<float> numbers = numbersIn(oracle.at("third_numbers"));
+            expected.insert(expected.end(), numbers.begin(), numbers.end());
+        }
+        const Spt::LeafMesh mesh = Spt::makeLeafMesh(tree, 0, false, { .mFirst = 0, .mCount = 4 });
+        std::vector<float> found;
+        found.reserve(mesh.mWindAndCorners.size());
+        for (const Spt::LeafWindAndCorner& vertex : mesh.mWindAndCorners)
+            found.push_back(vertex.mCornerAndColour);
+        EXPECT_EQ(found, expected);
     }
 
     TEST_P(MadeUpFile, CardShades)
@@ -387,9 +470,13 @@ namespace
             settings.mSeed = std::stoi(oracle.at("growth_seed"));
             const Tree tree = Spt::growTree(file, settings);
             if (oracle.at("positions_sha256") == "by the clock")
+            {
                 EXPECT_TRUE(tree.mSeed >= 2 && tree.mSeed <= 1000000);
+            }
             else
+            {
                 EXPECT_EQ(digestOf(tree.mBranches.mPositions), oracle.at("positions_sha256"));
+            }
         }
     }
 

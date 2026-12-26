@@ -38,6 +38,7 @@ namespace Spt
         Vector3 mNormal;
         Colour mColour{};
         std::int32_t mMapEntry = 0;
+        std::int32_t mTextureMapEntry = 0; // differs only for a LeafCard with a too large group
         std::int32_t mGroup = 0;
         float mWindWeight = 0;
         std::int32_t mWindMatrixInput = 0;

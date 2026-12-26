@@ -17,7 +17,7 @@ is described in [spt-growth.md](../spec/spt-growth.md).
 | `mSeed` | `sFileSeed` | a seed, `sFileSeed` (1) for the file's own, or `sPickSeed` (0) for one from the clock |
 | `mLeafGroupCount` | 3 | how many groups leaves are spread over |
 | `mBranchDimming` | 0 | 0 to 1: how much darker branches get toward their base |
-| `mFlipTextures` | false | negates the second texture coordinate of the fronds and of the self-shadow map. The games turn it on |
+| `mFlipTextures` | false | negates the second texture coordinate of the fronds, of leaf maps with a quad in `CompositeMap::mLeafQuads`, and of the self-shadow map. The games turn it on |
 | `mStaticLights` | none | the lights for static leaf lighting; the games don't use it |
 | `mLimits` | below | growth stops with an error past these |
 
@@ -47,8 +47,8 @@ where it can, and when the tree passes the limits. Every shipped file grows. The
 - no branch LODs, or no frond LODs with fronds on. No leaf LODs is fine;
 - a frond type other than 0 and 1, a negative number of blades or points, and an extrusion
   with fewer than 1 row or 0 columns;
-- a leaf card of a 7000 block that names a leaf map the file doesn't have, or three texture
-  quads or more for a single leaf map.
+- a leaf card of a 7000 block that names a leaf map the file doesn't have, itself or by
+  a group that is too large.
 
 Two of these are libspt's own choice. A curve with a single point is refused, as the games
 then grow a tree whose vertices aren't numbers. So are −1 frond columns (14008), which Oblivion
@@ -101,7 +101,10 @@ A `Leaf` is a card that faces the camera, placed at `mCentre`.
   right (`mX`) and up (`mY`) from the centre. They already include the LOD's
   `mSizeFactor`.
 - The texture coordinates are in `Tree::mLeafTextureCoordinatesByMapEntry`, in
-  the same corner order.
+  the same corner order, at `mTextureMapEntry`. That is the same as `mMapEntry`, except for a leaf card
+  of the file whose group is too large. No shipped file has one.
+- Each leaf map with a quad in `CompositeMap::mLeafQuads` uses it, the others show the whole
+  texture. Quads without a map are ignored.
 - `mNormal` and `mColour` are for lighting. The games hand out `mNormal` as the
   tangent too, and NaNs as the binormal.
 - `getLeafCard` gives the card number the games' shaders use.
@@ -129,6 +132,34 @@ Draw each part with its `mAlphaTest`, from 0 to 255: keep a pixel when its alpha
 greater than that, and blend nothing. `isVisible` is false at 255, where the games draw
 nothing. It is 84 normally, which is a setting of the games, and rises as a LOD fades out,
 so two leaf LODs that fade into each other are both drawn with alpha tests only.
+
+## SpeedTree's own billboards
+
+`spt/billboards.hpp`. SpeedTree can draw a tree far away as a picture, from the quads in
+`CompositeMap::mBillboardQuads`. Neither game does, they have billboards of their own
+([distant-trees.md](distant-trees.md)), so this is for an engine that wants them.
+
+```cpp
+BillboardChoice chooseBillboards(const TreeFile& file, const Bounds& bounds, float lodLevel,
+    const Vector3& oppositeOfView, const BillboardViews& views, Game game);
+```
+
+- `bounds` is `Tree::mBounds`, and `lodLevel` is from `getLodLevel`. Use it with `chooseLods` and
+  `countsBillboard` on: the billboards then fade in as the last leaf LOD fades out. While the tree is
+  too near, there are none.
+- `oppositeOfView` has length 1 and points against the way the camera looks, so its *z* is positive for a
+  camera above the tree.
+- `mFacingCamera` turns around the trunk to face the camera. With `BillboardViews::mCount` pictures around
+  the tree there are two, which fade into each other, or one with `mShowsNearestOnly`. The first and the last picture
+  look the same way, so *n* pictures are 360° / (*n* − 1) apart.
+- `mFlat` is for a view from above, in files that have one (`mHasFlatBillboard`). It fades in from 30° to
+  60° above the horizon.
+- `mQuad` says which quad to use. **Check that it is there**: a file can have fewer, and nothing in it says how many
+  views it has. The first corner most likely goes with the quad's first pair, but no game shows it.
+- `mAlphaTest` works as in `DrawnLod`. The flat one's isn't a number when *z* is above 1, even by a
+  rounding error, so limit it to 1.
+
+A `lodLevel` outside 0 to 1, or a direction that isn't a number, throws `GrowthError`.
 
 ## Wind
 

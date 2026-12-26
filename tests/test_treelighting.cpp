@@ -235,6 +235,54 @@ namespace
         return Spt::getFogAmount(place, position(oracle, "eye"), fogOf(oracle, game));
     }
 
+    TEST(HighlightFade, IsFallout3s)
+    {
+        const std::vector<OracleCase> oracles = readOracle("spt-fo3-highlight-fade");
+        EXPECT_FALSE(oracles.empty());
+        for (const OracleCase& oracle : oracles)
+        {
+            SCOPED_TRACE(oracle.at("start") + " + " + oracle.at("range") + " at " + oracle.at("distance"));
+            const float distance = Spt::getDistanceToSphere(
+                position(oracle, "camera"), position(oracle, "centre"), number(oracle, "radius"));
+            if (oracle.at("distance") != "not measured")
+            {
+                EXPECT_EQ(distance, number(oracle, "distance"));
+            }
+            const Spt::HighlightRange range{ .mFadeStart = number(oracle, "start"),
+                .mFadeLength = number(oracle, "range") };
+            const std::optional<float> fade = Spt::getHighlightFade(distance, range);
+            if (fade.has_value())
+            {
+                EXPECT_EQ(*fade, number(oracle, "fade"));
+            }
+            else
+            {
+                EXPECT_TRUE(number(oracle, "fade") == 0 || range.mFadeStart + range.mFadeLength < 0);
+            }
+        }
+    }
+
+    TEST(HighlightFade, EndsWhereFallout3DrawsNoHighlights)
+    {
+        for (const OracleCase& oracle : readOracle("spt-fo3-highlight-passes"))
+        {
+            SCOPED_TRACE(oracle.at("start") + " + " + oracle.at("range") + " at " + oracle.at("distance"));
+            const std::optional<float> fade = Spt::getHighlightFade(number(oracle, "distance"),
+                { .mFadeStart = number(oracle, "start"), .mFadeLength = number(oracle, "range") });
+            EXPECT_EQ(fade.has_value(), oracle.at("highlights_drawn") == "1");
+        }
+    }
+
+    TEST(FadingBranch, LosesThePixelsThatFallout3Drops)
+    {
+        for (const OracleCase& oracle : readOracle("spt-fo3-fading-branches"))
+        {
+            SCOPED_TRACE(oracle.at("fade") + " " + oracle.at("texture_alpha_byte"));
+            const float textureAlpha = number(oracle, "texture_alpha_byte") / 255;
+            EXPECT_EQ(Spt::isDroppedWhileFading(textureAlpha, number(oracle, "fade")), oracle.at("dropped") == "1");
+        }
+    }
+
     TEST_P(TreeLighting, LeafPixels)
     {
         constexpr float tolerance = 1e-4f;

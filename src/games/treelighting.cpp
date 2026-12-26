@@ -204,6 +204,27 @@ namespace Spt
         return lightBranch(point, texels, arriving(light, point.mPosition), Triple(1, 1, 1), camera, range, gloss);
     }
 
+    float getDistanceToSphere(const Vector3& from, const Vector3& centre, float radius)
+    {
+        const Vector3 offset = difference(centre, from);
+        return rounded(std::sqrt(static_cast<double>(Spt::dot<float>(offset, offset)))) - radius;
+    }
+
+    std::optional<float> getHighlightFade(float distance, const HighlightRange& range)
+    {
+        const float end = range.mFadeStart + range.mFadeLength;
+        if (end != 0 && distance >= end)
+            return std::nullopt;
+        if (distance < range.mFadeStart || end <= 0)
+            return 1.f;
+        return 1.f - (distance - range.mFadeStart) / (end - range.mFadeStart);
+    }
+
+    bool isDroppedWhileFading(float textureAlpha, float treeFade)
+    {
+        return treeFade < 1 && textureAlpha < 1;
+    }
+
     ColourWithAlpha shadeBranch(const BranchPoint& point, const BranchTexels& texels, const TreeLights& lights,
         const Vector3& camera, const std::optional<Fog>& fog, const BranchShading& shading)
     {

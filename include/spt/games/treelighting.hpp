@@ -97,6 +97,21 @@ namespace Spt
     BranchLight lightBranchFromNearby(const BranchPoint& point, const BranchTexels& texels, const NearbyLight& light,
         const Vector3& camera, LightRange range, float gloss = sBranchGloss);
 
+    struct HighlightRange
+    {
+        float mFadeStart = 500;
+        float mFadeLength = 300;
+    };
+
+    // Negative inside the sphere
+    float getDistanceToSphere(const Vector3& from, const Vector3& centre, float radius);
+
+    // Without a value the games draw no highlights at all
+    std::optional<float> getHighlightFade(float distance, const HighlightRange& range = {});
+
+    // Fallout 3 only
+    bool isDroppedWhileFading(float textureAlpha, float treeFade);
+
     struct BranchShading
     {
         LightRange mRange = LightRange::High;

@@ -24,6 +24,7 @@ add_executable(
     oraclefile.cpp
     sampletree.cpp
     shippedfiles.cpp
+    test_billboards.cpp
     test_boundary.cpp
     test_curvetable.cpp
     test_distantbillboards.cpp

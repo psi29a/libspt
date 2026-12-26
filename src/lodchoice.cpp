@@ -5,6 +5,7 @@
 #include <spt/lodchoice.hpp>
 
 #include "arithmetic.hpp"
+#include "lodfade.hpp"
 #include "lods.hpp"
 
 #include <spt/game.hpp>
@@ -23,52 +24,8 @@ namespace Spt
 {
     namespace
     {
-        constexpr float sAlphaTest = 84;
-        constexpr float sHighestAlphaTest = 255;
-
         constexpr std::int32_t sFadeBetweenTwo = 1;
-        constexpr std::int32_t sFadeWithHalfOffset = 2;
         constexpr std::int32_t sAlwaysHighest = 3;
-
-        template <class Real>
-        Real awayFromHighest(float lodLevel)
-        {
-            return Real(1) - Real(lodLevel);
-        }
-
-        template <class Real>
-        DrawnLod fadingLod(std::int32_t lod, float shown, float exponent)
-        {
-            const bool isPartlyShown = shown < 1;
-            const float faded = power(isPartlyShown ? 1.f - shown : 0.f, exponent);
-            return { .mLod = static_cast<std::size_t>(lod),
-                .mAlphaTest = rounded(Real(faded) * (Real(sHighestAlphaTest) - Real(sAlphaTest)) + Real(sAlphaTest)) };
-        }
-
-        template <class Real>
-        std::vector<DrawnLod> fade(const Lod& lod, float fadeOffset, float lodLevel, std::int32_t count)
-        {
-            const auto lodCount = static_cast<Real>(count);
-            const Real away = awayFromHighest<Real>(lodLevel);
-            const float width = lod.mLeafFadeWidth;
-            const float exponent = lod.mLeafFadeExponent;
-            const float share = rounded(Real(1) / lodCount);
-            const float position = rounded(away / Real(share));
-            std::int32_t nearest = truncated(position);
-            if (rounded(Real(position) - static_cast<Real>(nearest)) >= 0.5f)
-                ++nearest;
-            const float distance = rounded(away - static_cast<Real>(nearest) * Real(share));
-            if (nearest == 0 || nearest == count || width < std::abs(distance))
-            {
-                const std::int32_t only = std::min(truncated(away * lodCount), count - 1);
-                return { { .mLod = static_cast<std::size_t>(only), .mAlphaTest = sAlphaTest } };
-            }
-            const float progress = rounded(Real(1) - (Real(width) - Real(distance)) / (Real(2) * Real(width)));
-            const Real visible = Real(1) - Real(fadeOffset);
-            const float first = rounded(Real(1) - (Real(progress) - Real(fadeOffset)) / visible);
-            const float second = rounded(Real(progress) / visible);
-            return { fadingLod<Real>(nearest - 1, first, exponent), fadingLod<Real>(nearest, second, exponent) };
-        }
 
         template <class Real>
         std::optional<DrawnLod> chooseByShare(float lodLevel, std::int32_t count, float alphaTest)
@@ -86,7 +43,7 @@ namespace Spt
         {
             const Lod& lod = file.mLod;
             const std::int32_t choice = lod.mChoice;
-            const float fadeOffset = choice == sFadeWithHalfOffset ? 0.5f : file.mLeafFadeOffset;
+            const LodFade fade = makeLodFade(file);
             const auto leafLods = static_cast<std::int32_t>(checkedLodCount(lod.mLeafLodCount, 0));
             const std::int32_t count = leafLods + (countsBillboard ? 1 : 0);
 
@@ -99,7 +56,7 @@ namespace Spt
                 }
                 else if (choice == sFadeBetweenTwo || choice == sFadeWithHalfOffset)
                 {
-                    result.mLeaves = fade<Real>(lod, fadeOffset, lodLevel, count);
+                    result.mLeaves = fadeBetweenLods<Real>(fade, lodLevel, count);
                 }
                 else
                 {
@@ -114,7 +71,7 @@ namespace Spt
             float alphaTest = sAlphaTest;
             if (countsBillboard)
             {
-                const DrawnLod first = fade<Real>(lod, fadeOffset, lodLevel, leafLods + 1).front();
+                const DrawnLod first = fadeBetweenLods<Real>(fade, lodLevel, leafLods + 1).front();
                 if (std::cmp_equal(first.mLod, leafLods))
                     return result;
                 if (std::cmp_equal(first.mLod + 1, leafLods))

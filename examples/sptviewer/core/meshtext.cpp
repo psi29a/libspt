@@ -81,7 +81,7 @@ namespace SptViewer
     std::string makeMeshText(const LoadedTree& loaded)
     {
         const Spt::Tree& tree = loaded.mTree;
-        std::string text = "sptmesh 1";
+        std::string text = "sptmesh 2";
         text.append(loaded.mGame == Spt::Game::Oblivion ? "\ngame oblivion" : "\ngame fallout3");
         LineWriter(text, "seed").add(tree.mSeed);
         LineWriter(text, "size").add(tree.mSize);
@@ -115,7 +115,8 @@ namespace SptViewer
                     .add(leaf.mMapEntry)
                     .add(leaf.mGroup)
                     .add(leaf.mWindWeight)
-                    .add(leaf.mWindMatrixInput);
+                    .add(leaf.mWindMatrixInput)
+                    .add(leaf.mTextureMapEntry);
         }
         text.push_back('\n');
         return text;

@@ -376,13 +376,17 @@ namespace SptViewer
 
         const SceneLight& light = settings.mLight;
         const bool hasSun = light.mSunColour.mX > 0 || light.mSunColour.mY > 0 || light.mSunColour.mZ > 0;
-        Frame frame{ .mCamera = camera.makeCamera(radius * roomForWind + shift + 1),
+        const Camera eye = camera.makeCamera(radius * roomForWind + shift + 1);
+        const std::optional<float> highlightFade
+            = Spt::getHighlightFade(Spt::getDistanceToSphere(eye.mPosition, middle, radius));
+        Frame frame{ .mCamera = eye,
             .mLighting = { .mAmbientColour = light.mAmbientColour,
                 .mUnitVectorToSun = light.mUnitVectorToSun,
                 .mSunColour = scaled(light.mSunColour, Spt::sBranchSunDimmer),
                 .mFog = light.mFog,
-                .mHasHighlights = mNormalMapHasAlpha && hasSun,
-                .mGloss = Spt::sBranchGloss },
+                .mHasHighlights = mNormalMapHasAlpha && hasSun && highlightFade.has_value(),
+                .mGloss = Spt::sBranchGloss,
+                .mSunHighlightFactor = highlightFade.value_or(0) },
             .mBackground = light.mBackground,
             .mParts = std::vector<DrawnPart>(mModel.mParts.size(), { .mIsVisible = false, .mVertices = {} }) };
 

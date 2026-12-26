@@ -48,7 +48,7 @@ namespace Spt
         for (const Leaf& leaf : lod.mLeaves)
         {
             const Quad& coordinates
-                = tree.mLeafTextureCoordinatesByMapEntry.at(static_cast<std::size_t>(leaf.mMapEntry));
+                = tree.mLeafTextureCoordinatesByMapEntry.at(static_cast<std::size_t>(leaf.mTextureMapEntry));
             const auto firstVertex = static_cast<std::uint32_t>(mesh.mPositions.size());
             const auto card = static_cast<std::size_t>(getLeafCard(leaf, tree.mLeafGroupCount));
             const std::uint8_t matrix = getWindMatrix(leaf.mWindMatrixInput, matrices.mFirst, matrices.mCount);

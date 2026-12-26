@@ -116,20 +116,20 @@ namespace Spt
     }
 
     template <class Real>
-    std::vector<Quad> LeafMaps<Real>::getTextureCoordinates(const TreeFile& file) const
+    std::vector<Quad> LeafMaps<Real>::getTextureCoordinates(const TreeFile& file, bool isFlipped) const
     {
         constexpr Quad wholeTexture{ Vector2{ .mX = 0, .mY = 1 }, { .mX = 1, .mY = 1 }, { .mX = 1, .mY = 0 },
             { .mX = 0, .mY = 0 } };
         const std::vector<Quad>& quads = file.mCompositeMap.mLeafQuads;
-        constexpr std::size_t tooManyForOneMap = 3;
-        if (mMaps.size() == 1 && quads.size() >= tooManyForOneMap)
-            throw GrowthError("the tree has a single leaf map, but texture coordinates for more");
         std::vector<Quad> coordinates;
         coordinates.reserve(getEntryCount());
         for (std::size_t map = 0; map < mMaps.size(); ++map)
         {
             const bool hasQuad = map < quads.size();
-            const Quad quad = hasQuad ? quads[map] : wholeTexture;
+            Quad quad = hasQuad ? quads[map] : wholeTexture;
+            if (hasQuad && isFlipped)
+                for (Vector2& corner : quad)
+                    corner.mY = -corner.mY;
             Quad mirrored = quad;
             if (hasQuad)
             {
