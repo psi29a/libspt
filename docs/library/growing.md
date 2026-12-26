@@ -129,7 +129,7 @@ A `Leaf` is a card that faces the camera, placed at `mCentre`.
 - A strange fade width, exponent or offset is no error: it gives the alpha test the games
   get, which can be infinite or not a number. Every shipped file's fade is fine.
 
-Draw leaves with their `mAlphaTest`, from 0 to 255: keep a pixel when its alpha is
+Draw leaves and fronds with their `mAlphaTest`, from 0 to 255: keep a pixel when its alpha is
 greater than that, and blend nothing. **Branches have no alpha test**: draw every pixel of them. `isVisible`
 is false at 255, where the games draw nothing, also for branches. It is 84 normally, which is a setting of the games, and rises as a LOD fades out,
 so two leaf LODs that fade into each other are both drawn with alpha tests only.
