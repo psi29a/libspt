@@ -1,0 +1,10 @@
+# libspt oracle cases
+# generator: re/libspt_re/fo3_tree_shadows.py (cell_rows)
+# exe-sha256: c3f97c2255fa041a851c17cf372d69aaadd8694e2dc4230ba556001bbfbd2f3e
+indoors	canopy_texture_name	stamped
+0	missing	0
+0	empty	0
+0	given	1
+1	missing	0
+1	empty	0
+1	given	0

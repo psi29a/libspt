@@ -20,6 +20,7 @@ uv run --project re --group ghidra spt-ghidra import
 | `libspt_re/spt_oracles.py` | `spt-oracles`: runs the game's SpeedTree code in Unicorn and writes `tests/oracles/` |
 | `libspt_re/fo3_oracles.py` | `spt-fo3-oracles`: the same for Fallout 3's build (`LIBSPT_FO3_EXE`, else the Steam path) |
 | `libspt_re/fo3_highlights.py` | `spt-fo3-highlight-oracles`: the fade of Fallout 3's highlights, where they stop, and what it drops of fading branches |
+| `libspt_re/fo3_tree_shadows.py` | `spt-fo3-tree-shadow-oracles`: the canopy shadow under Fallout 3's trees, the shadows of actors on a branch, and the flag that brings highlights |
 | `libspt_re/library_billboards.py` | `spt-library-billboard-oracles`: the library's own billboards around made-up trees; `--sweep` compares `billboard_model.py` with both games |
 | `libspt_re/tree_parts.py` | `spt-tree-part-oracles`: the parts of a grown tree as both games draw them: alpha test, highlights by normal map format, NaN vertices, and what replaces a stand-in |
 | `libspt_re/fo3_lod.py` | Reads Fallout 3's distant tree files (`LIBSPT_FO3_LOD_DIR` for its test) |
