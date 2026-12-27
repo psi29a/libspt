@@ -43,7 +43,8 @@ namespace
     {
         const SptViewer::Options options = parse(
             "--renderer vsg --game fallout3 --seed -5 --lod 2 --wind 0.5 --time 2.5 --yaw -90 --size 640x480 "
-            "--sun-direction 0,0,2 --fog 10,20 --fog-colour 1,0.5,0 --leaf-dimming file --picture out.png trees");
+            "--sun-direction 0,0,2 --fog 10,20 --fog-colour 1,0.5,0 --leaf-dimming file --billboard-size 900x1200 "
+            "--picture out.png trees");
         EXPECT_EQ(options.mRenderer, "vsg");
         EXPECT_EQ(options.mTree.mGame, Spt::Game::Fallout3);
         EXPECT_EQ(options.mTree.mSeed, -5);
@@ -57,6 +58,7 @@ namespace
         const Spt::Fog& fog = SptTest::require(options.mFrame.mLight.mFog);
         EXPECT_EQ(fog.mRange.mEnd, 20.f);
         EXPECT_EQ(fog.mColour.mY, 0.5f);
+        EXPECT_EQ(SptTest::require(options.mFrame.mBillboardSize).mY, 1200.f);
         EXPECT_EQ(options.mPicture, "out.png");
     }
 
@@ -69,7 +71,7 @@ namespace
             "a.spt --seed 99999999999", "a.spt --lod -1", "a.spt --lod-level 1.1", "a.spt --wind nan",
             "a.spt --time inf", "a.spt --size 640", "a.spt --size 0x5", "a.spt --size 5x6x7", "a.spt --target 1,2",
             "a.spt --sun-direction 0,0,0", "a.spt --fog 20,10", "a.spt --fog-power 2", "a.spt --game skyrim",
-            "a.spt --distance 0", "a.spt --leaf-dimming 2"));
+            "a.spt --distance 0", "a.spt --billboard-size 900", "a.spt --leaf-dimming 2"));
 
     TEST_P(RefusedOptions, GiveAMessage)
     {

@@ -123,6 +123,8 @@ void main()
     inline constexpr const char* sPerVertexFragmentShader = R"(#version 120
 uniform sampler2D colourTexture;
 uniform float alphaTest;
+uniform float opacity;
+uniform float mipmapBias;
 uniform bool hasFog;
 uniform vec3 fogColour;
 
@@ -132,14 +134,14 @@ varying float pointFogAmount;
 
 void main()
 {
-    vec4 texel = texture2D(colourTexture, texturePoint);
+    vec4 texel = texture2D(colourTexture, texturePoint, mipmapBias);
     if (!(texel.a * 255.0 > alphaTest))
         discard;
 
     vec3 colour = texel.rgb * pointLight;
     if (hasFog)
         colour = mix(colour, fogColour, pointFogAmount);
-    gl_FragColor = vec4(colour, 1.0);
+    gl_FragColor = vec4(colour, opacity);
 }
 )";
 }

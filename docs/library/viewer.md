@@ -69,6 +69,7 @@ read. Set them by option:
 | Option | Default | In the record |
 | -- | -- | -- |
 | `--leaf-texture` | see *Textures* | ICON |
+| `--billboard-size` | the grown tree's size | BNAM |
 | `--corner-bend` | 0 | CNAM, 1st float |
 | `--branch-dimming` | 0.5, as in most of Oblivion's records | CNAM, 4th float |
 | `--leaf-dimming` | 0.7, as in most of Oblivion's records | CNAM, 5th float |
@@ -87,16 +88,17 @@ a file has fewer mipmaps than it could, the viewer makes the rest.
 - Leaves use `--leaf-texture`. Without it the viewer tries, in `Textures\Trees\Leaves`, the
   name of the file's composite map, that of the `.spt` file, and those of the leaf maps. This is a
   guess of the viewer. The games only go by the record.
+- The billboard uses the path of `getBillboardTexture`, with the name of the `.spt` file as the record's model.
 
-Without a texture the viewer draws a stand-in: brown checks for bark, and a leaf shape in each
-part of the texture that a leaf card shows.
+Without a texture the viewer draws a stand-in: brown checks for bark, a leaf shape in each
+part of the texture that a leaf card shows, and a round tree for the billboard.
 
 ## How it is made
 
 | Part | What it does |
 | -- | -- |
 | `core/loadedtree` | reads, sets up and grows a tree, as in [README.md](README.md) |
-| `core/treescene` | makes the triangles once, and every frame the vertices: LODs, wind, leaf cards, light and fog |
+| `core/treescene` | makes the triangles once, and every frame the vertices: LODs, wind, leaf cards, the billboard, light and fog |
 | `core/steadywind` | moves the wind on in steps of one size |
 | `core/orbitcamera` | the camera |
 | `core/viewer` | keys, and saving without a window |
@@ -108,12 +110,18 @@ of [lighting.md](lighting.md). This is on purpose not how an engine should do it
 vertices on the CPU is slow for a forest, but it makes both renderers draw the same tree.
 
 As in the games, highlights need a normal map with an alpha channel, and a DXT1 file counts as having
-none, even with transparent pixels. Only leaves and fronds are alpha-tested, never branches.
+none, even with transparent pixels. Only leaves, fronds and billboards are alpha-tested, never branches.
 
 Where the games show nothing, or it isn't known, the viewer makes a choice:
 
-- **Far away** the games go over to a billboard, which the viewer doesn't draw. So with LODs by
-  distance the tree disappears there.
+- **Far away** Oblivion shows a billboard, by whole cells of its world
+  ([distant-trees.md](distant-trees.md), *Billboards*). A single tree has no cells, so the viewer
+  shows it from where the LODs leave nothing of the grown tree. A fixed LOD never has one. Its light is that of a tree
+  on flat land, as nearly all of the game's are. With Fallout 3's rules nothing is drawn there, because that
+  game's distant trees don't come from `.spt` trees.
+- **The billboard's size** is in the tree's record. Without `--billboard-size` the viewer takes the grown
+  tree's width and height. Small trees have no billboard, as in the game.
+- **The billboard's fog** goes by the distance to the camera, where the game takes the length of a clip-space vector.
 - **Fronds** are lit as `lightFrond` does, with the bark stand-in. No shipped tree has them.
 - **A branch's tangent or binormal that isn't a number**, where its radius is 0, becomes
   (1, 0, 0) or (0, 1, 0). The games don't check these two, and no shipped tree has one. The normal
@@ -154,7 +162,7 @@ The `card` and `leaf` lines follow their own `leaflod`. The values are those of 
 
 With both renderers built, `sptviewer-comparison` draws a made-up tree with each, off screen,
 and compares the pictures: near and far, from above, in wind, in fog, while two leaf LODs fade,
-and with a normal map. It is skipped when either can't draw on the computer.
+with a normal map, and as a billboard, also while that fades. It is skipped when either can't draw on the computer.
 
 **The tolerance:** a pixel is different when one of its colours differs by more than 3 of
 255\. At most 0.2% of the tree's pixels may be, or 10 pixels when that is more. The tree's
