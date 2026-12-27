@@ -68,6 +68,15 @@ def test_stamps() -> None:
         assert found[name] == expected, name
 
 
+def test_every_outdoor_cell_is_marked() -> None:
+    found = {case["cell"]: (case["masks_made"], case["marked"]) for case in _cases("spt-canopy-cells")}
+    assert found == {
+        "outdoors, no worldspace": ("1", "1"),
+        "outdoors, worldspace with every field 0": ("1", "1"),
+        "indoors": ("0", "0"),
+    }
+
+
 def test_area() -> None:
     for case in _cases("spt-canopy-area"):
         width, x, y, west, south, size = _numbers(

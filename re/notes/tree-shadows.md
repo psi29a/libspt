@@ -23,6 +23,12 @@ Oracles: `re/libspt_re/tree_shadows.py`, checked by
 
 - Per cell: 64 × 64, 8 bits (Direct3D format 50), extra data type 0xf in the cell's
   list (+0x28), found by `0x0041f9f0`, made and cleared by `0x004ce460`.
+- No worldspace test. The cell's worldspace is at +0x50 (getter `0x004c9cf0`), and neither
+  `0x004ce610` nor `0x004ce460` depends on it; only bit 0 of the cell's +0x24 (indoors)
+  stops them. The executable doesn't contain the text NNAM in either byte
+  order (all other WRLD fields searched for
+  are there), and no WRLD record in Oblivion.esm (84) or Knights.esp (5) has that
+  subrecord. Fallout 3 does have the test.
 - `0x004ce610`, thiscall on the cell (x, y, z, radius, unused), marks it. Neighbours
   through `0x004ce540`. The place in the cell comes from `0x004c3030` on the
   land (`0x004ce3c0`). Random number `0x0047e0b0` (C `rand`, seeded with the

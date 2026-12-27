@@ -184,6 +184,61 @@ STAMP_COLUMNS = [
     *("cell_x", "cell_y", "column", "row", "value"),
 ]
 
+INDOORS, WORLDSPACE = 0x01, 0x50
+CELL_FLAGS, RENDERER = 0x24, 0x00B350D8
+MAKE_TEXTURE, KEEP_MASK, LOCK_RENDERER, CLEAR_MEMORY = 0x0072A9B0, 0x00424440, 0x00977C50, 0x00981630
+CELLS = {  # whether indoors, whether the cell has a worldspace
+    "outdoors, no worldspace": (0, False),
+    "outdoors, worldspace with every field 0": (0, True),
+    "indoors": (INDOORS, False),
+}
+
+
+def cells_marked(exe: GameExe) -> Rows:
+    machine = Machine.from_exe(exe)
+    emu = machine.emu
+    kept: list[int] = []
+    pixels = machine.zeroed(MASK_TEXELS * MASK_TEXELS)
+    locked = machine.zeroed(8)
+    emu.write(locked, struct.pack("<2I", MASK_TEXELS, pixels))
+    device_texture = machine.instance(OBJECT_SIZE, {0x4C: machine.method(0, 5)})
+    renderer_texture = machine.instance(OBJECT_SIZE, {0x14: machine.method(device_texture, 0)})
+    texture = machine.instance(OBJECT_SIZE, {TEXTURE_WIDTH_SLOT: machine.method(MASK_TEXELS, 0)})
+    emu.w32(texture + 0x24, renderer_texture)
+
+    def keep_mask(e: Emu) -> tuple[int, int]:
+        kept.append(e.stack_arg(1))
+        e.w32(e.stack_arg(2), locked)
+        return 0, 3
+
+    def place_in_middle(e: Emu) -> tuple[int, int]:
+        e.write(e.stack_arg(0), struct.pack("<2f", CELL_SIZE / 2, CELL_SIZE / 2))
+        return 1, 3
+
+    machine.answer({LOAD_PATTERN: 0, FIND_MASK: 2, LOCK_RENDERER: 0, CLEAR_MEMORY: 0})
+    emu.replace_function(MAKE_TEXTURE, lambda _e: (texture, 0))
+    emu.replace_function(KEEP_MASK, keep_mask)
+    emu.replace_function(PLACE_ON_LAND, place_in_middle)
+    emu.replace_function(FIND_LAND, lambda e: (e.uc.reg_read(UC_X86_REG_ECX), 0))
+    emu.replace_function(C_RANDOM, lambda _e: (0, 0))
+    emu.write(RANDOM_NOT_SEEDED, b"\0")
+    emu.w32(RENDERER, machine.zeroed(OBJECT_SIZE))
+    rows: Rows = []
+    for name, (flags, has_worldspace) in CELLS.items():
+        cell = machine.zeroed(OBJECT_SIZE)
+        emu.write(cell + CELL_FLAGS, bytes([flags]))
+        emu.w32(cell + CELL_COORDINATES, machine.zeroed(8))
+        emu.w32(cell + WORLDSPACE, machine.zeroed(OBJECT_SIZE) if has_worldspace else 0)
+        emu.write(pixels, bytes(MASK_TEXELS * MASK_TEXELS))
+        kept.clear()
+        emu.call(STAMP, 0.0, 0.0, 0.0, 300, 0, ecx=cell)
+        marked = sum(value > 0 for value in emu.read(pixels, MASK_TEXELS * MASK_TEXELS))
+        rows.append([name, len(kept), int(marked > 0)])
+    return rows
+
+
+CELL_COLUMNS = ["cell", "masks_made", "marked"]
+
 DRAW_MASK = 0x004826F0  # thiscall on the loaded square
 MASK_ON, RENDERER_FOR_TARGETS = 0x00B06CBC, 0x00B350D8
 SQUARE_WIDTH, SQUARE_CENTRE = 0x0C, 0x14
@@ -610,6 +665,7 @@ def main() -> None:
     for name, columns, make in (
         ("spt-canopy-radius", RADIUS_COLUMNS, radii),
         ("spt-canopy-stamps", STAMP_COLUMNS, stamps),
+        ("spt-canopy-cells", CELL_COLUMNS, cells_marked),
         ("spt-canopy-area", AREA_COLUMNS, areas),
         ("spt-canopy-motion", MOTION_COLUMNS, motion),
         ("spt-canopy-coordinates", COORDINATE_COLUMNS, coordinates),
