@@ -188,6 +188,13 @@ namespace SptViewer
                     [](Options& options, const Value& value) {
                         options.mFrame.mLeaves.mRustleSpeed = value.getNumber(-1000.f, 1000.f, "a number up to 1000");
                     } },
+            Option{ .mName = "--billboard-size",
+                .mApply =
+                    [](Options& options, const Value& value) {
+                        const std::array<float, 2> size
+                            = value.getNumbers<2>('x', 0, 1e6f, "a width and height such as 900x1200");
+                        options.mFrame.mBillboardSize = { .mX = size[0], .mY = size[1] };
+                    } },
             Option{ .mName = "--textures",
                 .mApply = [](Options& options, const Value& value) { options.mTextures = value.getText(); } },
             Option{ .mName = "--leaf-texture",
@@ -331,6 +338,7 @@ Tree:
   --corner-bend N             from the tree record (0)
   --rock-speed N              from the tree record (1)
   --rustle-speed N            from the tree record (1)
+  --billboard-size WxH        the tree record's BNAM (the grown tree's own size)
   --textures FOLDER           a folder that has the game's Textures folder in it
   --leaf-texture NAME         the tree record's ICON, a file in Textures\Trees\Leaves
 

@@ -66,6 +66,7 @@ namespace SptViewer
 
     struct FrameSettings
     {
+        std::optional<Spt::Vector2> mBillboardSize; // BNAM of the tree record; without it, the grown tree's size
         LodSetting mLod;
         SceneLight mLight;
         LeafRecordValues mLeaves;
@@ -82,6 +83,7 @@ namespace SptViewer
         std::size_t getLodCount() const;
 
         Spt::LodChoice chooseLods(const LodSetting& setting, const Spt::Vector3& camera) const;
+        bool isGrownTreeDrawn(const Spt::LodChoice& choice) const;
 
         Frame makeFrame(const OrbitCamera& camera, const Spt::DrivenWind& wind, const FrameSettings& settings) const;
 
@@ -109,6 +111,8 @@ namespace SptViewer
         void addLeaves(const Material& material, bool turnsTextureOver);
         Material makeBranchMaterial(const TextureChoice& textures);
         Material makeLeafMaterial(const TextureChoice& textures);
+        void addBillboard(const TextureChoice& textures);
+        std::vector<Vertex> makeBillboardVertices(const FrameSettings& settings, const CameraAxes& axes) const;
         std::vector<Vertex> makeStripVertices(const VertexNumbers& numbers, const Spt::Geometry& geometry,
             Shading shading, const Surroundings& surroundings) const;
         std::vector<Vertex> makeLeafVertices(
@@ -119,6 +123,7 @@ namespace SptViewer
         std::vector<std::optional<StripPart>> mBranchLods;
         std::vector<std::optional<StripPart>> mFrondLods;
         std::vector<std::optional<LeafPart>> mLeafLods;
+        std::optional<std::size_t> mBillboardPart;
         std::string mTextureProblems;
         bool mNormalMapHasAlpha = false;
     };

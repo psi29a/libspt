@@ -136,8 +136,24 @@ namespace SptViewer
                     { .stageFlags = VK_SHADER_STAGE_VERTEX_BIT, .offset = 0, .size = sMatricesSize } });
         }
 
+        vsg::ref_ptr<vsg::ColorBlendState> makeBlending()
+        {
+            return vsg::ColorBlendState::create(vsg::ColorBlendState::ColorBlendAttachments{ {
+                .blendEnable = VK_TRUE,
+                .srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA,
+                .dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
+                .colorBlendOp = VK_BLEND_OP_ADD,
+                .srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE,
+                .dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
+                .alphaBlendOp = VK_BLEND_OP_ADD,
+                .colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT
+                    | VK_COLOR_COMPONENT_A_BIT,
+            } });
+        }
+
         vsg::ref_ptr<vsg::BindGraphicsPipeline> makePipeline(const vsg::ref_ptr<vsg::PipelineLayout>& layout,
-            const vsg::ref_ptr<vsg::ShaderStage>& vertexShader, std::span<const std::uint32_t> fragmentShader)
+            const vsg::ref_ptr<vsg::ShaderStage>& vertexShader, std::span<const std::uint32_t> fragmentShader,
+            const vsg::ref_ptr<vsg::ColorBlendState>& blending)
         {
             const auto rasterization = vsg::RasterizationState::create();
             rasterization->cullMode = VK_CULL_MODE_NONE;
@@ -146,7 +162,7 @@ namespace SptViewer
             return vsg::BindGraphicsPipeline::create(vsg::GraphicsPipeline::create(layout,
                 vsg::ShaderStages{ vertexShader, makeShader(VK_SHADER_STAGE_FRAGMENT_BIT, fragmentShader) },
                 vsg::GraphicsPipelineStates{ makeVertexInput(), vsg::InputAssemblyState::create(), rasterization,
-                    vsg::MultisampleState::create(), vsg::ColorBlendState::create(), depth }));
+                    vsg::MultisampleState::create(), blending, depth }));
         }
 
         std::uint8_t toByte(float share)
@@ -227,8 +243,8 @@ namespace SptViewer
         , mLighting(vsg::ubyteArray::create(static_cast<std::uint32_t>(sizeof(LightingBlock))))
     {
         const auto vertexShader = makeShader(VK_SHADER_STAGE_VERTEX_BIT, tree_vert);
-        mPerPixel = makePipeline(mLayout, vertexShader, branch_frag);
-        mPerVertex = makePipeline(mLayout, vertexShader, leaf_frag);
+        mPerPixel = makePipeline(mLayout, vertexShader, branch_frag, vsg::ColorBlendState::create());
+        mPerVertex = makePipeline(mLayout, vertexShader, leaf_frag, makeBlending());
         mSampler->maxLod = VK_LOD_CLAMP_NONE;
         mLighting->properties.dataVariance = vsg::DYNAMIC_DATA;
         mLightingDescriptor = vsg::DescriptorBuffer::create(mLighting, sLightingBinding);
@@ -268,8 +284,8 @@ namespace SptViewer
             if (std::ranges::max(part.mTriangles) >= part.mVertexCount)
                 throw std::runtime_error("a triangle has a corner that doesn't exist");
 
-            nodes.mAlphaTest = vsg::floatValue::create(0.F);
-            nodes.mAlphaTest->properties.dataVariance = vsg::DYNAMIC_DATA;
+            nodes.mPixelValues = vsg::vec4Value::create();
+            nodes.mPixelValues->properties.dataVariance = vsg::DYNAMIC_DATA;
             nodes.mVertices = vsg::floatArray::create(
                 static_cast<std::uint32_t>(part.mVertexCount * (sizeof(Vertex) / sizeof(float))), 0.F);
             nodes.mVertices->properties.dataVariance = vsg::DYNAMIC_DATA;
@@ -285,7 +301,7 @@ namespace SptViewer
             const auto descriptors = vsg::DescriptorSet::create(state.mLayout->setLayouts.front(),
                 vsg::Descriptors{
                     state.mLightingDescriptor,
-                    vsg::DescriptorBuffer::create(nodes.mAlphaTest, sPartBinding),
+                    vsg::DescriptorBuffer::create(nodes.mPixelValues, sPartBinding),
                     vsg::DescriptorImage::create(textures.get(part.mMaterial.mColour, white), sColourBinding),
                     vsg::DescriptorImage::create(
                         textures.get(part.mMaterial.mNormal, Spt::sFlatNormalMap), sNormalBinding),
@@ -318,8 +334,8 @@ namespace SptViewer
                 throw std::runtime_error("a part doesn't have the vertices of the model");
             std::memcpy(nodes.mVertices->dataPointer(), part.mVertices.data(), nodes.mVertices->dataSize());
             nodes.mVertices->dirty();
-            nodes.mAlphaTest->set(part.mAlphaTest);
-            nodes.mAlphaTest->dirty();
+            nodes.mPixelValues->set({ part.mAlphaTest, part.mOpacity, part.mMipmapBias, 0 });
+            nodes.mPixelValues->dirty();
         }
     }
 }

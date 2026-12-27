@@ -21,6 +21,8 @@ layout(set = 0, binding = 0) uniform Lighting
 layout(set = 0, binding = 1) uniform Part
 {
     float alphaTest;
+    float opacity;
+    float mipmapBias;
 };
 layout(set = 0, binding = 2) uniform sampler2D colourMap;
 
@@ -32,8 +34,8 @@ layout(location = 0) out vec4 outColour;
 
 void main()
 {
-    vec4 texel = texture(colourMap, textureCoordinates);
+    vec4 texel = texture(colourMap, textureCoordinates, mipmapBias);
     if (!(texel.a * 255.0 > alphaTest))
         discard;
-    outColour = vec4(mix(texel.rgb * light, fogColour, hasFog * fogAmount), 1.0);
+    outColour = vec4(mix(texel.rgb * light, fogColour, hasFog * fogAmount), opacity);
 }

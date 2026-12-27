@@ -11,6 +11,7 @@
 
 #include <GL/gl.h>
 #include <osg/Array>
+#include <osg/BlendFunc>
 #include <osg/Camera>
 #include <osg/CullSettings>
 #include <osg/Depth>
@@ -288,6 +289,9 @@ namespace SptViewer
             state.setTextureAttribute(sColourUnit, textures.getColour(part.mMaterial));
             if (part.mMaterial.mShading == Shading::PerPixel)
                 state.setTextureAttribute(sNormalUnit, textures.getNormal(part.mMaterial));
+            else
+                state.setAttributeAndModes(
+                    new osg::BlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA));
             return { .mGeometry = geometry, .mArrays = PartArrays(part, *geometry) };
         }
 
@@ -498,7 +502,10 @@ namespace SptViewer
                     if (!drawn.mIsVisible)
                         continue;
                     mParts[i].mArrays.update(drawn.mVertices);
-                    setUniform(*geometry.getStateSet(), "alphaTest", osg::Uniform::FLOAT, drawn.mAlphaTest);
+                    osg::StateSet& state = *geometry.getStateSet();
+                    setUniform(state, "alphaTest", osg::Uniform::FLOAT, drawn.mAlphaTest);
+                    setUniform(state, "opacity", osg::Uniform::FLOAT, drawn.mOpacity);
+                    setUniform(state, "mipmapBias", osg::Uniform::FLOAT, drawn.mMipmapBias);
                 }
                 setLighting(*mScene->getStateSet(), frame.mLighting, frame.mCamera.mPosition);
                 setCamera(frame);

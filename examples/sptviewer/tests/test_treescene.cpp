@@ -184,14 +184,125 @@ namespace
         EXPECT_EQ(frame.mParts[leaves[1]].mAlphaTest, expected.mLeaves.at(1).mAlphaTest);
     }
 
-    TEST(TreeScene, ShowsAFixedLodAndNothingWhereABillboardWouldBe)
+    SptViewer::FrameSettings farAway()
+    {
+        SptViewer::FrameSettings settings = atLod(SptViewer::LodLevel{ .mLevel = 0 });
+        settings.mBillboardSize = { .mX = 900, .mY = 1200 };
+        return settings;
+    }
+
+    TEST(TreeScene, ShowsAFixedLodAndNoBillboardForASmallTree)
     {
         const TreeScene scene = makeSampleScene();
         const Frame last = scene.makeFrame(fitTo(scene), {}, atLod(SptViewer::FixedLod{ .mLod = 99 }));
         EXPECT_TRUE(last.mParts.back().mIsVisible);
         EXPECT_FALSE(last.mParts.front().mIsVisible);
-        const Frame far = scene.makeFrame(fitTo(scene), {}, atLod(SptViewer::LodLevel{ .mLevel = 0 }));
+        SptViewer::FrameSettings small = farAway();
+        small.mBillboardSize = { .mX = 200, .mY = 350 };
+        const Frame far = scene.makeFrame(fitTo(scene), {}, small);
         EXPECT_TRUE(std::ranges::none_of(far.mParts, &DrawnPart::mIsVisible));
+    }
+
+    TEST(TreeScene, DrawsOblivionsBillboardWhereTheGrownTreeEnds)
+    {
+        const TreeScene scene = makeSampleScene();
+        SptViewer::OrbitCamera camera = fitTo(scene);
+        camera.setAngles(75, 20);
+        const Frame frame = scene.makeFrame(camera, {}, farAway());
+        expectFits(frame, scene);
+        ASSERT_EQ(std::ranges::count_if(frame.mParts, &DrawnPart::mIsVisible), 1);
+        const DrawnPart& billboard = *std::ranges::find_if(frame.mParts, &DrawnPart::mIsVisible);
+        ASSERT_EQ(billboard.mVertices.size(), 4u);
+        EXPECT_EQ(billboard.mAlphaTest, 0.45f * 255);
+        EXPECT_EQ(billboard.mOpacity, 1);
+        EXPECT_EQ(billboard.mMipmapBias, -0.75f);
+
+        const Vertex& lowerCorner = billboard.mVertices.front();
+        const Vertex& upperCorner = billboard.mVertices.at(2);
+        const auto [right, up, backward] = camera.getAxes();
+        EXPECT_EQ(lowerCorner.mPosition.mZ, 0);
+        EXPECT_EQ(upperCorner.mPosition.mZ, 1200);
+        EXPECT_NEAR(SptViewer::dot(lowerCorner.mPosition, right), -600, 0.1f);
+        EXPECT_NEAR(SptViewer::dot(upperCorner.mPosition, right), 600, 0.1f);
+        EXPECT_EQ(lowerCorner.mTextureCoordinates.mX, 1); // the game's pictures are mirrored
+        EXPECT_EQ(upperCorner.mTextureCoordinates.mX, 0);
+
+        const SptViewer::SceneLight light;
+        EXPECT_NEAR(lowerCorner.mLight.mX,
+            0.94f * light.mUnitVectorToSun.mZ * 0.97f * light.mSunColour.mX + light.mAmbientColour.mX, 1e-3f);
+    }
+
+    TEST(TreeScene, GivesABillboardTheHeightOfTheGrownTreeByDefault)
+    {
+        Spt::TreeFile file = SptTest::makeSampleTree();
+        file.mProperties.mSize = 1000;
+        const TreeScene scene(SptViewer::growForGame(file, {}), {});
+        const Spt::Bounds& bounds = scene.getTree().mTree.mBounds;
+        ASSERT_LT(bounds.mMinimum.mZ, 0);
+        const SptViewer::OrbitCamera camera = fitTo(scene);
+        const Frame frame = scene.makeFrame(camera, {}, atLod(SptViewer::LodLevel{ .mLevel = 0 }));
+        const std::vector<std::size_t> visible = visiblePartsOf(frame, scene, SptViewer::Shading::PerVertex);
+        ASSERT_EQ(visible.size(), 1u);
+        const std::vector<Vertex>& corners = frame.mParts[visible[0]].mVertices;
+        ASSERT_EQ(corners.size(), 4u);
+        const float height = bounds.mMaximum.mZ;
+        const Spt::Vector3 right = camera.getAxes().mRight;
+        EXPECT_EQ(corners.at(0).mPosition.mZ, 0);
+        EXPECT_FLOAT_EQ(corners.at(2).mPosition.mZ, height);
+        EXPECT_NEAR(SptViewer::dot(corners.at(0).mPosition, right), -height / 2, 0.1f);
+        EXPECT_NEAR(SptViewer::dot(corners.at(2).mPosition, right), height / 2, 0.1f);
+    }
+
+    TEST(TreeScene, DrawsABillboardWhereTheChosenLodsAreEmpty)
+    {
+        Spt::TreeFile file = SptTest::makeSampleTree();
+        file.mLod.mLastBranchLodShare = 0;
+        file.mLod.mLeafMergeThreshold = 1;
+        const TreeScene scene(SptViewer::growForGame(file, {}), {});
+        ASSERT_TRUE(scene.getTree().mTree.mLeafLods.back().mLeaves.empty());
+        SptViewer::FrameSettings settings = farAway();
+        constexpr int steps = 100;
+        for (int step = 0; step <= steps; ++step)
+        {
+            const float level = static_cast<float>(step) / steps;
+            settings.mLod = SptViewer::LodLevel{ .mLevel = level };
+            const Frame frame = scene.makeFrame(fitTo(scene), {}, settings);
+            EXPECT_TRUE(std::ranges::any_of(frame.mParts, &DrawnPart::mIsVisible)) << "at LOD level " << level;
+        }
+    }
+
+    TEST(TreeScene, HasNoBillboardUpCloseAtAFixedLodOrInFallout3)
+    {
+        const auto countVisible
+            = [](const Frame& frame) { return std::ranges::count_if(frame.mParts, &DrawnPart::mIsVisible); };
+        const TreeScene oblivion = makeSampleScene();
+        SptViewer::FrameSettings settings = farAway();
+        settings.mLod = SptViewer::LodLevel{ .mLevel = 1 };
+        EXPECT_EQ(countVisible(oblivion.makeFrame(fitTo(oblivion), {}, settings)), 2);
+        settings.mLod = SptViewer::FixedLod{ .mLod = 0 };
+        EXPECT_EQ(countVisible(oblivion.makeFrame(fitTo(oblivion), {}, settings)), 2);
+        const TreeScene fallout3 = makeSampleScene(Spt::Game::Fallout3);
+        EXPECT_EQ(countVisible(fallout3.makeFrame(fitTo(fallout3), {}, farAway())), 0);
+    }
+
+    TEST(TreeScene, FadesABillboardBetweenTheMiddleAndTheEndOfTheFog)
+    {
+        const TreeScene scene = makeSampleScene();
+        SptViewer::OrbitCamera camera;
+        camera.setAngles(0, 0);
+        SptViewer::FrameSettings settings = farAway();
+        settings.mLight.mFog = { .mRange = { .mStart = 2000, .mEnd = 10000 }, .mPower = 1, .mColour = {} };
+        const auto opacityAt = [&](float distance) {
+            camera.setDistance(distance);
+            float opacity = 0;
+            for (const DrawnPart& part : scene.makeFrame(camera, {}, settings).mParts)
+                if (part.mIsVisible)
+                    opacity = part.mOpacity;
+            return opacity;
+        };
+        EXPECT_EQ(opacityAt(5900), 1);
+        EXPECT_NEAR(opacityAt(8000), 0.5f, 1e-3f);
+        EXPECT_EQ(opacityAt(10100), 0);
     }
 
     TEST(TreeScene, DrawsFronds)
@@ -241,6 +352,7 @@ namespace
         save("Branches", "bark.dds", "DXT1");
         save("Branches", "bark_n.dds", "DXT5");
         save("Leaves", "oak.dds", "DXT5");
+        save("Billboards", "oak.dds", "DXT1");
         Spt::TreeFile file = SptTest::makeSampleTree();
         file.mProperties.mBranchTexture = R"(C:\Trees\bark.tga)";
         const SptViewer::TextureChoice textures{
@@ -251,6 +363,9 @@ namespace
         EXPECT_EQ(parts.front().mMaterial.mColour->front().mWidth, 4u);
         ASSERT_NE(parts.front().mMaterial.mNormal, nullptr);
         EXPECT_EQ(parts.back().mMaterial.mColour->front().mWidth, 4u);
+        const Frame far = scene.makeFrame(fitTo(scene), {}, farAway());
+        const std::vector<std::size_t> billboard = visiblePartsOf(far, scene, SptViewer::Shading::PerVertex);
+        EXPECT_EQ(parts.at(billboard.at(0)).mMaterial.mColour->front().mWidth, 4u);
         EXPECT_TRUE(scene.getTextureProblems().empty());
         EXPECT_TRUE(scene.makeFrame(fitTo(scene), {}, {}).mLighting.mHasHighlights);
         SptViewer::FrameSettings night;

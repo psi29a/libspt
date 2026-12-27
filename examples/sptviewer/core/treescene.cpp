@@ -12,6 +12,7 @@
 #include "vectors.hpp"
 
 #include <spt/game.hpp>
+#include <spt/games/distantbillboards.hpp>
 #include <spt/games/leafmesh.hpp>
 #include <spt/games/shading.hpp>
 #include <spt/games/textures.hpp>
@@ -27,6 +28,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <numbers>
 #include <optional>
@@ -135,6 +137,39 @@ namespace SptViewer
                 scaled(upward, sine * corner.mX + cosine * corner.mY));
         }
 
+        // The fractions of the position and the scale, which hold the light, are those of most shipped trees
+        Spt::Vector3 lightBillboardOnFlatLand(const SceneLight& light)
+        {
+            const Spt::BillboardTree tree{
+                .mPosition = { .mX = 0.5f, .mY = 0.5f, .mZ = 0.97f }, .mRotation = {}, .mScalePercent = 99.97f
+            };
+            return Spt::lightBillboard(tree,
+                { .mTravelDirection = scaled(light.mUnitVectorToSun, -1),
+                    .mColour = light.mSunColour,
+                    .mAmbientColour = light.mAmbientColour });
+        }
+
+        void showBillboard(
+            DrawnPart& part, std::vector<Vertex> vertices, const Spt::Vector3& eye, const std::optional<Spt::Fog>& fog)
+        {
+            std::optional<Spt::FogRange> fogRange;
+            if (fog.has_value())
+            {
+                fogRange = fog->mRange;
+                for (Vertex& vertex : vertices)
+                    vertex.mFogAmount = Spt::getBillboardFogAmount(
+                        getLength(difference(vertex.mPosition, eye)), fogRange->mStart, fogRange->mEnd);
+            }
+            const Spt::FadeRange fade = Spt::getBillboardFadeRange({}, fogRange);
+            part.mOpacity = Spt::getBillboardFade({}, eye, fade.mStart, fade.mLength);
+            part.mIsVisible = part.mOpacity > 0;
+            if (!part.mIsVisible)
+                return;
+            part.mAlphaTest = Spt::sBillboardKeepsAlphaAbove * std::numeric_limits<std::uint8_t>::max();
+            part.mMipmapBias = Spt::sBillboardMipmapBias;
+            part.mVertices = std::move(vertices);
+        }
+
         std::string withDdsExtension(std::string_view path)
         {
             path.remove_prefix(path.find_last_of(R"(\/)") + 1);
@@ -167,6 +202,8 @@ namespace SptViewer
             };
             addStrips(mTree.mTree.mFronds, material, mFrondLods);
         }
+        if (mTree.mGame == Spt::Game::Oblivion)
+            addBillboard(textures);
         addLeaves(makeLeafMaterial(textures), Spt::turnsLeafTextureOver(mTree.mFile));
     }
 
@@ -275,6 +312,41 @@ namespace SptViewer
         return material;
     }
 
+    void TreeScene::addBillboard(const TextureChoice& textures)
+    {
+        Material material{ .mShading = Shading::PerVertex, .mColour = nullptr, .mNormal = nullptr };
+        const std::string model = "\\" + textures.mTreeName + ".spt";
+        if (textures.mFolder.has_value())
+            if (std::optional<DdsTexture> found
+                = textures.mFolder->load(Spt::getBillboardTexture(model), mTextureProblems))
+                material.mColour = share(std::move(found->mLevels));
+        if (material.mColour == nullptr)
+            material.mColour = share(makeStandInBillboard());
+        mBillboardPart = mModel.mParts.size();
+        mModel.mParts.push_back(
+            { .mMaterial = std::move(material), .mVertexCount = sCornerCount, .mTriangles = { 0, 1, 2, 0, 2, 3 } });
+    }
+
+    std::vector<Vertex> TreeScene::makeBillboardVertices(const FrameSettings& settings, const CameraAxes& axes) const
+    {
+        const auto& [lowest, highest, radius] = mTree.mTree.mBounds;
+        const Spt::Vector2 grownSize{ .mX = std::max(highest.mX - lowest.mX, highest.mY - lowest.mY),
+            .mY = highest.mZ };
+        const std::optional<Spt::Billboard> billboard = Spt::makeBillboard(settings.mBillboardSize.value_or(grownSize));
+        if (!billboard.has_value())
+            return {};
+        const Spt::Vector2 viewDirection{ .mX = -axes.mBackward.mX, .mY = -axes.mBackward.mY };
+        const Spt::Vector3 light = lightBillboardOnFlatLand(settings.mLight);
+        std::vector<Vertex> vertices(sCornerCount);
+        for (std::size_t i = 0; i < sCornerCount; ++i)
+        {
+            vertices[i].mPosition = Spt::placeBillboardCorner(billboard->mCorners.at(i), {}, viewDirection);
+            vertices[i].mTextureCoordinates = billboard->mTextureCoordinates.at(i);
+            vertices[i].mLight = light;
+        }
+        return vertices;
+    }
+
     Spt::LodChoice TreeScene::chooseLods(const LodSetting& setting, const Spt::Vector3& camera) const
     {
         if (const auto* const fixed = std::get_if<FixedLod>(&setting))
@@ -294,6 +366,15 @@ namespace SptViewer
         const auto* const chosen = std::get_if<LodLevel>(&setting);
         const float level = chosen != nullptr ? chosen->mLevel : Spt::getLodLevel(mTree.mFile, {}, camera);
         return Spt::chooseLods(mTree.mFile, level, sCountsBillboard, mTree.mGame);
+    }
+
+    bool TreeScene::isGrownTreeDrawn(const Spt::LodChoice& choice) const
+    {
+        const auto isDrawn = [](const auto& partsByLod, const std::optional<Spt::DrawnLod>& lod) {
+            return lod.has_value() && findPart(partsByLod, *lod) != nullptr;
+        };
+        return isDrawn(mBranchLods, choice.mBranches) || isDrawn(mFrondLods, choice.mFronds)
+            || std::ranges::any_of(choice.mLeaves, [&](const Spt::DrawnLod& lod) { return isDrawn(mLeafLods, lod); });
     }
 
     struct TreeScene::Surroundings
@@ -374,9 +455,18 @@ namespace SptViewer
         const float shift = getLength(difference(middle, camera.getTarget()));
         constexpr float roomForWind = 2;
 
+        const CameraAxes axes = camera.getAxes();
+        const Spt::LodChoice choice = chooseLods(settings.mLod, camera.getPosition());
+        std::vector<Vertex> billboard;
+        if (mBillboardPart.has_value() && !std::holds_alternative<FixedLod>(settings.mLod) && !isGrownTreeDrawn(choice))
+            billboard = makeBillboardVertices(settings, axes);
+        float reach = radius * roomForWind + shift;
+        for (const Vertex& vertex : billboard)
+            reach = std::max(reach, getLength(difference(vertex.mPosition, camera.getTarget())));
+
         const SceneLight& light = settings.mLight;
         const bool hasSun = light.mSunColour.mX > 0 || light.mSunColour.mY > 0 || light.mSunColour.mZ > 0;
-        const Camera eye = camera.makeCamera(radius * roomForWind + shift + 1);
+        const Camera eye = camera.makeCamera(reach + 1);
         const std::optional<float> highlightFade
             = Spt::getHighlightFade(Spt::getDistanceToSphere(eye.mPosition, middle, radius));
         Frame frame{ .mCamera = eye,
@@ -393,14 +483,17 @@ namespace SptViewer
         const Surroundings surroundings{ .mSettings = settings,
             .mWind = wind,
             .mWindMatrices = makeWindMatrices(wind),
-            .mAxes = camera.getAxes(),
+            .mAxes = axes,
             .mEye = frame.mCamera.mPosition,
             .mLights = { .mAmbientColour = light.mAmbientColour,
                 .mUnitVectorToSun = light.mUnitVectorToSun,
                 .mSunColour = light.mSunColour,
                 .mNearby = {} } };
         const auto show = [&](std::size_t part, const Spt::DrawnLod& lod, std::vector<Vertex> vertices) {
-            frame.mParts[part] = { .mIsVisible = true, .mAlphaTest = lod.mAlphaTest, .mVertices = std::move(vertices) };
+            DrawnPart& drawn = frame.mParts[part];
+            drawn.mIsVisible = true;
+            drawn.mAlphaTest = lod.mAlphaTest;
+            drawn.mVertices = std::move(vertices);
         };
 
         const auto showStrips
@@ -412,13 +505,14 @@ namespace SptViewer
                       show(part->mPart, *lod, makeStripVertices(part->mVertices, geometry, shading, surroundings));
               };
 
-        const Spt::LodChoice choice = chooseLods(settings.mLod, surroundings.mEye);
         const Spt::Tree& tree = mTree.mTree;
         showStrips(mBranchLods, choice.mBranches, tree.mBranches, Shading::PerPixel);
         showStrips(mFrondLods, choice.mFronds, tree.mFronds, Shading::PerVertex);
         for (const Spt::DrawnLod& lod : choice.mLeaves)
             if (const LeafPart* const part = findPart(mLeafLods, lod))
                 show(part->mPart, lod, makeLeafVertices(*part, tree.mLeafLods[lod.mLod], surroundings));
+        if (mBillboardPart.has_value() && !billboard.empty())
+            showBillboard(frame.mParts[*mBillboardPart], std::move(billboard), eye.mPosition, light.mFog);
         return frame;
     }
 }
