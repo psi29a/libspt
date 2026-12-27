@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 7 |
+| Specification version | 8 |
 | Games | Oblivion, Shivering Isles, Fallout 3 |
 
 What Oblivion and Fallout 3 do with a `.spt` tree outside the tree's own
@@ -25,6 +25,7 @@ games needs the rest.
 | 5 | A billboard when the camera looks straight up or down |
 | 6 | Corrected: a leaf's shade isn't capped at 0.99; only a green of 255 becomes 0.99 |
 | 7 | Corrected: the LOD's alpha test is for leaves, not for branches. New: a stand-in billboard whose reference has lost its flag |
+| 8 | Corrected: Oblivion does use the record's sixth value, for the tree's shadow ([tree-shadows.md](tree-shadows.md)). Oracles for the order of the change from billboard to grown tree, and for the "visible when distant" flag in savegames |
 
 ## Sources
 
@@ -95,6 +96,12 @@ Tags as in [README.md](README.md). In this document:
   what the reference showed and whether it has the flag. `attached` is what is
   drawn then, `asked_for_again` whether the tree is loaded once more.
 
+- **[oracle: spt-billboard-hand-over]**: Oblivion's steps, in order, when the
+  loaded square moves, with one tree in each of nine cells.
+
+- **[oracle: spt-saved-reference-flags]**: flags of a placed reference before and
+  after Oblivion reads the flags in a savegame.
+
 ## What the games ask of the library
 
 - At start, once for all trees: four wind matrices; the billboard counted
@@ -153,7 +160,7 @@ the record's value. [oracle: spt-record-values]
 | 2nd and 3rd float | `fTreeForceMinBudAngle`, `fTreeForceMaxBudAngle`; both used only when 0 ≤ min ≤ max ≤ 90, else both from the record, which must then satisfy the same | nothing: stored with the tree and never read | [decompiled] [oracle: spt-record-values] |
 | 4th float | `fTreeForceBranchDimming`, 0 to 1 | the branch colours (below) | [decompiled] [oracle: spt-record-dimming] |
 | 5th float | `fTreeForceLeafDimming`, 0 to 1 | replaces field 3010 (leaf shading amount) before growth | [decompiled] [oracle: spt-record-dimming] |
-| 6th value (an int) | none | not used on the tree | [decompiled] |
+| 6th value (an int) | none | Oblivion: the radius of the tree's canopy shadow ([tree-shadows.md](tree-shadows.md)). Fallout 3 wasn't checked for this document | [oracle: spt-canopy-radius] |
 | 7th float | none | leaf rock speed (*Leaf drawing*) | [decompiled] |
 | 8th float | none | leaf rustle speed (*Leaf drawing*) | [decompiled] |
 
@@ -486,14 +493,19 @@ Billboards come and go by whole cells, never tree by tree.
   [decompiled]
 
 - **So the change to the grown tree happens at the loaded square's border**.
-  [oracle: spt-billboard-cells] The order is: [decompiled] [hypothesis]
+  [oracle: spt-billboard-cells] The order in Oblivion is:
 
   1. The cell enters the loaded square and all its billboards go at once.
-  2. In the same step the cell's references are queued for loading. Until a
-     tree's turn comes, nothing stands in its place.
-  3. The stand-in billboard below appears, if the tree gets one.
+     [oracle: spt-billboard-cells] [oracle: spt-billboard-hand-over]
+  2. In the same step, after the land of all cells is loaded, the cells'
+     references are queued for loading. [oracle: spt-billboard-hand-over] Until
+     a tree's turn comes, nothing stands in its place. [decompiled]
+  3. The stand-in billboard below appears when the tree's turn comes, before
+     its grown form is asked for, if the tree gets one.
+     [oracle: spt-billboard-stand-in]
   4. The grown tree is ready: the stand-in goes and the tree appears, in one
-     step, so there is never a frame with both or with neither.
+     step. [oracle: spt-stand-in-replaced] So there is never a frame with both
+     or with neither.
 
   Nothing fades into anything else along the way.
 
@@ -534,8 +546,10 @@ the tree's place, of the same size and texture as the distant one.
   it, the stand-in stays, the grown tree is not drawn, and the game asks for the
   tree again. [oracle: spt-stand-in-replaced] It shouldn't happen in play: the
   only code found that changes the flag turns it on, when the game makes a
-  reference of an object that has it. [decompiled] [hypothesis] An engine can always
-  take the stand-in away.
+  reference of an object that has it. [decompiled] A savegame can't change it
+  either: reading one leaves the flag of a placed reference as it was, though it
+  does set and clear others. [oracle: spt-saved-reference-flags] An engine can
+  always take the stand-in away.
 - It stands at the reference's position with its rotation and scale (without
   the scale's sign), a flat card that doesn't turn to the camera. [decompiled]
 - It is lit as an ordinary object by the general lighting, with the card's own
@@ -677,6 +691,8 @@ sway. [decompiled] [game]
 | A stand-in or plain object with 0 to 3 nearby lamps | a mipmap bias only with 0 | [oracle: spt-billboard-passes] |
 | A tree loading with and without the flag, with a model, behind a loading screen | a stand-in only with the flag, no model and no loading screen | [oracle: spt-billboard-stand-in] |
 | A grown tree arriving where a stand-in is, with and without the flag | the tree alone; the stand-in alone | [oracle: spt-stand-in-replaced] |
+| The loaded square moves onto nine cells with a tree each | the billboards go, then nine cells load, then nine trees are queued | [oracle: spt-billboard-hand-over] |
+| A savegame with and without the "visible when distant" flag, for a reference with and without it | the reference's own flag stays | [oracle: spt-saved-reference-flags] |
 | A worldspace with a parent, tree range 3 and city range 2 or 4 | the city range counts | [oracle: spt-billboard-city] |
 | City count 0; city count 1 with city range 4 | no billboards; four cells of them | [oracle: spt-billboard-city] |
 | Billboard texture alpha 0.44 and 0.46 | dropped, kept | [oracle: spt-billboard-light] |
@@ -698,4 +714,3 @@ sway. [decompiled] [game]
   shaders for fronds (which the games never draw) and the formulas of the
   general lighting. Every leaf vertex shader of both games, in every package,
   moves leaves exactly as *Drawing leaves* says. [game]
-- The record's sixth value: no use on trees was found.

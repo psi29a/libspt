@@ -1,0 +1,16 @@
+# libspt oracle cases
+# generator: re/libspt_re/tree_shadows.py (spt-canopy-samplers)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+pass	points	texture	addressing
+light only	1	pattern	wrap
+light only	1	mask	clamp
+light only	2	pattern	wrap
+light only	2	mask	clamp
+lit	0	pattern	wrap
+lit	0	mask	clamp
+lit	1	pattern	wrap
+lit	1	mask	clamp
+lit and specular	0	pattern	wrap
+lit and specular	0	mask	clamp
+sun specular	0	pattern	wrap
+sun specular	0	mask	wrap

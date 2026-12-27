@@ -1,0 +1,24 @@
+# libspt oracle cases
+# generator: re/libspt_re/tree_shadows.py (spt-billboard-hand-over)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+step	what	cell_x	cell_y
+1	billboards updated		
+2	cell loaded	-8	11
+3	cell loaded	-8	12
+4	cell loaded	-8	13
+5	cell loaded	-7	11
+6	cell loaded	-7	12
+7	cell loaded	-7	13
+8	cell loaded	-6	11
+9	cell loaded	-6	12
+10	cell loaded	-6	13
+11	tree queued	-8	11
+12	tree queued	-8	12
+13	tree queued	-8	13
+14	tree queued	-7	11
+15	tree queued	-7	12
+16	tree queued	-7	13
+17	tree queued	-6	11
+18	tree queued	-6	12
+19	tree queued	-6	13
+20	canopy mask to be drawn again		
