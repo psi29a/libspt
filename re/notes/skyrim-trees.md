@@ -22,8 +22,8 @@ Data folder for the shipped files).
 
 ## What can only be seen in the game
 
-Done in the 2011 edition on 2026-12-27: steps 1 to 5. Not done: step 6, and
-anything in the Special Edition. Use a copy of the game's folder and of its Wine
+Done in the 2011 edition on 2026-12-27: all six steps. Not done: anything in the
+Special Edition. Use a copy of the game's folder and of its Wine
 prefix. Nothing of this gets committed.
 
 What it took:
@@ -41,7 +41,14 @@ What it took:
 - Isolated trees: type 9 at (−108487, 28257, 99), turned by 0.2°; type 7 at
   (122106, 47955, 540), turned by 270.6°.
 
-Results: with the first atlas band 8 (136) was the lowest; with `--lowest 120 --step 1` band 9 (129). The distances were taken at *z* 9,000 and are in the specification's test cases.
+Results: with the first atlas band 8 (136) was the lowest; with `--lowest 120 --step 1` band 9 (129). The distances were taken at *z* 9,000 and 40,000 and are in the specification's test cases.
+
+Step 6 was filmed at 60 frames per second from (36000, 8192, 5600), pitch 28,
+flying forward with `tcl`, which follows the pitch. In cell (12, 1) the cards of type 10 went at frame
+1415 and those of type 9 at frame 1487. The cards were told apart by projecting
+the block's trees: `fov 65` is measured for a 4:3 picture, so it is 80.7° across at
+16:9, and the eye is about 100 to 120 units above the player's position. Flying in a second
+time, everything in the new cells went in one frame.
 
 Make the atlas, which is made up and holds no game data:
 
