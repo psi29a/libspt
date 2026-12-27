@@ -77,6 +77,47 @@ namespace SptViewer
                     setPixel(image, (left + x) % sSide, (top + y) % sSide, colour);
                 }
         }
+
+        void drawTree(Image& image, const Range& across, const Range& down)
+        {
+            const auto left = static_cast<std::uint32_t>(across.mStart);
+            const auto top = static_cast<std::uint32_t>(down.mStart);
+            for (std::uint32_t y = 0; y < static_cast<std::uint32_t>(std::ceil(down.mLength)); ++y)
+                for (std::uint32_t x = 0; x < static_cast<std::uint32_t>(std::ceil(across.mLength)); ++x)
+                {
+                    const float fromMiddle = (static_cast<float>(x) + 0.5f) / across.mLength * 2 - 1;
+                    const float fromTop = (static_cast<float>(y) + 0.5f) / down.mLength;
+                    constexpr float crownMiddle = 0.4f;
+                    constexpr float crownHalfHeight = 0.38f;
+                    constexpr float crownHalfWidth = 0.7f;
+                    constexpr float trunkHalfWidth = 0.06f;
+                    if (std::hypot(fromMiddle / crownHalfWidth, (fromTop - crownMiddle) / crownHalfHeight) < 1)
+                        setPixel(image, (left + x) % sSide, (top + y) % sSide, { 80, 140, 50, 255 });
+                    else if (fromTop > crownMiddle && std::abs(fromMiddle) < trunkHalfWidth)
+                        setPixel(image, (left + x) % sSide, (top + y) % sSide, { 115, 86, 57, 255 });
+                }
+        }
+
+        Texture makeStandIns(
+            std::span<const Spt::Quad> quads, void (*draw)(Image& image, const Range& across, const Range& down))
+        {
+            Image image = makeSquare();
+            for (std::size_t i = 0; i < image.mPixels.size(); i += 4)
+            {
+                image.mPixels[i] = 80;
+                image.mPixels[i + 1] = 140;
+                image.mPixels[i + 2] = 50;
+            }
+            for (const Spt::Quad& quad : quads)
+            {
+                const Range across = rangeOf({ quad[0].mX, quad[1].mX, quad[2].mX, quad[3].mX });
+                const Range down = rangeOf({ quad[0].mY, quad[1].mY, quad[2].mY, quad[3].mY });
+                const auto isDrawable = [](const Range& range) { return range.mStart >= 0 && range.mLength > 0; };
+                if (isDrawable(across) && isDrawable(down))
+                    draw(image, across, down);
+            }
+            return withAllLevels(std::move(image));
+        }
     }
 
     Texture makeStandInBark()
@@ -96,44 +137,11 @@ namespace SptViewer
 
     Texture makeStandInLeaves(std::span<const Spt::Quad> quads)
     {
-        Image image = makeSquare();
-        for (std::size_t i = 0; i < image.mPixels.size(); i += 4)
-        {
-            image.mPixels[i] = 80;
-            image.mPixels[i + 1] = 140;
-            image.mPixels[i + 2] = 50;
-        }
-        for (const Spt::Quad& quad : quads)
-        {
-            const Range across = rangeOf({ quad[0].mX, quad[1].mX, quad[2].mX, quad[3].mX });
-            const Range down = rangeOf({ quad[0].mY, quad[1].mY, quad[2].mY, quad[3].mY });
-            const auto isDrawable = [](const Range& range) { return range.mStart >= 0 && range.mLength > 0; };
-            if (isDrawable(across) && isDrawable(down))
-                drawLeaf(image, across, down);
-        }
-        return withAllLevels(std::move(image));
+        return makeStandIns(quads, drawLeaf);
     }
 
-    Texture makeStandInBillboard()
+    Texture makeStandInTrees(std::span<const Spt::Quad> quads)
     {
-        Image image = makeSquare();
-        for (std::uint32_t y = 0; y < sSide; ++y)
-            for (std::uint32_t x = 0; x < sSide; ++x)
-            {
-                const float across = (static_cast<float>(x) + 0.5f) / sSide * 2 - 1;
-                const float down = (static_cast<float>(y) + 0.5f) / sSide;
-                constexpr float crownMiddle = 0.4f;
-                constexpr float crownHalfHeight = 0.38f;
-                constexpr float crownHalfWidth = 0.7f;
-                constexpr float trunkHalfWidth = 0.06f;
-                const bool isCrown = std::hypot(across / crownHalfWidth, (down - crownMiddle) / crownHalfHeight) < 1;
-                const bool isTrunk = down > crownMiddle && std::abs(across) < trunkHalfWidth;
-                const std::uint8_t alpha = isCrown || isTrunk ? 255 : 0;
-                if (isTrunk && !isCrown)
-                    setPixel(image, x, y, { 115, 86, 57, alpha });
-                else
-                    setPixel(image, x, y, { 80, 140, 50, alpha });
-            }
-        return withAllLevels(std::move(image));
+        return makeStandIns(quads, drawTree);
     }
 }

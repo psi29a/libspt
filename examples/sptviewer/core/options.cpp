@@ -5,8 +5,8 @@
 #include "options.hpp"
 
 #include "orbitcamera.hpp"
+#include "scene.hpp"
 #include "steadywind.hpp"
-#include "treescene.hpp"
 #include "vectors.hpp"
 
 #include <spt/game.hpp>
@@ -317,7 +317,7 @@ namespace SptViewer
             option->mApply(options, Value(argument, arguments[i]));
         }
         if (options.mInput.empty())
-            throw OptionError("give a .spt file or a folder with them");
+            throw OptionError("give a .spt or .dtl file, or a folder with them");
         if (const std::optional<Spt::Fog>& fog = options.mFrame.mLight.mFog;
             fog.has_value() && fog->mRange.mStart >= fog->mRange.mEnd)
             throw OptionError("--fog-colour and --fog-power need --fog too");
@@ -326,9 +326,11 @@ namespace SptViewer
 
     std::string_view getHelp()
     {
-        return R"(sptviewer [options] <.spt file, or folder with them>
+        return R"(sptviewer [options] <.spt or .dtl file, or folder with them>
 
-Without --picture and --mesh it opens a window.
+Without --picture and --mesh it opens a window. A .dtl file is a block of Fallout 3's distant
+trees and needs its TreeTypes.lst next to it. The options under Tree, --lod, --lod-level, --wind
+and --time do nothing to it, except --textures.
 
 Tree:
   --game oblivion|fallout3    whose rules to grow and move the tree by (oblivion)
