@@ -22,9 +22,26 @@ Data folder for the shipped files).
 
 ## What can only be seen in the game
 
-Not done yet; it needs a person at the 2011 edition or the Special Edition. Use a
-copy of the Data folder or remove the loose file afterwards. Nothing of this gets
-committed.
+Done in the 2011 edition on 2026-12-27: steps 1 to 5. Not done: step 6, and
+anything in the Special Edition. Use a copy of the game's folder and of its Wine
+prefix. Nothing of this gets committed.
+
+What it took:
+
+- No desktop is needed: `gnome-shell --headless --virtual-monitor 1920x1080` in a
+  D-Bus session and `XDG_RUNTIME_DIR` of its own. Keys go through its
+  `org.gnome.Mutter.RemoteDesktop`; the virtual keyboard must be connected before the
+  game starts, and stay.
+- Type each console command. Every start that used a `bat` file crashed. From the
+  menu, `coc riverwood`, then `cow tamriel <x> <y>`, which closes the console. A second
+  far `cow` in the same run hung the game.
+- `tcl`, `tgm`, `tai`, `tm`, `set timescale to 0`, `fw 81a` (clear weather). `fov 5`
+  zooms in on one tree. The loaded cells reach about 10,000 units, so look at a tree from
+  12,500.
+- Isolated trees: type 9 at (−108487, 28257, 99), turned by 0.2°; type 7 at
+  (122106, 47955, 540), turned by 270.6°.
+
+Results: with the first atlas band 8 (136) was the lowest; with `--lowest 120 --step 1` band 9 (129). The distances are in the specification's test cases.
 
 Make the atlas, which is made up and holds no game data:
 
@@ -76,4 +93,5 @@ the alpha reference decides what shows. Load any save outdoors in Tamriel, then
    tree or cell by cell, and whether they thin out in a pattern of dots first (the
    Special Edition's depth shader can do that).
 
-The recipe itself is untested: its atlas was checked as a file, not in the game.
+The atlas tool only knows the 2011 archive's name. For the Special Edition, whose list is
+in `Skyrim - Meshes0.bsa` or `Skyrim - Meshes1.bsa`, call `test_atlas` with it.
