@@ -1,0 +1,24 @@
+# libspt oracle cases
+# generator: re/libspt_re/tree_shadows.py (spt-canopy-chosen)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+what	pattern_loaded	mask_drawn	card_tier	pattern_size	shadowed
+ordinary object	1	1	2	512	1
+ordinary object	0	1	2	512	0
+ordinary object	1	0	2	512	0
+ordinary object	1	1	1	512	0
+ordinary object	1	1	5	512	1
+ordinary object	1	1	2	0	0
+ordinary object	1	1	2	0.99	0
+ordinary object	1	1	2	1	1
+ordinary object	1	1	2	-0.5	0
+ordinary object	1	1	2	-300	1
+tree branch	1	1	2	512	1
+tree branch	0	1	2	512	0
+tree branch	1	0	2	512	0
+tree branch	1	1	1	512	0
+tree branch	1	1	5	512	1
+tree branch	1	1	2	0	0
+tree branch	1	1	2	0.99	0
+tree branch	1	1	2	1	1
+tree branch	1	1	2	-0.5	0
+tree branch	1	1	2	-300	1
