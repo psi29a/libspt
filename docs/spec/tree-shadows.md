@@ -13,6 +13,9 @@ also says how the shadows of characters fall on branches.
 [tree-lighting.md](tree-lighting.md) has the lighting they are part of. A
 library that only grows trees needs none of this.
 
+Fallout 3 differs in where the shadow exists, at the edges of cells and in the
+shadows of characters: see [fo3-tree-shadows.md](fo3-tree-shadows.md).
+
 ## Versions
 
 | Version | Change |
@@ -226,4 +229,3 @@ for every object and isn't described here.
   moves. The code says so, but the whole loading of a square wasn't run and
   nobody looked in the game. [hypothesis]
 - The formula for grass.
-- Fallout 3 wasn't looked at here.

@@ -17,7 +17,8 @@ Which shadows Fallout 3's `.spt` trees cast and receive. In short:
 A library that grows trees needs none of this. An engine that wants the game's
 look needs *The canopy shadow* and, if it draws actors' shadows, *Actors'
 shadows on a tree*. [tree-lighting.md](tree-lighting.md) covers the light these
-shadows are part of. Nothing here was checked for Oblivion or New Vegas.
+shadows are part of. Oblivion's shadows are nearly the same, but it has them everywhere outdoors: see
+[tree-shadows.md](tree-shadows.md). New Vegas wasn't checked.
 
 ## Versions
 

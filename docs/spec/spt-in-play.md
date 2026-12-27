@@ -25,7 +25,7 @@ games needs the rest.
 | 5 | A billboard when the camera looks straight up or down |
 | 6 | Corrected: a leaf's shade isn't capped at 0.99; only a green of 255 becomes 0.99 |
 | 7 | Corrected: the LOD's alpha test is for leaves, not for branches. New: a stand-in billboard whose reference has lost its flag |
-| 8 | Corrected: Oblivion does use the record's sixth value, for the tree's shadow ([tree-shadows.md](tree-shadows.md)). Oracles for the order of the change from billboard to grown tree, and for the "visible when distant" flag in savegames |
+| 8 | Corrected: the games do use the record's sixth value, for the tree's shadow. Oracles for the order of the change from billboard to grown tree, and for the "visible when distant" flag in savegames |
 
 ## Sources
 
@@ -160,7 +160,7 @@ the record's value. [oracle: spt-record-values]
 | 2nd and 3rd float | `fTreeForceMinBudAngle`, `fTreeForceMaxBudAngle`; both used only when 0 ≤ min ≤ max ≤ 90, else both from the record, which must then satisfy the same | nothing: stored with the tree and never read | [decompiled] [oracle: spt-record-values] |
 | 4th float | `fTreeForceBranchDimming`, 0 to 1 | the branch colours (below) | [decompiled] [oracle: spt-record-dimming] |
 | 5th float | `fTreeForceLeafDimming`, 0 to 1 | replaces field 3010 (leaf shading amount) before growth | [decompiled] [oracle: spt-record-dimming] |
-| 6th value (an int) | none | Oblivion: the radius of the tree's canopy shadow ([tree-shadows.md](tree-shadows.md)). Fallout 3 wasn't checked for this document | [oracle: spt-canopy-radius] |
+| 6th value (an int) | none | the radius of the tree's canopy shadow ([tree-shadows.md](tree-shadows.md), [fo3-tree-shadows.md](fo3-tree-shadows.md)) | [oracle: spt-canopy-radius] [oracle: spt-fo3-canopy-trees] |
 | 7th float | none | leaf rock speed (*Leaf drawing*) | [decompiled] |
 | 8th float | none | leaf rustle speed (*Leaf drawing*) | [decompiled] |
 
