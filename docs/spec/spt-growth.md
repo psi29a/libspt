@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 3 (in progress) |
+| Specification version | 4 (in progress) |
 | Applies to | trees read from `__IdvSpt_02_` files ([spt-format.md](spt-format.md)) |
 | Games | Oblivion, Shivering Isles, Fallout 3, Fallout: New Vegas |
 
@@ -19,6 +19,7 @@ follow in later versions.
 | 1 | Random numbers, curves, the order of growth, branch cross-sections, flares, branch vertex positions |
 | 2 | Corrected: a child past its parent's last cross-section starts from section 0 in Fallout 3 too; only 8004 = 1 is static leaf lighting. New: the 7000 block, seed 1 without a seed, the self-shadow rectangle, LOD fades that divide by 0, values no shipped file has, *Inputs of the oracles*, the x87's precision for each task and thread, growth at 24 bits, *New Vegas* |
 | 3 | Corrected: with fewer quads in 10002 than leaf maps, the maps that have one use it; a 7000 card whose group is too large keeps the texture coordinates of its own map, only its corners come from a later entry. New: more quads than leaf maps, the texture flip setting on leaves |
+| 4 | Which thread chooses the LOD in Fallout 3 |
 
 ## Arithmetic
 
@@ -84,12 +85,17 @@ are taken from this documentation; neither was watched in a running game.
 | Growing a tree for a queued reference | the game's file-loading threads | 53 | nothing to add: this is what the oracles use |
 | Growing a tree for a reference loaded straight away | the thread that loads the reference; the main thread is one | 24 on the main thread | the last bits, and in Oblivion the number of branches and leaves of some trees (below) |
 | Wind strength and wind matrices, each frame | main | 24 | Oblivion only: [oracle: spt-wind-driver] has both precisions |
-| LOD and leaf cards, each frame | main in Oblivion; not settled in Fallout 3 | 24 on the main thread | Oblivion only: [oracle: spt-lod-level] has both precisions |
+| LOD and leaf cards, each frame | main in Oblivion; a helper thread in Fallout 3 (below) | 24 on the main thread | Oblivion only: [oracle: spt-lod-level] has both precisions |
 
 The table's threads: [decompiled]. Fallout 3's own code for the last two
 rows has no x87 arithmetic [decompiled], and every row of [oracle: spt-fo3-wind-driver] and
 [oracle: spt-fo3-lod-level] came out the same when run at 24 bits, so its
 thread doesn't matter for them. [observed]
+
+Fallout 3 chooses the LOD while it updates the scene, not while it looks for what
+is visible as Oblivion does. It does that on a helper thread also on a machine with
+one processor. Only a change of cell or worldspace updates the scene on the
+thread that makes the change. [decompiled] [hypothesis]
 
 A queued loading task is only ever run by the loading threads: the main
 thread doesn't run one while it waits. [decompiled]
@@ -1582,10 +1588,13 @@ A tree is grown with the file's own seed unless stated.
 
 - The x87's precision on each thread follows from the code and from public
   documentation. It wasn't watched in a running game.
-- Which thread chooses the LOD in Fallout 3. It doesn't change the result.
+- That Fallout 3 chooses the LOD on a helper thread was read, not watched. It
+  doesn't change the result.
 - New Vegas's own code (*New Vegas*).
 - The exact order of the x87's steps, which growth at 24 bits needs.
-- How often a tree is grown on the main thread in play.
+- How often a tree is grown on the main thread in play. Both games have the way to
+  do it, but how often it's used depends on what is loaded when, which the code
+  can't tell.
 - A tree without 22000 gets the flag of the tree read before it, so the
   game's result depends on load order. A library should take it as off, as
   in a fresh process.
