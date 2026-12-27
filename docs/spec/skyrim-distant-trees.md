@@ -207,7 +207,8 @@ edition's mipmaps grow denser instead (24 % to 31 %). [file]
   the block, 0 inside it: √(*a*² + *b*²), with *a* and *b* the distances outside it
   along *x* and *y*. A block's trees all appear together when *d* gets below the
   setting and go together at the same place, without a margin. The viewer's height
-  plays no part. That is Fallout 3's rule ([fo3-distant-trees.md](fo3-distant-trees.md),
+  isn't counted: the viewer was 9,800 to 13,700 units above the block's trees, and the
+  limit still was 20,000 units measured horizontally. Other heights weren't tried. That is Fallout 3's rule ([fo3-distant-trees.md](fo3-distant-trees.md),
   *Which blocks are loaded*), with blocks of 4 × 4 cells, not 8 × 8. [observed]
 - A distant tree makes way for its reference, found by the form ID. That goes
   wrong when the order of the plugins changes after the files were made. In a
@@ -228,8 +229,8 @@ edition's mipmaps grow denser instead (24 % to 31 %). [file]
 | Atlas alpha 128 and 129, 2011 edition | dropped, kept | [observed] |
 | A tree turned by 0.2°, seen from the south and from the east | the picture's left half on the left | [observed] |
 | The same tree from the north and from the west | the left half on the right | [observed] |
-| `fTreeLoadDistance` 20,000, block (12, 0) of Tamriel, viewer at *y* = 8,192 | no trees at *x* = 29,140, all at 29,165, the same on the way back | [observed] |
-| The same at *y* = −12,000 | no trees at *x* = 33,130, all at 33,170 | [observed] |
+| `fTreeLoadDistance` 20,000, block (12, 0) of Tamriel, viewer at *y* = 8,192, *z* = 9,000 | no trees at *x* = 29,140, all at 29,165, the same on the way back | [observed] |
+| The same at *y* = −12,000, *z* = 9,000 | no trees at *x* = 33,130, all at 33,170 | [observed] |
 | Tamriel's blocks | corners −96 + 4 · *i*, so multiples of 4 | [file] |
 | Deepwood Redoubt's blocks | corners −39 + 4 · *i* and −1 + 4 · *j* | [file] |
 | Block name `dlc2solstheimworld.4.12.16.btt` | level 4, corner (12, 16) | [file] |

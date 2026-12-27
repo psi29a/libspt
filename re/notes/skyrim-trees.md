@@ -41,7 +41,7 @@ What it took:
 - Isolated trees: type 9 at (−108487, 28257, 99), turned by 0.2°; type 7 at
   (122106, 47955, 540), turned by 270.6°.
 
-Results: with the first atlas band 8 (136) was the lowest; with `--lowest 120 --step 1` band 9 (129). The distances are in the specification's test cases.
+Results: with the first atlas band 8 (136) was the lowest; with `--lowest 120 --step 1` band 9 (129). The distances were taken at *z* 9,000 and are in the specification's test cases.
 
 Make the atlas, which is made up and holds no game data:
 
@@ -93,5 +93,4 @@ the alpha reference decides what shows. Load any save outdoors in Tamriel, then
    tree or cell by cell, and whether they thin out in a pattern of dots first (the
    Special Edition's depth shader can do that).
 
-The atlas tool only knows the 2011 archive's name. For the Special Edition, whose list is
-in `Skyrim - Meshes0.bsa` or `Skyrim - Meshes1.bsa`, call `test_atlas` with it.
+The atlas tool takes either edition's Data folder.
