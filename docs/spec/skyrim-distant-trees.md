@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 2 |
+| Specification version | 3 |
 | Games | Skyrim, Skyrim Special Edition |
 
 Skyrim has no `.spt` files. Its grown trees are NIF meshes, but the trees
@@ -17,6 +17,7 @@ fields used differently.
 | -- | -- |
 | 1 | First version |
 | 2 | The card's shape, size and place; the Special Edition's shaders and its alpha test; where block corners come from; oracles for the 2011 shaders |
+| 3 | Seen in the 2011 edition: its alpha test, which way round the picture is, that trees don't turn, and which blocks are drawn |
 
 ## Sources
 
@@ -32,6 +33,9 @@ files is known only as far as said here.
   projection is left out, the sun's *z* component is 0.65, sun colour
   (0.9, 0.8, 0.7), ambient (0.15, 0.2, 0.25), *k* = 1.25, near and far fog colours
   (0.2, 0.3, 0.4) and (0.7, 0.6, 0.5), texture (0.4, 0.55, 0.3) with alpha 0.6.
+- **[observed]**: the 2011 edition, run with a made-up atlas whose bands and halves
+  tell alpha and left from right. Antialiasing was off. The Special Edition wasn't
+  run, so nothing [observed] is known to hold for it.
 - [docs: DynDOLOD] is dyndolod.info/Help/Tree-LOD, the manual of a widely used
   generator of these files.
 
@@ -127,14 +131,17 @@ bytes: [file]
    the type's whole picture, always upright. [docs: DynDOLOD]
 2. Its corners are those of Fallout 3's: with *w* = width / 2 and *h* = height,
    (±*w*, 0) and (0, ±*w*) across, 0 at the foot and *h* at the top. The foot is
-   at the reference's position: that follows from the heights above. Which way
-   round the picture is on each quad isn't known. [hypothesis]
+   at the reference's position: that follows from the heights above, and the
+   pictures fit it. [observed] The picture's left edge, *u*₀, is at −*w* on both
+   quads: (−*w*, 0) and (0, −*w*). Seen from the other side the picture is
+   mirrored. [observed]
 3. A corner (*x*, *y*, *z*) is multiplied by the tree's scale, turned about the
    vertical axis (*x*′ = cos *r* · *x* − sin *r* · *y*, *y*′ = sin *r* · *x* +
    cos *r* · *y*), and moved to the tree's position. The shader gets cos *r* and
    sin *r*, not the camera's direction. [oracle: skyrim-distant-trees] So **a
-   distant tree doesn't turn towards the camera**, unless the game itself keeps
-   changing the two values. [hypothesis] That is Fallout 3's formula, and the
+   distant tree doesn't turn towards the camera**, and the game doesn't change
+   the two values either: two trees, turned by 0.2° and 270.6°, stood as the formula
+   says from every side they were seen from. [observed] That is Fallout 3's formula, and the
    Special Edition's too. [game]
 4. Light *l* = ambient + sun colour · *s*, with *s* the *z* component of the
    sun's direction as the game hands it over: one value for all trees.
@@ -179,8 +186,11 @@ There is no normal map. [docs: DynDOLOD] [game]
 
 ### The alpha reference
 
-It isn't known for either edition. Fallout 3's is 128 of 255. [hypothesis] The
-choice shows little up close: with 128 or with any value from 85 to 170 at most 9 % of the
+The 2011 edition keeps a pixel when its alpha is **greater than 128** (of 255), as
+Fallout 3 does: 129 is drawn and 128 isn't. [observed]
+
+The Special Edition's isn't known. If it is 128 too [hypothesis], its shader keeps
+128 itself. The choice shows little up close: with 128 or with any value from 85 to 170 at most 9 % of the
 pixels of Tamriel's largest mipmap change sides. In the distance it matters more in
 the Special Edition, where the smaller mipmaps are plain averages and trees
 grow thinner at 128 (covered pixels fall from 24 % to 18 % by the sixth); the 2011
@@ -193,9 +203,13 @@ edition's mipmaps grow denser instead (24 % to 31 %). [file]
   [docs: DynDOLOD] The shipped settings, low to highest quality: 12,500, 25,000,
   40,000 and 75,000 in the 2011 edition; 12,500 and then 75,000 for the other
   three in the Special Edition. [game]
-- In Fallout 3 the setting of the same name is compared with the distance to the
-  edge of the block ([fo3-distant-trees.md](fo3-distant-trees.md), *Which blocks
-  are loaded*). [hypothesis] for Skyrim
+- It is compared with the horizontal distance *d* from the viewer to the edge of
+  the block, 0 inside it: √(*a*² + *b*²), with *a* and *b* the distances outside it
+  along *x* and *y*. A block's trees all appear together when *d* gets below the
+  setting and go together at the same place, without a margin. The viewer's height
+  isn't counted: the viewer was 9,800 to 13,700 units above the block's trees, and the
+  limit still was 20,000 units measured horizontally. Other heights weren't tried. That is Fallout 3's rule ([fo3-distant-trees.md](fo3-distant-trees.md),
+  *Which blocks are loaded*), with blocks of 4 × 4 cells, not 8 × 8. [observed]
 - A distant tree makes way for its reference, found by the form ID. That goes
   wrong when the order of the plugins changes after the files were made. In a
   small worldspace inside a larger one the larger one's trees stay.
@@ -212,6 +226,11 @@ edition's mipmaps grow denser instead (24 % to 31 %). [file]
 | One type in two groups of a block | both groups' trees | [file] |
 | A type past the end of the list (none shipped) | the group skipped, as in Fallout 3 | [hypothesis] |
 | Three corners, four placements, two fogs | position, fog and colour within single-precision rounding | [oracle: skyrim-distant-trees] |
+| Atlas alpha 128 and 129, 2011 edition | dropped, kept | [observed] |
+| A tree turned by 0.2°, seen from the south and from the east | the picture's left half on the left | [observed] |
+| The same tree from the north and from the west | the left half on the right | [observed] |
+| `fTreeLoadDistance` 20,000, block (12, 0) of Tamriel, viewer at *y* = 8,192, *z* = 9,000 | no trees at *x* = 29,140, all at 29,165, the same on the way back | [observed] |
+| The same at *y* = −12,000, *z* = 9,000 | no trees at *x* = 33,130, all at 33,170 | [observed] |
 | Tamriel's blocks | corners −96 + 4 · *i*, so multiples of 4 | [file] |
 | Deepwood Redoubt's blocks | corners −39 + 4 · *i* and −1 + 4 · *j* | [file] |
 | Block name `dlc2solstheimworld.4.12.16.btt` | level 4, corner (12, 16) | [file] |
@@ -219,7 +238,6 @@ edition's mipmaps grow denser instead (24 % to 31 %). [file]
 
 ## Open questions
 
-- The alpha reference, how the picture lies on each quad, and whether the
-  distance is measured to the block's edge. A person can find out in the game;
-  the research notes have a test for it.
+- The Special Edition's alpha reference. The research notes have a test for it.
+- Whether a distant tree makes way tree by tree or cell by cell.
 - What the Special Edition stores in the two thinning values, and when.

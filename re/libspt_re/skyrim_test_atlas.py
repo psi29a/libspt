@@ -28,6 +28,7 @@ RIGHT_HALF_DIMMING = 3
 CAPS_HEIGHT_WIDTH_PITCH_FORMAT = 0x100F
 HAS_ALPHA, UNCOMPRESSED = 0x1, 0x40
 TEXTURE_CAPS = 0x1000
+MESH_ARCHIVES = "Skyrim - Meshes*.bsa"
 TAMRIEL_TYPES = "meshes\\terrain\\tamriel\\trees\\tamriel.lst"
 
 Rectangle = tuple[float, float, float, float]
@@ -60,15 +61,23 @@ def test_atlas(rectangles: Iterable[Rectangle], side: int, alphas: Sequence[int]
 test_atlas.__test__ = False  # type: ignore[attr-defined]
 
 
+def read_from_mesh_archives(data: Path, name: str) -> bytes:
+    for path in sorted(data.glob(MESH_ARCHIVES)):
+        try:
+            return Archive(path).read(name)
+        except KeyError:
+            continue
+    raise FileNotFoundError(f"no {MESH_ARCHIVES} in {data} has {name}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("data", type=Path, help="the 2011 edition's Data folder")
+    parser.add_argument("data", type=Path, help="either edition's Data folder")
     parser.add_argument("output", type=Path)
     parser.add_argument("--lowest", type=int, default=0, help="alpha of the lowest band")
     parser.add_argument("--step", type=int, default=17, help="how much each band adds")
     arguments = parser.parse_args()
-    archive = Archive(arguments.data / "Skyrim - Meshes.bsa")
-    types = read_tree_types(archive.read(TAMRIEL_TYPES))
+    types = read_tree_types(read_from_mesh_archives(arguments.data, TAMRIEL_TYPES))
     alphas = band_alphas(arguments.lowest, arguments.step)
     with arguments.output.open("xb") as file:
         file.write(test_atlas([(t.u0, t.v0, t.u1, t.v1) for t in types], SIDE, alphas))
