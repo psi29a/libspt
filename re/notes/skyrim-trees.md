@@ -22,8 +22,8 @@ Data folder for the shipped files).
 
 ## What can only be seen in the game
 
-Done in the 2011 edition on 2026-12-27: steps 1 to 5. Not done: step 6, and
-anything in the Special Edition. Use a copy of the game's folder and of its Wine
+Done in the 2011 edition on 2026-12-27: all six steps. Not done: anything in the
+Special Edition. Use a copy of the game's folder and of its Wine
 prefix. Nothing of this gets committed.
 
 What it took:
@@ -41,7 +41,14 @@ What it took:
 - Isolated trees: type 9 at (−108487, 28257, 99), turned by 0.2°; type 7 at
   (122106, 47955, 540), turned by 270.6°.
 
-Results: with the first atlas band 8 (136) was the lowest; with `--lowest 120 --step 1` band 9 (129). The distances were taken at *z* 9,000 and are in the specification's test cases.
+Results: with the first atlas band 8 (136) was the lowest; with `--lowest 120 --step 1` band 9 (129). The distances were taken at *z* 9,000 and 40,000 and are in the specification's test cases.
+
+Step 6 was filmed at 60 frames per second from (36000, 8192, 5600), pitch 28,
+flying forward with `tcl`, which follows the pitch. In cell (12, 1) the cards of type 10 went at frame
+1415 and those of type 9 at frame 1487. The cards were told apart by projecting
+the block's trees: `fov 65` is measured for a 4:3 picture, so it is 80.7° across at
+16:9, and the eye is about 100 to 120 units above the player's position. Flying in a second
+time, everything in the new cells went in one frame.
 
 Make the atlas, which is made up and holds no game data:
 
@@ -94,3 +101,32 @@ the alpha reference decides what shows. Load any save outdoors in Tamriel, then
    Special Edition's depth shader can do that).
 
 The atlas tool takes either edition's Data folder.
+
+## The grown trees, seen in the game
+
+Done in the 2011 edition on 2026-12-29, with the same invisible session.
+
+- **The world** is a plugin of its own: one worldspace of flat land, one weather with one
+  sky colour and a chosen wind byte, and copies of the TREE records of aspen 6a9e6 and
+  pine 1306d. Leave out the copies' MODT: with it the game hangs at the logo. `coc` to its cell.
+
+- **Which copy.** Loose copies of the meshes, with `bInvalidateOlderFiles=1`: the inner
+  switch's (or the only) copy without a skin is scaled by 0.5, the outer one's by 0.25. The
+  height in the picture times the distance then says which copy it is. The aspen's crown
+  came to 1,094 to 1,125 units when skinned and to 244 to 263 otherwise, at 16 places.
+
+- **Sway.** Four trees side by side, 1,748 units away, filmed at 30 frames per second for 12 to
+  32 seconds, `fTreesMidLODSwitchDist=9999999`. The rates are the peaks of the pixels' summed power
+  spectra. The same tree looks different from each of the four places, so values were
+  only compared at the same place. Change per frame, of 255:
+
+  | Values | Places 1 to 4 |
+  | -- | -- |
+  | *B* 5, nothing else | 2.35, 1.27, 1.27, 2.05 |
+  | *B* 5, trunk flexibility 5 | 2.25, 1.30, 1.25, 2.05 |
+  | *B* 5 with: usual values 2 to 8; ten times the amplitudes; four times the frequencies; trunk flexibility 20 and amplitude 1 | 2.31, 1.29, 1.27, 2.07 |
+  | *B* 1, 2.5, 5, 10 | 0.11, 0.41, 1.36, 6.45 |
+  | the last again, wind 200 instead of 100 | 0.11, 0.42, 1.27, 6.35 |
+
+- Not measured: whether the frame rate matters, the pine's branches value by value, and
+  the leaves' damping with distance.

@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 1 |
+| Specification version | 2 |
 | Games | Skyrim, Skyrim Special Edition |
 
 Skyrim's near trees are NIF meshes, read by a NIF reader and not by this
@@ -20,6 +20,10 @@ weren't read.
 
 - **[oracle: skyrim-leaf-sway]**: the 2011 edition's plainest swaying shader, run
   on 90 inputs, with the projection left out.
+- **[observed]**: the 2011 edition, run with a made-up flat world, copies of two
+  trees' records (an aspen and a pine) with chosen CNAM values, and copies of their
+  meshes in which the copies without a skin are smaller, to tell them apart. The Special
+  Edition wasn't run, so nothing [observed] is known to hold for it.
 - [docs: xEdit] is xEdit's definition of the TREE record; [docs: Step] is the Step
   wiki's *Skyrim Tree Settings* guide.
 
@@ -31,7 +35,9 @@ weren't read.
   node. The other 75 have the ordinary fading root and never sway.
 - Each tree node names one trunk bone and 1 to 8 branch bones, and its mesh has the
   tree more than once: one copy skinned to those bones, and one or two without a
-  skin. The meshes with
+  skin. Only the five aspens have two. There an outer switch holds an inner switch and
+  the second copy without a skin; the inner switch holds the skinned copy and the first
+  copy without one. The other trees have a single switch of two. The meshes with
   a leaf animation node have no bones.
 - A shape sways when bit 29 of its shader's second flags is set. In the trees
   those are the leaves, which are alpha-tested; trunks and branches don't have
@@ -59,6 +65,24 @@ multiplied by the flexibility: 0.04 · *T*, then 0.03, 0.04, 0.034, 0.5, 0.5 and
 0.4 times *B*. So the products are already in the file, and an engine shouldn't
 multiply again. [hypothesis] for that conclusion
 
+## Which copy is drawn
+
+[observed]
+
+- A tree uses its skinned copy up to `fTreesMidLODSwitchDist` from the eye, height
+  included. With 3,600, one at about 3,590 did and one at 3,620 didn't, coming and
+  going. Whether the change is faded wasn't filmed.
+- Of those, only the nearest `uiMaxSkinnedTreesToRender` do. But every tree within about
+  half of `fTreesMidLODSwitchDist` does, however many there are: with 3,600 and a limit
+  of 1, every tree up to 1,725 away did (six at once in one place), and from 1,912 on only
+  the nearest one. With 5,000 and a limit of 2, five trees up to 2,421 away did.
+- Every other tree uses a copy without a skin, and with `bRenderSkinnedTrees` 0 all do. For
+  the aspens that is the outer switch's copy, seen from 548 to 9,058 units. The inner
+  switch's copy without a skin was never seen.
+- A copy without a skin stands still: neither its branches nor its leaves
+  move. Seen with an aspen and a pine about 1,800 away, whose skinned copies swayed with
+  the same values.
+
 ## How leaves sway
 
 One formula in all 54 of the 2011 edition's swaying vertex shaders, and in the
@@ -78,13 +102,28 @@ Special Edition's. [game] [oracle: skyrim-leaf-sway]
 - That *t* is the time is clear from the Special Edition, whose shaders work the
   formula out for this frame and the previous one with *t* alone replaced.
   [game]
-- *A* is the record's leaf amplitude and *ω* has its leaf frequency as one factor.
-  [hypothesis] The names and ranges fit; what the other factor is isn't
-  known (perhaps the wind). `fLeafAnimDampenDistStart` and
+- *ω* is 18 times the record's leaf frequency, with *t* in seconds. [observed] Leaf
+  frequencies of 0.5, 1, 2 and 4 gave 0.9, 1.8, 3.6 and 7.2 waves a second, which is
+  0.1 · *ω*. The weather's wind speed isn't a factor: 0, 100 and 200 of 255 gave the same.
+- *A* grows with the record's leaf amplitude [observed]; that it is that value itself
+  is a [hypothesis]. `fLeafAnimDampenDistStart` and
   `fLeafAnimDampenDistEnd` (`[Display]`, 3,600 and 4,600) seem to weaken the
   sway with distance. [hypothesis]
-- The trunk and the branches move by their bones. How the game moves the bones
-  from the other CNAM values is in the protected code, so it isn't known.
+
+## How branches sway
+
+The branches move by their bones. The formula is in the protected code, so it isn't
+known. What films of the aspen show, with the leaves' amplitude 0: [observed]
+
+- Only the branch flexibility *B* counts. With *B* 0 the tree stands still, with a
+  trunk flexibility of 5 as with the usual values 2 to 8. With *B* 5, a trunk flexibility of 5 or 20, amplitudes
+  ten times the usual products and frequencies four times theirs changed nothing
+  that could be measured.
+- *B* sets both speed and size. The motion is a mix of several rates, and they grow in
+  proportion to *B*: two of the strongest are about 0.09 · *B* and 0.19 · *B* a second, for *B* 1, 5 and 10.
+  The size grows with *B* too, by a law that wasn't measured.
+- The weather's wind speed changes nothing: 0, 100 and 200 of 255 look the same.
+- Trees with the same record aren't in step.
 
 ## Settings
 
@@ -106,9 +145,14 @@ Effects: [docs: Step]. Values: [game]. None of them changes the distant trees.
 | Vertex alpha 0, any time | the vertex stays | [oracle: skyrim-leaf-sway] |
 | Three positions, three alphas, five times, two amplitudes | positions within single-precision rounding | [oracle: skyrim-leaf-sway] |
 | Time 0 at the origin | no movement | [oracle: skyrim-leaf-sway] |
+| Leaf frequency 2 | 3.6 waves a second, at wind speed 0, 100 and 200 | [observed] |
+| `fTreesMidLODSwitchDist` 3,600, limit 2, the nearest tree | skinned at 3,590, not at 3,620 | [observed] |
+| The same, limit 1, ten trees in a row, the nearest two 1,912 away | one skinned | [observed] |
 
 ## Open questions
 
-- How the bones move, and the second factor of *ω*.
-- Which copy of a tree is drawn beyond `fTreesMidLODSwitchDist` when it has more
-  than two.
+- The formula that moves the bones, and whether the trunk flexibility and values 2 to 8 do
+  anything in another tree than the aspen.
+- When the aspens' first copy without a skin is drawn, if ever.
+- Whether *A* is exactly the leaf amplitude, and how it falls with distance.
+- Whether the Special Edition does the same.

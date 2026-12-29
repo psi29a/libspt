@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 3 |
+| Specification version | 4 |
 | Games | Skyrim, Skyrim Special Edition |
 
 Skyrim has no `.spt` files. Its grown trees are NIF meshes, but the trees
@@ -18,6 +18,7 @@ fields used differently.
 | 1 | First version |
 | 2 | The card's shape, size and place; the Special Edition's shaders and its alpha test; where block corners come from; oracles for the 2011 shaders |
 | 3 | Seen in the 2011 edition: its alpha test, which way round the picture is, that trees don't turn, and which blocks are drawn |
+| 4 | Seen in the 2011 edition: a distant tree makes way tree by tree, all at once; the viewer's height doesn't count at 41,000 units either |
 
 ## Sources
 
@@ -207,10 +208,20 @@ edition's mipmaps grow denser instead (24 % to 31 %). [file]
   the block, 0 inside it: √(*a*² + *b*²), with *a* and *b* the distances outside it
   along *x* and *y*. A block's trees all appear together when *d* gets below the
   setting and go together at the same place, without a margin. The viewer's height
-  isn't counted: the viewer was 9,800 to 13,700 units above the block's trees, and the
-  limit still was 20,000 units measured horizontally. Other heights weren't tried. That is Fallout 3's rule ([fo3-distant-trees.md](fo3-distant-trees.md),
+  isn't counted: with the viewer 9,800 to 13,700 units above the block's trees, and
+  again with 40,800 to 44,700, more than twice the setting, the limit was 20,000 units
+  measured horizontally. That is Fallout 3's rule ([fo3-distant-trees.md](fo3-distant-trees.md),
   *Which blocks are loaded*), with blocks of 4 × 4 cells, not 8 × 8. [observed]
-- A distant tree makes way for its reference, found by the form ID. That goes
+- **Distant trees make way one by one**, each when its own grown tree has been
+  loaded, not cell by cell. When a cell was loaded for the first time, the cards
+  of trees whose mesh was there went in one frame, while a card of another type
+  in the same cell stayed 1.2 seconds longer, until its grown tree
+  came. When the meshes were still in memory, all went in the same frame.
+  [observed]
+- A card goes from one frame to the next, without fading or thinning out in dots.
+  The grown tree was drawn from the same frame on, or from one or two frames
+  earlier (at 60 frames per second); there was never a gap. [observed]
+- The reference is found by the form ID. That goes
   wrong when the order of the plugins changes after the files were made. In a
   small worldspace inside a larger one the larger one's trees stay.
   [docs: DynDOLOD]
@@ -230,7 +241,8 @@ edition's mipmaps grow denser instead (24 % to 31 %). [file]
 | A tree turned by 0.2°, seen from the south and from the east | the picture's left half on the left | [observed] |
 | The same tree from the north and from the west | the left half on the right | [observed] |
 | `fTreeLoadDistance` 20,000, block (12, 0) of Tamriel, viewer at *y* = 8,192, *z* = 9,000 | no trees at *x* = 29,140, all at 29,165, the same on the way back | [observed] |
-| The same at *y* = −12,000, *z* = 9,000 | no trees at *x* = 33,130, all at 33,170 | [observed] |
+| The same at *z* = 40,000 | the same | [observed] |
+| The first at *y* = −12,000, *z* = 9,000 | no trees at *x* = 33,130, all at 33,170 | [observed] |
 | Tamriel's blocks | corners −96 + 4 · *i*, so multiples of 4 | [file] |
 | Deepwood Redoubt's blocks | corners −39 + 4 · *i* and −1 + 4 · *j* | [file] |
 | Block name `dlc2solstheimworld.4.12.16.btt` | level 4, corner (12, 16) | [file] |
@@ -239,5 +251,4 @@ edition's mipmaps grow denser instead (24 % to 31 %). [file]
 ## Open questions
 
 - The Special Edition's alpha reference. The research notes have a test for it.
-- Whether a distant tree makes way tree by tree or cell by cell.
 - What the Special Edition stores in the two thinning values, and when.
