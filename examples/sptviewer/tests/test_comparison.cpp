@@ -2,11 +2,14 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "distanttreescene.hpp"
 #include "loadedtree.hpp"
+#include "madeupblock.hpp"
 #include "mipmaps.hpp"
 #include "orbitcamera.hpp"
 #include "renderer.hpp"
 #include "sampletree.hpp"
+#include "scene.hpp"
 #include "steadywind.hpp"
 #include "treescene.hpp"
 
@@ -199,6 +202,44 @@ namespace
         }
     }
 
+    void expectBothDrawTheSame(const SptViewer::Model& model, const SptViewer::Frame& frame)
+    {
+        const SptViewer::Surface surface{ .mWidth = sSide, .mHeight = sSide, .mIsWindow = false, .mTitle = "" };
+        SptViewer::Image osg;
+        SptViewer::Image vsg;
+        try
+        {
+            osg = drawWith(*SptViewer::makeOsgRenderer(surface), model, frame);
+            vsg = drawWith(*SptViewer::makeVsgRenderer(surface), model, frame);
+        }
+        catch (const SptViewer::NoGraphics& reason)
+        {
+            GTEST_SKIP() << reason.what();
+        }
+
+        ASSERT_EQ(osg.mPixels.size(), std::size_t{ sSide } * sSide * 4);
+        ASSERT_EQ(vsg.mPixels.size(), osg.mPixels.size());
+        const Difference difference = compare(osg, vsg);
+        testing::Test::RecordProperty("TreePixels", std::to_string(difference.mTreePixels));
+        testing::Test::RecordProperty("DifferentPixels", std::to_string(difference.mDifferentPixels));
+        EXPECT_GT(difference.mTreePixels, 200u);
+        const auto allowed = static_cast<std::size_t>(sShareAtEdges * static_cast<double>(difference.mTreePixels));
+        EXPECT_LE(difference.mDifferentPixels, std::max(allowed, sPixelsAtEdges))
+            << "of " << difference.mTreePixels << ", the most by " << difference.mLargest;
+    }
+
+    TEST(DistantTreeComparison, BothDrawTheSame)
+    {
+        const std::unique_ptr<SptViewer::DistantTreeScene> scene = SptViewerTest::makeMadeUpScene();
+        SptViewer::OrbitCamera camera;
+        camera.fit(scene->getBounds().mMinimum, scene->getBounds().mMaximum, 1);
+        SptViewer::FrameSettings settings;
+        settings.mLight.mFog = { .mRange = { .mStart = 0, .mEnd = camera.getDistance() * 1.5f },
+            .mPower = 1.5f,
+            .mColour = { .mX = 0.8f, .mY = 0.7f, .mZ = 0.6f } };
+        expectBothDrawTheSame(scene->getModel(), scene->makeFrame(camera, {}, settings));
+    }
+
     class RendererComparison : public testing::TestWithParam<View>
     {
     };
@@ -252,27 +293,6 @@ namespace
             frame.mLighting.mHasHighlights = true;
         }
 
-        const SptViewer::Surface surface{ .mWidth = sSide, .mHeight = sSide, .mIsWindow = false, .mTitle = "" };
-        SptViewer::Image osg;
-        SptViewer::Image vsg;
-        try
-        {
-            osg = drawWith(*SptViewer::makeOsgRenderer(surface), model, frame);
-            vsg = drawWith(*SptViewer::makeVsgRenderer(surface), model, frame);
-        }
-        catch (const SptViewer::NoGraphics& reason)
-        {
-            GTEST_SKIP() << reason.what();
-        }
-
-        ASSERT_EQ(osg.mPixels.size(), std::size_t{ sSide } * sSide * 4);
-        ASSERT_EQ(vsg.mPixels.size(), osg.mPixels.size());
-        const Difference difference = compare(osg, vsg);
-        RecordProperty("TreePixels", std::to_string(difference.mTreePixels));
-        RecordProperty("DifferentPixels", std::to_string(difference.mDifferentPixels));
-        EXPECT_GT(difference.mTreePixels, 200u);
-        const auto allowed = static_cast<std::size_t>(sShareAtEdges * static_cast<double>(difference.mTreePixels));
-        EXPECT_LE(difference.mDifferentPixels, std::max(allowed, sPixelsAtEdges))
-            << "of " << difference.mTreePixels << ", the most by " << difference.mLargest;
+        expectBothDrawTheSame(model, frame);
     }
 }

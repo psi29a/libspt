@@ -4,7 +4,7 @@
 
 #include "options.hpp"
 #include "require.hpp"
-#include "treescene.hpp"
+#include "scene.hpp"
 
 #include <spt/game.hpp>
 #include <spt/games/shading.hpp>

@@ -8,9 +8,9 @@
 #include "loadedtree.hpp"
 #include "orbitcamera.hpp"
 #include "renderer.hpp"
+#include "scene.hpp"
 #include "texturefolder.hpp"
 
-#include <spt/games/shading.hpp>
 #include <spt/games/winddriver.hpp>
 #include <spt/lodchoice.hpp>
 #include <spt/tree.hpp>
@@ -19,7 +19,6 @@
 #include <cstddef>
 #include <optional>
 #include <string>
-#include <variant>
 #include <vector>
 
 namespace SptViewer
@@ -31,61 +30,23 @@ namespace SptViewer
         std::string mTreeName; // of the .spt file, without its extension
     };
 
-    struct LodByDistance
-    {
-    };
-
-    struct LodLevel
-    {
-        float mLevel = 1; // 1 is the most detailed, as in Spt::getLodLevel
-    };
-
-    struct FixedLod
-    {
-        std::size_t mLod = 0; // 0 is the most detailed
-    };
-
-    using LodSetting = std::variant<LodByDistance, LodLevel, FixedLod>;
-
-    struct SceneLight
-    {
-        Spt::Vector3 mAmbientColour{ .mX = 0.35f, .mY = 0.37f, .mZ = 0.42f };
-        Spt::Vector3 mSunColour{ .mX = 0.75f, .mY = 0.72f, .mZ = 0.62f };
-        Spt::Vector3 mUnitVectorToSun{ .mX = 0.36f, .mY = -0.48f, .mZ = 0.8f };
-        std::optional<Spt::Fog> mFog;
-        Spt::Vector3 mBackground{ .mX = 0.55f, .mY = 0.68f, .mZ = 0.82f };
-    };
-
-    // From the tree record, which a .spt file doesn't have
-    struct LeafRecordValues
-    {
-        float mCornerBend = 0;
-        float mRockSpeed = 1;
-        float mRustleSpeed = 1;
-    };
-
-    struct FrameSettings
-    {
-        std::optional<Spt::Vector2> mBillboardSize; // BNAM of the tree record; without it, the grown tree's size
-        LodSetting mLod;
-        SceneLight mLight;
-        LeafRecordValues mLeaves;
-    };
-
-    class TreeScene
+    class TreeScene : public Scene
     {
     public:
         TreeScene(LoadedTree tree, const TextureChoice& textures);
 
         const LoadedTree& getTree() const { return mTree; }
-        const Model& getModel() const { return mModel; }
-        const std::string& getTextureProblems() const { return mTextureProblems; }
-        std::size_t getLodCount() const;
+        const Model& getModel() const override { return mModel; }
+        const Spt::Bounds& getBounds() const override { return mTree.mTree.mBounds; }
+        const std::string& getTextureProblems() const override { return mTextureProblems; }
+        const LoadedTree* getGrownTree() const override { return &mTree; }
+        std::size_t getLodCount() const override;
 
         Spt::LodChoice chooseLods(const LodSetting& setting, const Spt::Vector3& camera) const;
         bool isGrownTreeDrawn(const Spt::LodChoice& choice) const;
 
-        Frame makeFrame(const OrbitCamera& camera, const Spt::DrivenWind& wind, const FrameSettings& settings) const;
+        Frame makeFrame(
+            const OrbitCamera& camera, const Spt::DrivenWind& wind, const FrameSettings& settings) const override;
 
     private:
         // The vertices of the tree that a part draws, in the part's order

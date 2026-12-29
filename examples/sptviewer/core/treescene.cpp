@@ -8,6 +8,7 @@
 #include "loadedtree.hpp"
 #include "orbitcamera.hpp"
 #include "renderer.hpp"
+#include "scene.hpp"
 #include "standintextures.hpp"
 #include "vectors.hpp"
 
@@ -321,7 +322,11 @@ namespace SptViewer
                 = textures.mFolder->load(Spt::getBillboardTexture(model), mTextureProblems))
                 material.mColour = share(std::move(found->mLevels));
         if (material.mColour == nullptr)
-            material.mColour = share(makeStandInBillboard());
+        {
+            constexpr Spt::Quad wholeTexture{ { { .mX = 0, .mY = 0 }, { .mX = 1, .mY = 0 }, { .mX = 1, .mY = 1 },
+                { .mX = 0, .mY = 1 } } };
+            material.mColour = share(makeStandInTrees({ &wholeTexture, 1 }));
+        }
         mBillboardPart = mModel.mParts.size();
         mModel.mParts.push_back(
             { .mMaterial = std::move(material), .mVertexCount = sCornerCount, .mTriangles = { 0, 1, 2, 0, 2, 3 } });

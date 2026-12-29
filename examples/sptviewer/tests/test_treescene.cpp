@@ -10,6 +10,7 @@
 #include "orbitcamera.hpp"
 #include "renderer.hpp"
 #include "sampletree.hpp"
+#include "scene.hpp"
 #include "sptwriter.hpp"
 #include "steadywind.hpp"
 #include "temporaryfolder.hpp"

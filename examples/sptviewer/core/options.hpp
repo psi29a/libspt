@@ -6,7 +6,7 @@
 #define SPTVIEWER_CORE_OPTIONS_HPP
 
 #include "loadedtree.hpp"
-#include "treescene.hpp"
+#include "scene.hpp"
 
 #include <spt/treefile.hpp>
 

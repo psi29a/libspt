@@ -17,6 +17,7 @@ add_library(
     sptviewer-core
     STATIC
     core/ddsreader.cpp
+    core/distanttreescene.cpp
     core/files.cpp
     core/loadedtree.cpp
     core/meshtext.cpp
