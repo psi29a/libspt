@@ -128,5 +128,18 @@ Done in the 2011 edition on 2026-12-29, with the same invisible session.
   | *B* 1, 2.5, 5, 10 | 0.11, 0.41, 1.36, 6.45 |
   | the last again, wind 200 instead of 100 | 0.11, 0.42, 1.27, 6.35 |
 
+- **Leaves' rate.** Two films of 32 seconds, wind 100 and 200, leaf amplitude 20, the four trees
+  with leaf frequency 0.5, 1, 2 and 4. The spectrum has a step of 0.008 waves a second and
+  the peaks were noted to 0.01. The second peak is the double rate of the first:
+
+  | Leaf frequency | Peaks at wind 100 | Peaks at wind 200 |
+  | -- | -- | -- |
+  | 0.5 | 0.90, 1.80 | 0.90, 1.80 |
+  | 1 | 1.80, 3.61 | 1.80, 3.60 |
+  | 2 | 3.60, 7.20 | 3.60, 7.20 |
+  | 4 | 7.20, 14.40 | 7.20, 14.40 |
+
+  The films' clock wasn't checked against the game's.
+
 - Not measured: whether the frame rate matters, the pine's branches value by value, and
   the leaves' damping with distance.

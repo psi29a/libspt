@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 2 |
+| Specification version | 3 |
 | Games | Skyrim, Skyrim Special Edition |
 
 Skyrim's near trees are NIF meshes, read by a NIF reader and not by this
@@ -54,6 +54,7 @@ CNAM is 12 floats. The names are from [docs: xEdit]; the values are [file].
 | -- | -- | -- |
 | 0, 1 | trunk flexibility *T*, branch flexibility *B* | 1, 1 |
 | 2 | trunk amplitude | 0.04 |
+| 3 | How precisely the leaves' rate was measured; `uiMaxSkinnedTreesToRender` isn't a hard limit |  |
 | 3, 4, 5 | front, back and side amplitude | 0.03, 0.04, 0.034 |
 | 6, 7, 8 | front, back and side frequency | 0.5, 0.5, 0.4 |
 | 9 | leaf flexibility | 1, in every record |
@@ -102,9 +103,10 @@ Special Edition's. [game] [oracle: skyrim-leaf-sway]
 - That *t* is the time is clear from the Special Edition, whose shaders work the
   formula out for this frame and the previous one with *t* alone replaced.
   [game]
-- *ω* is 18 times the record's leaf frequency, with *t* in seconds. [observed] Leaf
-  frequencies of 0.5, 1, 2 and 4 gave 0.9, 1.8, 3.6 and 7.2 waves a second, which is
-  0.1 · *ω*. The weather's wind speed isn't a factor: 0, 100 and 200 of 255 gave the same.
+- *ω* is about 18 times the record's leaf frequency, with *t* in seconds. [observed] Leaf
+  frequencies of 0.5, 1, 2 and 4 gave 0.90, 1.80, 3.60 and 7.20 waves a second, which is
+  0.1 · *ω*. Each is good to 0.01, so the last puts the factor between 17.97 and 18.03. That
+  it is exactly 18 is a [hypothesis]. The weather's wind speed isn't a factor: 0, 100 and 200 of 255 gave the same.
 - *A* grows with the record's leaf amplitude [observed]; that it is that value itself
   is a [hypothesis]. `fLeafAnimDampenDistStart` and
   `fLeafAnimDampenDistEnd` (`[Display]`, 3,600 and 4,600) seem to weaken the
@@ -130,7 +132,7 @@ known. What films of the aspen show, with the leaves' amplitude 0: [observed]
 | Setting | Effect | Shipped values |
 | -- | -- | -- |
 | `bRenderSkinnedTrees` (`[Trees]`) | whether near trees use the skinned, more detailed copy | 1 |
-| `uiMaxSkinnedTreesToRender` (`[Trees]`) | how many trees do so at once | 20; 40 in the Special Edition |
+| `uiMaxSkinnedTreesToRender` (`[Trees]`) | how many trees do so at once; not a hard limit, as every tree within about half of `fTreesMidLODSwitchDist` does too (*Which copy is drawn*) | 20; 40 in the Special Edition |
 | `fTreesMidLODSwitchDist` (`[Display]`) | up to which distance they may | 3,600, 3,600, 5,000 and 9,999,999, low to very high; 9,999,999 in the Special Edition |
 | `fMeshLODLevel1FadeTreeDistance`, `fMeshLODLevel2FadeTreeDistance` (`[Display]`) | the trees' own distances for the meshes' levels of detail | 2,844 and 2,048 |
 | `bEnableTrees`, `bEnableTreeAnimations` (`[Trees]`) | 0 makes every tree a plain, still mesh, and the settings above have no effect | not in the files |
