@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 1 |
+| Specification version | 2 |
 | Games | Fallout 3 |
 
 Which shadows Fallout 3's `.spt` trees cast and receive. In short:
@@ -25,6 +25,7 @@ shadows are part of. Oblivion's shadows are nearly the same, but it has them eve
 | Version | Change |
 | -- | -- |
 | 1 | First version |
+| 2 | The canopy shadow seen on the land in the game |
 
 ## Sources
 
@@ -34,6 +35,8 @@ Tags as in [README.md](README.md). In this document:
   downloadable add-ons weren't.
 - **[game]**: the compiled shaders, textures and settings files Fallout 3 ships.
 - **[decompiled]**: read in Fallout 3's executable.
+- **[observed]**: the worldspace Oasis at noon, without HDR, drawn once with
+  `iCanopyShadowScale` 512 and once with 0.
 - **[oracle: spt-fo3-canopy-trees]**: a tree reference being attached to a
   cell, with chosen sizes and scales: whether it is stamped, and the radius.
 - **[oracle: spt-fo3-canopy-mask]**: the texels that one or two stamps leave in a
@@ -189,7 +192,7 @@ not point lights (tree-lighting.md, *Formulas*). [oracle: spt-fo3-branch-pixels]
 | -- | -- |
 | Branches | yes, under the conditions below. [oracle: spt-fo3-shadow-passes] |
 | Leaves | never. [oracle: spt-fo3-shadow-passes] |
-| Land and static objects | yes: their shaders have the same formula. [game] |
+| Land and static objects | yes: their shaders have the same formula. [game] Seen on the land in Oasis: dark, irregular patches with `iCanopyShadowScale` 512, none with 0. [observed] |
 | Grass | yes, as below |
 
 Grass: colour = texture · (ambient + sun · (1 + *k* · mask · (canopy.rgb − 1))),
@@ -295,8 +298,8 @@ made in neither way, and nothing found in the code sets it on one afterwards.
 
 ## Open questions
 
-- The game wasn't run. That the canopy shadow shows in the three worldspaces
-  follows from its code and data; nobody looked for it on the screen.
+- On the screen the canopy shadow was only looked for on the land in Oasis. Its shadow on
+  branches, the size of the patches and that they don't follow the sun come from the code and data.
 - Which filter is used when the cells' masks are drawn into the smaller mask map.
 - The canopy shadow is also left out in two of the game's drawing modes
   ([oracle: spt-fo3-shadow-passes], `scene_mode` 1 and 3). What they are for isn't known.

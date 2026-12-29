@@ -38,6 +38,11 @@ Spec: `docs/spec/fo3-tree-shadows.md`. Oracles:
   while the player's 3D is loaded.
 - Tier and package: `0x00b68660` and `0x00ba3a70`. Tier 2 is package 2; every
   other package from 3 up has tier 3 or more.
+- Seen in the game on 2026-12-27, set up as in [games-against-viewer.md](games-against-viewer.md):
+  `cow oasis -3 28`, hour 12, time scale 0, the player at (-9300, 116000, 17900) looking 30°
+  down to the north and to the south. With `iCanopyShadowScale` 512 against 0 in the ini
+  file, 64 % and 78 % of the pixels are darker by more than 4 of 255, and 1 % brighter. A trunk
+  from close by changed in 8 % of its pixels, which is too little to say anything about branches.
 
 ## Actors' shadows
 
