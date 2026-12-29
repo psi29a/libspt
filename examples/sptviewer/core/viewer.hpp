@@ -8,14 +8,13 @@
 #include "options.hpp"
 #include "orbitcamera.hpp"
 #include "renderer.hpp"
+#include "scene.hpp"
 #include "steadywind.hpp"
-#include "treescene.hpp"
 
 #include <cstddef>
 #include <filesystem>
 #include <functional>
 #include <memory>
-#include <optional>
 #include <ostream>
 #include <span>
 #include <string>
@@ -47,7 +46,7 @@ namespace SptViewer
         const OrbitCamera& getCamera() const { return mCamera; }
         const std::filesystem::path& getTreePath() const { return mTrees[mTreeNumber]; }
         const std::string& getRendererName() const { return mRenderers[mRendererNumber].mName; }
-        const std::optional<TreeScene>& getScene() const { return mScene; }
+        const Scene* getScene() const { return mScene.get(); }
 
     private:
         enum class CameraMove
@@ -78,7 +77,7 @@ namespace SptViewer
         std::size_t mTreeNumber = 0;
         std::size_t mRendererNumber = 0;
         std::unique_ptr<Renderer> mRenderer;
-        std::optional<TreeScene> mScene;
+        std::unique_ptr<Scene> mScene;
         OrbitCamera mCamera;
         float mFittingDistance = 0;
         SteadyWind mWind;

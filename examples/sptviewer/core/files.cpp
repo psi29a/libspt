@@ -20,6 +20,19 @@
 
 namespace SptViewer
 {
+    namespace
+    {
+        bool hasExtension(const std::filesystem::path& path, std::string_view extensionInLowerCase)
+        {
+            return toLowerCase(path.extension().string()) == extensionInLowerCase;
+        }
+    }
+
+    bool isDistantTreeBlock(const std::filesystem::path& path)
+    {
+        return hasExtension(path, ".dtl");
+    }
+
     std::vector<std::byte> readFile(const std::filesystem::path& path)
     {
         constexpr std::uintmax_t mostBytes = 1u << 29;
@@ -63,13 +76,13 @@ namespace SptViewer
         std::vector<std::filesystem::path> trees;
         std::filesystem::directory_iterator entries(fileOrFolder, error);
         for (; !error && entries != std::filesystem::directory_iterator(); entries.increment(error))
-            if (std::error_code ignored;
-                toLowerCase(entries->path().extension().string()) == ".spt" && !entries->is_directory(ignored))
+            if (std::error_code ignored; (hasExtension(entries->path(), ".spt") || isDistantTreeBlock(entries->path()))
+                && !entries->is_directory(ignored))
                 trees.push_back(entries->path());
         if (error)
             throw std::runtime_error("can't list " + fileOrFolder.string() + ": " + error.message());
         if (trees.empty())
-            throw std::runtime_error("there are no .spt files in " + fileOrFolder.string());
+            throw std::runtime_error("there are no .spt or .dtl files in " + fileOrFolder.string());
         std::ranges::sort(trees);
         return trees;
     }

@@ -4,6 +4,7 @@
 
 #include "viewer.hpp"
 
+#include "distanttreescene.hpp"
 #include "files.hpp"
 #include "loadedtree.hpp"
 #include "meshtext.hpp"
@@ -11,7 +12,9 @@
 #include "orbitcamera.hpp"
 #include "pngwriter.hpp"
 #include "renderer.hpp"
+#include "scene.hpp"
 #include "steadywind.hpp"
+#include "texturefolder.hpp"
 #include "treescene.hpp"
 
 #include <spt/game.hpp>
@@ -45,14 +48,25 @@ namespace SptViewer
     {
         constexpr float sFastestWind = 10;
 
-        TreeScene loadScene(const std::filesystem::path& path, const Options& options)
+        std::unique_ptr<Scene> loadScene(const std::filesystem::path& path, const Options& options)
         {
-            TextureChoice textures{
-                .mFolder = std::nullopt, .mLeafIcon = options.mLeafIcon, .mTreeName = path.stem().string()
-            };
+            std::optional<TextureFolder> folder;
             if (options.mTextures.has_value())
-                textures.mFolder.emplace(*options.mTextures);
-            return { growForGame(readFile(path), options.mTree), textures };
+                folder.emplace(*options.mTextures);
+            if (isDistantTreeBlock(path))
+                return loadDistantTreeBlock(path, folder);
+            const TextureChoice textures{
+                .mFolder = std::move(folder), .mLeafIcon = options.mLeafIcon, .mTreeName = path.stem().string()
+            };
+            return std::make_unique<TreeScene>(growForGame(readFile(path), options.mTree), textures);
+        }
+
+        std::string makeMesh(const Scene& scene)
+        {
+            const LoadedTree* const tree = scene.getGrownTree();
+            if (tree == nullptr)
+                throw std::runtime_error("only a grown tree can be saved as a mesh");
+            return makeMeshText(*tree);
         }
 
         Surface makeSurface(const Options& options, bool isWindow)
@@ -62,9 +76,9 @@ namespace SptViewer
             };
         }
 
-        void fitCamera(OrbitCamera& camera, const TreeScene& scene, const Options& options)
+        void fitCamera(OrbitCamera& camera, const Scene& scene, const Options& options)
         {
-            const Spt::Bounds& bounds = scene.getTree().mTree.mBounds;
+            const Spt::Bounds& bounds = scene.getBounds();
             camera.fit(bounds.mMinimum, bounds.mMaximum,
                 static_cast<float>(options.mWidth) / static_cast<float>(options.mHeight));
             if (options.mTarget.has_value())
@@ -159,19 +173,18 @@ namespace SptViewer
         {
             try
             {
-                const TreeScene scene = loadScene(path, options);
-                messages << scene.getTextureProblems();
+                const std::unique_ptr<Scene> scene = loadScene(path, options);
+                messages << scene->getTextureProblems();
                 if (options.mMesh.has_value())
-                    files.write(
-                        chooseOutput(*options.mMesh, path, ".txt", hasManyTrees), makeMeshText(scene.getTree()));
+                    files.write(chooseOutput(*options.mMesh, path, ".txt", hasManyTrees), makeMesh(*scene));
                 if (renderer != nullptr)
                 {
                     OrbitCamera camera = makeCamera(options);
-                    fitCamera(camera, scene, options);
+                    fitCamera(camera, *scene, options);
                     if (options.mDistance.has_value())
                         camera.setDistance(*options.mDistance);
-                    renderer->setModel(scene.getModel());
-                    renderer->draw(scene.makeFrame(camera, makeWind(options).get(), options.mFrame));
+                    renderer->setModel(scene->getModel());
+                    renderer->draw(scene->makeFrame(camera, makeWind(options).get(), options.mFrame));
                     files.write(chooseOutput(picture, path, ".png", hasManyTrees), makePng(renderer->capture()));
                 }
             }
@@ -218,7 +231,7 @@ namespace SptViewer
 
     void Viewer::draw()
     {
-        if (mScene.has_value())
+        if (mScene != nullptr)
         {
             mRenderer->draw(mScene->makeFrame(mCamera, mWind.get(), mOptions.mFrame));
             return;
@@ -233,7 +246,7 @@ namespace SptViewer
     {
         try
         {
-            mScene.emplace(loadScene(getTreePath(), mOptions));
+            mScene = loadScene(getTreePath(), mOptions);
             mMessages << mScene->getTextureProblems();
             placeCamera(move);
         }
@@ -242,13 +255,13 @@ namespace SptViewer
             mScene.reset();
             mMessages << getTreePath().string() << ": " << problem.what() << '\n';
         }
-        mRenderer->setModel(mScene.has_value() ? mScene->getModel() : Model{});
+        mRenderer->setModel(mScene != nullptr ? mScene->getModel() : Model{});
         showTitle();
     }
 
     void Viewer::placeCamera(CameraMove move)
     {
-        if (move == CameraMove::Stay || !mScene.has_value())
+        if (move == CameraMove::Stay || mScene == nullptr)
             return;
         const float distance = mCamera.getDistance();
         const float previousFit = mFittingDistance;
@@ -269,9 +282,12 @@ namespace SptViewer
 
     void Viewer::stepSeed(int steps)
     {
+        const LoadedTree* const grown = mScene != nullptr ? mScene->getGrownTree() : nullptr;
+        if (mScene != nullptr && grown == nullptr)
+            return;
         std::int64_t seed = mOptions.mTree.mSeed;
-        if (seed == Spt::sFileSeed && mScene.has_value())
-            seed = mScene->getTree().mTree.mSeed;
+        if (seed == Spt::sFileSeed && grown != nullptr)
+            seed = grown->mTree.mSeed;
         do
             seed += steps;
         while (seed == Spt::sPickSeed || seed == Spt::sFileSeed);
@@ -283,7 +299,7 @@ namespace SptViewer
     void Viewer::stepLod(int steps)
     {
         LodSetting& setting = mOptions.mFrame.mLod;
-        const std::size_t count = mScene.has_value() ? mScene->getLodCount() : 0;
+        const std::size_t count = mScene != nullptr ? mScene->getLodCount() : 0;
         if (const auto* const fixed = std::get_if<FixedLod>(&setting); fixed != nullptr && count > 0)
         {
             const auto next = static_cast<std::ptrdiff_t>(std::min(fixed->mLod, count - 1)) + steps;
@@ -305,7 +321,7 @@ namespace SptViewer
     {
         mRenderer.reset();
         mRenderer = mRenderers[mRendererNumber].mMake(makeSurface(mOptions, true));
-        mRenderer->setModel(mScene.has_value() ? mScene->getModel() : Model{});
+        mRenderer->setModel(mScene != nullptr ? mScene->getModel() : Model{});
     }
 
     void Viewer::switchRenderer()
@@ -403,8 +419,7 @@ namespace SptViewer
                 });
                 break;
             case 'm':
-                save(".txt",
-                    [&](const std::filesystem::path& path) { writeFile(path, makeMeshText(mScene->getTree())); });
+                save(".txt", [&](const std::filesystem::path& path) { writeFile(path, makeMesh(*mScene)); });
                 break;
             default:
                 break;
@@ -413,7 +428,7 @@ namespace SptViewer
 
     void Viewer::save(const std::string& ending, const std::function<void(const std::filesystem::path&)>& write)
     {
-        if (!mScene.has_value())
+        if (mScene == nullptr)
             return;
         const std::filesystem::path path = getTreePath().stem().string() + ending;
         try
@@ -431,12 +446,17 @@ namespace SptViewer
     {
         std::ostringstream title;
         title << getTreePath().filename().string() << " (" << mTreeNumber + 1 << " of " << mTrees.size() << ")";
-        if (mScene.has_value())
-            title << ", seed " << mScene->getTree().mTree.mSeed;
+        if (mScene != nullptr && mScene->getGrownTree() == nullptr)
+            title << ", distant trees of Fallout 3, " << getRendererName();
         else
-            title << ", can't be grown";
-        title << (mOptions.mTree.mGame == Spt::Game::Oblivion ? ", Oblivion" : ", Fallout 3") << ", "
-              << describeLod(mOptions.mFrame.mLod) << ", wind " << mOptions.mWindSpeed << ", " << getRendererName();
+        {
+            if (mScene != nullptr)
+                title << ", seed " << mScene->getGrownTree()->mTree.mSeed;
+            else
+                title << (isDistantTreeBlock(getTreePath()) ? ", can't be shown" : ", can't be grown");
+            title << (mOptions.mTree.mGame == Spt::Game::Oblivion ? ", Oblivion" : ", Fallout 3") << ", "
+                  << describeLod(mOptions.mFrame.mLod) << ", wind " << mOptions.mWindSpeed << ", " << getRendererName();
+        }
         mRenderer->setTitle(title.str());
     }
 }

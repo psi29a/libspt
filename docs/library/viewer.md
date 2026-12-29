@@ -1,6 +1,7 @@
 # The example viewer
 
-`examples/sptviewer` opens `.spt` files, grows them with libspt and draws them. It shows
+`examples/sptviewer` opens `.spt` files, grows them with libspt and draws them. It also draws
+Fallout 3's distant trees. It shows
 how an engine uses the library, and gives pictures and meshes to hold next to other
 programs. libspt itself doesn't need it, and a normal build neither builds it nor downloads
 anything for it.
@@ -23,7 +24,7 @@ With `LIBSPT_BUILD_TESTS` on, each of the three also builds the viewer's tests.
 
 ## Using it
 
-Give it one `.spt` file, or a folder. Of a folder it takes the `.spt` files directly in it,
+Give it one `.spt` or `.dtl` file, or a folder. Of a folder it takes the `.spt` and `.dtl` files directly in it,
 in the order of their names. `sptviewer --help` lists all options and keys.
 
 | Keys | What they do |
@@ -42,6 +43,19 @@ Drag with the left button to turn, and use the wheel to zoom.
 
 A file that can't be read or grown gives a message. In the window its place stays empty,
 and the arrow keys go on to the next tree.
+
+### Fallout 3's distant trees
+
+A `.dtl` file is a block of trees that Fallout 3 draws in the distance
+([distant-trees.md](distant-trees.md), *Crossed quads*). The viewer needs the worldspace's `TreeTypes.lst` in
+the same folder, as the game has it. The camera starts far enough away for the whole block, so zoom in, or
+choose a place with `--target` and `--distance`.
+
+```sh
+sptviewer --textures extracted/Data extracted/Data/meshes/landscape/lod/wasteland/trees
+```
+
+The keys and options for the seed, LOD, wind, game and tree record do nothing here, and there is no mesh to save.
 
 ### Without a window
 
@@ -85,13 +99,19 @@ case of letters. The viewer reads DXT1, DXT3, DXT5 and uncompressed RGB `.dds` f
 a file has fewer mipmaps than it could, the viewer makes the rest.
 
 - Branches use the paths of `getBranchTextures` ([games.md](games.md)).
+
 - Leaves use `--leaf-texture`. Without it the viewer tries, in `Textures\Trees\Leaves`, the
   name of the file's composite map, that of the `.spt` file, and those of the leaf maps. This is a
   guess of the viewer. The games only go by the record.
+
 - The billboard uses the path of `getBillboardTexture`, with the name of the `.spt` file as the record's model.
 
+- Distant trees use the atlas of `getDistantTreeAtlas`, with the start of the `.dtl` file's name as the worldspace.
+  The game goes by the capitals `DLC4`. The viewer takes them in any case, because extracted files often have
+  names in lower case.
+
 Without a texture the viewer draws a stand-in: brown checks for bark, a leaf shape in each
-part of the texture that a leaf card shows, and a round tree for the billboard.
+part of the texture that a leaf card shows, and a round tree for the billboard and for each type of distant tree.
 
 ## How it is made
 
@@ -99,6 +119,8 @@ part of the texture that a leaf card shows, and a round tree for the billboard.
 | -- | -- |
 | `core/loadedtree` | reads, sets up and grows a tree, as in [README.md](README.md) |
 | `core/treescene` | makes the triangles once, and every frame the vertices: LODs, wind, leaf cards, the billboard, light and fog |
+| `core/distanttreescene` | the same for a block of distant trees, which only needs light and fog every frame |
+| `core/scene.hpp` | what the viewer asks of either |
 | `core/steadywind` | moves the wind on in steps of one size |
 | `core/orbitcamera` | the camera |
 | `core/viewer` | keys, and saving without a window |
@@ -121,7 +143,10 @@ Where the games show nothing, or it isn't known, the viewer makes a choice:
   game's distant trees don't come from `.spt` trees.
 - **The billboard's size** is in the tree's record. Without `--billboard-size` the viewer takes the grown
   tree's width and height. Small trees have no billboard, as in the game.
-- **The billboard's fog** goes by the distance to the camera, where the game takes the length of a clip-space vector.
+- **The fog of billboards and distant trees** goes by the distance to the camera, where the games take the length of a
+  clip-space vector.
+- **Distant trees** are all drawn, at any distance. The game loads blocks by distance, only those of level 8, and hides
+  trees that stand in a loaded cell. The viewer also opens blocks of level 4.
 - **Fronds** are lit as `lightFrond` does, with the bark stand-in. No shipped tree has them.
 - **A branch's tangent or binormal that isn't a number**, where its radius is 0, becomes
   (1, 0, 0) or (0, 1, 0). The games don't check these two, and no shipped tree has one. The normal
@@ -162,7 +187,7 @@ The `card` and `leaf` lines follow their own `leaflod`. The values are those of 
 
 With both renderers built, `sptviewer-comparison` draws a made-up tree with each, off screen,
 and compares the pictures: near and far, from above, in wind, in fog, while two leaf LODs fade,
-with a normal map, and as a billboard, also while that fades. It is skipped when either can't draw on the computer.
+with a normal map, and as a billboard, also while that fades. A made-up block of distant trees is compared too. It is skipped when either can't draw on the computer.
 
 **The tolerance:** a pixel is different when one of its colours differs by more than 3 of
 255\. At most 0.2% of the tree's pixels may be, or 10 pixels when that is more. The tree's

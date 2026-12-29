@@ -1,0 +1,20 @@
+# libspt oracle cases
+# generator: re/libspt_re/tree_shadows.py (spt-saved-reference-flags)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+flag	before	in_savegame	after
+deleted	0	0	0
+deleted	0	1	1
+deleted	1	0	0
+deleted	1	1	1
+disabled	0	0	0
+disabled	0	1	1
+disabled	1	0	0
+disabled	1	1	1
+visible when distant	0	0	0
+visible when distant	0	1	0
+visible when distant	1	0	1
+visible when distant	1	1	1
+model is stand-in	0	0	0
+model is stand-in	0	1	0
+model is stand-in	1	0	1
+model is stand-in	1	1	1

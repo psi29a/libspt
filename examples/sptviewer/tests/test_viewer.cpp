@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "files.hpp"
+#include "madeupblock.hpp"
 #include "madeupfile.hpp"
 #include "options.hpp"
 #include "renderer.hpp"
-#include "require.hpp"
+#include "scene.hpp"
 #include "temporaryfolder.hpp"
-#include "treescene.hpp"
 #include "viewer.hpp"
 
 #include <spt/game.hpp>
@@ -30,7 +30,7 @@ namespace
 {
     std::int32_t seedOf(const SptViewer::Viewer& viewer)
     {
-        return SptTest::require(viewer.getScene()).getTree().mTree.mSeed;
+        return viewer.getScene()->getGrownTree()->mTree.mSeed;
     }
 
     struct Record
@@ -178,9 +178,9 @@ namespace
     TEST_F(ViewerTest, StepsThroughTreesAlsoPastBrokenOnes)
     {
         SptViewer::Viewer viewer(mOptions, mRenderers, mMessages);
-        ASSERT_TRUE(viewer.getScene().has_value());
+        ASSERT_NE(viewer.getScene(), nullptr);
         EXPECT_TRUE(press(viewer, SptViewer::Key::Right));
-        EXPECT_FALSE(viewer.getScene().has_value());
+        EXPECT_EQ(viewer.getScene(), nullptr);
         EXPECT_NE(mRecord.mTitle.find("can't be grown"), std::string::npos);
         EXPECT_TRUE(mRecord.mFrames.back().mParts.empty());
         EXPECT_TRUE(press(viewer, SptViewer::Key::Right));
@@ -263,6 +263,25 @@ namespace
         EXPECT_TRUE(std::holds_alternative<SptViewer::LodByDistance>(viewer.getOptions().mFrame.mLod));
         EXPECT_FALSE(press(viewer, 'q'));
         EXPECT_FALSE(press(viewer, SptViewer::Key::Escape));
+    }
+
+    TEST_F(ViewerTest, ShowsBlocksOfDistantTreesBetweenTheOthers)
+    {
+        SptViewerTest::writeMadeUpBlock(mFolder.getPath(), "d.level8.x0.y0.dtl");
+        mOptions.mTextures = mFolder.getPath();
+        SptViewer::Viewer viewer(mOptions, mRenderers, mMessages);
+        const std::int32_t fileSeed = seedOf(viewer);
+        press(viewer, SptViewer::Key::Left);
+        ASSERT_EQ(viewer.getTreePath().filename(), "d.level8.x0.y0.dtl");
+        ASSERT_NE(viewer.getScene(), nullptr) << mMessages.str();
+        EXPECT_EQ(viewer.getScene()->getGrownTree(), nullptr);
+        EXPECT_NE(mRecord.mTitle.find("distant trees"), std::string::npos);
+        press(viewer, SptViewer::Key::Up);
+        press(viewer, SptViewer::Key::PageDown);
+        press(viewer, 'm');
+        EXPECT_NE(mMessages.str().find("only a grown tree"), std::string::npos);
+        press(viewer, SptViewer::Key::Right);
+        EXPECT_EQ(seedOf(viewer), fileSeed);
     }
 
     TEST_F(ViewerTest, RefusesAnUnknownRenderer)
