@@ -317,7 +317,7 @@ namespace SptViewer
             option->mApply(options, Value(argument, arguments[i]));
         }
         if (options.mInput.empty())
-            throw OptionError("give a .spt or .dtl file, or a folder with them");
+            throw OptionError("give a .spt, .dtl or .btt file, or a folder with them");
         if (const std::optional<Spt::Fog>& fog = options.mFrame.mLight.mFog;
             fog.has_value() && fog->mRange.mStart >= fog->mRange.mEnd)
             throw OptionError("--fog-colour and --fog-power need --fog too");
@@ -326,11 +326,12 @@ namespace SptViewer
 
     std::string_view getHelp()
     {
-        return R"(sptviewer [options] <.spt or .dtl file, or folder with them>
+        return R"(sptviewer [options] <.spt, .dtl or .btt file, or folder with them>
 
 Without --picture and --mesh it opens a window. A .dtl file is a block of Fallout 3's distant
-trees and needs its TreeTypes.lst next to it. The options under Tree, --lod, --lod-level, --wind
-and --time do nothing to it, except --textures.
+trees and needs its TreeTypes.lst next to it. A .btt file is the same for Skyrim and needs its
+worldspace's .lst. The options under Tree, --lod, --lod-level, --wind and --time do nothing to
+either, except --textures.
 
 Tree:
   --game oblivion|fallout3    whose rules to grow and move the tree by (oblivion)

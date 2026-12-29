@@ -53,7 +53,7 @@ namespace SptViewer
             std::optional<TextureFolder> folder;
             if (options.mTextures.has_value())
                 folder.emplace(*options.mTextures);
-            if (isDistantTreeBlock(path))
+            if (getDistantTreeGame(path).has_value())
                 return loadDistantTreeBlock(path, folder);
             const TextureChoice textures{
                 .mFolder = std::move(folder), .mLeafIcon = options.mLeafIcon, .mTreeName = path.stem().string()
@@ -446,14 +446,16 @@ namespace SptViewer
     {
         std::ostringstream title;
         title << getTreePath().filename().string() << " (" << mTreeNumber + 1 << " of " << mTrees.size() << ")";
-        if (mScene != nullptr && mScene->getGrownTree() == nullptr)
-            title << ", distant trees of Fallout 3, " << getRendererName();
+        const std::optional<DistantTreeGame> game = getDistantTreeGame(getTreePath());
+        if (game.has_value())
+            title << ", distant trees of " << (game == DistantTreeGame::Skyrim ? "Skyrim" : "Fallout 3")
+                  << (mScene == nullptr ? ", can't be shown, " : ", ") << getRendererName();
         else
         {
             if (mScene != nullptr)
                 title << ", seed " << mScene->getGrownTree()->mTree.mSeed;
             else
-                title << (isDistantTreeBlock(getTreePath()) ? ", can't be shown" : ", can't be grown");
+                title << ", can't be grown";
             title << (mOptions.mTree.mGame == Spt::Game::Oblivion ? ", Oblivion" : ", Fallout 3") << ", "
                   << describeLod(mOptions.mFrame.mLod) << ", wind " << mOptions.mWindSpeed << ", " << getRendererName();
         }

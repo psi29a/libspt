@@ -17,7 +17,7 @@ show trees as these games do, and leave it out otherwise. The facts are from
 | `spt/games/sunlight.hpp` | `SunLight`, for both kinds of distant trees |
 | `spt/games/physicsshapes.hpp` | the physics shapes the games make from a file's collision objects |
 | `spt/games/distanttrees.hpp` | the `.lst`, `.DTL` and `.btt` files, and crossed quads: [distant-trees.md](distant-trees.md) |
-| `spt/games/skyrimdistanttrees.hpp` | the light and fog of Skyrim's distant trees: [distant-trees.md](distant-trees.md) |
+| `spt/games/skyrimdistanttrees.hpp` | the atlas, loaded blocks, light and fog of Skyrim's distant trees: [distant-trees.md](distant-trees.md) |
 | `spt/games/skyrimleafsway.hpp` | how the leaves of Skyrim's near trees sway: [lighting.md](lighting.md) |
 | `spt/games/distantbillboards.hpp` | the `.lod` files, and billboards: [distant-trees.md](distant-trees.md) |
 

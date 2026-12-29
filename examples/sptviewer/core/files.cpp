@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <fstream>
 #include <ios>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <string_view>
@@ -28,9 +29,13 @@ namespace SptViewer
         }
     }
 
-    bool isDistantTreeBlock(const std::filesystem::path& path)
+    std::optional<DistantTreeGame> getDistantTreeGame(const std::filesystem::path& path)
     {
-        return hasExtension(path, ".dtl");
+        if (hasExtension(path, ".dtl"))
+            return DistantTreeGame::Fallout3;
+        if (hasExtension(path, ".btt"))
+            return DistantTreeGame::Skyrim;
+        return std::nullopt;
     }
 
     std::vector<std::byte> readFile(const std::filesystem::path& path)
@@ -76,13 +81,14 @@ namespace SptViewer
         std::vector<std::filesystem::path> trees;
         std::filesystem::directory_iterator entries(fileOrFolder, error);
         for (; !error && entries != std::filesystem::directory_iterator(); entries.increment(error))
-            if (std::error_code ignored; (hasExtension(entries->path(), ".spt") || isDistantTreeBlock(entries->path()))
+            if (std::error_code ignored;
+                (hasExtension(entries->path(), ".spt") || getDistantTreeGame(entries->path()).has_value())
                 && !entries->is_directory(ignored))
                 trees.push_back(entries->path());
         if (error)
             throw std::runtime_error("can't list " + fileOrFolder.string() + ": " + error.message());
         if (trees.empty())
-            throw std::runtime_error("there are no .spt or .dtl files in " + fileOrFolder.string());
+            throw std::runtime_error("there are no .spt, .dtl or .btt files in " + fileOrFolder.string());
         std::ranges::sort(trees);
         return trees;
     }

@@ -57,6 +57,16 @@ namespace Spt
     CrossedQuads makeCrossedQuads(const DistantTreeType& type);
     CrossedQuads placeDistantTree(const CrossedQuads& quads, const DistantTree& tree);
 
+    // Fallout 3 and the 2011 edition of Skyrim
+    inline constexpr std::uint8_t sCrossedQuadsKeepAlphaAbove = 128;
+
+    struct DistantTreeBlock
+    {
+        std::int32_t mLevel = 8; // the cells along each side: Fallout 3 loads blocks of 8, Skyrim of 4
+        std::int32_t mCellX = 0;
+        std::int32_t mCellY = 0;
+    };
+
     // From here on Fallout 3 only; skyrimdistanttrees.hpp has what Skyrim does instead
 
     Vector3 lightCrossedQuads(const SunLight& sun);
@@ -67,16 +77,7 @@ namespace Spt
 
     inline constexpr std::int32_t sLoadedDistantTreeBlockLevel = 8;
 
-    struct DistantTreeBlock
-    {
-        std::int32_t mLevel = sLoadedDistantTreeBlockLevel;
-        std::int32_t mCellX = 0;
-        std::int32_t mCellY = 0;
-    };
-
     bool isDistantTreeBlockLoaded(const DistantTreeBlock& block, const Vector2& viewer, float loadDistance);
-
-    inline constexpr std::uint8_t sCrossedQuadsKeepAlphaAbove = 128;
 
     float getDistantTreeFogAmount(float distance, float fogStart, float fogEnd, float fogPower);
 

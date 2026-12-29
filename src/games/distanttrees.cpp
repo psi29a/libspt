@@ -9,6 +9,7 @@
 
 #include "../arithmetic.hpp"
 #include "../bytereader.hpp"
+#include "blockdistance.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -146,16 +147,19 @@ namespace Spt
 
     bool isDistantTreeBlockLoaded(const DistantTreeBlock& block, const Vector2& viewer, float loadDistance)
     {
-        if (block.mLevel != sLoadedDistantTreeBlockLevel)
-            return false;
+        return block.mLevel == sLoadedDistantTreeBlockLevel
+            && getDistanceToBlock(block, viewer) < static_cast<double>(loadDistance);
+    }
+
+    double getDistanceToBlock(const DistantTreeBlock& block, const Vector2& viewer)
+    {
         const auto distanceOutside = [&](float position, std::int32_t cell) {
             constexpr double cellSize = 4096;
             const double nearSide = cell * cellSize;
             const double farSide = nearSide + block.mLevel * cellSize;
             return std::max({ nearSide - static_cast<double>(position), static_cast<double>(position) - farSide, 0.0 });
         };
-        return std::hypot(distanceOutside(viewer.mX, block.mCellX), distanceOutside(viewer.mY, block.mCellY))
-            < static_cast<double>(loadDistance);
+        return std::hypot(distanceOutside(viewer.mX, block.mCellX), distanceOutside(viewer.mY, block.mCellY));
     }
 
     float getDistantTreeFogAmount(float distance, float fogStart, float fogEnd, float fogPower)

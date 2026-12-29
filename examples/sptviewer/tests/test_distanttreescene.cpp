@@ -82,10 +82,12 @@ namespace
     TEST(DistantTreeScene, RefusesABlockWithNothingToDraw)
     {
         std::vector<Spt::DistantTreeGroup> groups = SptViewerTest::makeMadeUpGroups();
-        EXPECT_THROW(DistantTreeScene({}, groups, "madeup", std::nullopt), std::runtime_error);
+        EXPECT_THROW(DistantTreeScene({}, groups, SptViewer::DistantTreeGame::Fallout3, "madeup", std::nullopt),
+            std::runtime_error);
         groups.front().mTrees.front().mPosition.mX = std::numeric_limits<float>::quiet_NaN();
-        EXPECT_THROW(
-            DistantTreeScene(SptViewerTest::makeMadeUpTypes(), groups, "madeup", std::nullopt), std::runtime_error);
+        EXPECT_THROW(DistantTreeScene(SptViewerTest::makeMadeUpTypes(), groups, SptViewer::DistantTreeGame::Fallout3,
+                         "madeup", std::nullopt),
+            std::runtime_error);
     }
 
     TEST(DistantTreeScene, DrawsAStandInForEachTypeOfTheAtlas)
@@ -100,6 +102,27 @@ namespace
         EXPECT_EQ(alphaAt(0.25f, 0.4f), 255);
         EXPECT_EQ(alphaAt(0.75f, 0.4f), 255);
         EXPECT_EQ(alphaAt(0.5f, 0.4f), 0);
+    }
+
+    TEST(DistantTreeScene, LightsSkyrimsTreesWithoutALimit)
+    {
+        SptViewer::FrameSettings settings;
+        settings.mLight.mSunColour.mX = 2;
+        settings.mLight.mFog = { .mRange = { .mStart = 1000, .mEnd = 9000 }, .mPower = 2, .mColour = {} };
+        const auto verticesIn = [&](SptViewer::DistantTreeGame game) {
+            return drawFrom(*SptViewerTest::makeMadeUpScene(game), settings).mParts.front().mVertices;
+        };
+        const std::vector<Vertex> skyrim = verticesIn(SptViewer::DistantTreeGame::Skyrim);
+        const std::vector<Vertex> fallout3 = verticesIn(SptViewer::DistantTreeGame::Fallout3);
+        ASSERT_EQ(skyrim.size(), fallout3.size());
+        const SptViewer::SceneLight& light = settings.mLight;
+        for (std::size_t i = 0; i < skyrim.size(); ++i)
+        {
+            EXPECT_EQ(fallout3[i].mLight.mX, 1);
+            EXPECT_NEAR(skyrim[i].mLight.mX, light.mAmbientColour.mX + 2 * light.mUnitVectorToSun.mZ, 1e-6f);
+            EXPECT_GT(skyrim[i].mFogAmount, 0);
+            EXPECT_NEAR(skyrim[i].mFogAmount, fallout3[i].mFogAmount, 1e-6f);
+        }
     }
 
     TEST(LoadDistantTreeBlock, NeedsTheListOfTypesNextToIt)
@@ -129,5 +152,21 @@ namespace
         };
         EXPECT_EQ(widthOfAtlas("dlc4madeup.level8.x0.y0.dtl"), 4u);
         EXPECT_GT(widthOfAtlas("madeup.level8.x0.y0.dtl"), 4u);
+    }
+
+    TEST(LoadDistantTreeBlock, TakesTheListAndAtlasOfSkyrimsWorldspace)
+    {
+        const SptViewerTest::TemporaryFolder folder;
+        const std::filesystem::path textures = folder.getPath() / "textures" / "terrain" / "madeup" / "trees";
+        std::filesystem::create_directories(textures);
+        SptTest::SptWriter dds = SptViewerTest::startDds({ .mCompression = "DXT5" });
+        SptViewer::writeFile(textures / "madeuptreelod.dds", dds.number(0).number(0).number(0).number(0).data());
+        const std::filesystem::path block = folder.getPath() / "MadeUp.4.0.-4.btt";
+        SptViewerTest::writeMadeUpBlock(folder.getPath(), block.filename().string(), "madeup.lst");
+        const std::unique_ptr<DistantTreeScene> scene
+            = SptViewer::loadDistantTreeBlock(block, SptViewer::TextureFolder(folder.getPath()));
+        EXPECT_EQ(scene->getModel().mParts.front().mMaterial.mColour->front().mWidth, 4u);
+        std::filesystem::rename(folder.getPath() / "madeup.lst", folder.getPath() / "TreeTypes.lst");
+        EXPECT_THROW(SptViewer::loadDistantTreeBlock(block, std::nullopt), std::runtime_error);
     }
 }
