@@ -26,6 +26,7 @@ add_executable(
     shippedfiles.cpp
     test_billboards.cpp
     test_boundary.cpp
+    test_canopyshadow.cpp
     test_curvetable.cpp
     test_distantbillboards.cpp
     test_distanttrees.cpp
