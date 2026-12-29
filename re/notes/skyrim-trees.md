@@ -101,3 +101,32 @@ the alpha reference decides what shows. Load any save outdoors in Tamriel, then
    Special Edition's depth shader can do that).
 
 The atlas tool takes either edition's Data folder.
+
+## The grown trees, seen in the game
+
+Done in the 2011 edition on 2026-12-29, with the same invisible session.
+
+- **The world** is a plugin of its own: one worldspace of flat land, one weather with one
+  sky colour and a chosen wind byte, and copies of the TREE records of aspen 6a9e6 and
+  pine 1306d. Leave out the copies' MODT: with it the game hangs at the logo. `coc` to its cell.
+
+- **Which copy.** Loose copies of the meshes, with `bInvalidateOlderFiles=1`: the inner
+  switch's (or the only) copy without a skin is scaled by 0.5, the outer one's by 0.25. The
+  height in the picture times the distance then says which copy it is. The aspen's crown
+  came to 1,094 to 1,125 units when skinned and to 244 to 263 otherwise, at 16 places.
+
+- **Sway.** Four trees side by side, 1,748 units away, filmed at 30 frames per second for 12 to
+  32 seconds, `fTreesMidLODSwitchDist=9999999`. The rates are the peaks of the pixels' summed power
+  spectra. The same tree looks different from each of the four places, so values were
+  only compared at the same place. Change per frame, of 255:
+
+  | Values | Places 1 to 4 |
+  | -- | -- |
+  | *B* 5, nothing else | 2.35, 1.27, 1.27, 2.05 |
+  | *B* 5, trunk flexibility 5 | 2.25, 1.30, 1.25, 2.05 |
+  | *B* 5 with: usual values 2 to 8; ten times the amplitudes; four times the frequencies; trunk flexibility 20 and amplitude 1 | 2.31, 1.29, 1.27, 2.07 |
+  | *B* 1, 2.5, 5, 10 | 0.11, 0.41, 1.36, 6.45 |
+  | the last again, wind 200 instead of 100 | 0.11, 0.42, 1.27, 6.35 |
+
+- Not measured: whether the frame rate matters, the pine's branches value by value, and
+  the leaves' damping with distance.

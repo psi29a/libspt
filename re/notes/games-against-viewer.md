@@ -26,13 +26,13 @@ Only the program and its `--help` were used. Pictures and scripts stay local.
 | Game | File, seed | Overlap of the outlines |
 | -- | -- | -- |
 | Oblivion | shrubboxwood, 171677 | 0.96 |
-| | treedogwoodsu, 108967 | 0.93 |
-| | treesilverbirchforestsu, 234342 | 0.97 |
-| | treewhitepineforest, 648537 | 0.96 |
+|  | treedogwoodsu, 108967 | 0.93 |
+|  | treesilverbirchforestsu, 234342 | 0.97 |
+|  | treewhitepineforest, 648537 | 0.96 |
 | Fallout 3 | euonymusbush01, 301409 | 0.95 |
-| | whiteoak01, 363767 (its record's second) | 0.96 |
-| | pine01, 301409 | 0.97 |
-| | wastelandshrub01, 171677 | 0.94 |
+|  | whiteoak01, 363767 (its record's second) | 0.96 |
+|  | pine01, 301409 | 0.97 |
+|  | wastelandshrub01, 171677 | 0.94 |
 
 Overlap is the pixels both cover, divided by those either covers. What differs is
 single pixels at the edges of leaves: no branch or group of leaves is missing, added or
