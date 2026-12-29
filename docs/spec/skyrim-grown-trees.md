@@ -54,7 +54,6 @@ CNAM is 12 floats. The names are from [docs: xEdit]; the values are [file].
 | -- | -- | -- |
 | 0, 1 | trunk flexibility *T*, branch flexibility *B* | 1, 1 |
 | 2 | trunk amplitude | 0.04 |
-| 3 | How precisely the leaves' rate was measured; `uiMaxSkinnedTreesToRender` isn't a hard limit |  |
 | 3, 4, 5 | front, back and side amplitude | 0.03, 0.04, 0.034 |
 | 6, 7, 8 | front, back and side frequency | 0.5, 0.5, 0.4 |
 | 9 | leaf flexibility | 1, in every record |
