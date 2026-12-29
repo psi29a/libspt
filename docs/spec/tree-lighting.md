@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 3 |
+| Specification version | 4 |
 | Games | Oblivion, Shivering Isles, Fallout 3; the shaders of New Vegas |
 
 What Oblivion and Fallout 3 compute for each pixel of a grown tree's branches
@@ -18,6 +18,7 @@ grows trees needs none of this; an engine that wants the games' look does.
 | 1 | First version |
 | 2 | Fallout 3's fade of highlights with distance, and what it drops of a fading branch |
 | 3 | Neither game alpha-tests branches; which normal map formats count as having an alpha channel; what a NaN normal, tangent or binormal becomes |
+| 4 | What the canopy shadow is, with a document on shadows for each game; the flag that also turns highlights on |
 
 ## Sources
 
@@ -173,7 +174,7 @@ the camera at *E*: [oracle: spt-branch-pixels] [oracle: spt-fo3-branch-pixels]
 3. *H* = unit(*L* + unit(*E* − *P*)); *h* = unit(*T* · *H*, *B* · *H*, *N₀* · *H*).
 4. Attenuation *a* = max(1 − |*Q* − *P*|² / radius², 0) for a point light, 1
    for the sun.
-5. Shadow *s* = 1 + mask · (shadow map.rgb − 1) for the sun when shadows are
+5. Shadow *s* = 1 + mask · (canopy texture.rgb − 1) for the sun when shadows are
    drawn, else 1.
 6. Diffuse = colour · clamp(*d*) · *a* · *s*. In packages 2 to 9, colour ·
    clamp(*d*) is limited to 1 before the other two factors.
@@ -327,6 +328,9 @@ with every light in its sums.
   and alpha (A8R8G8B8, A8B8G8R8, A1R5G5B5, A4R4G4B4). **DXT1 doesn't count**, also
   when it has transparent texels, and neither do DXT2 and DXT4.
   [oracle: spt-highlight-formats] [oracle: spt-fo3-highlight-formats]
+  Environment mapping would turn highlights on with any normal map, but nothing found in
+  either game gives it to a tree. [oracle: spt-environment-map-flag]
+  [oracle: spt-fo3-highlight-flags] [hypothesis]
 - So most shipped bark in Oblivion has no highlights: DXT1 is the format of 39 of the 46
   normal maps for bark in Oblivion with Shivering Isles, and of 4 of the 8 in
   Fallout 3. [game]
@@ -334,7 +338,10 @@ with every light in its sums.
   the object, less its radius, goes from `fSpecularLOD1:Display` (500) to
   `fSpecularLOD2:Display` (800). It multiplies the light colour of the separate
   specular passes. [decompiled] [game]
-- The sun's shadow on a tree is the game's canopy shadow map. Shaders with
+- The sun's shadow on a tree is a repeating picture of leaf shade, shown only in
+  patches around trees. [tree-shadows.md](tree-shadows.md) and
+  [fo3-tree-shadows.md](fo3-tree-shadows.md) say where the patches are and how both are
+  read. Shaders with
   shadow run only when there is one and the package isn't 1. [decompiled]
 - Branches are neither blended nor alpha-tested, in either game. The LOD's
   alpha-test value (spt-in-play.md, *LOD in play*) only hides a branch part when it
@@ -436,8 +443,6 @@ shows what it should look like, so this is a choice, not a fact. [hypothesis]
 
 ## Open questions
 
-- How the canopy shadow map and its mask are drawn, and the pass that puts other
-  objects' shadows on a tree. Both are general rendering, not tree code.
 - Package 1, for shader model 1 cards.
 - Which package New Vegas chooses. Its shaders are Fallout 3's, but its
   executable is encrypted and wasn't read.

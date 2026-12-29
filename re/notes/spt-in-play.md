@@ -215,9 +215,9 @@ coordinates (1, 1), (1, 0), (0, 0), (0, 1). Texture `0x004b9c40`:
 (Oblivion's MODL paths start with '', e.g. `\Dbush16.spt`).
 
 Canopy shadow: `Data\Textures\Trees\CanopyShadow.dds` loaded by
-`0x0055fdf0` / `0x00560110` for the land and grass (iCanopyShadowScale
-`0x00b12630` 512, fCanopyShadowGrassMult `0x00b12638` 1.0, copied each frame
-in `0x0055fa50`); not tree geometry.
+`0x0055fdf0` / `0x00560110` for the land, grass and branches
+(iCanopyShadowScale `0x00b12630` 512, fCanopyShadowGrassMult `0x00b12638` 1.0,
+copied each frame in `0x0055fa50`): `tree-shadows.md`.
 
 Per-frame LOD (`0x00560220`, BSTreeModel slot 1): SetCamera from the node
 (+0x88…), ComputeLodLevel (`0x0078bfb0`) then GetLodLevel unless
@@ -225,9 +225,10 @@ bForceFullLOD (`0x00b125f0`, copied to the tree manager +0x23 at
 `0x0055e8a8`), which sets LOD 1.0 (`0x0078c110`); then GetLodValues
 (`0x00787dc0`) for per-LOD alphas (vtable 0xd0, 0xd4 of the node).
 
-CNAM[5] (int, getter slot 0x15c): many records hold 0xcdcdcdcd there
-(uninitialised in the editor); its one virtual call through slot 0x15c
-(`0x005ed845`) is on another class's object. No tree use found.
+CNAM[5] (int, getter `0x004b9f30`, slot 0x15c): the canopy shadow's radius in
+Oblivion, called in `0x00441ef0` (`tree-shadows.md`). Many records hold 0xcdcdcdcd there
+(uninitialised in the editor). The call through slot 0x15c at `0x005ed845` is on
+another class's object. An earlier version of this note missed the first one.
 
 ## Collision in practice
 

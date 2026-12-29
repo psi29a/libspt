@@ -1,0 +1,10 @@
+# libspt oracle cases
+# generator: re/libspt_re/tree_shadows.py (spt-environment-map-flag)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+texturing	apply_mode	environment_mapped
+a tree's own texturing	modulate	0
+replace	replace	0
+decal	decal	0
+modulate	modulate	0
+highlight	highlight	1
+highlight 2	highlight 2	0

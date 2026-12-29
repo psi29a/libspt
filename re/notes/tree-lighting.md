@@ -89,7 +89,7 @@ Oracle code for all of this: `re/libspt_re/tree_parts.py`.
   `0x00563de0` / `0x006d04f0`, the tree's own billboard `0x00563e30` / `0x006d0450`.
 - Highlights are bit 0 of the lighting property's flags (+0x1c / F3 +0x20), set in
   `0x007d8160` / F3 `0x00b83390` when the normal map's pixel format is number 1, 5
-  or 6 (also with flag 0x80, not studied: no tree sets it that we know of). From
+  or 6 (also with flag 0x80, environment mapping: tree-shadows.md and fo3-tree-shadows.md). From
   Direct3D's format: `0x0076c3b0` / F3 `0x00d57830`.
 - NaN normals: `0x005616f0` / F3 `0x006cca30`, `_isnan` on each number, replaced with the
   constant at `0x00b258e8` / F3 `0x01200ac0`. Tangents and binormals are copied in
