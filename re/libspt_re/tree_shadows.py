@@ -25,6 +25,7 @@ from libspt_re.exe import GameExe
 from libspt_re.oracle import write_cases
 from libspt_re.pixel_shaders import named_registers
 from libspt_re.tree_shaders import Bindings, GameShaders, Rows
+from libspt_re.wind_driver import X87_CONTROL
 
 OBJECT_SIZE = 0x400
 
@@ -39,7 +40,7 @@ STAMPED_TREES = (  # width, height, sixth value, scale
     *((200.0, 600.0, 300, 1.0), (500.0, 200.0, 300, 1.0), (200.0, 200.0, 300, 1.0), (-500.0, 600.0, 300, 1.0)),
     *((200.00002, 200.00002, 300, 1.0), (200.00002, 200.00002, 300, 0.1)),
     *((500.0, 600.0, value, 1.0) for value in (0, 1, 112, 250, 1024, 1025, UNINITIALISED)),
-    *((500.0, 600.0, 112, 1.5), (500.0, 600.0, 700, 1.4999), (500.0, 600.0, 1000, 1.03)),
+    *((500.0, 600.0, 112, 1.5), (500.0, 600.0, 700, 1.4999), (500.0, 600.0, 1000, 1.03), (500.0, 600.0, 800, 1.28)),
 )
 
 
@@ -61,7 +62,8 @@ def radii(exe: GameExe) -> Rows:
     emu.replace_function(DYNAMIC_CAST, lambda _e: (record, 0))
     emu.replace_function(STAMP, lambda e: (stamped.append(e.stack_arg(3)) or 0, STAMP_ARGUMENTS))
     rows: Rows = []
-    for width, height, value, scale in STAMPED_TREES:
+    for (x87_bits, control), (width, height, value, scale) in itertools.product(X87_CONTROL.items(), STAMPED_TREES):
+        emu.fpu_control = control
         emu.w32(record + RECORD_SIXTH_VALUE, value)
         emu.wf32(record + RECORD_WIDTH, width)
         emu.wf32(record + RECORD_HEIGHT, height)
@@ -76,11 +78,11 @@ def radii(exe: GameExe) -> Rows:
         stamped.clear()
         emu.call(tree_parts.ATTACH_REFERENCE, reference, cell, shown, 0, ecx=machine.zeroed(0x100))
         *sizes, single_scale = struct.unpack("<3f", struct.pack("<3f", width, height, scale))
-        rows.append([*sizes, value, single_scale, len(stamped), stamped[0] if stamped else ""])
+        rows.append([x87_bits, *sizes, value, single_scale, len(stamped), stamped[0] if stamped else ""])
     return rows
 
 
-RADIUS_COLUMNS = ["width", "height", "sixth_value", "scale", "stamps", "radius"]
+RADIUS_COLUMNS = ["x87_bits", "width", "height", "sixth_value", "scale", "stamps", "radius"]
 
 LOAD_PATTERN, FIND_MASK, MAKE_MASK = 0x0055FDF0, 0x0041F9F0, 0x004CE460
 FIND_LAND, PLACE_ON_LAND, FIND_CELL, C_RANDOM = 0x004CE3C0, 0x004C3030, 0x00447740, 0x009859DD

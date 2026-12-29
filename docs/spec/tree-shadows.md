@@ -31,7 +31,9 @@ Tags as in [README.md](README.md). In this document:
   marked [hypothesis].
 - **[oracle: spt-canopy-radius]**: the game putting a tree in place, by the
   record's sizes and sixth value and the reference's scale. `radius` is what it
-  asks for, as an unsigned number, before the limits of step 2 below.
+  asks for, as an unsigned number, before the limits of step 2 below. `x87_bits`
+  is the precision of the thread it runs on (spt-growth.md, *The x87's precision
+  in the games*).
 - **[oracle: spt-canopy-stamps]**: every texel that isn't 0 after one or two trees
   have marked the mask of a cell, with the C library's random number held at
   `random_number`. `cell_x` and `cell_y` count from the tree's own cell.
@@ -79,7 +81,9 @@ the field Fallout 3 has for it. [game]
    200 do. Exactly 200 isn't enough. [oracle: spt-canopy-radius] In
    `Oblivion.esm` that is 129 of 142 tree records; the others are shrubs. [game]
 2. The radius is the record's **sixth CNAM value**, an integer in units, times
-   the reference's scale, cut to an integer. [oracle: spt-canopy-radius] When it
+   the reference's single-precision scale, cut to an integer. At 24 bits, the main thread's
+   precision, the product is rounded to single precision before the cut; at 53 bits it
+   isn't. So 800 · 1.28 gives 1024 or 1023. [oracle: spt-canopy-radius] When it
    is 0, negative or above 1024 it becomes 300. [oracle: spt-canopy-stamps] Nineteen
    of the 129 records rely on that: nine hold 0 and the others a number that is too
    large or was never set. [game]
@@ -208,7 +212,7 @@ for every object and isn't described here.
 | Case | Expected | Source |
 | -- | -- | -- |
 | Widths and heights of 200 and the next float up | no mark; a mark only when both are above 200 | [oracle: spt-canopy-radius] |
-| Sixth value 300 with scales 0.5, 1.33 and 2; 1000 with 1.03 | radius 150, 399, 600; 1029, taken as 300 | [oracle: spt-canopy-radius] |
+| Sixth value 300 with scales 0.5, 1.33 and 2; 1000 with 1.03 | radius 150, 399, 600; 1030 at 24 bits and 1029 at 53, both taken as 300 | [oracle: spt-canopy-radius] |
 | A radius of 0, below 0 and of 1025 | the marks of radius 300 | [oracle: spt-canopy-stamps] |
 | A radius of 63 | no mark | [oracle: spt-canopy-stamps] |
 | A tree exactly on a texel, radius 300 | marks from 4 texels west to 3 east, 255 in the middle | [oracle: spt-canopy-stamps] |
@@ -225,6 +229,8 @@ for every object and isn't described here.
 
 ## Open questions
 
+- Which thread puts a tree in place, and so which of the two roundings of the radius
+  applies in play.
 - Whether the patches of trees that load late are missing until the loaded square
   moves. The code says so, but the whole loading of a square wasn't run and
   nobody looked in the game. [hypothesis]

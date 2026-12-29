@@ -91,7 +91,10 @@ A tree reference is stamped when it is attached to its cell, if the billboard wi
 **and** height in its TREE record (BNAM) are both above 200. The shadow's
 radius is the sixth value of CNAM, an integer: [oracle: spt-fo3-canopy-trees]
 
-radius = trunc(CNAM's sixth value · the reference's scale)
+radius = trunc(rounded(CNAM's sixth value · the reference's scale))
+
+The scale is single precision, and rounded() is to single precision too: 800 · 1.28 gives 1024,
+not 1023, which is one texel more.
 
 A radius of 0 or above 1024 becomes 300. [oracle: spt-fo3-canopy-mask]
 
@@ -197,7 +200,7 @@ A branch gets it when all of these hold: [oracle: spt-fo3-shadow-passes]
 
 - it is outdoors, the canopy texture is loaded, and a loaded cell has a mask;
 - the shader package isn't 1;
-- `iCanopyShadowScale` isn't 0;
+- `iCanopyShadowScale`, cut to an integer, isn't 0;
 - the object's shader flag "non-projective shadows" is off. The game's code turns it on
   only for objects made while the player's own body is loaded, so not
   for trees. [decompiled] [hypothesis]
@@ -260,7 +263,9 @@ radius, and *t* the vertex in the light's projection:
 tree-lighting.md says a branch has highlights when its normal map has an alpha
 channel or a shader flag is set. That flag is "environment mapping". Of the
 32 flags it is the only one that brings highlights with a DXT1 normal map, and a new
-branch doesn't have it. [oracle: spt-fo3-highlight-flags]
+branch doesn't have it. With the flag "eye environment mapping" the game leaves highlights as
+they were, off in that oracle, whatever the normal map; a new branch doesn't have that one
+either. [oracle: spt-fo3-highlight-flags]
 
 It comes from the shader flags stored in a model file, or from the
 game's conversion of an ordinary material for other objects. A tree's branches are
@@ -274,6 +279,7 @@ made in neither way, and nothing found in the code sets it on one afterwards.
 | BNAM 200 on one side; just above 200 on both | no mark; a mark | [oracle: spt-fo3-canopy-trees] |
 | Scale 0.53, 1.28 and 2.5 | radius cut to an integer | [oracle: spt-fo3-canopy-trees] |
 | Radius 0, 1024 and above | 300, 1024, 300 | [oracle: spt-fo3-canopy-mask] |
+| 800 with scale 1.28 | radius 1024 | [oracle: spt-fo3-canopy-trees] |
 | Radius below 64 | no texel | [oracle: spt-fo3-canopy-mask] |
 | Radius 192 at *x* or *y* = 180, and at 192 | nothing; a full disc | [oracle: spt-fo3-canopy-mask] |
 | Two trees whose discs overlap | 255 where they do | [oracle: spt-fo3-canopy-mask] |
@@ -285,7 +291,7 @@ made in neither way, and nothing found in the code sets it on one afterwards.
 | Grass with several strengths | within 1e-6 | [oracle: spt-fo3-canopy-grass] |
 | Each condition for each shadow switched on its own, on branches and leaves | the passes above | [oracle: spt-fo3-shadow-passes] |
 | An actor's shadow: near, far, both biases, one read in shadow and both | within 1e-5 | [oracle: spt-fo3-actor-shadow-pixels] |
-| Each shader flag alone | only one brings highlights | [oracle: spt-fo3-highlight-flags] |
+| Each shader flag alone | one brings highlights with DXT1, one prevents them with DXT5 | [oracle: spt-fo3-highlight-flags] |
 
 ## Open questions
 

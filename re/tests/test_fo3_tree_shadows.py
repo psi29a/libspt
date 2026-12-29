@@ -18,6 +18,7 @@ RGB = ("r", "g", "b")
 
 def _cases(name: str) -> list[dict[str, str]]:
     _, columns, rows = read_cases(ORACLES / f"spt-fo3-{name}.tsv")
+    assert rows, name
     return [dict(zip(columns, row, strict=True)) for row in rows]
 
 
@@ -193,10 +194,13 @@ def test_only_actors_cast_projected_shadows() -> None:
     assert [case["casts_projected_shadow"] for case in _cases("shadow-casters")] == ["0", "1"]
 
 
+ENVIRONMENT_MAPPING, EYE_ENVIRONMENT_MAPPING = "7", "17"
+
+
 def test_one_flag_turns_highlights_on_and_no_new_branch_has_it() -> None:
     for case in _cases("highlight-flags"):
         assert case["set_on_a_new_branch"] == "0"
         if case["normal_map_format"] == "DXT1":
-            assert case["highlights"] == str(int(case["flag_bit"] == "7"))
-        elif case["flag_bit"] != "17":
-            assert case["highlights"] == "1"
+            assert case["highlights"] == str(int(case["flag_bit"] == ENVIRONMENT_MAPPING))
+        else:
+            assert case["highlights"] == str(int(case["flag_bit"] != EYE_ENVIRONMENT_MAPPING))

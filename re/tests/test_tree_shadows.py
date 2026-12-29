@@ -11,6 +11,7 @@ from collections import defaultdict
 import pytest
 
 from libspt_re.oracle import ORACLES, read_cases
+from libspt_re.spt_models import rounded
 
 TEXEL = 64
 CLOSE = 1e-6
@@ -18,6 +19,7 @@ CLOSE = 1e-6
 
 def _cases(name: str) -> list[dict[str, str]]:
     _, columns, rows = read_cases(ORACLES / f"{name}.tsv")
+    assert rows, name
     return [dict(zip(columns, row, strict=True)) for row in rows]
 
 
@@ -30,7 +32,8 @@ def test_radius() -> None:
         width, height, value, scale = _numbers(case, "width", "height", "sixth_value", "scale")
         assert case["stamps"] == str(int(width > 200 and height > 200))
         if case["stamps"] == "1":
-            assert int(case["radius"]) == int(value * scale) % 2**32
+            radius = rounded(value * scale) if case["x87_bits"] == "24" else value * scale
+            assert int(case["radius"]) == int(radius) % 2**32
 
 
 def _stamped(trees: list[list[float]], random_number: int) -> dict[tuple[int, int], int]:

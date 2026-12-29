@@ -64,7 +64,8 @@ the setter wasn't followed.
 
 ## Property flags
 
-- Names: `0x00b83be0`. Bit 7 is "environment mapping", bit 13 "non-projective
+- Names: `0x00b83be0`. Bit 7 is "environment mapping", bit 17 "eye
+  environment mapping" (`0x00b83390` returns early for it), bit 13 "non-projective
   shadows", bit 12 "model-space normals", bit 0 specular, bit 1 skinned.
 - Bit 7 is set by loading a model file (`0x00b84080` reads both flag words) and by
   the material conversion `0x00baa310`, from `0x00ba9a40` and `0x00ba9700`. A scan of

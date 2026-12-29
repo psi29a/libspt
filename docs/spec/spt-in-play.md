@@ -97,7 +97,8 @@ Tags as in [README.md](README.md). In this document:
   drawn then, `asked_for_again` whether the tree is loaded once more.
 
 - **[oracle: spt-billboard-hand-over]**: Oblivion's steps, in order, when the
-  loaded square moves, with one tree in each of nine cells.
+  loaded square moves, with one tree in each of nine cells. Updating the billboards,
+  loading a cell's land and queueing a tree were only recorded, not run.
 
 - **[oracle: spt-saved-reference-flags]**: flags of a placed reference before and
   after Oblivion reads the flags in a savegame.
@@ -497,9 +498,10 @@ Billboards come and go by whole cells, never tree by tree.
 
   1. The cell enters the loaded square and all its billboards go at once.
      [oracle: spt-billboard-cells] [oracle: spt-billboard-hand-over]
-  2. In the same step, after the land of all cells is loaded, the cells'
-     references are queued for loading. [oracle: spt-billboard-hand-over] Until
-     a tree's turn comes, nothing stands in its place. [decompiled]
+  2. In the same step the game asks for the land of each cell, and after the last
+     one it queues the cells' references for loading.
+     [oracle: spt-billboard-hand-over] Until a tree's turn comes, nothing stands in
+     its place. [decompiled] [hypothesis]
   3. The stand-in billboard below appears when the tree's turn comes, before
      its grown form is asked for, if the tree gets one.
      [oracle: spt-billboard-stand-in]
@@ -691,7 +693,7 @@ sway. [decompiled] [game]
 | A stand-in or plain object with 0 to 3 nearby lamps | a mipmap bias only with 0 | [oracle: spt-billboard-passes] |
 | A tree loading with and without the flag, with a model, behind a loading screen | a stand-in only with the flag, no model and no loading screen | [oracle: spt-billboard-stand-in] |
 | A grown tree arriving where a stand-in is, with and without the flag | the tree alone; the stand-in alone | [oracle: spt-stand-in-replaced] |
-| The loaded square moves onto nine cells with a tree each | the billboards go, then nine cells load, then nine trees are queued | [oracle: spt-billboard-hand-over] |
+| The loaded square moves onto nine cells with a tree each | the billboards go, then the land of nine cells is asked for, then nine trees are queued | [oracle: spt-billboard-hand-over] |
 | A savegame with and without the "visible when distant" flag, for a reference with and without it | the reference's own flag stays | [oracle: spt-saved-reference-flags] |
 | A worldspace with a parent, tree range 3 and city range 2 or 4 | the city range counts | [oracle: spt-billboard-city] |
 | City count 0; city count 1 with city range 4 | no billboards; four cells of them | [oracle: spt-billboard-city] |

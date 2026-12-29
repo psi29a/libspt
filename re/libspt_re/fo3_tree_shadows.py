@@ -119,7 +119,7 @@ def tree_rows(exe: GameExe) -> Rows:
     rows: Rows = []
     just_above = 200.00001525878906
     sizes = ((768.0, 768.0), (200.0, 768.0), (768.0, 200.0), (just_above, just_above), (175.0, 175.0))
-    radii = (0, 1, 64, 128, 512, 1024, 2000)
+    radii = (0, 1, 64, 128, 512, 800, 1024, 2000)
     cases = [
         *((*size, 128, 1.0) for size in sizes),
         *((768.0, 768.0, radius, scale) for radius in radii for scale in (1.0, 0.53, 1.28, 2.5)),
