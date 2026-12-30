@@ -167,12 +167,12 @@ namespace
     // The example in docs/library/lighting.md
     Spt::ColourWithAlpha shadeLeafCorner(const Spt::Leaf& leaf, const Spt::Vector2& cardCorner,
         const Spt::Vector3& cornerPosition, float cornerBend, const Spt::ColourWithAlpha& texel,
-        const Spt::TreeLights& lights, float clipSpaceLength, const Spt::Fog& fog)
+        const Spt::TreeLights& lights, float sunFactor, float clipSpaceLength, const Spt::Fog& fog)
     {
         const Spt::LeafPoint point{ .mPosition = cornerPosition,
             .mNormal = Spt::bendLeafNormal(leaf.mNormal, cardCorner, cornerBend),
             .mShade = leaf.mColour[1] == 255 ? 0.99f : static_cast<float>(leaf.mColour[1]) / 255 };
-        const Spt::Vector3 light = Spt::lightLeaf(point, lights, Spt::sTreeSunDimmer);
+        const Spt::Vector3 light = Spt::lightLeaf(point, lights, sunFactor);
         const float fogAmount = Spt::getFogAmount(clipSpaceLength, fog);
         return Spt::shadeLeafOrFrond(texel, light, fog.mColour, fogAmount);
     }
@@ -191,7 +191,7 @@ namespace
             .mRange = { .mStart = 1000, .mEnd = 2000 }, .mPower = 1, .mColour = { .mX = 0, .mY = 0, .mZ = 1 }
         };
         const auto shadeSeenFrom = [&](float distance) {
-            return shadeLeafCorner(leaf, { .mX = 0, .mY = 2 }, {}, 0.5f, texel, lights, distance, fog);
+            return shadeLeafCorner(leaf, { .mX = 0, .mY = 2 }, {}, 0.5f, texel, lights, 1.2f, distance, fog);
         };
         const Spt::ColourWithAlpha near = shadeSeenFrom(10);
         EXPECT_NEAR(near.mColour.mX, 0.5f * 1.45f * 0.99f, 1e-6f);

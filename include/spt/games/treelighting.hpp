@@ -60,6 +60,31 @@ namespace Spt
 
     float getFogAmount(float clipSpaceLength, const Fog& fog);
 
+    // From the two distances in the room's record
+    FogRange getRoomFogRange(const FogRange& record);
+
+    enum class Place : std::uint8_t
+    {
+        Outdoors,
+        Room,
+    };
+
+    // From the weather's record, or Fallout 3's image space. The game's setting replaces one that isn't above 0
+    struct SunDimmers
+    {
+        float mSunlight = 0;
+        float mTrees = 0;
+    };
+
+    // What to multiply the sun's colour by in the high range
+    struct SunFactors
+    {
+        float mOnBranches = 1;
+        float mOnLeaves = 1;
+    };
+
+    SunFactors getSunFactors(const SunDimmers& dimmers, Place place, Game game);
+
     struct BranchPoint
     {
         Vector3 mPosition;
@@ -127,9 +152,6 @@ namespace Spt
 
     Vector3 bendLeafNormal(const Vector3& leafNormal, const Vector2& cardCorner, float cornerBend);
 
-    inline constexpr float sTreeSunDimmer = 1.2f;
-    inline constexpr float sBranchSunDimmer = 1.3f;
-
     struct LeafPoint
     {
         Vector3 mPosition;
@@ -137,8 +159,7 @@ namespace Spt
         float mShade = 1;
     };
 
-    // The sun dimmer is sTreeSunDimmer in the high range, and 1 in the other
-    Vector3 lightLeaf(const LeafPoint& point, const TreeLights& lights, float sunDimmer);
+    Vector3 lightLeaf(const LeafPoint& point, const TreeLights& lights, float sunFactor);
 
     struct FrondPoint
     {
@@ -147,7 +168,7 @@ namespace Spt
         Vector3 mVertexColour{ .mX = 1, .mY = 1, .mZ = 1 };
     };
 
-    Vector3 lightFrond(const FrondPoint& point, const TreeLights& lights, float sunDimmer);
+    Vector3 lightFrond(const FrondPoint& point, const TreeLights& lights, float sunFactor);
 
     ColourWithAlpha shadeLeafOrFrond(
         const ColourWithAlpha& texel, const Vector3& light, const Vector3& fogColour, float fogAmount);

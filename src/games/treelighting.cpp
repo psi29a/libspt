@@ -137,11 +137,11 @@ namespace Spt
         }
 
         Vector3 lightVertex(const Vector3& position, const Vector3& normal, const Triple& vertexColour,
-            const TreeLights& lights, float sunDimmer)
+            const TreeLights& lights, float sunFactor)
         {
             const double sunShare = limitedTo1(Triple(normal).dot(Triple(lights.mUnitVectorToSun)));
             Triple light
-                = (Triple(lights.mSunColour) * (sunShare * sunDimmer) + Triple(lights.mAmbientColour)) * vertexColour;
+                = (Triple(lights.mSunColour) * (sunShare * sunFactor) + Triple(lights.mAmbientColour)) * vertexColour;
             if (!lights.mNearby.empty())
                 light = light + lightFromNearby(position, normal, lights.mNearby.front());
             return light.toFloats();
@@ -182,6 +182,26 @@ namespace Spt
         const double end = fog.mRange.mEnd;
         return rounded(
             std::pow(1 - limitedTo1((end - clipSpaceLength) / (end - start)), static_cast<double>(fog.mPower)));
+    }
+
+    FogRange getRoomFogRange(const FogRange& record)
+    {
+        constexpr float farthest = 163840;
+        constexpr float startShare = 0.17000001668930054f;
+        const float end = record.mEnd > 0 && record.mEnd <= farthest ? record.mEnd : farthest;
+        const float start = record.mStart > 0 && record.mStart <= end ? record.mStart : end * startShare;
+        return { .mStart = start, .mEnd = end };
+    }
+
+    SunFactors getSunFactors(const SunDimmers& dimmers, Place place, Game game)
+    {
+        constexpr SunDimmers oblivionSettings{ .mSunlight = 1.3f, .mTrees = 1.2f };
+        constexpr SunDimmers fallout3Settings{ .mSunlight = 1.5f, .mTrees = 1 };
+        const SunDimmers& settings = game == Game::Fallout3 ? fallout3Settings : oblivionSettings;
+        const float sunlight = dimmers.mSunlight > 0 ? dimmers.mSunlight : settings.mSunlight;
+        const float trees = dimmers.mTrees > 0 ? dimmers.mTrees : settings.mTrees;
+        const float onBranches = place == Place::Outdoors ? sunlight : 1;
+        return { .mOnBranches = onBranches, .mOnLeaves = onBranches * trees };
     }
 
     Vector3 getSunShadow(const BranchTexels& texels)
@@ -257,17 +277,17 @@ namespace Spt
         return (bend + Triple(leafNormal)).normalised().toFloats();
     }
 
-    Vector3 lightLeaf(const LeafPoint& point, const TreeLights& lights, float sunDimmer)
+    Vector3 lightLeaf(const LeafPoint& point, const TreeLights& lights, float sunFactor)
     {
         const Triple shade(point.mShade, point.mShade, point.mShade);
-        return lightVertex(point.mPosition, point.mNormal, shade, lights, sunDimmer);
+        return lightVertex(point.mPosition, point.mNormal, shade, lights, sunFactor);
     }
 
     // hypothesis: no game draws fronds, and with a nearby light their shaders take the sun from its
     // direction. This lights them as leaves then, as docs/spec/tree-lighting.md suggests
-    Vector3 lightFrond(const FrondPoint& point, const TreeLights& lights, float sunDimmer)
+    Vector3 lightFrond(const FrondPoint& point, const TreeLights& lights, float sunFactor)
     {
-        return lightVertex(point.mPosition, point.mNormal, Triple(point.mVertexColour), lights, sunDimmer);
+        return lightVertex(point.mPosition, point.mNormal, Triple(point.mVertexColour), lights, sunFactor);
     }
 
     ColourWithAlpha shadeLeafOrFrond(
