@@ -24,19 +24,19 @@ Mostly [file] facts: these are the games' own data formats, and the Steam
 executables of Skyrim and New Vegas can't be studied (CLEANROOM.md).
 
 - [x] Fallout 3: `.dtl` (one per LOD block) and `.lst` (one per worldspace)
-- [ ] Skyrim, Skyrim SE: `.btt` (one per LOD block), `.lst`, and how the `treelod.dds` atlas is laid out
-- [x] Oblivion: confirm that distant trees come from billboard images and references, with no files
+- [x] Skyrim, Skyrim SE: `.btt` (one per LOD block), `.lst`, and how the `treelod.dds` atlas is laid out
+- [x] Oblivion: confirm that distant trees come from billboard images, placed by `.lod` files
 - [x] Fallout 4: what it ships for trees (no `.spt`, NIF trees, 2 `.lst`, `.bto` object LOD)
 - [ ] Fallout 4: confirm how distant trees are drawn, and whether `.bto` belongs here or with the NIF reader
-- [ ] Whether any tree data inside NIF meshes needs libspt (wind, LOD), or stays with the NIF reader
+- [x] Whether any tree data inside NIF meshes needs libspt (wind, LOD), or stays with the NIF reader
 
 ## 3. Implementation
 
 - [x] `.spt` reader that survives broken input, with a fuzzer (libFuzzer)
 - [x] A writer for synthetic `.spt` test files, since game files can't be test data
 - [x] Tree growth: geometry out (positions, normals, texture coordinates, indices, leaf cards), no renderer dependency
-- [ ] Readers for the distant-tree files, the same way: never trust counts or sizes from the file (Fallout 3's are done; Skyrim's need a specification first)
-- [ ] Tests against every oracle file (32 of 37; the rest wait for answers in [research-todo.md](library/research-todo.md))
+- [x] Readers for the distant-tree files, the same way: never trust counts or sizes from the file
+- [ ] Tests against every oracle file (132 of 160)
 
 ## 4. A/B checks
 
