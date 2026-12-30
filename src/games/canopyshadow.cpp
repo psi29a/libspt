@@ -7,8 +7,10 @@
 #include "../arithmetic.hpp"
 
 #include <spt/game.hpp>
+#include <spt/games/treelighting.hpp>
 #include <spt/treefile.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -138,5 +140,18 @@ namespace Spt
             return rounded(1 + static_cast<double>(mask) * (static_cast<double>(colour) - 1));
         };
         return { .mX = shade(pattern.mX), .mY = shade(pattern.mY), .mZ = shade(pattern.mZ) };
+    }
+
+    Vector3 lightGrass(const GrassLights& lights, const Vector3& pattern, float mask, LightRange range, float strength)
+    {
+        const Vector3 shadow = getCanopyShadow(pattern, mask * std::clamp(strength, 0.f, 1.f));
+        const auto shaded = [](float sun, float left) { return sun * left; };
+        Vector3 light = sum(lights.mAmbientColour, forEachComponent(lights.mSunColour, shadow, shaded));
+        if (!lights.mNearbyColour.has_value())
+            return light;
+        light = sum(light, *lights.mNearbyColour);
+        if (range == LightRange::High)
+            return light;
+        return { .mX = std::min(light.mX, 1.f), .mY = std::min(light.mY, 1.f), .mZ = std::min(light.mZ, 1.f) };
     }
 }

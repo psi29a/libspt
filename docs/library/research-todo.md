@@ -17,4 +17,11 @@ with it: in columns, in a `#` header line, or in the specification's test cases.
 
 ## Open questions
 
-None at the moment.
+### A point light on Oblivion's grass
+
+*Needed for:* `lightGrass` in `spt/games/canopyshadow.hpp`, which now takes the point light as it arrives at the blade.
+
+tree-shadows.md adds "point light" to the light on grass without saying how it arrives. In `spt-canopy-grass` it is
+0.4 · (1 − `attenuation_1` − `attenuation_2`) · its colour, or 0 when that is negative. Is the 0.4 the shader's own, or does it
+come from an input that isn't in the oracle's columns, such as a normal, a height or a dimmer? If it does, please add that
+column. Where on the attenuation texture are the two texels read?
