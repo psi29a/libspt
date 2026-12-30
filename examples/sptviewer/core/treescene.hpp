@@ -12,6 +12,7 @@
 #include "scene.hpp"
 #include "texturefolder.hpp"
 
+#include <spt/game.hpp>
 #include <spt/games/winddriver.hpp>
 #include <spt/lodchoice.hpp>
 #include <spt/tree.hpp>
@@ -40,6 +41,7 @@ namespace SptViewer
         const Model& getModel() const override { return mModel; }
         const Spt::Bounds& getBounds() const override { return mTree.mTree.mBounds; }
         const std::string& getTextureProblems() const override { return mTextureProblems; }
+        std::optional<Spt::Game> getGameOfSun() const override { return mTree.mGame; }
         const LoadedTree* getGrownTree() const override { return &mTree; }
         std::size_t getLodCount() const override;
 

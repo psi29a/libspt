@@ -311,6 +311,29 @@ namespace
         EXPECT_EQ(patternAfter(1), paused);
     }
 
+    TEST_F(ViewerTest, TheSunGoesByTheHourWhenAsked)
+    {
+        mOptions.mFrame.mHourOfDay = 8;
+        mOptions.mSunGoesByTheHour = true;
+        SptViewer::Viewer viewer(mOptions, mRenderers, mMessages);
+        const auto sunAfter = [&](double seconds) {
+            viewer.update(seconds);
+            return mRecord.mFrames.back().mLighting.mUnitVectorToSun;
+        };
+        const Spt::Vector3 morning = sunAfter(0);
+        EXPECT_GT(morning.mX, 0);
+        EXPECT_LT(morning.mY, 0);
+        constexpr double tenHours = 1200;
+        EXPECT_NEAR(sunAfter(tenHours).mX, -morning.mX, 1e-5f);
+        press(viewer, 'g');
+        EXPECT_GT(sunAfter(0).mY, 0); // Fallout 3's comes from the north
+
+        mOptions.mSunGoesByTheHour = false;
+        SptViewer::Viewer still(mOptions, mRenderers, mMessages);
+        still.update(tenHours);
+        EXPECT_EQ(mRecord.mFrames.back().mLighting.mUnitVectorToSun.mX, mOptions.mFrame.mLight.mUnitVectorToSun.mX);
+    }
+
     TEST_F(ViewerTest, ShowsBlocksOfDistantTreesBetweenTheOthers)
     {
         SptViewerTest::writeMadeUpBlock(mFolder.getPath(), "d.level8.x0.y0.dtl");

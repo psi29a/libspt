@@ -13,6 +13,7 @@
 #include "temporaryfolder.hpp"
 #include "texturefolder.hpp"
 
+#include <spt/game.hpp>
 #include <spt/games/distanttrees.hpp>
 
 #include <gtest/gtest.h>
@@ -77,6 +78,12 @@ namespace
         const auto [least, most] = std::ranges::minmax(vertices, {}, &Vertex::mFogAmount);
         EXPECT_GT(least.mFogAmount, 0);
         EXPECT_GT(most.mFogAmount, least.mFogAmount);
+    }
+
+    TEST(DistantTreeScene, KnowsThePathOfTheSunInFallout3Only)
+    {
+        EXPECT_EQ(SptViewerTest::makeMadeUpScene()->getGameOfSun(), Spt::Game::Fallout3);
+        EXPECT_FALSE(SptViewerTest::makeMadeUpScene(SptViewer::DistantTreeGame::Skyrim)->getGameOfSun().has_value());
     }
 
     TEST(DistantTreeScene, RefusesABlockWithNothingToDraw)

@@ -217,6 +217,7 @@ namespace SptViewer
                 .mApply =
                     [](Options& options, const Value& value) {
                         options.mFrame.mHourOfDay = value.getNumber(0.f, 24.f, "a number from 0 to 24");
+                        options.mSunGoesByTheHour = true;
                     } },
             Option{ .mName = "--textures",
                 .mApply = [](Options& options, const Value& value) { options.mTextures = value.getText(); } },
@@ -316,6 +317,7 @@ namespace SptViewer
     Options parseOptions(std::span<const std::string_view> arguments)
     {
         Options options;
+        bool hasSunDirection = false;
         for (std::size_t i = 0; i < arguments.size(); ++i)
         {
             const std::string_view argument = arguments[i];
@@ -338,12 +340,15 @@ namespace SptViewer
             if (i == arguments.size() || arguments[i].empty())
                 throw OptionError(std::string(argument) + " needs a value");
             option->mApply(options, Value(argument, arguments[i]));
+            hasSunDirection = hasSunDirection || argument == "--sun-direction";
         }
         if (options.mInput.empty())
             throw OptionError("give a .spt, .dtl or .btt file, or a folder with them");
         if (const std::optional<Spt::Fog>& fog = options.mFrame.mLight.mFog;
             fog.has_value() && fog->mRange.mStart >= fog->mRange.mEnd)
             throw OptionError("--fog-colour and --fog-power need --fog too");
+        if (hasSunDirection)
+            options.mSunGoesByTheHour = false;
         return options;
     }
 
@@ -353,8 +358,8 @@ namespace SptViewer
 
 Without --picture and --mesh it opens a window. A .dtl file is a block of Fallout 3's distant
 trees and needs its TreeTypes.lst next to it. A .btt file is the same for Skyrim and needs its
-worldspace's .lst. The options under Tree, --lod, --lod-level, --wind, --time, --ground and
---hour do nothing to either, except --textures.
+worldspace's .lst. The options under Tree, --lod, --lod-level, --wind and --ground
+do nothing to either, except --textures, and --hour nothing to Skyrim's.
 
 Tree:
   --game oblivion|fallout3    whose rules to grow and move the tree by (oblivion)
@@ -376,11 +381,12 @@ View:
   --wind N                    the weather's wind speed (0.2)
   --time SECONDS              how long the wind has blown (0)
   --ground none|plain|shade   flat land under the tree, plain or with the games' canopy shadow (none)
-  --hour N                    the hour of the day at the start, 0 to 24, which the shadow sways by (12)
+  --hour N                    the hour of the day at the start, 0 to 24, which the shadow sways by (12).
+                              With it the sun is where the game has it at that hour
   --yaw DEGREES --pitch DEGREES --field-of-view DEGREES   (30, 10, 45)
   --distance N --target X,Y,Z what the camera orbits; both fit the tree by themselves
   --size WIDTHxHEIGHT         (1280x720)
-  --sun-direction X,Y,Z       toward the sun
+  --sun-direction X,Y,Z       toward the sun, at any hour
   --sun-colour R,G,B --ambient-colour R,G,B --background R,G,B
   --fog START,END --fog-colour R,G,B --fog-power N
 

@@ -36,6 +36,7 @@ namespace SptViewer
         std::optional<std::filesystem::path> mTextures;
         std::string mLeafIcon;
         FrameSettings mFrame;
+        bool mSunGoesByTheHour = false;
         float mWindSpeed = 0.2f;
         float mSeconds = 0;
         float mYaw = 30;

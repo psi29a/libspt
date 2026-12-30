@@ -15,7 +15,7 @@ show trees as these games do, and leave it out otherwise. The facts are from
 | `spt/games/treelighting.hpp` | how branches, leaves and fronds are lit: [lighting.md](lighting.md) |
 | `spt/games/canopyshadow.hpp` | the leaf shade that trees lay over the land: [shadows.md](shadows.md) |
 | `spt/games/shading.hpp` | fog, and a colour with alpha, for all that is drawn |
-| `spt/games/sunlight.hpp` | `SunLight`, for both kinds of distant trees |
+| `spt/games/sunlight.hpp` | where the sun's light comes from, by the hour or in a room: [lighting.md](lighting.md). `SunLight`, for both kinds of distant trees |
 | `spt/games/physicsshapes.hpp` | the physics shapes the games make from a file's collision objects |
 | `spt/games/distanttrees.hpp` | the `.lst`, `.DTL` and `.btt` files, and crossed quads: [distant-trees.md](distant-trees.md) |
 | `spt/games/skyrimdistanttrees.hpp` | the atlas, loaded blocks, light and fog of Skyrim's distant trees: [distant-trees.md](distant-trees.md) |

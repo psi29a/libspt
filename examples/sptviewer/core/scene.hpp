@@ -9,6 +9,7 @@
 #include "orbitcamera.hpp"
 #include "renderer.hpp"
 
+#include <spt/game.hpp>
 #include <spt/games/shading.hpp>
 #include <spt/games/winddriver.hpp>
 #include <spt/tree.hpp>
@@ -86,6 +87,7 @@ namespace SptViewer
         virtual Frame makeFrame(
             const OrbitCamera& camera, const Spt::DrivenWind& wind, const FrameSettings& settings) const = 0;
 
+        virtual std::optional<Spt::Game> getGameOfSun() const = 0; // empty when its path isn't known
         virtual const LoadedTree* getGrownTree() const { return nullptr; }
         virtual std::size_t getLodCount() const { return 0; }
     };

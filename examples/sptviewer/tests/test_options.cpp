@@ -64,6 +64,11 @@ namespace
         EXPECT_EQ(options.mFrame.mGround, SptViewer::Ground::WithCanopyShadow);
         EXPECT_EQ(options.mCanopyRadius, 640);
         EXPECT_EQ(options.mFrame.mHourOfDay, 18.5f);
+        EXPECT_FALSE(options.mSunGoesByTheHour);
+        EXPECT_FALSE(parse("a.spt").mSunGoesByTheHour);
+        EXPECT_TRUE(parse("a.spt --hour 9").mSunGoesByTheHour);
+        EXPECT_FALSE(parse("a.spt --hour 9 --sun-direction 0,0,1").mSunGoesByTheHour);
+        EXPECT_TRUE(parse("a.spt --hour 9 --textures --sun-direction").mSunGoesByTheHour);
     }
 
     class RefusedOptions : public testing::TestWithParam<const char*>
