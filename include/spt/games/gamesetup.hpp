@@ -17,11 +17,13 @@ namespace Spt
     struct GameSetup
     {
         float mTreeSizeConversion = 10;
-        float mLodMultiplier = 1.2f;
-        float mNearDistanceBase = 2048;
-        float mFarDistanceBase = 16384;
-        std::optional<float> mBranchDimming;
-        std::optional<float> mLeafDimming;
+        // Each game has its own; empty means the one it has in play
+        std::optional<float> mLodMultiplier = std::nullopt;
+        std::optional<float> mNearDistanceBase = std::nullopt;
+        std::optional<float> mFarDistanceBase = std::nullopt;
+
+        std::optional<float> mBranchDimming = std::nullopt;
+        std::optional<float> mLeafDimming = std::nullopt;
     };
 
     inline constexpr std::uint8_t sNoReferenceSeedByte = 255;

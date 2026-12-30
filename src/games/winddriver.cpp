@@ -72,6 +72,29 @@ namespace Spt
             return { .mYaw = tables.getSine(yaw), .mPitch = tables.getCosine(pitch) };
         }
 
+        struct LeafSettings
+        {
+            float mTimeScale;
+            float mAmountSwayInfluence;
+            float mSpeedSwayInfluence;
+        };
+
+        struct LeafSettingsInPlay
+        {
+            LeafSettings mRock;
+            LeafSettings mRustle;
+        };
+
+        // Oblivion.esm overrides all six of the executable's, which are Fallout 3's
+        constexpr LeafSettingsInPlay sOblivionInPlay{
+            .mRock = { .mTimeScale = 1, .mAmountSwayInfluence = 0.01f, .mSpeedSwayInfluence = 0.85f },
+            .mRustle = { .mTimeScale = 0.75f, .mAmountSwayInfluence = 0.01f, .mSpeedSwayInfluence = 1.5f },
+        };
+        constexpr LeafSettingsInPlay sFallout3InPlay{
+            .mRock = { .mTimeScale = 2, .mAmountSwayInfluence = 1, .mSpeedSwayInfluence = 1 },
+            .mRustle = { .mTimeScale = 0.5f, .mAmountSwayInfluence = 1, .mSpeedSwayInfluence = 1 },
+        };
+
         float influencedBy(float sway, float influence)
         {
             return sway * influence * 0.5f + (1.f - influence);
@@ -100,11 +123,17 @@ namespace Spt
         }
         wind.mLastSpeed = speed;
 
-        wind.mRockAmount = influencedBy(sway, settings.mRockAmountSwayInfluence) * speed;
-        wind.mRustleAmount = influencedBy(sway, settings.mRustleAmountSwayInfluence) * speed;
-        wind.mRockTime += settings.mRockTimeScale * seconds * influencedBy(sway, settings.mRockSpeedSwayInfluence);
-        wind.mRustleTime
-            += settings.mRustleTimeScale * seconds * influencedBy(sway, settings.mRustleSpeedSwayInfluence);
+        const LeafSettingsInPlay& inPlay = game == Game::Fallout3 ? sFallout3InPlay : sOblivionInPlay;
+        const LeafSettings rock{ .mTimeScale = settings.mRockTimeScale.value_or(inPlay.mRock.mTimeScale),
+            .mAmountSwayInfluence = settings.mRockAmountSwayInfluence.value_or(inPlay.mRock.mAmountSwayInfluence),
+            .mSpeedSwayInfluence = settings.mRockSpeedSwayInfluence.value_or(inPlay.mRock.mSpeedSwayInfluence) };
+        const LeafSettings rustle{ .mTimeScale = settings.mRustleTimeScale.value_or(inPlay.mRustle.mTimeScale),
+            .mAmountSwayInfluence = settings.mRustleAmountSwayInfluence.value_or(inPlay.mRustle.mAmountSwayInfluence),
+            .mSpeedSwayInfluence = settings.mRustleSpeedSwayInfluence.value_or(inPlay.mRustle.mSpeedSwayInfluence) };
+        wind.mRockAmount = influencedBy(sway, rock.mAmountSwayInfluence) * speed;
+        wind.mRustleAmount = influencedBy(sway, rustle.mAmountSwayInfluence) * speed;
+        wind.mRockTime += rock.mTimeScale * seconds * influencedBy(sway, rock.mSpeedSwayInfluence);
+        wind.mRustleTime += rustle.mTimeScale * seconds * influencedBy(sway, rustle.mSpeedSwayInfluence);
     }
 
     WindMatrix makeWindMatrix(const SwayAngles& angles)

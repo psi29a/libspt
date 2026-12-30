@@ -4,6 +4,7 @@
 
 #include <spt/games/gamesetup.hpp>
 
+#include <spt/game.hpp>
 #include <spt/growtree.hpp>
 #include <spt/treefile.hpp>
 
@@ -16,6 +17,17 @@ namespace Spt
 {
     namespace
     {
+        struct LodDistances
+        {
+            float mMultiplier;
+            float mNearBase;
+            float mFarBase;
+        };
+
+        // With the settings from Oblivion.esm and from the INI files the games ship, not those in the executables
+        constexpr LodDistances sOblivionInPlay{ .mMultiplier = 1.2f, .mNearBase = 512, .mFarBase = 8192 };
+        constexpr LodDistances sFallout3InPlay{ .mMultiplier = 0.5f, .mNearBase = 2048, .mFarBase = 16384 };
+
         bool isShare(float value)
         {
             return value >= 0 && value <= 1;
@@ -56,8 +68,10 @@ namespace Spt
         TreeProperties& properties = file.mProperties;
         properties.mSize = setup.mTreeSizeConversion * properties.mSize;
         properties.mSizeVariance = setup.mTreeSizeConversion * properties.mSizeVariance;
-        properties.mNearLodDistance = setup.mLodMultiplier * setup.mNearDistanceBase;
-        properties.mFarLodDistance = setup.mLodMultiplier * setup.mFarDistanceBase;
+        const LodDistances& inPlay = settings.mGame == Game::Fallout3 ? sFallout3InPlay : sOblivionInPlay;
+        const float multiplier = setup.mLodMultiplier.value_or(inPlay.mMultiplier);
+        properties.mNearLodDistance = multiplier * setup.mNearDistanceBase.value_or(inPlay.mNearBase);
+        properties.mFarLodDistance = multiplier * setup.mFarDistanceBase.value_or(inPlay.mFarBase);
         file.mLeafLighting.mMethod = 0;
 
         settings.mLeafGroupCount = file.mLeaves.mMaps.size() <= mostMapsForTwoGroups ? 2 : 1;

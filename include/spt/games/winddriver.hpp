@@ -18,12 +18,13 @@ namespace Spt
 
     struct WindDriverSettings
     {
-        float mRockTimeScale = 2;
-        float mRustleTimeScale = 0.5f;
-        float mRockAmountSwayInfluence = 1;
-        float mRustleAmountSwayInfluence = 1;
-        float mRockSpeedSwayInfluence = 1;
-        float mRustleSpeedSwayInfluence = 1;
+        // Each game has its own; empty means the one it has in play
+        std::optional<float> mRockTimeScale = std::nullopt;
+        std::optional<float> mRustleTimeScale = std::nullopt;
+        std::optional<float> mRockAmountSwayInfluence = std::nullopt;
+        std::optional<float> mRustleAmountSwayInfluence = std::nullopt;
+        std::optional<float> mRockSpeedSwayInfluence = std::nullopt;
+        std::optional<float> mRustleSpeedSwayInfluence = std::nullopt;
     };
 
     struct SwayAngles

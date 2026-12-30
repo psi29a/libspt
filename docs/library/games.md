@@ -54,14 +54,14 @@ because nothing in the games reads them. The bend is for the engine's leaf shade
 `applyGameSetup` changes a `TreeFile` and its settings
 the way both games do before growth: size times 10, their own LOD distances,
 dynamic lighting, the texture flip setting and the leaf group count. Call it once per `TreeFile`: a
-second call scales the size again.
+second call scales the size again. Set `GrowthSettings::mGame` first: the LOD distances go by it.
 
 | `GameSetup` member | Default | From |
 | -- | -- | -- |
 | `mTreeSizeConversion` | 10 | game setting `fTreeSizeConversion` |
-| `mLodMultiplier` | 1.2 | INI setting `fLODMultTrees`; Fallout 3 ships 0.5 |
-| `mNearDistanceBase` | 2048 | game setting `fTreeNearDistanceBase` |
-| `mFarDistanceBase` | 16384 | game setting `fTreeFarDistanceBase` |
+| `mLodMultiplier` | empty: 1.2 for Oblivion, 0.5 for Fallout 3 | INI setting `fLODMultTrees` |
+| `mNearDistanceBase` | empty: 512 for Oblivion, 2048 for Fallout 3 | game setting `fTreeNearDistanceBase` |
+| `mFarDistanceBase` | empty: 8192 for Oblivion, 16384 for Fallout 3 | game setting `fTreeFarDistanceBase` |
 | `mBranchDimming`, `mLeafDimming` | empty | `chooseRecordValues`; ignored outside 0 to 1 |
 
 ## Textures
@@ -153,7 +153,9 @@ scale and place. So a tree sways about its own origin, and a turned tree sways i
 direction.
 
 `WindDriverSettings` has the game settings `fLeafRockTimeScale`, `fLeafRustleTimeScale`
-and the four sway influences, with the games' defaults.
+and the four sway influences. Leave one empty for the value the game has in play. `Oblivion.esm`
+overrides all six of its executable's, so an engine that reads game settings has to take them
+from the data files, and not fall back to the executable's. The same goes for the LOD distances above.
 
 ## Physics shapes
 
