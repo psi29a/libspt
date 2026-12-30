@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 9 |
+| Specification version | 10 |
 | Games | Oblivion, Shivering Isles, Fallout 3 |
 
 What Oblivion and Fallout 3 do with a `.spt` tree outside the tree's own
@@ -27,6 +27,7 @@ games needs the rest.
 | 7 | Corrected: the LOD's alpha test is for leaves, not for branches. New: a stand-in billboard whose reference has lost its flag |
 | 8 | Corrected: the games do use the record's sixth value, for the tree's shadow. Oracles for the order of the change from billboard to grown tree, and for the "visible when distant" flag in savegames |
 | 9 | Corrected: the settings of the leaves' wind in Oblivion, which `Oblivion.esm` overrides. What becomes of leaves on turned trees, seen in the game. New: the billboard a grown tree becomes far away |
+| 10 | The rock and rustle of single leaves, leaning trees and near lamps, measured in both games; the order of a reference's rotations |
 
 ## Sources
 
@@ -310,7 +311,13 @@ give a tree its reference's full rotation, as they do any other object
 placed trees lean (bushes, 25 records, most by 5° to 45°) and 3 are turned
 about the vertical; in `Fallout3.esm` none of the 39,811 has any rotation.
 [file] The light's direction and position, unlike the camera's vectors, are
-brought into the tree's space first. [decompiled]
+brought into the tree's space first. [decompiled] Trees leaning by 30°, and one leaning about
+both axes and turned, look in both games as these rules draw them, leaf by leaf. Cards
+that face the camera don't fit. [observed]
+
+A reference's three angles (*x*, *y*, *z*) take a point *P* of the tree to
+*Rₓ*(−*x*) · *R*ᵧ(−*y*) · *R*\_z(−*z*) · *P*, with *P* a column and *R*(angle) the usual
+counterclockwise turn about that axis. [observed]
 
 The leaf shader computes, per vertex, with *c* the card corner of index
 ⌊*corner* + 4 × *card* + *h*⌋ (so *h* never changes the corner) scaled by
@@ -343,6 +350,10 @@ The shaders compute sin(π *x*) through a fraction: Fallout 3 as
 sin(2π · frac(0.499999583 · *x* + 0.5) − π), Oblivion as cos(2π ·
 frac(0.499999553 · *x* + 0.25) − π) with a polynomial for the cosine; the
 scale just below 0.5 makes the angle drift slightly as *x* grows. [game]
+
+Films of one tree in each game, in a steady wind, agree with steps 1 to 4 leaf by leaf. The
+amounts come out within 4 % and the two times advance as *Wind in the engine* says, each
+game with its own settings and not with the other's. [observed]
 
 ## LOD in play
 

@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 5 |
+| Specification version | 6 |
 | Games | Oblivion, Shivering Isles, Fallout 3; the shaders of New Vegas |
 
 What Oblivion and Fallout 3 compute for each pixel of a grown tree's branches
@@ -20,6 +20,7 @@ grows trees needs none of this; an engine that wants the games' look does.
 | 3 | Neither game alpha-tests branches; which normal map formats count as having an alpha channel; what a NaN normal, tangent or binormal becomes |
 | 4 | What the canopy shadow is, with a document on shadows for each game; the flag that also turns highlights on |
 | 5 | Where the sun's light comes from: a room's two angles, and the hour outdoors; the fog's distance isn't the distance from the camera; a room's fog |
+| 6 | Lamps close to a tree, measured in both games |
 
 ## Sources
 
@@ -456,7 +457,9 @@ spt-leaf-pixels\] [oracle: spt-fo3-leaf-pixels]
 2. If the tree has a point light at *Q*, add clamp(*n* · unit(*Q* − *P*)) ·
    colour · (1 − clamp(|*Q* − *P*| / radius)²). **This part isn't multiplied
    by *h***, so a lamp lights the dark inside of a crown as brightly as the
-   outside.
+   outside. *P* is the card's corner, not the leaf's centre, and *Q* is in the
+   tree's space. Lamps 280 to 950 units from the tree's foot, also with the tree turned or
+   leaning, agree in both games. [observed]
 3. The pixel is texture.rgb · light, then blended toward the fog colour as for
    branches; alpha = the texture's alpha.
 

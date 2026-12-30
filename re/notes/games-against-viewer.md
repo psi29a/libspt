@@ -66,8 +66,7 @@ elsewhere. A picture of Oblivion's own compared with a second one of the same tr
   46 for a wrong offset. Two offsets 8.3 seconds apart fit almost equally well. The best clock
   rate was 1.005 to 1.01 times the film's, which may be the filming. A wind speed of
   0.45 or 0.55 in the viewer gives 43 and 54.
-- Single leaves weren't compared. Their times run on from before the wind began, and
-  the viewer has one time for both.
+- The viewer has one time for both; single leaves are below.
 
 ## Turned, leaning, scaled
 
@@ -76,7 +75,52 @@ elsewhere. A picture of Oblivion's own compared with a second one of the same tr
   cards to the camera. In both games they turn with the tree: at 40° they are narrower, at 80° slivers, from
   95° on nearly all gone (Oblivion's dogwood keeps 19,000 of 115,000 pixels, mostly branches). That is the
   rule of spt-in-play.md.
-- Leaning by 30° wasn't compared: the viewer can't.
+- Leaning: below, as the viewer can't lean a tree.
+
+## Leaf by leaf, without the viewer's picture
+
+Leaf motion, leaning and near lamps were compared with a small rasteriser of my own, written from the
+specification. It takes the grown tree from the viewer's `--mesh`. In that file the leaf's card number for the
+angles is 2 × the tenth number after `leaf` plus the eleventh (dogwood), and the texture pairs are in the turned-over
+order. Without wind it covers the same pixels as the viewer to 0.993, and in the viewer's wind it
+differs by 0.5 to 1.5 of 255. That build of the viewer takes the executables' leaf wind settings, not
+`Oblivion.esm`'s.
+
+*Match* is the correlation of the two pictures' fine detail (blurred by 1 pixel, minus blurred by 8 or 10).
+
+**Rock and rustle.** One tree, 500 to 900 units away, wind 128 / 255, six frames over 8 seconds of a film. Per frame the
+wind's time, the two leaf times and the two amounts were fitted, each frame by itself.
+
+|  | Oblivion, treedogwoodsu | Fallout 3, whiteoak01 |
+| -- | -- | -- |
+| Match with the leaves moving | 0.943 to 0.954 | 0.978 to 0.980 |
+| Match with the leaves held still | 0.26 to 0.56 | 0.42 to 0.87 |
+| Rock amount against the rule | 0.98 to 1.00 | 0.99 to 1.01 |
+| Rustle amount against the rule | 0.96 to 1.00 | 0.96 to 1.02 |
+| Both times against the rule (a full turn is 2) | within 0.06 | within 0.03 |
+| With the other game's settings | up to 0.95 off | up to 0.85 off |
+
+The times' start is free, as they run on from before the wind began.
+
+**Leaning.** Rooms with a tree at angles (30, 0, 0), (0, −30, 0), (0, 30, 0) and (25, 35, 40), ambient light only.
+
+|  | Match, written rule | Match, cards facing the camera |
+| -- | -- | -- |
+| Oblivion | 0.89, 0.93, 0.93, 0.89 | 0.49 and below |
+| Fallout 3 | 0.91, 0.80, 0.93, 0.85 | 0.64 and below |
+
+The upright tree gives 0.93, so this is as good as it gets. The 0.80 is a shift by part of a pixel. The opposite
+sense of rotation and the opposite order match nothing.
+
+**Near lamps.** A lamp of 200 at (300, −300, 300) radius 700, (0, −250, 200) radius 500, (−200, −200, 500) radius 400 and
+(100, −900, 300) radius 2000, the first also with the tree turned by 40° and leaning by 30°, ambient light 40.
+
+- Leaves: the mean is within 0.5 of 255 in all twelve pictures. The correlation from leaf to leaf is 0.97 to 0.98 in
+  Fallout 3 and 0.88 to 0.98 in Oblivion, whose dogwood has flowers of a few pixels.
+- Multiplied by the leaf's shade the mean is 1.4 to 6.3 too dark. Measured from the leaf's centre it is up to 3.1 off, and
+  with the lamp not brought into the tree's space 1.1 to 3.2 on the turned and the leaning tree.
+- Trunk and branches, divided by the picture with ambient light only: the light of 0.17 to 0.66 is predicted within 0.015
+  with 1 − *d*² / radius². With 1 − *d* / radius it is up to 0.17 off.
 
 ## Distance
 
@@ -120,4 +164,4 @@ when the lamp's light isn't multiplied by the leaf's shade, 1.9 to 7.7 off when 
 
 ## Not compared
 
-High dynamic range in Fallout 3, the rocking of single leaves, lamps close by, Oblivion's distant billboards.
+High dynamic range in Fallout 3, Oblivion's distant billboards.
