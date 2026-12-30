@@ -7,6 +7,7 @@
 #include "../arithmetic.hpp"
 
 #include <spt/game.hpp>
+#include <spt/games/canopyshadow.hpp>
 #include <spt/games/shading.hpp>
 #include <spt/treefile.hpp>
 
@@ -185,8 +186,7 @@ namespace Spt
 
     Vector3 getSunShadow(const BranchTexels& texels)
     {
-        const Triple lit(1, 1, 1);
-        return (lit + (Triple(texels.mShadowMap) - lit) * texels.mShadowMask).toFloats();
+        return getCanopyShadow(texels.mShadowMap, texels.mShadowMask);
     }
 
     BranchLight lightBranchFromSun(const BranchPoint& point, const BranchTexels& texels, const TreeLights& lights,

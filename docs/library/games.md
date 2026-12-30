@@ -13,6 +13,7 @@ show trees as these games do, and leave it out otherwise. The facts are from
 | `spt/games/leafmesh.hpp` | the vertices and triangles the games draw leaves with |
 | `spt/games/winddriver.hpp` | the wind matrices, and the rock and rustle of leaves, over time |
 | `spt/games/treelighting.hpp` | how branches, leaves and fronds are lit: [lighting.md](lighting.md) |
+| `spt/games/canopyshadow.hpp` | the leaf shade that trees lay over the land: [shadows.md](shadows.md) |
 | `spt/games/shading.hpp` | fog, and a colour with alpha, for all that is drawn |
 | `spt/games/sunlight.hpp` | `SunLight`, for both kinds of distant trees |
 | `spt/games/physicsshapes.hpp` | the physics shapes the games make from a file's collision objects |
