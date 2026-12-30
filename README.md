@@ -13,9 +13,9 @@ matches bit for bit.
 
 | Part | Progress | Still open |
 | -- | -- | -- |
-| Research | 8 of 11 roadmap items (73%) | Skyrim's distant trees, how Fallout 4 draws its distant trees, tree data in NIF meshes |
-| Implementation | 3 of 5 roadmap items (60%) | Skyrim's distant trees, the last oracles |
-| Checked against the games | 32 of 37 oracle files (86%) | leaf lighting and leaf wind on the CPU, the growth trace |
+| Research | 10 of 11 roadmap items (91%) | how Fallout 4 draws its distant trees |
+| Implementation | 4 of 5 roadmap items (80%) | the last oracles |
+| Checked against the games | 132 of 160 oracle files (83%) | which trees cast shadows, the direction of the light, and the games' drawing passes |
 | A/B checks | 0 of 3 roadmap items | the original game under Wine, OpenMW, ByroRedux |
 
 The shares count items in the [roadmap](docs/ROADMAP.md), not effort. Questions
@@ -26,7 +26,7 @@ the specification still has to answer are in
 
 | Game | Trees | Distant trees |
 | -- | -- | -- |
-| Oblivion, Shivering Isles | 139 `.spt` files | no tree-LOD files; billboard images, placed at run time |
+| Oblivion, Shivering Isles | 139 `.spt` files | billboard images, placed by a `.lod` file per cell |
 | Fallout 3 | 10 `.spt` files, NIF meshes | `.dtl` per LOD block, `.lst` per worldspace |
 | Fallout: New Vegas | Fallout 3's 10 `.spt` files, NIF meshes | none in its archives |
 | Skyrim, Skyrim SE | NIF meshes, no `.spt` | `.btt` per LOD block, `.lst` per worldspace, `<worldspace>treelod.dds` atlas |
