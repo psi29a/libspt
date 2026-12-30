@@ -11,6 +11,7 @@
 #include "scene.hpp"
 #include "texturefolder.hpp"
 
+#include <spt/game.hpp>
 #include <spt/games/distanttrees.hpp>
 #include <spt/games/winddriver.hpp>
 #include <spt/tree.hpp>
@@ -36,6 +37,11 @@ namespace SptViewer
         const Model& getModel() const override { return mModel; }
         const Spt::Bounds& getBounds() const override { return mBounds; }
         const std::string& getTextureProblems() const override { return mTextureProblems; }
+
+        std::optional<Spt::Game> getGameOfSun() const override
+        {
+            return mGame == DistantTreeGame::Fallout3 ? std::optional(Spt::Game::Fallout3) : std::nullopt;
+        }
 
         Frame makeFrame(
             const OrbitCamera& camera, const Spt::DrivenWind& wind, const FrameSettings& settings) const override;

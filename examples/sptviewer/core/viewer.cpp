@@ -17,8 +17,10 @@
 #include "steadywind.hpp"
 #include "texturefolder.hpp"
 #include "treescene.hpp"
+#include "vectors.hpp"
 
 #include <spt/game.hpp>
+#include <spt/games/sunlight.hpp>
 #include <spt/growtree.hpp>
 #include <spt/tree.hpp>
 #include <spt/treefile.hpp>
@@ -107,13 +109,25 @@ namespace SptViewer
             return wind;
         }
 
-        FrameSettings afterSeconds(FrameSettings settings, double seconds)
+        Spt::Vector3 findSun(float hourOfDay, Spt::Game game)
+        {
+            constexpr Spt::ClimateTimes from6To20{
+                .mSunriseBegin = 36, .mSunriseEnd = 60, .mSunsetBegin = 96, .mSunsetEnd = 120
+            };
+            return scaled(Spt::getSunlightDirection(hourOfDay, from6To20, {}, game), -1);
+        }
+
+        FrameSettings makeFrameSettings(const Options& options, const Scene& scene, double seconds)
         {
             constexpr double gameSecondsPerSecond = 30; // the games' usual time scale
             constexpr double secondsPerHour = 3600;
             constexpr double hoursPerDay = 24;
+            FrameSettings settings = options.mFrame;
             settings.mHourOfDay = static_cast<float>(
                 std::fmod(settings.mHourOfDay + seconds * gameSecondsPerSecond / secondsPerHour, hoursPerDay));
+            if (const std::optional<Spt::Game> game = scene.getGameOfSun();
+                options.mSunGoesByTheHour && game.has_value())
+                settings.mLight.mUnitVectorToSun = findSun(settings.mHourOfDay, *game);
             return settings;
         }
 
@@ -198,7 +212,7 @@ namespace SptViewer
                         camera.setDistance(*options.mDistance);
                     renderer->setModel(scene->getModel());
                     renderer->draw(scene->makeFrame(
-                        camera, makeWind(options).get(), afterSeconds(options.mFrame, options.mSeconds)));
+                        camera, makeWind(options).get(), makeFrameSettings(options, *scene, options.mSeconds)));
                     files.write(chooseOutput(picture, path, ".png", hasManyTrees), makePng(renderer->capture()));
                 }
             }
@@ -252,7 +266,7 @@ namespace SptViewer
         mCamera.setAspectRatio(mRenderer->getAspectRatio());
         if (mScene != nullptr)
         {
-            mRenderer->draw(mScene->makeFrame(mCamera, mWind.get(), afterSeconds(mOptions.mFrame, mSeconds)));
+            mRenderer->draw(mScene->makeFrame(mCamera, mWind.get(), makeFrameSettings(mOptions, *mScene, mSeconds)));
             return;
         }
         Frame empty;

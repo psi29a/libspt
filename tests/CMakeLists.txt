@@ -45,6 +45,7 @@ add_executable(
     test_shippedfiles.cpp
     test_skyrimleafsway.cpp
     test_startingvalues.cpp
+    test_sunlight.cpp
     test_treelighting.cpp
     test_version.cpp
     test_winddriver.cpp

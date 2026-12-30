@@ -39,6 +39,26 @@ trees. A nearby light needs a radius above 0, and gives nothing
 to a point exactly at its position. All colours already have the light's own dimmer in them. For a branch with HDR on, the
 sun's also has `sBranchSunDimmer` (1.3, `fSunlightDimmer`). Leaves get theirs as an argument.
 
+## Where the sun's light comes from
+
+```cpp
+#include <spt/games/sunlight.hpp>
+
+Vector3 getSunlightDirection(float hourOfDay, const ClimateTimes& climate, const SunPathSettings& settings, Game game);
+Vector3 getRoomLightDirection(std::uint32_t degreesAround, std::uint32_t degreesUp);
+```
+
+Both give the way the light **travels**, with *x* east, *y* north and *z* up, and of length 1. That is what
+`SunLight::mTravelDirection` takes. For `TreeLights::mUnitVectorToSun` negate it, and turn it into the tree's space.
+
+- **Outdoors** it goes by the hour, 0 to 24, and the four times of the climate's record (CLMT, TNAM). The sun drawn on
+  the sky is somewhere else. `SunPathSettings` has the game settings `fSunXExtreme`, `fSunYExtreme`, `fSunZExtreme` and
+  `fSunAlphaTransTime`. Leave one empty for the value the game has in play. The light never comes from below, and at night
+  it goes back from west to east. Its colour is then the weather's night colour, which the engine has to choose.
+- **In a room** it goes by two angles of the room's record (CELL, XCLL): the whole numbers at bytes 20 and 24. The light
+  comes **from below** when the second is from 1 to 179, which some rooms have. A Fallout 3 room can take both from its
+  lighting template instead. A negative angle gives what it gives in the games, which isn't what it says.
+
 ## Branches
 
 ```cpp
