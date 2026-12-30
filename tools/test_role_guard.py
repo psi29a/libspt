@@ -134,3 +134,162 @@ def test_merge_with_its_own_changes_is_checked(repo):
     result = guard(repo)
     assert result.returncode == 1
     assert "Merge topic" in result.stdout
+
+
+LINES = "".join(f"line {number}\n" for number in range(9))
+
+
+@pytest.fixture
+def merging(repo: Path):
+    """Start merging a topic branch into trunk, and commit it with whatever the test did meanwhile."""
+
+    def start(before: dict[str, str], topic: dict[str, str], trunk: dict[str, str]) -> None:
+        commit(repo, before, None)
+        run(repo, "git", "tag", "-f", "base")
+        run(repo, "git", "switch", "-q", "-c", "topic")
+        commit(repo, topic, "implementation")
+        run(repo, "git", "switch", "-q", "trunk")
+        commit(repo, trunk, "implementation")
+        subprocess.run(
+            ["git", "merge", "-q", "--no-ff", "--no-commit", "topic"], check=False, cwd=repo, capture_output=True
+        )
+
+    return start
+
+
+def finish_merge(repo: Path, role: str | None = None) -> subprocess.CompletedProcess[str]:
+    run(repo, "git", "add", "-A")
+    run(repo, "git", "commit", "-q", "-m", "Merge topic" + (f"\n\nRole: {role}" if role else ""))
+    return guard(repo)
+
+
+def assert_checked(repo: Path, path: str) -> None:
+    """The merge needs a role, and one that may touch the path."""
+    result = finish_merge(repo)
+    assert result.returncode == 1
+    assert "Merge topic: needs exactly one `Role:` trailer" in result.stdout
+    run(repo, "git", "commit", "-q", "--amend", "-m", "Merge topic\n\nRole: research")
+    result = guard(repo)
+    assert result.returncode == 1
+    assert f"Merge topic: a research commit may not touch {path}" in result.stdout
+    run(repo, "git", "commit", "-q", "--amend", "-m", "Merge topic\n\nRole: implementation")
+    assert guard(repo).returncode == 0
+
+
+def both_sides_of(path: str) -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
+    return {path: LINES}, {path: LINES + "topic\n"}, {path: "trunk\n" + LINES}
+
+
+def test_file_changed_on_both_sides_and_merged_by_git_needs_no_role(repo, merging):
+    merging(*both_sides_of("src/a.cpp"))
+    assert finish_merge(repo).returncode == 0
+    assert run(repo, "git", "diff-tree", "--cc", "--name-only", "--no-commit-id", "HEAD") == "src/a.cpp\n"
+
+
+def test_edit_in_a_file_git_merged_is_checked(repo, merging):
+    merging(*both_sides_of("src/a.cpp"))
+    (repo / "src/a.cpp").write_text("trunk\n" + LINES + "topic\nslipped in\n")
+    assert_checked(repo, "src/a.cpp")
+
+
+@pytest.mark.parametrize("resolution", ["ours\n", "theirs\n", "both\n"])
+def test_resolved_conflict_is_checked(repo, merging, resolution):
+    merging({"src/a.cpp": "base\n"}, {"src/a.cpp": "theirs\n"}, {"src/a.cpp": "ours\n"})
+    (repo / "src/a.cpp").write_text(resolution)
+    assert_checked(repo, "src/a.cpp")
+
+
+@pytest.mark.parametrize("resolution", ["\0ours", "\0theirs"])
+def test_resolved_binary_conflict_is_checked(repo, merging, resolution):
+    merging({"src/a.bin": "\0base"}, {"src/a.bin": "\0theirs"}, {"src/a.bin": "\0ours"})
+    (repo / "src/a.bin").write_text(resolution)
+    assert_checked(repo, "src/a.bin")
+
+
+def test_binary_file_edited_in_the_merge_is_checked(repo, merging):
+    merging({"src/a.bin": "\0base"}, {"src/a.bin": "\0theirs"}, {"src/b.cpp": "\n"})
+    (repo / "src/a.bin").write_text("\0slipped in")
+    assert_checked(repo, "src/a.bin")
+
+
+def test_file_added_only_in_the_merge_is_checked(repo, merging):
+    merging(*both_sides_of("src/a.cpp"))
+    (repo / "src/new.cpp").write_text("slipped in\n")
+    assert_checked(repo, "src/new.cpp")
+
+
+def test_file_deleted_only_in_the_merge_is_checked(repo, merging):
+    merging({"src/a.cpp": LINES, "src/gone.cpp": "x\n"}, {"src/a.cpp": "topic\n"}, {"src/b.cpp": "\n"})
+    (repo / "src/gone.cpp").unlink()
+    assert_checked(repo, "src/gone.cpp")
+
+
+def test_one_side_dropped_in_the_merge_is_checked(repo, merging):
+    merging({"src/a.cpp": LINES}, {"src/a.cpp": LINES + "topic\n"}, {"src/b.cpp": "\n"})
+    (repo / "src/a.cpp").write_text(LINES)
+    assert_checked(repo, "src/a.cpp")
+
+
+@pytest.fixture
+def merging_a_rename(repo):
+    commit(repo, {"src/old.cpp": LINES}, None)
+    run(repo, "git", "tag", "-f", "base")
+    run(repo, "git", "switch", "-q", "-c", "topic")
+    run(repo, "git", "mv", "src/old.cpp", "src/new.cpp")
+    commit(repo, {}, "implementation")
+    run(repo, "git", "switch", "-q", "trunk")
+    commit(repo, {"src/old.cpp": LINES + "trunk\n"}, "implementation")
+    run(repo, "git", "merge", "-q", "--no-ff", "--no-commit", "topic")
+
+
+@pytest.mark.usefixtures("merging_a_rename")
+def test_file_renamed_on_one_side_and_changed_on_the_other_needs_no_role(repo):
+    assert finish_merge(repo).returncode == 0
+    assert (repo / "src/new.cpp").read_text() == LINES + "trunk\n"
+
+
+@pytest.mark.usefixtures("merging_a_rename")
+def test_file_renamed_in_the_merge_is_checked(repo):
+    run(repo, "git", "mv", "src/new.cpp", "src/newer.cpp")
+    assert_checked(repo, "src/newer.cpp")
+
+
+def test_merge_of_more_than_two_branches_fails(repo):
+    for branch in ("one", "two"):
+        run(repo, "git", "switch", "-q", "-c", branch, "base")
+        commit(repo, {f"src/{branch}.cpp": "\n"}, "implementation")
+    run(repo, "git", "switch", "-q", "trunk")
+    commit(repo, {"src/trunk.cpp": "\n"}, "implementation")
+    run(repo, "git", "merge", "-q", "-m", "Merge topic", "one", "two")
+    result = guard(repo)
+    assert result.returncode == 1
+    assert "Merge topic: can't check this merge" in result.stdout
+
+
+def test_merge_in_a_shallow_clone_fails(repo, merging, tmp_path_factory):
+    merging(*both_sides_of("src/a.cpp"))
+    assert finish_merge(repo).returncode == 0
+    shallow = tmp_path_factory.mktemp("shallow")
+    run(shallow, "git", "clone", "-q", "--depth", "2", repo.as_uri(), ".")
+    run(shallow, "git", "tag", "base", "HEAD^1")
+    result = guard(shallow)
+    assert result.returncode == 1
+    assert "can't check this merge" in result.stdout
+
+
+def test_merge_with_a_missing_parent_fails(repo, merging):
+    merging(*both_sides_of("src/a.cpp"))
+    assert finish_merge(repo).returncode == 0
+    parent = run(repo, "git", "rev-parse", "HEAD^2").strip()
+    (repo / ".git/objects" / parent[:2] / parent[2:]).unlink()
+    assert guard(repo).returncode != 0
+
+
+def test_merge_of_unrelated_histories_fails(repo):
+    run(repo, "git", "switch", "-q", "--orphan", "topic")
+    commit(repo, {"src/a.cpp": "\n"}, "implementation")
+    run(repo, "git", "switch", "-q", "trunk")
+    run(repo, "git", "merge", "-q", "--allow-unrelated-histories", "-m", "Merge topic", "topic")
+    result = guard(repo)
+    assert result.returncode == 1
+    assert "can't check this merge" in result.stdout

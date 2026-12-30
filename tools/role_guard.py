@@ -18,6 +18,9 @@ maintenance. It fails when a commit
   - adds a file that must stay local (executables, .spt files, the Ghidra
     project, decompiled output, anything under re/work/);
   - adds an address to docs/spec/ (addresses stay in re/notes/).
+
+A merge counts only for the files git didn't merge by itself: conflicts, and
+edits made in the merge. A merge that can't be redone to find them fails.
 """
 
 from __future__ import annotations
@@ -70,21 +73,47 @@ def git(*args: str) -> str:
     return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
 
 
+class UncheckableMergeError(Exception):
+    pass
+
+
+def paths_merged_by_hand(merge: str, parents: list[str]) -> set[str]:
+    """Redo the merge: what conflicts, or comes out different from the commit, is a person's work."""
+    if len(parents) != 2:
+        raise UncheckableMergeError("merges more than two branches")
+    if git("rev-parse", "--is-shallow-repository").strip() != "false":
+        raise UncheckableMergeError("needs the full history (git fetch --unshallow)")
+    redone = subprocess.run(
+        ["git", "merge-tree", "--write-tree", "--name-only", "--no-messages", "-z", *parents],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if redone.returncode not in (0, 1):
+        raise UncheckableMergeError(redone.stderr.strip())
+    tree, *conflicts = redone.stdout.rstrip("\0").split("\0")
+    # A conflict settled by keeping what git left in the tree shows no difference, so both are needed
+    edits = git("diff-tree", "-r", "--no-renames", "--name-only", "-z", tree, merge).split("\0")
+    return {path for path in (*conflicts, *edits) if path}
+
+
 def changed_paths(commit: str) -> list[str] | None:
-    """Name-status lines; for a merge, only what it changed itself (None when that's nothing)."""
-    is_merge = len(git("rev-list", "--parents", "-n", "1", commit).split()) > 2
-    if not is_merge:
+    """Name-status lines; for a merge, only what git didn't merge by itself (None when that's nothing)."""
+    parents = git("rev-list", "--parents", "-n", "1", commit).split()[1:]
+    if len(parents) < 2:
         return git("diff-tree", "--no-commit-id", "--root", "-r", "--name-status", commit).splitlines()
-    resolved = git("diff-tree", "--no-commit-id", "--cc", "--name-only", commit).splitlines()
-    return [f"M\t{path}" for path in resolved if path] or None
+    return [f"M\t{path}" for path in sorted(paths_merged_by_hand(commit, parents))] or None
 
 
 def check_commit(commit: str) -> list[str]:
-    changes = changed_paths(commit)
-    if changes is None:
-        return []
     subject = git("log", "-1", "--format=%s", commit).strip()
     where = f"{commit[:10]} {subject}"
+    try:
+        changes = changed_paths(commit)
+    except UncheckableMergeError as error:
+        return [f"{where}: can't check this merge: {error}"]
+    if changes is None:
+        return []
     roles = [
         line.strip().lower()
         for line in git("log", "-1", "--format=%(trailers:key=Role,valueonly)", commit).splitlines()
