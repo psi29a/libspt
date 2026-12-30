@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 1 |
+| Specification version | 2 |
 | Games | Oblivion |
 
 Oblivion draws no picture of a tree to make its shadow. Each tree darkens a round
@@ -21,11 +21,13 @@ shadows of characters: see [fo3-tree-shadows.md](fo3-tree-shadows.md).
 | Version | Change |
 | -- | -- |
 | 1 | First version |
+| 2 | The shadow on grass; which thread puts trees in place, and what that means for the patches of trees that load late, seen in the game |
 
 ## Sources
 
 Tags as in [README.md](README.md). In this document:
 
+- **[observed]**: pictures of the game itself, with this shadow switched on and off.
 - **[game]**: Oblivion's compiled shaders, textures, settings and `Oblivion.esm`.
 - **[decompiled]**: read in Oblivion's executable. Where no oracle confirms it, it is also
   marked [hypothesis].
@@ -40,6 +42,9 @@ Tags as in [README.md](README.md). In this document:
 - **[oracle: spt-canopy-cells]**: whether a tree marks the mask of a cell outdoors, with and
   without a worldspace, and indoors.
 - **[oracle: spt-canopy-area]**: the square of land that the drawn mask covers.
+- **[oracle: spt-canopy-grass]**: the tip of a blade of grass in the wind, drawn by the
+  game's grass shaders with this shadow. `vertex_shader` numbers the shader; the four from 2032
+  on have a point light. `first_package` is 2 for packages 2 to 9 and 10 for 10 to 19.
 - **[oracle: spt-canopy-motion]**: the pattern's offset by the hour of the game's day.
 - **[oracle: spt-canopy-coordinates]**: the game's own set-up of the projection,
   then its compiled vertex shaders for branches with shadow, for turned and
@@ -119,8 +124,12 @@ makes them all 255. [decompiled] [oracle: spt-canopy-stamps]
 - Cells without a mask are 0. When no cell has one there is no canopy shadow at all.
   [decompiled] [hypothesis]
 - It is drawn again when the loaded square has moved, before the next picture. A tree
-  put in place doesn't cause it. [decompiled] [hypothesis] So the patches of trees that
-  finish loading after that should only show at the next move. [hypothesis]
+  put in place doesn't cause it. [decompiled] [hypothesis] So **the trees that finish loading after that
+  have no patch on the screen until the next move**. [observed] After a step into a new cell in a dense
+  forest, and ten seconds' wait, drawing the mask again by hand added patches in the row of cells that had
+  just been loaded, and nowhere nearer.
+- Trees are put in place by the main thread, in the time it spends on finished loading before each
+  picture. [decompiled] [hypothesis] So the 24-bit rounding of the radius is the one in play.
 
 ### Where a surface reads them
 
@@ -161,8 +170,18 @@ tree-lighting.md. [oracle: spt-branch-pixels]
   [oracle: spt-canopy-chosen] The coordinates were checked by evaluating every vertex
   shader with this shadow for objects without a skeleton. [game]
 - **Leaves** never do, and neither do distant billboards. [game]
-- **Grass** reads the same two textures, with `fCanopyShadowGrassMult` as its
-  strength. [decompiled] [hypothesis] Its formula wasn't worked out.
+- **Grass** gets it as below.
+
+Grass: light = ambient + sun · (1 + *k* · mask · (pattern.rgb − 1)) + point light, and the pixel is
+texture · light, before the fog. [oracle: spt-canopy-grass]
+
+- *k* is `fCanopyShadowGrassMult` limited to 0 to 1. [decompiled] [hypothesis]
+- The place in both textures is that of the blade's own point after the wind has moved it, with
+  the formulas above for scale 1. [oracle: spt-canopy-grass]
+- The shadow doesn't touch the point light. [oracle: spt-canopy-grass]
+- With a point light, packages 2 to 9 limit the light to 1. Without one, and in packages 10 to
+  19, nothing does. [oracle: spt-canopy-grass]
+- Grass has the shadow under the same conditions as branches. [decompiled] [hypothesis]
 
 It is left out with shader package 1, without the pattern or a mask, or when
 `iCanopyShadowScale` cut to an integer is 0. [oracle: spt-canopy-chosen]
@@ -222,16 +241,8 @@ for every object and isn't described here.
 | Indoors | no mark | [oracle: spt-canopy-cells] |
 | Two trees near each other; one tree put in place twice | 255 where they overlap; 255 everywhere | [oracle: spt-canopy-stamps] |
 | Loaded squares 3, 4, 5, 7 and 11 cells wide | the area as in *The drawn mask*, also for the even width | [oracle: spt-canopy-area] |
+| Four grass shaders with and four without a point light, ten blades each, both package groups | places within 1e-4, colours within 1e-6 | [oracle: spt-canopy-grass] |
 | Hours of the day | the offset within 0.02 units of the formula, the game's rounding late in the day | [oracle: spt-canopy-motion] |
 | Turned and scaled trees in wind | texture coordinates within 10⁻⁵ | [oracle: spt-canopy-coordinates] |
 | `iCanopyShadowScale` 0, 0.99, −0.5 and −300 | no shadow for the first three | [oracle: spt-canopy-chosen] |
 | 120 points in another object's shadow or beside it | the formula within 10⁻⁵ | [oracle: spt-received-shadow-pixels] |
-
-## Open questions
-
-- Which thread puts a tree in place, and so which of the two roundings of the radius
-  applies in play.
-- Whether the patches of trees that load late are missing until the loaded square
-  moves. The code says so, but the whole loading of a square wasn't run and
-  nobody looked in the game. [hypothesis]
-- The formula for grass.

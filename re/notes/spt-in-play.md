@@ -118,7 +118,7 @@ Game settings (`0x009f8f80`…`0x009f90b0`, value at the address):
 fLeafRockTimeScale `0x00b39e28` (2.0), fLeafRustleTimeScale `0x00b39e30`
 (0.5), fLeafRockSpeedSwayInfluence `0x00b39e38` (1), fLeafRustleSpeedSway…
 `0x00b39e40` (1), fLeafRockAmountSway… `0x00b39e48` (1), fLeafRustleAmountSway…
-`0x00b39e50` (1). The exact x87 order is in the disassembly at `0x55e1af`.
+`0x00b39e50` (1). Those are the executable's; `Oblivion.esm` overrides all six (directional-light.md). The exact x87 order is in the disassembly at `0x55e1af`.
 
 ## Leaf shader (`SpeedTreeLeafShader`, `0x007f0250`…, data `STLSPData`)
 

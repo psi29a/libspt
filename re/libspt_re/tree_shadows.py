@@ -662,6 +662,87 @@ def saved_flags(exe: GameExe) -> Rows:
 SAVED_COLUMNS = ["flag", "before", "in_savegame", "after"]
 
 
+GRASS_PASSES = ((range(2028, 2032), 2004), (range(2032, 2036), 2005))  # without and with a point light
+WHOLE_SPACE = [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]]
+UNFOGGED = [0.0, 0.0, 0.0, 0.0]
+GRASS_CASES = 10
+AREA_IN_PLAY, PATTERN_IN_PLAY = 20480.0, 512.0
+
+
+def grass(exe: GameExe) -> Rows:
+    game = GameShaders("Oblivion", "spt", exe, tree_shaders.OBLIVION_PASSES, False)
+    return [
+        [packages.start, *row]
+        for packages in (tree_shaders.CLAMPED_PACKAGES, tree_shaders.HIGH_RANGE_PACKAGES)
+        for row in _grass_in(game.builds(packages))
+    ]
+
+
+def _grass_in(builds: tree_shaders.Builds) -> Rows:
+    generator = random.Random(47)
+    rows: Rows = []
+    for _ in range(GRASS_CASES):
+        place = [round(generator.uniform(-10000, 10000), 1) for _ in range(3)]
+        corner = [4096.0 * generator.randrange(-4, 1) for _ in range(2)]
+        sway = [round(generator.uniform(-15, 15), 3) for _ in range(2)]
+        gust = [round(generator.uniform(-40, 40), 3), round(generator.uniform(-40, 40), 3), 1.0, generator.random()]
+        blade_height = round(generator.uniform(10, 80), 2)
+        strength, mask, *fade = (round(generator.random(), 3) for _ in range(4))
+        pattern, sun, ambient, texture, point = ([round(generator.random(), 3) for _ in XYZ] for _ in range(5))
+        constants = {
+            **{name: [[0.0] * 4] for name in ("DiffuseDir", "ScaleMask", "LightPosition")},
+            **{name: [[1.0] * 4] for name in ("AlphaParam", "AmbientColor", "DiffuseColor", "AddlParams")},
+            **{name: [[1.0] * 4] for name in ("FogColor", "FogParam")},
+            "ModelViewProj": WHOLE_SPACE,
+            "WindData": [gust],
+            "InstanceData": [[*place, 0.0], [0.0] * 4],
+            "ShadowProjData": [[*corner, strength, AREA_IN_PLAY]],
+            "ShadowProjTransform": [[*sway, 0.0, PATTERN_IN_PLAY]],
+        }
+        swaying, upright, top = [1.0] * 4, [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, blade_height, 1.0]
+        without_normal = {"v0": top, "v1": swaying, "v2": UNFOGGED, "v3": UNFOGGED}
+        with_normal = {"v0": top, "v1": upright, "v2": swaying, "v3": UNFOGGED, "v4": UNFOGGED}
+        textures = {
+            "DiffuseMap": lambda _at, texture=texture: [*texture, 1.0],
+            "ShadowMap": lambda _at, pattern=pattern: [*pattern, 1.0],
+            "ShadowMaskMap": lambda _at, mask=mask: [mask] * 4,
+            "AttMap": lambda at, fade=fade: [fade[int(at[0])]] * 4,
+        }
+        pixel_bindings = Bindings({"AlphaTestRef": [[0.0] * 4], "PointLightColor": [[*point, 1.0]]}, textures)
+        for vertex_numbers, pixel_number in GRASS_PASSES:
+            for number in vertex_numbers:
+                results = []
+                for vertex_shader in builds[f"GRASS{number}.vso"]:
+                    blade = with_normal if number % 2 else without_normal
+                    vertex = Bindings(constants).run(vertex_shader, blade)
+                    interpolated = {
+                        **{"t0": UNFOGGED, "t1": [0.0, 0.0, 1.0, 1.0], "v0": UNFOGGED},
+                        **{"t2": vertex["oT2"], "t3": vertex["oT3"], "t4": [*ambient, 1.0], "t5": [*sun, 1.0]},
+                    }
+                    for pixel_shader in builds[f"GRASS{pixel_number}.pso"]:
+                        pixel = pixel_bindings.run(pixel_shader, interpolated)
+                        places = [*vertex["oPos0"][:2], *vertex["oT2"][:2], *vertex["oT3"][:2]]
+                        results.append([*places, *pixel["oC0"][:3]])
+                if any(result != results[0] for result in results):
+                    raise ValueError(f"the packages' grass shaders disagree: {results}")
+                rows.append(
+                    [
+                        *(number, *corner, AREA_IN_PLAY, *sway, PATTERN_IN_PLAY, strength, mask),
+                        *(*pattern, *sun, *ambient, *texture, *point, *fade, *results[0]),
+                    ]
+                )
+    return rows
+
+
+GRASS_COLUMNS = [
+    *("first_package", "vertex_shader", "west_edge", "south_edge", "area_size", "offset_x", "offset_y", "pattern_size"),
+    *("strength", "mask"),
+    *(f"{of}_{channel}" for of in ("pattern", "sun", "ambient", "texture", "point") for channel in "rgb"),
+    *("attenuation_1", "attenuation_2", "blown_x", "blown_y", "pattern_u", "pattern_v", "mask_u", "mask_v"),
+    *("red", "green", "blue"),
+]
+
+
 def main() -> None:
     exe = GameExe.locate()
     for name, columns, make in (
@@ -671,6 +752,7 @@ def main() -> None:
         ("spt-canopy-area", AREA_COLUMNS, areas),
         ("spt-canopy-motion", MOTION_COLUMNS, motion),
         ("spt-canopy-coordinates", COORDINATE_COLUMNS, coordinates),
+        ("spt-canopy-grass", GRASS_COLUMNS, grass),
         ("spt-canopy-samplers", SAMPLER_COLUMNS, samplers),
         ("spt-canopy-chosen", CHOICE_COLUMNS, choices),
         ("spt-received-shadow-pixels", RECEIVED_COLUMNS, received),

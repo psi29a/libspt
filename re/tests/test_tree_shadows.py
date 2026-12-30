@@ -181,3 +181,23 @@ def test_savegames_keep_visible_when_distant() -> None:
     for case in _cases("spt-saved-reference-flags"):
         source = "in_savegame" if case["flag"] in ("deleted", "disabled") else "before"
         assert case["after"] == case[source]
+
+
+def test_grass() -> None:
+    for case in _cases("spt-canopy-grass"):
+        x, y = _numbers(case, "blown_x", "blown_y")
+        offset_x, offset_y, size = _numbers(case, "offset_x", "offset_y", "pattern_size")
+        west, south, area = _numbers(case, "west_edge", "south_edge", "area_size")
+        strength, mask, *attenuations = _numbers(case, "strength", "mask", "attenuation_1", "attenuation_2")
+        places = [(x + offset_x) / size, (y + offset_y) / size, (x - west) / area, 1 - (y - south) / area]
+        assert _numbers(case, "pattern_u", "pattern_v", "mask_u", "mask_v") == pytest.approx(places, abs=1e-4)
+        has_point_light = int(case["vertex_shader"]) >= 2032
+        reach = 0.4 * max(1 - sum(attenuations), 0) if has_point_light else 0
+        for channel, colour in zip("rgb", ("red", "green", "blue"), strict=True):
+            pattern, sun, ambient, texture, point = _numbers(
+                case, *(f"{of}_{channel}" for of in ("pattern", "sun", "ambient", "texture", "point"))
+            )
+            light = ambient + sun * (1 + strength * mask * (pattern - 1)) + reach * point
+            if has_point_light and int(case["first_package"]) < 10:
+                light = min(light, 1)
+            assert float(case[colour]) == pytest.approx(light * texture, abs=1e-6)
