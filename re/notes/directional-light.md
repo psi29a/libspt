@@ -1,0 +1,40 @@
+# Where the sun's light comes from (tree-lighting.md)
+
+Oracles: `directional_light.py` (`spt-directional-light-oracles`).
+
+## Rooms
+
+- **Oblivion.** The sky's update `0x00545830` chooses by the sky's mode (0 none, 1 a room, 2 and
+  3 outdoors). In a room it reads the cell's lighting (cell +0x3c, the XCLL record as it is in
+  the file) through `0x004c9980` (+0x14) and `0x004c99a0` (+0x18), as unsigned numbers. It makes a
+  rotation about z (`0x0070fdd0`) and one about y (`0x0070fd80`), multiplies them (`0x007100a0`) and gives
+  the result to the light's node. The light's direction is the first column of its world
+  rotation (+0x108), normalised in `0x0043f350`.
+- **Fallout 3.** `0x006c92d0`, with the getters `0x007446d0` and `0x00744700`. They take the lighting
+  template (cell +0xd8) in place of the cell's own lighting (+0x44) by the flags at +0xdc. Direction: `0x00ca73c0`
+  (+0xf0), normalised in `0x00b7d920`.
+- **Fade.** Colours: Oblivion `0x005418f0` with `0x004c98c0` and `0x004c9920`. No getter for byte 28 was found in
+  either game, while Fallout 3 has one for every other field.
+- With no cell the game falls back to 45° down. Not in the specification: it doesn't happen in play.
+
+## Outdoors
+
+Oblivion in the same `0x00545830`, Fallout 3 in `0x006c9240`. Settings: Oblivion `0x00b366c0`
+(x), `0x00b366c8` (y), `0x00b366d0` (z), `0x00b366d8` (time), filled by `0x009e6160` to `0x009e6220`
+through `0x0041bae0`; Fallout 3 `0x01105038`, `0x01105044`, `0x01105050`, `0x0110502c`.
+
+The oracles write the settings into memory themselves. Fallout 3's compiled-in ones would make
+its sun rise in the west; `Fallout3.esm` overrides them.
+
+## Fog in rooms
+
+Oblivion `0x00542130`, end `0x004c9a40`, start `0x004c9a20`; Fallout 3 in `0x006c6230`, end `0x007447c0`, start
+`0x007447f0`. The factor 0.17 is at `0x00a56ea0` (a double) and `0x00f661b4`.
+
+## Settings the data overrides
+
+A game setting's value in an executable isn't always the one in play: GMST records in `Oblivion.esm` and
+`Fallout3.esm` override it. Every setting named in `docs/spec/` was looked up in the shipped plugins on
+2026-12-30. Overridden and used by trees: in Oblivion the two LOD distances, the six
+settings of the leaves' wind and `fSunAlphaTransTime`; in Fallout 3 the sun's three extremes.
+`fTreeWindVariance` is overridden too, but nothing reads it.

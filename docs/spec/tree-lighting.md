@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 4 |
+| Specification version | 5 |
 | Games | Oblivion, Shivering Isles, Fallout 3; the shaders of New Vegas |
 
 What Oblivion and Fallout 3 compute for each pixel of a grown tree's branches
@@ -19,6 +19,7 @@ grows trees needs none of this; an engine that wants the games' look does.
 | 2 | Fallout 3's fade of highlights with distance, and what it drops of a fading branch |
 | 3 | Neither game alpha-tests branches; which normal map formats count as having an alpha channel; what a NaN normal, tangent or binormal becomes |
 | 4 | What the canopy shadow is, with a document on shadows for each game; the flag that also turns highlights on |
+| 5 | Where the sun's light comes from: a room's two angles, and the hour outdoors; the fog's distance isn't the distance from the camera; a room's fog |
 
 ## Sources
 
@@ -28,7 +29,7 @@ Tags as in [README.md](README.md). In this document:
   games' settings.
 - **[decompiled]**: read in the executables of Oblivion and Fallout 3.
 - **[observed]**: a `RendererInfo.txt` that Oblivion wrote on a card with an
-  AMD driver.
+  AMD driver, and pictures of made-up rooms taken in the games.
 - **[oracle: spt-branch-pixels]**, **[oracle: spt-fo3-branch-pixels]**: every
   way to draw a branch below except the shadow receiver, the games' vertex and
   pixel shaders run one after the other on chosen inputs.
@@ -59,6 +60,12 @@ Tags as in [README.md](README.md). In this document:
   NaN in each of the three.
 - **[oracle: spt-shader-package]**, **[oracle: spt-fo3-shader-package]**: the
   package each game's code chooses.
+- **[oracle: spt-room-light]**, **[oracle: spt-fo3-room-light]**: the direction the
+  light travels in a room, by the two angles of its record.
+  **[oracle: spt-fo3-room-light-template]**: the same with a lighting template.
+- **[oracle: spt-sunlight]**, **[oracle: spt-fo3-sunlight]**: the direction the sunlight
+  travels outdoors, by the hour, the climate's times and the game's settings. The
+  first path in each file is the one the game ships.
 
 The shaders were run in double precision, from every package numbered 2 and
 up. In the tables, `clamped` and `old` are packages 2 to 9, `high_range` and
@@ -133,6 +140,88 @@ ship. [game] Each game writes its choice to `RendererInfo.txt` as `Shader Packag
 A driver's name decides this, not its abilities, so an engine that wants one
 look should take 10 to 19, which NVIDIA and AMD cards get with HDR on.
 
+## Where the sun's light comes from
+
+*x* points east, *y* north and *z* up. The games compute the way the light **travels**.
+*L*, the direction toward the light that the formulas below use, is the opposite, and
+both games bring it to length 1 before the shaders see it. [decompiled]
+
+### In a room
+
+A room's record (CELL) has its lighting in the subrecord XCLL, with two whole numbers
+in degrees: *a* at byte 20 and *u* at byte 24. [game] The light travels toward
+[oracle: spt-room-light] [oracle: spt-fo3-room-light]
+
+(cos *a* · cos *u*, −sin *a* · cos *u*, sin *u*)
+
+so *L* = (−cos *a* · cos *u*, sin *a* · cos *u*, −sin *u*).
+
+- *a* = *u* = 0, what 1522 of Oblivion's 1770 rooms and 400 of Fallout 3's 421 have, is a
+  level light from the west. [game]
+- **A *u* from 1 to 179 lights the room from below.** For a light from above *u* has to be from
+  181 to 359. Oblivion has 91 rooms with *a* = 0 and *u* = 45. [game]
+- The games read both numbers as **unsigned**. A negative angle becomes one close to
+  2³² degrees, too large for a 32-bit float to tell its last degrees apart, so in the
+  oracles every small negative *u* gives the same light, from 42.7° above the horizon. No room of either game has a negative angle. [game] An engine
+  can take such an angle as it is meant.
+- In Fallout 3 a room can take both angles from its lighting template instead (LTMP,
+  record LGTM), when bit 0x20 of what it inherits (LNAM) is set.
+  [oracle: spt-fo3-room-light-template]
+- A room's fog runs from the float at byte 12 to the float at byte 16. When the end isn't above
+  0 or is past 163,840, it is 163,840. When the start isn't above 0 or is past the
+  end, it is **0.17 times the end**. [decompiled] [hypothesis] So a room with a start of 0
+  has no fog up close. Two rooms photographed in Oblivion agree. [observed]
+- **In Fallout 3 without high dynamic range the fog's colour is dimmed** by the sun's dimmer
+  divided by 3.75. [decompiled] [hypothesis] The sun's dimmer is the image space's, or
+  `fSunlightDimmer` when there is none. In two rooms run that way trees faded toward 0.4 times
+  the room's fog colour, (51, 51, 64) for (128, 128, 160), which is a dimmer of 1.5. The empty background
+  behind them has the full colour. [observed] With high dynamic range, and in Oblivion, the
+  colour is as it is in the record. [decompiled] [hypothesis] Two of Oblivion's rooms agree,
+  without high dynamic range. [observed]
+- XCLL also has a *fade* for this light, at byte 28. No code was found in either game that
+  reads it. [decompiled] [hypothesis] It is 1 in all but 6 of Oblivion's rooms and 2 of
+  Fallout 3's. [game]
+
+### Outdoors
+
+The light follows the hour *h*, from 0 to 24, but not the way the sun on the sky does. The
+climate's record (CLMT) has four times in TNAM, in tens of minutes: sunrise from *t₀* to
+*t₁*, sunset from *t₂* to *t₃*. [game]
+
+| Setting | Oblivion | Fallout 3 |
+| -- | -- | -- |
+| *X*, `fSunXExtreme` | −400 | 800 |
+| *Y*, `fSunYExtreme` | 25 | −100 |
+| *Z*, `fSunZExtreme` | −100 | −100 |
+| *F*, `fSunAlphaTransTime`, in hours | 0.5 | 2 |
+
+These are the values in play: Oblivion's last one and Fallout 3's first three come from
+`Oblivion.esm` and `Fallout3.esm`, which change those in the executables. [game]
+
+1. Oblivion: rise = *t₀* / 6 − *F* / 2 and fall = *t₃* / 6 + *F* / 2.
+   [oracle: spt-sunlight]
+   Fallout 3: rise = (*t₀* + *t₁*) / 12 − *F* / 2 and fall = (*t₂* + *t₃*) / 12 + *F* / 2.
+   [oracle: spt-fo3-sunlight]
+2. By day, rise < *h* < fall: *e* = 1 − 2 · (*h* − rise) / (fall − rise).
+   Otherwise, with *n* the hours since the last fall: *e* = 2 · *n* / (24 − (fall − rise)) − 1.
+   [oracle: spt-sunlight] [oracle: spt-fo3-sunlight]
+3. The light travels toward (*e* · *X*, *Y*, *Z*) in Oblivion and (−*e* · *X*, *Y*, *Z*) in
+   Fallout 3. [oracle: spt-sunlight] [oracle: spt-fo3-sunlight]
+
+With the shipped settings:
+
+- In the morning the light comes from the east and in the evening from the west. Around
+  the middle of the day it comes from almost straight above in Oblivion, but 14° from it to
+  the south. In Fallout 3 it is 45° high at its highest and comes from the north.
+- The light never goes below the horizon. It stands 14° above it at sunrise in Oblivion and 7° in
+  Fallout 3.
+- At night the light goes back from west to east. Its colour is then the weather's night
+  colour. [decompiled] [hypothesis]
+
+The sun drawn on the sky is at (−*e* · *X*, *Y*, |*X*| − |*e* · *X*|) in Oblivion and
+(*e* · *X*, *Y*, |*X*| − |*e* · *X*|) in Fallout 3, seen from the camera, so it does touch the
+horizon, and it is never quite where the light comes from. [decompiled] [hypothesis]
+
 ## Branches
 
 ### Inputs
@@ -204,7 +293,9 @@ spt-fo3-branch-pixels\]
 2. colour = light · base.rgb · shade + sum of the specular terms.
 3. Fog: colour + *f* · (fog colour − colour), with *f* = 1 − clamp((end −
    distance) / (end − start)). Fallout 3 then raises *f* to the fog's power. The
-   distance is from the camera to the vertex.
+   distance is the length of the vertex's clip-space (*x*, *y*, *z*), as for billboards
+   (spt-in-play.md, *Fog, alpha and fade*), **not** the distance from the camera. With a field
+   of view under 90° that gives more fog at the edges of the picture.
 4. alpha = base.alpha · fade.
 
 Fallout 3 differs in two more ways: [oracle: spt-fo3-branch-pixels]
@@ -439,6 +530,9 @@ shows what it should look like, so this is a choice, not a fact. [hypothesis]
 | Leaf with shade 0 next to a point light | lit by the point light alone | step 2 of *Leaves* |
 | Fronds with and without fog and a point light | within 2e-6 | [oracle: spt-frond-pixels] [oracle: spt-fo3-frond-pixels] |
 | Attenuation texture, 324 texels | exact | [oracle: spt-attenuation-map] [oracle: spt-fo3-attenuation-map] |
+| 36 pairs of a room's angles from 0 to 300, and five more | within 1e-6, in both games | [oracle: spt-room-light] [oracle: spt-fo3-room-light] |
+| A room's *u* of −40, −90 and −1 | the same height of the light | [oracle: spt-room-light] [oracle: spt-fo3-room-light] |
+| 51 hours of the day with three climates and two sun paths | within 1e-3 of the vector in Oblivion, 1e-5 of the unit vector in Fallout 3 | [oracle: spt-sunlight] [oracle: spt-fo3-sunlight] |
 | Shader package for 43 cards and four settings | the same number | [oracle: spt-shader-package] [oracle: spt-fo3-shader-package] |
 
 ## Open questions

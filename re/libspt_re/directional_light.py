@@ -1,0 +1,190 @@
+# SPDX-FileCopyrightText: 2026 The libspt contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Run both games' code that turns the sun's light: by a room's two angles, or by the hour outdoors.
+
+    uv run --project re spt-directional-light-oracles
+
+notes/directional-light.md says what each address is.
+"""
+
+from __future__ import annotations
+
+import itertools
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from libspt_re.billboard_states import Machine
+from libspt_re.emu import Emu
+from libspt_re.exe import GameExe
+from libspt_re.fo3_oracles import Fallout3
+from libspt_re.fo3_oracles import locate as locate_fallout3
+from libspt_re.oracle import Value, write_cases
+from libspt_re.wind_driver import X87_CONTROL
+
+Rows = list[list[Value]]
+Path = tuple[float, float, float, float]
+
+OBJECT_SIZE = 0x400
+INDOORS, OUTDOORS = 1, 3
+SUN_NODES, SUN_LIGHT, SUN_GLARE_FADE = (0x04, 0x08, 0x0C), 0x1C, 0x20
+SKY_CLIMATE = 0x0C
+CLIMATE_TIMES = 0x50
+WORLD_ROOM = 0x34
+CELL_FLAGS, CELL_INDOORS = 0x24, 1
+LIGHTING_ANGLES = 0x14
+MAIN_THREAD_BITS = 24
+
+
+@dataclass(frozen=True)
+class SunCode:
+    turn_light: int  # thiscall on the sun (sky, seconds)
+    callees: dict[int, int]
+    world: int
+    sky_hour: int
+    sky_mode: int
+    sky_flags: int
+    climate_changed: int
+    cell_lighting: int
+    light_first_column: tuple[int, int, int]
+    path_settings: tuple[int, int, int, int]  # extreme x, y, z, the sun's fading time
+
+
+OBLIVION = SunCode(
+    turn_light=0x00545830,
+    callees={0x0060CF60: 2, 0x00707530: 1},
+    world=0x00B333A0,
+    sky_hour=0xD0,
+    sky_mode=0xDC,
+    sky_flags=0xFC,
+    climate_changed=0x900,
+    cell_lighting=0x3C,
+    light_first_column=(0x30, 0x3C, 0x48),
+    path_settings=(0x00B366C8, 0x00B366D0, 0x00B366D8, 0x00B366C0),
+)
+FALLOUT3 = SunCode(
+    turn_light=0x006C92D0,
+    callees={0x00C87690: 1},
+    world=0x0123C678,
+    sky_hour=0xEC,
+    sky_mode=0xF8,
+    sky_flags=0x118,
+    climate_changed=0xF00,
+    cell_lighting=0x44,
+    light_first_column=(0x34, 0x40, 0x4C),
+    path_settings=(0x01105038, 0x01105044, 0x01105050, 0x0110502C),
+)
+FO3_CELL_TEMPLATE, FO3_CELL_FROM_TEMPLATE, FO3_ROTATION_FROM_TEMPLATE = 0xD8, 0xDC, 0x20
+FO3_TEMPLATE_LIGHTING = 0x18
+
+
+@dataclass
+class Sun:
+    code: SunCode
+    emu: Emu
+    zeroed: Callable[[int], int]
+
+    def __post_init__(self) -> None:
+        for address, arguments in self.code.callees.items():
+            self.emu.replace_function(address, lambda _e, pops=arguments: (0, pops))
+        self.sun, self.sky, self.light = (self.zeroed(OBJECT_SIZE) for _ in range(3))
+        for node in SUN_NODES:
+            self.emu.w32(self.sun + node, self.zeroed(OBJECT_SIZE))
+        self.emu.w32(self.sun + SUN_LIGHT, self.light)
+
+    @classmethod
+    def oblivion(cls, exe: GameExe) -> Sun:
+        machine = Machine.from_exe(exe)
+        machine.emu.fpu_control = X87_CONTROL[MAIN_THREAD_BITS]
+        return cls(OBLIVION, machine.emu, machine.zeroed)
+
+    @classmethod
+    def fallout3(cls, exe: GameExe) -> Sun:
+        game = Fallout3(exe)
+        return cls(FALLOUT3, game.emu, game.zeroed)
+
+    def _direction(self, mode: int) -> list[Value]:
+        self.emu.w32(self.sky + self.code.sky_mode, mode)
+        self.emu.call(self.code.turn_light, self.sky, 0, ecx=self.sun)
+        return [self.emu.rf32(self.light + offset) for offset in self.code.light_first_column]
+
+    def in_room(self, angles: tuple[int, int] | None, template: tuple[int, int] | None = None) -> list[Value]:
+        emu, world, cell = self.emu, self.zeroed(OBJECT_SIZE), self.zeroed(OBJECT_SIZE)
+        emu.w32(self.code.world, world)
+        if angles is not None:
+            emu.w32(world + WORLD_ROOM, cell)
+            emu.w32(cell + CELL_FLAGS, CELL_INDOORS)
+            emu.w32(cell + self.code.cell_lighting, self._lighting(angles, 0))
+        if template is not None:
+            emu.w32(cell + FO3_CELL_TEMPLATE, self._lighting(template, FO3_TEMPLATE_LIGHTING))
+            emu.w32(cell + FO3_CELL_FROM_TEMPLATE, FO3_ROTATION_FROM_TEMPLATE)
+        return self._direction(INDOORS)
+
+    def _lighting(self, angles: tuple[int, int], offset: int) -> int:
+        lighting = self.zeroed(OBJECT_SIZE)
+        for i, angle in enumerate(angles):
+            self.emu.w32(lighting + offset + LIGHTING_ANGLES + 4 * i, angle & 0xFFFFFFFF)
+        return lighting
+
+    def outdoors(self, path: Path, times: tuple[int, int, int, int], hour: float) -> list[Value]:
+        emu, climate = self.emu, self.zeroed(OBJECT_SIZE)
+        for setting, value in zip(self.code.path_settings, path, strict=True):
+            emu.wf32(setting, value)
+        emu.w32(self.code.world, 0)
+        emu.w32(self.sky + SKY_CLIMATE, climate)
+        emu.w32(self.sky + self.code.sky_flags, self.code.climate_changed)
+        emu.write(climate + CLIMATE_TIMES, bytes(times))
+        emu.wf32(self.sky + self.code.sky_hour, hour)
+        return [emu.rf32(self.sky + self.code.sky_hour), *self._direction(OUTDOORS)]
+
+
+ANGLES = (
+    *itertools.product((0, 30, 90, 165, 180, 300), (0, 30, 45, 90, 200, 270)),
+    *((3, 0), (32, 78), (180, 360), (360, 360), (725, -1), (-1, 0), (30, -40), (0, -90)),
+)
+ROOM_COLUMNS = ["angle_around", "angle_up", *(f"travel_{a}" for a in "xyz")]
+TEMPLATE_COLUMNS = ["template_around", "template_up", "taken_from_template", *ROOM_COLUMNS]
+CLIMATES = ((36, 60, 96, 120), (30, 48, 108, 132), (48, 50, 90, 91))  # ten minutes each
+HOURS = (*(i / 2 for i in range(48)), 6.01, 9.99, 23.99)
+OBLIVION_PATHS: tuple[Path, ...] = ((-400.0, 25.0, -100.0, 0.5), (300.0, -70.0, -20.0, 3.0))
+FO3_PATHS: tuple[Path, ...] = ((800.0, -100.0, -100.0, 2.0), (-400.0, 25.0, -100.0, 0.5))
+OUTDOOR_COLUMNS = [
+    *("extreme_x", "extreme_y", "extreme_z", "fading_time"),
+    *("sunrise_begin", "sunrise_end", "sunset_begin", "sunset_end", "hour"),
+    *(f"travel_{a}" for a in "xyz"),
+]
+
+
+def rooms(sun: Sun) -> Rows:
+    return [[*angles, *sun.in_room(angles)] for angles in ANGLES]
+
+
+def templates(sun: Sun) -> Rows:
+    own, others = (110, 220), ((0, 0), (65, 220), (320, 45))
+    taken: Rows = [[*other, 1, *own, *sun.in_room(own, other)] for other in others]
+    return [*taken, ["", "", 0, *own, *sun.in_room(own)]]
+
+
+def hours(sun: Sun, paths: tuple[Path, ...]) -> Rows:
+    cases = itertools.product(paths, CLIMATES, HOURS)
+    return [[*path, *times, *sun.outdoors(path, times, hour)] for path, times, hour in cases]
+
+
+def main() -> None:
+    oblivion, fallout3 = GameExe.locate(), locate_fallout3()
+    for name, exe, make_sun, columns, make in (
+        ("spt-room-light", oblivion, Sun.oblivion, ROOM_COLUMNS, rooms),
+        ("spt-fo3-room-light", fallout3, Sun.fallout3, ROOM_COLUMNS, rooms),
+        ("spt-fo3-room-light-template", fallout3, Sun.fallout3, TEMPLATE_COLUMNS, templates),
+        ("spt-sunlight", oblivion, Sun.oblivion, OUTDOOR_COLUMNS, lambda sun: hours(sun, OBLIVION_PATHS)),
+        ("spt-fo3-sunlight", fallout3, Sun.fallout3, OUTDOOR_COLUMNS, lambda sun: hours(sun, FO3_PATHS)),
+    ):
+        rows = make(make_sun(exe))
+        generator = f"re/libspt_re/directional_light.py ({name})"
+        written = write_cases(name, generator=generator, exe_sha256=exe.sha256, columns=columns, rows=rows)
+        print(f"{written}: {len(rows)} cases")
+
+
+if __name__ == "__main__":
+    main()
