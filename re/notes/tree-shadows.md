@@ -18,6 +18,8 @@ Oracles: `re/libspt_re/tree_shadows.py`, checked by
 - Size `0x00b44f04` from iCanopyShadowScale. fCanopyShadowGrassMult ends in
   `0x00b2d860`, used for grass constants in `0x007e9750`; grass is set up in
   `0x007e8e10`.
+- Grass: GRASS2028 to 2035.vso (2032 on with a point light) with GRASS2004 and 2005.pso, chosen in
+  `0x007e8e10` under the conditions of the branches. Setting `0x00b12638`, limited in `0x0055fa50`.
 
 ## Canopy shadow: the mask
 
@@ -52,6 +54,15 @@ Oracles: `re/libspt_re/tree_shadows.py`, checked by
   only. Also redrawn from the console (`0x005103d2`) and the options menu
   (`0x005df248`) when bDoCanopyShadowPass (`0x00b06cbc`) changes. Nothing on the
   way from `0x00441ef0` sets it.
+- Thread: `0x00441ef0` is called from `0x0043b000`, the last step (`0x004354a0`) of a tree's loading task.
+  The main loop runs those steps in `0x00433590` (from `0x0040d8d8`, each picture, for
+  iPostProcessMilliseconds) or while it waits for loading (`0x00434020`). Off the main thread
+  `0x0043ae10` only queues a task.
+- In the game (2026-12-30): the console command `SetLightingPasses psh` (`0x005101e0`) switches the pass and draws
+  the mask again when it goes on. Tamriel, from cell (−8, 2) to (−8, 3), camera at 8300 looking 40° down,
+  noon, clear, ten seconds' wait, then six pictures each: as the game left it, without the pass, and with it switched
+  on again. With against without: round patches on the land, trunks darker inside them, leaves
+  the same. Drawn again against as it was: patches only in the far cells just loaded.
 
 ## Canopy shadow: drawing
 

@@ -1,0 +1,8 @@
+# libspt oracle cases
+# generator: re/libspt_re/directional_light.py (spt-fo3-room-light-template)
+# exe-sha256: c3f97c2255fa041a851c17cf372d69aaadd8694e2dc4230ba556001bbfbd2f3e
+template_around	template_up	taken_from_template	angle_around	angle_up	travel_x	travel_y	travel_z
+0	0	1	110	220	1	0	0
+65	220	1	110	220	-0.323744386	0.694272101	-0.642787576
+320	45	1	110	220	0.54167515	0.45451957	0.707106769
+		0	110	220	0.262002647	0.719846368	-0.642787576

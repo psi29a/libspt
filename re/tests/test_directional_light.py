@@ -1,0 +1,74 @@
+# SPDX-FileCopyrightText: 2026 The libspt contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""The light's direction in docs/spec/tree-lighting.md is the one both games' code gave."""
+
+import math
+
+import pytest
+
+from libspt_re.oracle import ORACLES, read_cases
+from libspt_re.spt_models import rounded
+
+DAY = 24.0
+
+
+def _cases(name: str) -> list[dict[str, str]]:
+    _, columns, rows = read_cases(ORACLES / f"{name}.tsv")
+    assert rows, name
+    return [dict(zip(columns, row, strict=True)) for row in rows]
+
+
+def _travel(case: dict[str, str]) -> list[float]:
+    return [float(case[f"travel_{axis}"]) for axis in "xyz"]
+
+
+def _room_light(around: int, up: int) -> list[float]:
+    a, u = (rounded(rounded(angle % 2**32) * math.radians(1)) for angle in (around, up))
+    return [math.cos(a) * math.cos(u), -math.sin(a) * math.cos(u), math.sin(u)]
+
+
+@pytest.mark.parametrize("name", ["spt-room-light", "spt-fo3-room-light"])
+def test_room(name: str) -> None:
+    for case in _cases(name):
+        around, up = int(case["angle_around"]), int(case["angle_up"])
+        if min(around, up) >= 0:
+            assert _travel(case) == pytest.approx(_room_light(around, up), abs=1e-6)
+
+
+@pytest.mark.parametrize("name", ["spt-room-light", "spt-fo3-room-light"])
+def test_every_small_negative_angle_is_the_same(name: str) -> None:
+    ups = [_travel(case)[2] for case in _cases(name) if int(case["angle_up"]) < 0]
+    assert len(ups) >= 3
+    assert ups == [ups[0]] * len(ups)
+
+
+def test_template() -> None:
+    for case in _cases("spt-fo3-room-light-template"):
+        source = "template" if case["taken_from_template"] == "1" else "angle"
+        expected = _room_light(int(case[f"{source}_around"]), int(case[f"{source}_up"]))
+        assert _travel(case) == pytest.approx(expected, abs=1e-6)
+
+
+def _sunlight(case: dict[str, str], rise: float, fall: float) -> list[float]:
+    x, y, z, fading, hour = (float(case[n]) for n in ("extreme_x", "extreme_y", "extreme_z", "fading_time", "hour"))
+    start, end = rise - fading / 2, fall + fading / 2
+    if start < hour < end:
+        return [x * (1 - 2 * (hour - start) / (end - start)), y, z]
+    since_dusk = hour - end if hour >= end else hour + DAY - end
+    return [x * (2 * since_dusk / (DAY - (end - start)) - 1), y, z]
+
+
+def test_oblivion_sunlight() -> None:
+    for case in _cases("spt-sunlight"):
+        expected = _sunlight(case, int(case["sunrise_begin"]) / 6, int(case["sunset_end"]) / 6)
+        assert _travel(case) == pytest.approx(expected, abs=1e-3)
+
+
+def test_fallout3_sunlight() -> None:
+    for case in _cases("spt-fo3-sunlight"):
+        rise, fall = ((int(case[f"{t}_begin"]) + int(case[f"{t}_end"])) / 12 for t in ("sunrise", "sunset"))
+        x, y, z = _sunlight(case, rise, fall)
+        length = math.hypot(x, y, z)
+        assert _travel(case) == pytest.approx([-x / length, y / length, z / length], abs=1e-5)

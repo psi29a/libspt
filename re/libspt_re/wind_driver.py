@@ -49,6 +49,14 @@ OTHER_SETTINGS = {
     "rock_amount": 0.0,
     "rustle_amount": 0.8,
 }
+OBLIVION_ESM = {
+    "rock_time_scale": 1.0,
+    "rustle_time_scale": 0.75,
+    "rock_speed": 0.85,
+    "rustle_speed": 1.5,
+    "rock_amount": 0.01,
+    "rustle_amount": 0.01,
+}
 FRAME, SLOW_FRAME = 0.016666668, 0.1
 
 CHANGING: tuple[Frame, ...] = tuple(
@@ -70,6 +78,7 @@ RUNS: dict[str, tuple[dict[str, float], tuple[Frame, ...]]] = {
     "one calm frame": (DEFAULTS, ((0.4, SLOW_FRAME),) * 3 + ((0.0, SLOW_FRAME),) + ((0.4, SLOW_FRAME),) * 3),
     "long": (DEFAULTS, ((0.5, 30.0),) * 8 + ((1.0, 30.0),) * 4),
     "other settings": (OTHER_SETTINGS, CHANGING),
+    "settings of Oblivion.esm": (OBLIVION_ESM, CHANGING),
 }
 
 COLUMNS = [
