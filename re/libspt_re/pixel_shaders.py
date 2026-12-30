@@ -40,8 +40,10 @@ def _normalised(a: Sequence[float]) -> list[float]:
 
 LIGHTING_OPERATIONS: dict[int, Callable[..., Sequence[float]]] = {
     **OPERATIONS,
+    13: lambda a, b: [float(x >= y) for x, y in zip(a, b, strict=True)],
     18: lambda a, b, c: [x * (y - z) + z for x, y, z in zip(a, b, c, strict=True)],
     32: lambda a, b: [abs(a[0]) ** b[0]] * 4,
+    35: lambda a: [abs(x) for x in a],
     36: _normalised,
     37: lambda a, *_series: [math.cos(a[0]), math.sin(a[0]), 0.0, 0.0],
     78: lambda a: [2.0 ** math.floor(a[0]), a[0] - math.floor(a[0]), 2.0 ** a[0], 1.0],
