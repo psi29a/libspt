@@ -21,7 +21,6 @@ namespace SptViewer
 {
     namespace
     {
-        constexpr float sCellSize = 4096;
         constexpr float sMiddle = sCellSize / 2;
 
         std::vector<std::uint8_t> withNorthFirst(const Spt::CanopyMask& mask)

@@ -41,6 +41,9 @@ namespace SptViewer
 
     void OrbitCamera::fit(const Spt::Vector3& boxMinimum, const Spt::Vector3& boxMaximum)
     {
+        const bool isEmpty = boxMinimum.mX > boxMaximum.mX;
+        if (isEmpty)
+            return;
         mTarget = scaled(sum(boxMinimum, boxMaximum), 0.5f);
         const float radius = getLength(difference(boxMaximum, boxMinimum)) / 2;
         const float halfHeight = toRadians(mVerticalFieldOfView) / 2;

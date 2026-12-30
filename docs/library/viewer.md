@@ -173,13 +173,15 @@ none, even with transparent pixels. Only leaves, fronds and billboards are alpha
 
 Where the games show nothing, or it isn't known, the viewer makes a choice:
 
-- **Far away** Oblivion shows a billboard, by whole cells of its world
-  ([distant-trees.md](distant-trees.md), *Billboards*). A single tree has no cells, so the viewer
-  shows it from where the LODs leave nothing of the grown tree. A fixed LOD never has one. Its light is that of a tree
-  on flat land, as nearly all of the game's are. With Fallout 3's rules nothing is drawn there, because that
-  game's distant trees don't come from `.spt` trees.
+- **As its last LOD** the tree becomes a billboard, as in both games ([distant-trees.md](distant-trees.md), *The
+  billboard a grown tree becomes*). A fixed LOD never has one. The viewer turns it to the camera's place, lights it as a wall that
+  faces the camera, and lets it fade in while the leaves fade out. The specification leaves these three open.
+- **In the distant land** Oblivion has another billboard. The viewer shows it from three cells of 4096 away, if the
+  LODs have ended by then. The tree stands in the middle of its cell. Its light is that of a tree
+  on flat land, as nearly all of the game's are. Fallout 3's distant trees don't come from `.spt` trees, so with its rules
+  the last LOD stays.
 - **The billboard's size** is in the tree's record. Without `--billboard-size` the viewer takes the grown
-  tree's width and height. Small trees have no billboard, as in the game.
+  tree's width and height. Small trees have none in the distant land, as in the game.
 - **Sunrise and sunset** with `--hour` are from 6 to 10 and from 16 to 20 o'clock. In the games they are the climate's.
 - **The sun's colour** stays the same all day and all night. In the games it is the weather's.
   `--sun-colour` changes it, and `--ambient-colour` the light that comes from everywhere.

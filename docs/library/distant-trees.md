@@ -249,6 +249,21 @@ std::optional<DrawnBillboard> makeBillboard(const Spt::Vector2& treeRecordSize,
 }
 ```
 
+### The billboard a grown tree becomes
+
+```cpp
+Billboard makeLastLodBillboard(float treeRecordHeight);
+```
+
+In both games a grown tree that is far away, but still in the loaded land, becomes a billboard. `LodChoice::mBillboard`
+says when ([growing.md](growing.md), *Choosing LODs*), and has the alpha test. It has the texture and the shape of the distant
+billboard, with BNAM's second number as its side, but **every tree has one**, small trees too.
+
+- It turns about the vertical to face the camera. `placeBillboardCorner` does that when you give it the horizontal way
+  from the camera to the tree. The reference's rotation doesn't count, its scale does.
+- Light it like a plain object, not with `lightBillboard`.
+- It is as large as the record says, not as the grown tree, so the tree can change its size there.
+
 ### The stand-in
 
 While a tree that is visible when distant still loads, Oblivion shows its

@@ -25,3 +25,15 @@ tree-shadows.md adds "point light" to the light on grass without saying how it a
 0.4 · (1 − `attenuation_1` − `attenuation_2`) · its colour, or 0 when that is negative. Is the 0.4 the shader's own, or does it
 come from an input that isn't in the oracle's columns, such as a normal, a height or a dimmer? If it does, please add that
 column. Where on the attenuation texture are the two texels read?
+
+### The billboard of the last LOD
+
+*Needed for:* the guide to `makeLastLodBillboard` in `spt/games/distantbillboards.hpp`, and the viewer.
+
+spt-in-play.md says that the billboard "turns about the vertical to face the camera" and is lit like a plain object.
+
+- Is it drawn while the last leaf LOD still fades out, with the alpha-test value of its own LOD, or only once it is the only LOD?
+  The library gives a value in both cases.
+- Does it turn towards the camera's position, or against the way the camera looks, as distant billboards do?
+- Which side faces the camera: is its picture mirrored like a distant billboard's, with texture coordinate 1 on the left as
+  seen from the camera? Which way does its normal point?

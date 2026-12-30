@@ -4,6 +4,7 @@
 
 #include "madeupfile.hpp"
 #include "oraclefile.hpp"
+#include "require.hpp"
 
 #include <spt/game.hpp>
 #include <spt/growtherror.hpp>
@@ -121,6 +122,34 @@ namespace
     TEST(LodFades, AreFallout3s)
     {
         compareFades("spt-fo3-lod-fades", Game::Fallout3);
+    }
+
+    TEST(LodChoice, FadesTheBillboardInWhileTheLastLeafLodFadesOut)
+    {
+        Spt::TreeFile file = Spt::readTree(SptTest::madeUpFileWith(""));
+        file.mLod.mChoice = 1;
+        file.mLod.mLeafLodCount = 3;
+        file.mLod.mLeafFadeWidth = 0.05f;
+        file.mLod.mLeafFadeExponent = 1.5f;
+        file.mLeafFadeOffset = 0;
+        for (const Game game : { Game::Oblivion, Game::Fallout3 })
+        {
+            const auto chooseAt = [&](float level) { return Spt::chooseLods(file, level, true, game); };
+            EXPECT_FALSE(chooseAt(0.5f).mBillboard.has_value());
+            const Spt::LodChoice fading = chooseAt(0.26f);
+            EXPECT_TRUE(fading.mBranches.has_value());
+            ASSERT_EQ(fading.mLeaves.size(), 1u);
+            EXPECT_EQ(fading.mLeaves[0].mLod, 2u);
+            const Spt::DrawnLod arriving = SptTest::require(fading.mBillboard);
+            EXPECT_EQ(arriving.mLod, 3u);
+            EXPECT_GT(arriving.mAlphaTest, fading.mLeaves[0].mAlphaTest);
+            EXPECT_LT(arriving.mAlphaTest, 255);
+            const Spt::LodChoice alone = chooseAt(0.1f);
+            EXPECT_FALSE(alone.mBranches.has_value());
+            EXPECT_TRUE(alone.mLeaves.empty());
+            EXPECT_EQ(SptTest::require(alone.mBillboard).mAlphaTest, 84);
+            EXPECT_FALSE(Spt::chooseLods(file, 0.1f, false, game).mBillboard.has_value());
+        }
     }
 
     TEST(LodFades, RefuseLevelsOutsideTheRange)

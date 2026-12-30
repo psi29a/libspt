@@ -26,6 +26,7 @@ namespace SptViewer
     };
 
     // The ground is one flat cell of land with the tree in its middle, at 0, 0, 0
+    inline constexpr float sCellSize = 4096;
 
     // Has one level only, as the games' mask. The same arguments always give the same mask
     Texture makeCanopyMaskTexture(Spt::Game game, const Spt::Vector2& billboardSize, std::int32_t radius);

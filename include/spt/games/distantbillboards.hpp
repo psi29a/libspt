@@ -41,6 +41,9 @@ namespace Spt
 
     std::optional<Billboard> makeBillboard(const Vector2& treeRecordSize);
 
+    // Small trees have one too, unlike in the distance
+    Billboard makeLastLodBillboard(float treeRecordHeight);
+
     Vector3 placeBillboardCorner(
         const Vector2& corner, const BillboardTree& tree, const Vector2& horizontalViewDirection);
 

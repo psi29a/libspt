@@ -119,6 +119,21 @@ namespace
         expectEqual(billboard.mCorners[1], { .mX = -700, .mY = 1400 });
     }
 
+    TEST(LastLodBillboard, HasTheGamesSizeAlsoForSmallTrees)
+    {
+        const std::vector<OracleCase> oracles = SptTest::readOracle("spt-last-lod-billboard");
+        EXPECT_FALSE(oracles.empty());
+        for (const OracleCase& oracle : oracles)
+        {
+            const Spt::Billboard billboard = Spt::makeLastLodBillboard(number(oracle, "height"));
+            for (std::size_t i = 0; i < billboard.mCorners.size(); ++i)
+            {
+                const Vector3 corner = point(oracle, std::format("corner{}_", i));
+                expectEqual(billboard.mCorners.at(i), { .mX = corner.mX, .mY = corner.mY });
+            }
+        }
+    }
+
     TEST(Billboard, HasTheGamesSize)
     {
         const std::vector<OracleCase> oracles = SptTest::readOracle("spt-billboard-size");

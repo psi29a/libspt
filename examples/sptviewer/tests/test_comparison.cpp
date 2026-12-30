@@ -57,7 +57,7 @@ namespace
         SptViewer::LodSetting mLod = SptViewer::FixedLod{};
         bool mHasFog = false;
         bool mHasNormalMap = false;
-        bool mIsBillboard = false;
+        std::optional<float> mBillboardDistance = std::nullopt;
         SptViewer::Ground mGround = SptViewer::Ground::None;
     };
 
@@ -442,11 +442,11 @@ namespace
             View{ .mName = "Fallout3InWind", .mGame = Spt::Game::Fallout3, .mWindSpeed = 0.6f },
             View{ .mName = "FadingLeaves", .mLod = SptViewer::LodLevel{ .mLevel = 0.74f } },
             View{ .mName = "Fog", .mHasFog = true },
-            View{ .mName = "Billboard", .mLod = SptViewer::LodLevel{ .mLevel = 0 }, .mIsBillboard = true },
+            View{ .mName = "Billboard", .mLod = SptViewer::LodLevel{ .mLevel = 0 }, .mBillboardDistance = 2000 },
             View{ .mName = "FadingBillboard",
                 .mLod = SptViewer::LodLevel{ .mLevel = 0 },
                 .mHasFog = true,
-                .mIsBillboard = true },
+                .mBillboardDistance = 12000 },
             View{ .mName = "NormalMap", .mZoom = 0.3f, .mHasNormalMap = true },
             View{ .mName = "PlainGround", .mPitch = 15, .mZoom = 3, .mGround = SptViewer::Ground::Plain },
             View{ .mName = "CanopyShadow", .mPitch = 15, .mZoom = 3, .mGround = SptViewer::Ground::WithCanopyShadow },
@@ -482,11 +482,12 @@ namespace
         SptViewer::FrameSettings settings;
         settings.mLod = view.mLod;
         settings.mGround = view.mGround;
-        if (view.mIsBillboard)
+        if (view.mBillboardDistance.has_value())
         {
-            settings.mBillboardSize = { .mX = 1000, .mY = 1000 };
-            camera.setTarget({ .mX = 0, .mY = 0, .mZ = 500 });
-            camera.setDistance(2000);
+            const float side = *view.mBillboardDistance / 2;
+            settings.mBillboardSize = { .mX = side, .mY = side };
+            camera.setTarget({ .mX = 0, .mY = 0, .mZ = side / 2 });
+            camera.setDistance(*view.mBillboardDistance);
         }
         if (view.mHasFog)
             settings.mLight.mFog = { .mRange = { .mStart = 0, .mEnd = camera.getDistance() * 1.5f },

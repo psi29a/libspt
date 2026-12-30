@@ -58,14 +58,19 @@ namespace Spt
     {
         constexpr float widestWithout = 200;
         constexpr float highestWithout = 350;
-        constexpr float defaultSide = 1400;
         const float width = treeRecordSize.mX;
         const float height = treeRecordSize.mY;
         if ((width > 0 && width <= widestWithout) || (height > 0 && height <= highestWithout))
             return std::nullopt;
-        const float side = height <= 0 ? defaultSide : height;
+        return makeLastLodBillboard(height);
+    }
+
+    Billboard makeLastLodBillboard(float treeRecordHeight)
+    {
+        constexpr float defaultSide = 1400;
+        const float side = treeRecordHeight <= 0 ? defaultSide : treeRecordHeight;
         const float half = side / 2;
-        return Billboard{
+        return {
             .mCorners = { {
                 { .mX = -half, .mY = 0 },
                 { .mX = -half, .mY = side },

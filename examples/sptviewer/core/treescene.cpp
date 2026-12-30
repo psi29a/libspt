@@ -153,7 +153,28 @@ namespace SptViewer
                     .mAmbientColour = light.mAmbientColour });
         }
 
-        void showBillboard(
+        bool isInLoadedCells(const Spt::Vector3& camera)
+        {
+            const auto cellsAway
+                = [](float distance) { return static_cast<int>(std::abs(std::floor(distance / sCellSize + 0.5f))); };
+            return std::max(cellsAway(camera.mX), cellsAway(camera.mY)) <= Spt::DistantGridSettings{}.mGridsToLoad / 2;
+        }
+
+        std::vector<Vertex> makeBillboardVertices(
+            const Spt::Billboard& billboard, const Spt::Vector2& horizontalViewDirection, const Spt::Vector3& light)
+        {
+            std::vector<Vertex> vertices(sCornerCount);
+            for (std::size_t i = 0; i < sCornerCount; ++i)
+            {
+                vertices[i].mPosition
+                    = Spt::placeBillboardCorner(billboard.mCorners.at(i), {}, horizontalViewDirection);
+                vertices[i].mTextureCoordinates = billboard.mTextureCoordinates.at(i);
+                vertices[i].mLight = light;
+            }
+            return vertices;
+        }
+
+        void showDistantBillboard(
             DrawnPart& part, std::vector<Vertex> vertices, const Camera& camera, const std::optional<Spt::Fog>& fog)
         {
             std::optional<Spt::FogRange> fogRange;
@@ -217,8 +238,7 @@ namespace SptViewer
             addStrips(mTree.mTree.mFronds, material, mFrondLods);
         }
         addGround(branches);
-        if (mTree.mGame == Spt::Game::Oblivion)
-            addBillboard(textures);
+        addBillboard(textures);
         addLeaves(makeLeafMaterial(textures), Spt::turnsLeafTextureOver(mTree.mFile));
     }
 
@@ -365,22 +385,27 @@ namespace SptViewer
             { .mMaterial = std::move(material), .mVertexCount = sCornerCount, .mTriangles = { 0, 1, 2, 0, 2, 3 } });
     }
 
-    std::vector<Vertex> TreeScene::makeBillboardVertices(const FrameSettings& settings, const CameraAxes& axes) const
+    std::vector<Vertex> TreeScene::makeDistantBillboard(const FrameSettings& settings, const CameraAxes& axes) const
     {
         const std::optional<Spt::Billboard> billboard
             = Spt::makeBillboard(settings.mBillboardSize.value_or(getGrownSize()));
         if (!billboard.has_value())
             return {};
         const Spt::Vector2 viewDirection{ .mX = -axes.mBackward.mX, .mY = -axes.mBackward.mY };
-        const Spt::Vector3 light = lightBillboardOnFlatLand(settings.mLight);
-        std::vector<Vertex> vertices(sCornerCount);
-        for (std::size_t i = 0; i < sCornerCount; ++i)
-        {
-            vertices[i].mPosition = Spt::placeBillboardCorner(billboard->mCorners.at(i), {}, viewDirection);
-            vertices[i].mTextureCoordinates = billboard->mTextureCoordinates.at(i);
-            vertices[i].mLight = light;
-        }
-        return vertices;
+        return makeBillboardVertices(*billboard, viewDirection, lightBillboardOnFlatLand(settings.mLight));
+    }
+
+    std::vector<Vertex> TreeScene::makeLastLodBillboard(const FrameSettings& settings, const Spt::Vector3& camera) const
+    {
+        const Spt::Billboard billboard = Spt::makeLastLodBillboard(settings.mBillboardSize.value_or(getGrownSize()).mY);
+        const SceneLight& light = settings.mLight;
+        const float distance = std::hypot(camera.mX, camera.mY);
+        const float towardSun = distance > 0
+            ? (camera.mX * light.mUnitVectorToSun.mX + camera.mY * light.mUnitVectorToSun.mY) / distance
+            : 0;
+        const Spt::SunFactors sun = Spt::getSunFactors({}, Spt::Place::Outdoors, mTree.mGame);
+        return makeBillboardVertices(billboard, { .mX = -camera.mX, .mY = -camera.mY },
+            sum(light.mAmbientColour, scaled(light.mSunColour, sun.mOnBranches * std::max(towardSun, 0.f))));
     }
 
     Spt::LodChoice TreeScene::chooseLods(const LodSetting& setting, const Spt::Vector3& camera) const
@@ -392,9 +417,10 @@ namespace SptViewer
                     return std::nullopt;
                 return Spt::DrawnLod{ .mLod = std::min(fixed->mLod, count - 1), .mAlphaTest = sGamesAlphaTest };
             };
-            Spt::LodChoice choice{
-                .mBranches = choose(mBranchLods.size()), .mFronds = choose(mFrondLods.size()), .mLeaves = {}
-            };
+            Spt::LodChoice choice{ .mBranches = choose(mBranchLods.size()),
+                .mFronds = choose(mFrondLods.size()),
+                .mLeaves = {},
+                .mBillboard = std::nullopt };
             if (const std::optional<Spt::DrawnLod> leaves = choose(mLeafLods.size()))
                 choice.mLeaves.push_back(*leaves);
             return choice;
@@ -490,7 +516,8 @@ namespace SptViewer
         const OrbitCamera& camera, const Spt::DrivenWind& wind, const FrameSettings& settings) const
     {
         const Spt::Bounds& bounds = mTree.mTree.mBounds;
-        const float radius = getLength(difference(bounds.mMaximum, bounds.mMinimum)) / 2;
+        const bool isEmpty = bounds.mMinimum.mX > bounds.mMaximum.mX;
+        const float radius = isEmpty ? 0 : getLength(difference(bounds.mMaximum, bounds.mMinimum)) / 2;
         const Spt::Vector3 middle = scaled(sum(bounds.mMinimum, bounds.mMaximum), 0.5f);
         const float shift = getLength(difference(middle, camera.getTarget()));
         constexpr float roomForWind = 2;
@@ -499,8 +526,11 @@ namespace SptViewer
         const Spt::LodChoice choice = chooseLods(settings.mLod, camera.getPosition());
         const bool isGrownTree = isGrownTreeDrawn(choice);
         std::vector<Vertex> billboard;
-        if (mBillboardPart.has_value() && !std::holds_alternative<FixedLod>(settings.mLod) && !isGrownTree)
-            billboard = makeBillboardVertices(settings, axes);
+        const bool isInDistantLand
+            = mTree.mGame == Spt::Game::Oblivion && !isGrownTree && !isInLoadedCells(camera.getPosition());
+        if (choice.mBillboard.has_value() && Spt::isVisible(*choice.mBillboard))
+            billboard = isInDistantLand ? makeDistantBillboard(settings, axes)
+                                        : makeLastLodBillboard(settings, camera.getPosition());
         std::optional<Spt::Vector2> canopyPatternOffset;
         if (settings.mGround == Ground::WithCanopyShadow && isGrownTree)
             canopyPatternOffset = Spt::getCanopyPatternOffset(settings.mHourOfDay);
@@ -568,8 +598,18 @@ namespace SptViewer
             frame.mParts[mGroundPart].mIsVisible = true;
             frame.mParts[mGroundPart].mVertices = std::move(ground);
         }
-        if (mBillboardPart.has_value() && !billboard.empty())
-            showBillboard(frame.mParts[*mBillboardPart], std::move(billboard), eye, light.mFog);
+        if (billboard.empty() || !choice.mBillboard.has_value())
+            return frame;
+        if (isInDistantLand)
+        {
+            showDistantBillboard(frame.mParts[mBillboardPart], std::move(billboard), eye, light.mFog);
+            return frame;
+        }
+        for (Vertex& vertex : billboard)
+            vertex.mFogAmount = surroundings.getFogAmount(vertex.mPosition);
+        show(mBillboardPart, *choice.mBillboard, std::move(billboard));
+        if (mTree.mGame == Spt::Game::Oblivion)
+            frame.mParts[mBillboardPart].mMipmapBias = Spt::sStandInBillboardMipmapBias;
         return frame;
     }
 }
