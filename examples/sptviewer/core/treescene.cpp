@@ -6,6 +6,7 @@
 
 #include "canopyground.hpp"
 #include "ddsreader.hpp"
+#include "fogdistance.hpp"
 #include "loadedtree.hpp"
 #include "orbitcamera.hpp"
 #include "renderer.hpp"
@@ -153,7 +154,7 @@ namespace SptViewer
         }
 
         void showBillboard(
-            DrawnPart& part, std::vector<Vertex> vertices, const Spt::Vector3& eye, const std::optional<Spt::Fog>& fog)
+            DrawnPart& part, std::vector<Vertex> vertices, const Camera& camera, const std::optional<Spt::Fog>& fog)
         {
             std::optional<Spt::FogRange> fogRange;
             if (fog.has_value())
@@ -161,10 +162,10 @@ namespace SptViewer
                 fogRange = fog->mRange;
                 for (Vertex& vertex : vertices)
                     vertex.mFogAmount = Spt::getBillboardFogAmount(
-                        getLength(difference(vertex.mPosition, eye)), fogRange->mStart, fogRange->mEnd);
+                        getFogDistance(vertex.mPosition, camera), fogRange->mStart, fogRange->mEnd);
             }
             const Spt::FadeRange fade = Spt::getBillboardFadeRange({}, fogRange);
-            part.mOpacity = Spt::getBillboardFade({}, eye, fade.mStart, fade.mLength);
+            part.mOpacity = Spt::getBillboardFade({}, camera.mPosition, fade.mStart, fade.mLength);
             part.mIsVisible = part.mOpacity > 0;
             if (!part.mIsVisible)
                 return;
@@ -418,14 +419,14 @@ namespace SptViewer
         const Spt::DrivenWind& mWind;
         WindMatrices mWindMatrices;
         CameraAxes mAxes;
-        Spt::Vector3 mEye;
+        const Camera& mCamera;
         Spt::TreeLights mLights;
         std::optional<Spt::Vector2> mCanopyPatternOffset;
 
         float getFogAmount(const Spt::Vector3& position) const
         {
             const std::optional<Spt::Fog>& fog = mSettings.mLight.mFog;
-            return fog.has_value() ? Spt::getFogAmount(position, mEye, *fog) : 0;
+            return fog.has_value() ? Spt::getFogAmount(getFogDistance(position, mCamera), *fog) : 0;
         }
     };
 
@@ -531,7 +532,7 @@ namespace SptViewer
             .mWind = wind,
             .mWindMatrices = makeWindMatrices(wind),
             .mAxes = axes,
-            .mEye = frame.mCamera.mPosition,
+            .mCamera = frame.mCamera,
             .mLights = { .mAmbientColour = light.mAmbientColour,
                 .mUnitVectorToSun = light.mUnitVectorToSun,
                 .mSunColour = light.mSunColour,
@@ -565,7 +566,7 @@ namespace SptViewer
             frame.mParts[mGroundPart].mVertices = std::move(ground);
         }
         if (mBillboardPart.has_value() && !billboard.empty())
-            showBillboard(frame.mParts[*mBillboardPart], std::move(billboard), eye.mPosition, light.mFog);
+            showBillboard(frame.mParts[*mBillboardPart], std::move(billboard), eye, light.mFog);
         return frame;
     }
 }

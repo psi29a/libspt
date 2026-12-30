@@ -12,6 +12,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -100,6 +101,13 @@ namespace
         return vector.mX + vector.mY + vector.mZ;
     }
 
+    // The oracles' projection only moves the eye to the origin
+    float clipSpaceLengthOf(const OracleCase& oracle, const Vector3& place)
+    {
+        const Vector3 eye = position(oracle, "eye");
+        return std::hypot(place.mX - eye.mX, place.mY - eye.mY, place.mZ - eye.mZ);
+    }
+
     class BranchPass
     {
     public:
@@ -109,7 +117,8 @@ namespace
                 .mTangent = position(oracle, "tangent"),
                 .mBinormal = position(oracle, "binormal"),
                 .mNormal = position(oracle, "normal"),
-                .mShade = number(oracle, "shade") }
+                .mShade = number(oracle, "shade"),
+                .mClipSpaceLength = clipSpaceLengthOf(oracle, position(oracle, "position")) }
             , mLights{ .mAmbientColour = colour(oracle, "ambient"),
                 .mUnitVectorToSun = position(oracle, "to_sun"),
                 .mSunColour = colour(oracle, "sun"),
@@ -232,7 +241,7 @@ namespace
     {
         if (oracle.at("fogged") == "0")
             return 0;
-        return Spt::getFogAmount(place, position(oracle, "eye"), fogOf(oracle, game));
+        return Spt::getFogAmount(clipSpaceLengthOf(oracle, place), fogOf(oracle, game));
     }
 
     TEST(HighlightFade, IsFallout3s)

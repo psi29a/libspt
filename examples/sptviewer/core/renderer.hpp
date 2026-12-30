@@ -82,6 +82,7 @@ namespace SptViewer
         Matrix mWorldToEye{}; // the eye looks along -z, with y up
         Spt::Vector3 mPosition;
         float mVerticalFieldOfView = 1; // radians
+        float mAspectRatio = 1; // width / height
         float mNear = 1;
         float mFar = 100000;
     };
@@ -163,6 +164,7 @@ namespace SptViewer
         virtual void setModel(const Model& model) = 0;
         virtual void draw(const Frame& frame) = 0;
         virtual Image capture() = 0; // the last frame drawn, top row first
+        virtual float getAspectRatio() const = 0; // of what draw draws on now
         virtual Input takeInput() = 0; // since the last call; empty off screen
         virtual void setTitle(const std::string& title) = 0;
     };

@@ -6,6 +6,7 @@
 
 #include "ddsreader.hpp"
 #include "files.hpp"
+#include "fogdistance.hpp"
 #include "lowercase.hpp"
 #include "orbitcamera.hpp"
 #include "renderer.hpp"
@@ -163,8 +164,7 @@ namespace SptViewer
         {
             vertex.mLight = shownLight;
             if (light.mFog.has_value())
-                vertex.mFogAmount = getFogAmount(
-                    mGame, getLength(difference(vertex.mPosition, frame.mCamera.mPosition)), *light.mFog);
+                vertex.mFogAmount = getFogAmount(mGame, getFogDistance(vertex.mPosition, frame.mCamera), *light.mFog);
         }
         frame.mParts.push_back(std::move(part));
         return frame;

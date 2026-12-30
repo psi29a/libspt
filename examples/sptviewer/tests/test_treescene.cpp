@@ -56,7 +56,7 @@ namespace
     {
         SptViewer::OrbitCamera camera;
         const Spt::Bounds& bounds = scene.getTree().mTree.mBounds;
-        camera.fit(bounds.mMinimum, bounds.mMaximum, 1);
+        camera.fit(bounds.mMinimum, bounds.mMaximum);
         return camera;
     }
 

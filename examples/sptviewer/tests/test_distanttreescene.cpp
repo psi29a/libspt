@@ -35,7 +35,7 @@ namespace
     SptViewer::Frame drawFrom(const DistantTreeScene& scene, const SptViewer::FrameSettings& settings)
     {
         SptViewer::OrbitCamera camera;
-        camera.fit(scene.getBounds().mMinimum, scene.getBounds().mMaximum, 1);
+        camera.fit(scene.getBounds().mMinimum, scene.getBounds().mMaximum);
         return scene.makeFrame(camera, {}, settings);
     }
 

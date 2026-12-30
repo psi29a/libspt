@@ -20,6 +20,7 @@ add_library(
     core/ddsreader.cpp
     core/distanttreescene.cpp
     core/files.cpp
+    core/fogdistance.cpp
     core/loadedtree.cpp
     core/meshtext.cpp
     core/mipmaps.cpp

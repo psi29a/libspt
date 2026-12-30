@@ -4,6 +4,7 @@
 
 #include "distanttreescene.hpp"
 #include "files.hpp"
+#include "fogdistance.hpp"
 #include "loadedtree.hpp"
 #include "madeupblock.hpp"
 #include "madeupfile.hpp"
@@ -14,6 +15,7 @@
 #include "scene.hpp"
 #include "steadywind.hpp"
 #include "treescene.hpp"
+#include "vectors.hpp"
 
 #include <spt/game.hpp>
 #include <spt/games/shading.hpp>
@@ -24,6 +26,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -152,7 +155,7 @@ namespace
         const SptViewer::TreeScene scene(SptViewer::growForGame(SptTest::makeSampleTree(), {}), {});
         SptViewer::OrbitCamera camera;
         const Spt::Bounds& bounds = scene.getTree().mTree.mBounds;
-        camera.fit(bounds.mMinimum, bounds.mMaximum, 1);
+        camera.fit(bounds.mMinimum, bounds.mMaximum);
         const SptViewer::Frame frame = scene.makeFrame(camera, {}, {});
         const SptViewer::Model& opaque = scene.getModel();
         SptViewer::Model transparent = opaque;
@@ -285,6 +288,58 @@ namespace
         }
     }
 
+    TEST_P(EachRenderer, FogsTheGroundByItsClipSpaceLength)
+    {
+        const SptViewer::TreeScene scene(SptViewer::growForGame(SptTest::makeSampleTree(), {}), {});
+        constexpr std::uint32_t width = 2 * sSide;
+        SptViewer::OrbitCamera camera;
+        camera.setAngles(30, 40);
+        camera.setTarget({ .mX = 1500, .mY = -1500, .mZ = 0 }); // on the ground, away from the tree
+        camera.setDistance(300);
+        camera.setVerticalFieldOfView(30);
+        camera.setAspectRatio(static_cast<float>(width) / sSide);
+        SptViewer::FrameSettings settings;
+        settings.mLod = SptViewer::FixedLod{};
+        settings.mGround = SptViewer::Ground::Plain;
+        settings.mLight.mAmbientColour = {};
+        settings.mLight.mSunColour = {};
+        settings.mLight.mFog
+            = { .mRange = { .mStart = 100, .mEnd = 1500 }, .mPower = 1.5f, .mColour = { .mX = 1, .mY = 1, .mZ = 1 } };
+        const SptViewer::Frame frame = scene.makeFrame(camera, {}, settings);
+        const SptViewer::Surface surface{ .mWidth = width, .mHeight = sSide, .mIsWindow = false, .mTitle = "" };
+        try
+        {
+            const std::unique_ptr<SptViewer::Renderer> renderer = GetParam().mMake(surface);
+            EXPECT_EQ(renderer->getAspectRatio(), frame.mCamera.mAspectRatio);
+            const SptViewer::Image drawn = drawWith(*renderer, scene.getModel(), frame);
+            const SptViewer::CameraAxes axes = camera.getAxes();
+            const float halfHeight = std::tan(frame.mCamera.mVerticalFieldOfView / 2);
+            const float halfWidth = halfHeight * frame.mCamera.mAspectRatio;
+            for (const std::uint32_t column : { 5u, width / 2, width - 5 })
+                for (const std::uint32_t row : { 5u, sSide / 2, sSide - 5 })
+                {
+                    SCOPED_TRACE(std::to_string(column) + ", " + std::to_string(row));
+                    const float across = 2 * (static_cast<float>(column) + 0.5f) / width - 1;
+                    const float upward = 1 - 2 * (static_cast<float>(row) + 0.5f) / sSide;
+                    const Spt::Vector3 ray
+                        = SptViewer::difference(SptViewer::sum(SptViewer::scaled(axes.mRight, across * halfWidth),
+                                                    SptViewer::scaled(axes.mUp, upward * halfHeight)),
+                            axes.mBackward);
+                    const Spt::Vector3& eye = frame.mCamera.mPosition;
+                    const Spt::Vector3 ground = SptViewer::sum(eye, SptViewer::scaled(ray, -eye.mZ / ray.mZ));
+                    const float expected
+                        = Spt::getFogAmount(SptViewer::getFogDistance(ground, frame.mCamera), *settings.mLight.mFog);
+                    EXPECT_GT(expected, 0);
+                    EXPECT_LT(expected, 1);
+                    EXPECT_NEAR(drawn.mPixels.at(4 * (std::size_t{ row } * width + column)), 255 * expected, 1.5f);
+                }
+        }
+        catch (const SptViewer::NoGraphics& reason)
+        {
+            GTEST_SKIP() << reason.what();
+        }
+    }
+
     TEST_P(EachRenderer, DoesNotRepeatTheCanopyMask)
     {
         const SptViewer::TreeScene scene(SptViewer::growForGame(SptTest::makeSampleTree(), {}), {});
@@ -369,7 +424,7 @@ namespace
     {
         const std::unique_ptr<SptViewer::DistantTreeScene> scene = SptViewerTest::makeMadeUpScene(GetParam());
         SptViewer::OrbitCamera camera;
-        camera.fit(scene->getBounds().mMinimum, scene->getBounds().mMaximum, 1);
+        camera.fit(scene->getBounds().mMinimum, scene->getBounds().mMaximum);
         SptViewer::FrameSettings settings;
         settings.mLight.mFog = { .mRange = { .mStart = 0, .mEnd = camera.getDistance() * 1.5f },
             .mPower = 1.5f,
@@ -420,7 +475,7 @@ namespace
         SptViewer::OrbitCamera camera;
         camera.setAngles(view.mYaw, view.mPitch);
         const Spt::Bounds& bounds = scene.getTree().mTree.mBounds;
-        camera.fit(bounds.mMinimum, bounds.mMaximum, 1);
+        camera.fit(bounds.mMinimum, bounds.mMaximum);
         camera.zoom(view.mZoom);
         SptViewer::SteadyWind wind;
         wind.advance(1.5, view.mWindSpeed, view.mGame);

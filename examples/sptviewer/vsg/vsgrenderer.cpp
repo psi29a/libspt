@@ -193,6 +193,12 @@ namespace SptViewer
                 });
             }
 
+            float getAspectRatio() const override
+            {
+                const VkExtent2D size = mWindow ? mWindow->extent2D() : mRenderGraph->getExtent();
+                return static_cast<float>(std::max(size.width, 1u)) / static_cast<float>(std::max(size.height, 1u));
+            }
+
             Input takeInput() override
             {
                 mViewer->pollEvents();
@@ -234,9 +240,8 @@ namespace SptViewer
 
             void setCamera(const Camera& camera)
             {
-                const VkExtent2D size = mRenderGraph->getExtent();
                 mProjection->fieldOfViewY = vsg::degrees(static_cast<double>(camera.mVerticalFieldOfView));
-                mProjection->aspectRatio = static_cast<double>(size.width) / size.height;
+                mProjection->aspectRatio = static_cast<double>(camera.mAspectRatio);
                 mProjection->nearDistance = camera.mNear;
                 mProjection->farDistance = camera.mFar;
                 std::ranges::copy(camera.mWorldToEye, mWorldToEye->mMatrix.data());

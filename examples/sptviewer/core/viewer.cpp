@@ -82,8 +82,7 @@ namespace SptViewer
         void fitCamera(OrbitCamera& camera, const Scene& scene, const Options& options)
         {
             const Spt::Bounds& bounds = scene.getBounds();
-            camera.fit(bounds.mMinimum, bounds.mMaximum,
-                static_cast<float>(options.mWidth) / static_cast<float>(options.mHeight));
+            camera.fit(bounds.mMinimum, bounds.mMaximum);
             if (options.mTarget.has_value())
                 camera.setTarget(*options.mTarget);
         }
@@ -93,6 +92,7 @@ namespace SptViewer
             OrbitCamera camera;
             camera.setAngles(options.mYaw, options.mPitch);
             camera.setVerticalFieldOfView(options.mVerticalFieldOfView);
+            camera.setAspectRatio(static_cast<float>(options.mWidth) / static_cast<float>(options.mHeight));
             if (options.mTarget.has_value())
                 camera.setTarget(*options.mTarget);
             if (options.mDistance.has_value())
@@ -249,6 +249,7 @@ namespace SptViewer
 
     void Viewer::draw()
     {
+        mCamera.setAspectRatio(mRenderer->getAspectRatio());
         if (mScene != nullptr)
         {
             mRenderer->draw(mScene->makeFrame(mCamera, mWind.get(), afterSeconds(mOptions.mFrame, mSeconds)));
