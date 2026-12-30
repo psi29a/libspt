@@ -75,16 +75,16 @@ def test_fallout3_sunlight() -> None:
 
 
 FARTHEST_FOG = 163840.0
+FOG_START_SHARE = 0.17000001668930054
 
 
 def _room_fog(start: float, end: float) -> list[float]:
     end = end if 0 < end <= FARTHEST_FOG else FARTHEST_FOG
-    return [start if 0 < start <= end else rounded(0.17 * end), end]
+    return [start if 0 < start <= end else rounded(FOG_START_SHARE * end), end]
 
 
 @pytest.mark.parametrize("name", ["spt-room-fog", "spt-fo3-room-fog"])
 def test_room_fog(name: str) -> None:
     for case in _cases(name):
-        assert [float(case["start"]), float(case["end"])] == pytest.approx(
-            _room_fog(float(case["record_start"]), float(case["record_end"])), rel=1e-7
-        )
+        expected = _room_fog(float(case["record_start"]), float(case["record_end"]))
+        assert [rounded(float(case["start"])), rounded(float(case["end"]))] == expected

@@ -162,7 +162,7 @@ Without high dynamic range there is neither.
   the values blend with it. Where one isn't above 0, the setting counts instead:
   `fSunlightDimmer` (1.3) and `fTreeDimmer` (1.2) in `[BlurShaderHDR]`. [decompiled]
 - 10 of the 37 weathers in `Oblivion.esm` have 1.3 for sunlight and 1.2 for trees. The others have
-  0.5 to 2 for sunlight and 1 to 2 for trees, one has only zeros. [file]
+  0.5 to 2 for sunlight and 1 to 2 for trees, one has only zeros. [game]
 - Fallout 3 has the same two numbers and leaves out the sunlight dimmer in a room in the same way.
   Its values come from the image space, or from the settings `fSunlightDimmer` (1.5) and
   `fTreeDimmer` (1). [decompiled] [game] In a room its leaves had the sun at 1.00 and 0.99 times the plain strength. [observed]
@@ -199,7 +199,8 @@ so *L* = (−cos *a* · cos *u*, sin *a* · cos *u*, −sin *u*).
   [oracle: spt-fo3-room-light-template]
 - A room's fog runs from the float at byte 12 to the float at byte 16. When the end isn't above
   0 or is past 163,840, it is 163,840. When the start isn't above 0 or is past the
-  end, it is **0.17 times the end**, rounded. [oracle: spt-room-fog] [oracle: spt-fo3-room-fog] So a room with a start of 0
+  end, it is **0.17 times the end**, rounded; exactly, the factor
+  is 0.17000001668930054, one float above the nearest to 0.17. [oracle: spt-room-fog] [oracle: spt-fo3-room-fog] So a room with a start of 0
   has no fog up close. Two rooms photographed in Oblivion agree. [observed]
 - **In Fallout 3 without high dynamic range the fog's colour is dimmed** by the sun's dimmer
   divided by 3.75. [decompiled] [observed] The sun's dimmer is the image space's, or
