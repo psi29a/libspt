@@ -546,6 +546,12 @@ namespace SptViewer
                 return reader->takeImage();
             }
 
+            float getAspectRatio() const override
+            {
+                const osg::GraphicsContext::Traits& size = *mContext->getTraits();
+                return static_cast<float>(std::max(size.width, 1)) / static_cast<float>(std::max(size.height, 1));
+            }
+
             Input takeInput() override
             {
                 Input input;
@@ -596,7 +602,7 @@ namespace SptViewer
                 camera.setViewMatrix(osg::Matrixf(frame.mCamera.mWorldToEye.data()));
                 camera.setProjectionMatrixAsPerspective(
                     osg::RadiansToDegrees(double{ frame.mCamera.mVerticalFieldOfView }),
-                    static_cast<double>(width) / height, frame.mCamera.mNear, frame.mCamera.mFar);
+                    double{ frame.mCamera.mAspectRatio }, frame.mCamera.mNear, frame.mCamera.mFar);
             }
 
             // Without osgViewer's event traversal, which closes the window by itself

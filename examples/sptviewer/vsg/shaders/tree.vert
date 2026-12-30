@@ -29,10 +29,13 @@ layout(location = 5) out vec3 outLight;
 layout(location = 6) out float outShade;
 layout(location = 7) out float outFogAmount;
 layout(location = 8) out vec4 outCanopyCoordinates;
+layout(location = 9) out vec3 outFogPoint;
 
 void main()
 {
-    gl_Position = eyeToClip * (worldToEye * vec4(position, 1.0));
+    vec4 seen = worldToEye * vec4(position, 1.0);
+    gl_Position = eyeToClip * seen;
+    outFogPoint = vec3(seen.x * eyeToClip[0][0], seen.y * eyeToClip[1][1], seen.z); // SptViewer::getFogDistance
     outPosition = position;
     outNormal = normal;
     outTangent = tangent;

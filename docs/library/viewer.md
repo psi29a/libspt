@@ -168,8 +168,9 @@ Where the games show nothing, or it isn't known, the viewer makes a choice:
   game's distant trees don't come from `.spt` trees.
 - **The billboard's size** is in the tree's record. Without `--billboard-size` the viewer takes the grown
   tree's width and height. Small trees have no billboard, as in the game.
-- **The fog of billboards and distant trees** goes by the distance to the camera, where the games take the length of a
-  clip-space vector.
+- **Fog** goes by the length of the clip-space vector, as in the games, so a narrower `--field-of-view` gives more of it.
+  The viewer's near plane follows the tree, so its distance is left out. For branches and the ground every pixel has its
+  own length, because the ground's triangles are large.
 - **Distant trees** are all drawn, at any distance. The game loads blocks by distance, only those of level 8, and hides
   trees that stand in a loaded cell. The viewer also opens Fallout 3's blocks of level 4.
 - **Skyrim's distant trees** are drawn as in the 2011 edition. `--fog` has one colour, so the near and far fog

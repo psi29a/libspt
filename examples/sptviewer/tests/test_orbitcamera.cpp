@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "fogdistance.hpp"
 #include "orbitcamera.hpp"
 #include "renderer.hpp"
 #include "vectors.hpp"
@@ -67,7 +68,8 @@ namespace
         for (const float aspectRatio : { 0.5f, 1.f, 2.f })
         {
             SptViewer::OrbitCamera orbit;
-            orbit.fit(low, high, aspectRatio);
+            orbit.setAspectRatio(aspectRatio);
+            orbit.fit(low, high);
             const SptViewer::Camera camera = orbit.makeCamera(1000);
             const float halfHeight = std::tan(camera.mVerticalFieldOfView / 2);
             for (const float x : { low.mX, high.mX })
@@ -81,6 +83,28 @@ namespace
                         EXPECT_LT(-corner.mZ, camera.mFar);
                     }
         }
+    }
+
+    TEST(FogDistance, IsTheDistanceStraightAheadAndLongerToTheSidesOfANarrowView)
+    {
+        constexpr float distance = 1000;
+        constexpr float side = 300;
+        const auto measure = [](float degrees, float aspectRatio, float rightward, float upward) {
+            SptViewer::OrbitCamera orbit;
+            orbit.setVerticalFieldOfView(degrees);
+            orbit.setAspectRatio(aspectRatio);
+            orbit.setDistance(distance);
+            const SptViewer::CameraAxes axes = orbit.getAxes();
+            return SptViewer::getFogDistance(
+                SptViewer::sum(SptViewer::scaled(axes.mRight, rightward), SptViewer::scaled(axes.mUp, upward)),
+                orbit.makeCamera(1));
+        };
+        constexpr float tolerance = 0.01f;
+        EXPECT_NEAR(measure(20, 2, 0, 0), distance, tolerance);
+        EXPECT_NEAR(measure(90, 1, side, 0), std::hypot(distance, side), tolerance);
+        EXPECT_NEAR(measure(90, 2, side, 0), std::hypot(distance, side / 2), tolerance);
+        EXPECT_NEAR(measure(90, 2, 0, side), std::hypot(distance, side), tolerance);
+        EXPECT_NEAR(measure(60, 1, 0, side), std::hypot(distance, side * std::sqrt(3.f)), tolerance);
     }
 
     TEST(OrbitCamera, KeepsEveryAllowedDistanceWithoutZoom)
@@ -97,7 +121,7 @@ namespace
     TEST(OrbitCamera, StaysUsableAtItsLimits)
     {
         SptViewer::OrbitCamera orbit;
-        orbit.fit({}, {}, 1);
+        orbit.fit({}, {});
         orbit.turn(1000, 1000);
         for (int i = 0; i < 1000; ++i)
             orbit.zoom(0.5f);

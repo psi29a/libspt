@@ -42,6 +42,7 @@ namespace
         std::vector<SptViewer::Frame> mFrames;
         std::string mTitle;
         SptViewer::Input mNextInput;
+        float mAspectRatio = 1;
     };
 
     class RecordingRenderer : public SptViewer::Renderer
@@ -72,6 +73,7 @@ namespace
             return { .mWidth = 1, .mHeight = 1, .mPixels = { 1, 2, 3, 4 } };
         }
 
+        float getAspectRatio() const override { return mRecord.mAspectRatio; }
         SptViewer::Input takeInput() override { return std::exchange(mRecord.mNextInput, {}); }
         void setTitle(const std::string& title) override { mRecord.mTitle = title; }
 
@@ -271,6 +273,17 @@ namespace
         EXPECT_TRUE(std::holds_alternative<SptViewer::LodByDistance>(viewer.getOptions().mFrame.mLod));
         EXPECT_FALSE(press(viewer, 'q'));
         EXPECT_FALSE(press(viewer, SptViewer::Key::Escape));
+    }
+
+    TEST_F(ViewerTest, TheCameraHasTheShapeOfTheWindow)
+    {
+        SptViewer::Viewer viewer(mOptions, mRenderers, mMessages);
+        for (const float aspectRatio : { 0.5f, 3.f })
+        {
+            mRecord.mAspectRatio = aspectRatio;
+            EXPECT_TRUE(viewer.update(0));
+            EXPECT_EQ(mRecord.mFrames.back().mCamera.mAspectRatio, aspectRatio);
+        }
     }
 
     TEST_F(ViewerTest, TheCanopyPatternSwaysUntilPaused)

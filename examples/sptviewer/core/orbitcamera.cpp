@@ -39,12 +39,12 @@ namespace SptViewer
         mDistance = std::clamp(mDistance * factor, sClosest, sFurthest);
     }
 
-    void OrbitCamera::fit(const Spt::Vector3& boxMinimum, const Spt::Vector3& boxMaximum, float aspectRatio)
+    void OrbitCamera::fit(const Spt::Vector3& boxMinimum, const Spt::Vector3& boxMaximum)
     {
         mTarget = scaled(sum(boxMinimum, boxMaximum), 0.5f);
         const float radius = getLength(difference(boxMaximum, boxMinimum)) / 2;
         const float halfHeight = toRadians(mVerticalFieldOfView) / 2;
-        const float halfWidth = std::atan(std::tan(halfHeight) * aspectRatio);
+        const float halfWidth = std::atan(std::tan(halfHeight) * mAspectRatio);
         mDistance = std::clamp(radius / std::sin(std::min(halfHeight, halfWidth)), sClosest, sFurthest);
     }
 
@@ -74,6 +74,7 @@ namespace SptViewer
                      -dot(right, position), -dot(up, position), -dot(backward, position), 1 },
             .mPosition = position,
             .mVerticalFieldOfView = toRadians(mVerticalFieldOfView),
+            .mAspectRatio = mAspectRatio,
             .mNear = std::max(mDistance - radiusToShow, mDistance / 100),
             .mFar = mDistance + radiusToShow };
     }

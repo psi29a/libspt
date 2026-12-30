@@ -31,6 +31,7 @@ layout(location = 3) in vec3 binormal;
 layout(location = 4) in vec2 textureCoordinates;
 layout(location = 6) in float shade;
 layout(location = 8) in vec4 canopyCoordinates;
+layout(location = 9) in vec3 fogPoint;
 
 layout(location = 0) out vec4 outColour;
 
@@ -45,9 +46,9 @@ vec3 inTangentSpace(vec3 direction)
     return normalised(vec3(dot(tangent, direction), dot(binormal, direction), dot(normal, direction)));
 }
 
-float getFogAmount(float distanceToCamera)
+float getFogAmount(float fogDistance)
 {
-    return pow(1.0 - clamp((fogEnd - distanceToCamera) / (fogEnd - fogStart), 0.0, 1.0), fogPower);
+    return pow(1.0 - clamp((fogEnd - fogDistance) / (fogEnd - fogStart), 0.0, 1.0), fogPower);
 }
 
 void main()
@@ -69,6 +70,6 @@ void main()
     vec3 light = max(ambientColour + sunColour * shadow * clamp(facing, 0.0, 1.0), 0.0);
     vec3 colour = light * texel.rgb * shade + clamp(sunColour * shine * sunHighlightFactor, 0.0, 1.0) * shadow;
     if (hasFog > 0.0)
-        colour = mix(colour, fogColour, getFogAmount(distance(cameraPosition, position)));
+        colour = mix(colour, fogColour, getFogAmount(length(fogPoint)));
     outColour = vec4(colour, 1.0);
 }

@@ -58,7 +58,7 @@ namespace Spt
         std::vector<NearbyLight> mNearby;
     };
 
-    float getFogAmount(const Vector3& position, const Vector3& camera, const Fog& fog);
+    float getFogAmount(float clipSpaceLength, const Fog& fog);
 
     struct BranchPoint
     {
@@ -67,6 +67,7 @@ namespace Spt
         Vector3 mBinormal;
         Vector3 mNormal;
         float mShade = 1;
+        float mClipSpaceLength = 0; // the fog's distance
     };
 
     inline constexpr ColourWithAlpha sFlatNormalMap{ .mColour = { .mX = 128.f / 255, .mY = 128.f / 255, .mZ = 1 },

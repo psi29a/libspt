@@ -176,12 +176,12 @@ namespace Spt
         return (isNvidia ? 10 : 14) + (hasLongShaders ? 2 : 0) + (card.mFiltersHalfFloats ? 1 : 0);
     }
 
-    float getFogAmount(const Vector3& position, const Vector3& camera, const Fog& fog)
+    float getFogAmount(float clipSpaceLength, const Fog& fog)
     {
-        const double distance = (Triple(camera) - Triple(position)).getLength();
         const double start = fog.mRange.mStart;
         const double end = fog.mRange.mEnd;
-        return rounded(std::pow(1 - limitedTo1((end - distance) / (end - start)), static_cast<double>(fog.mPower)));
+        return rounded(
+            std::pow(1 - limitedTo1((end - clipSpaceLength) / (end - start)), static_cast<double>(fog.mPower)));
     }
 
     Vector3 getSunShadow(const BranchTexels& texels)
@@ -245,7 +245,7 @@ namespace Spt
         if (shading.mHasHighlights)
             colour = colour + highlights;
         if (fog.has_value())
-            colour = withFog(colour, fog->mColour, getFogAmount(point.mPosition, camera, *fog));
+            colour = withFog(colour, fog->mColour, getFogAmount(point.mClipSpaceLength, *fog));
         return { .mColour = colour.toFloats(), .mAlpha = texels.mTexture.mAlpha * shading.mTreeFade };
     }
 

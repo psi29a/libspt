@@ -115,13 +115,13 @@ This example shades one corner of a leaf. `tests/test_example.cpp` builds and ru
 ```cpp
 Spt::ColourWithAlpha shadeLeafCorner(const Spt::Leaf& leaf, const Spt::Vector2& cardCorner,
     const Spt::Vector3& cornerPosition, float cornerBend, const Spt::ColourWithAlpha& texel,
-    const Spt::TreeLights& lights, const Spt::Vector3& camera, const Spt::Fog& fog)
+    const Spt::TreeLights& lights, float clipSpaceLength, const Spt::Fog& fog)
 {
     const Spt::LeafPoint point{ .mPosition = cornerPosition,
         .mNormal = Spt::bendLeafNormal(leaf.mNormal, cardCorner, cornerBend),
         .mShade = leaf.mColour[1] == 255 ? 0.99f : static_cast<float>(leaf.mColour[1]) / 255 };
     const Spt::Vector3 light = Spt::lightLeaf(point, lights, Spt::sTreeSunDimmer);
-    const float fogAmount = Spt::getFogAmount(cornerPosition, camera, fog);
+    const float fogAmount = Spt::getFogAmount(clipSpaceLength, fog);
     return Spt::shadeLeafOrFrond(texel, light, fog.mColour, fogAmount);
 }
 ```
@@ -135,8 +135,18 @@ the sun where it is and lights the frond as a leaf then. That is a choice, not a
 
 ## Fog
 
-`getFogAmount` is the share of the fog's colour, from the distance between the camera and
-the vertex. The power is Fallout 3's; use 1 for Oblivion. The range's start and end must differ.
+`getFogAmount` is the share of the fog's colour. **Its distance isn't the one from the camera**, but
+the length of the vertex's clip-space *x*, *y* and *z*, as the games measure it for their trees, near and distant. Take it
+in the vertex shader, before the division by *w*. With Direct3D's projection it is close to the length of
+
+(*x* / (tan(*v* / 2) · aspect ratio), *y* / tan(*v* / 2), depth)
+
+with *x*, *y* and the depth as the camera sees them and *v* the vertical field of view. So a narrower view and the
+picture's edges have more fog. OpenGL's clip-space *z* is a little different near the camera, and a reversed depth
+gives something else altogether: use the depth itself there.
+
+`shadeBranch` reads the length from `BranchPoint::mClipSpaceLength`. The power is Fallout 3's; use 1 for
+Oblivion. The range's start and end must differ.
 
 ## Skyrim's leaves
 

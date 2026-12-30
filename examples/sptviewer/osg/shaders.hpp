@@ -23,6 +23,7 @@ varying vec3 worldTangent;
 varying vec3 worldBinormal;
 varying float pointShade;
 varying vec4 canopyPoint;
+varying vec3 fogPoint;
 
 void main()
 {
@@ -34,6 +35,9 @@ void main()
     worldBinormal = binormal;
     pointShade = shade;
     canopyPoint = canopyCoordinates;
+    // SptViewer::getFogDistance
+    vec4 seen = gl_ModelViewMatrix * vec4(position, 1.0);
+    fogPoint = vec3(seen.x * gl_ProjectionMatrix[0][0], seen.y * gl_ProjectionMatrix[1][1], seen.z);
 }
 )";
 
@@ -63,6 +67,7 @@ varying vec3 worldTangent;
 varying vec3 worldBinormal;
 varying float pointShade;
 varying vec4 canopyPoint;
+varying vec3 fogPoint;
 
 vec3 unit(vec3 v)
 {
@@ -106,7 +111,7 @@ void main()
         colour += clamp(sunColour * shine * sunHighlightFactor, 0.0, 1.0) * shadow;
     if (hasFog)
     {
-        float share = clamp((fogRange.y - distance(cameraPosition, worldPosition)) / (fogRange.y - fogRange.x), 0.0, 1.0);
+        float share = clamp((fogRange.y - length(fogPoint)) / (fogRange.y - fogRange.x), 0.0, 1.0);
         colour = mix(colour, fogColour, power(1.0 - share, fogPower));
     }
     gl_FragColor = vec4(colour, 1.0);

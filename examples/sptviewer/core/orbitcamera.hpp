@@ -29,6 +29,7 @@ namespace SptViewer
 
         void setAngles(float yawDegrees, float pitchDegrees);
         void setVerticalFieldOfView(float degrees) { mVerticalFieldOfView = degrees; }
+        void setAspectRatio(float widthOverHeight) { mAspectRatio = widthOverHeight; }
         void setTarget(const Spt::Vector3& target) { mTarget = target; }
         void setDistance(float distance) { mDistance = distance; }
 
@@ -36,7 +37,7 @@ namespace SptViewer
         void zoom(float factor);
 
         // Looks at the box's middle, from where a sphere around the box fills the picture
-        void fit(const Spt::Vector3& boxMinimum, const Spt::Vector3& boxMaximum, float aspectRatio);
+        void fit(const Spt::Vector3& boxMinimum, const Spt::Vector3& boxMaximum);
 
         float getDistance() const { return mDistance; }
         const Spt::Vector3& getTarget() const { return mTarget; }
@@ -50,6 +51,7 @@ namespace SptViewer
         float mYaw = 30;
         float mPitch = 10;
         float mVerticalFieldOfView = 45;
+        float mAspectRatio = 1;
         float mDistance = 1000;
         Spt::Vector3 mTarget;
     };
