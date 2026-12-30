@@ -284,6 +284,20 @@ namespace
         EXPECT_EQ(seedOf(viewer), fileSeed);
     }
 
+    TEST_F(ViewerTest, SaysWhichGameABlockIsFrom)
+    {
+        SptViewerTest::writeMadeUpBlock(mFolder.getPath(), "d.4.0.0.btt", "d.lst");
+        mOptions.mInput = mFolder.getPath() / "d.4.0.0.btt";
+        {
+            const SptViewer::Viewer viewer(mOptions, mRenderers, mMessages);
+            EXPECT_NE(mRecord.mTitle.find("distant trees of Skyrim"), std::string::npos);
+            EXPECT_EQ(mRecord.mTitle.find("can't be shown"), std::string::npos);
+        }
+        std::filesystem::remove(mFolder.getPath() / "d.lst");
+        const SptViewer::Viewer viewer(mOptions, mRenderers, mMessages);
+        EXPECT_NE(mRecord.mTitle.find("can't be shown"), std::string::npos);
+    }
+
     TEST_F(ViewerTest, RefusesAnUnknownRenderer)
     {
         mOptions.mRenderer = "third";

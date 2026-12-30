@@ -178,6 +178,25 @@ namespace
         EXPECT_EQ(silhouette.mAlpha, 0.75f);
     }
 
+    TEST(SkyrimDistantTrees, Atlas)
+    {
+        EXPECT_EQ(Spt::getSkyrimDistantTreeAtlas("Tamriel"), R"(Textures\Terrain\Tamriel\Trees\TamrielTreeLOD.dds)");
+    }
+
+    TEST(SkyrimDistantTrees, LoadedBlocks)
+    {
+        const Spt::DistantTreeBlock block{ .mLevel = 4, .mCellX = 12, .mCellY = 0 };
+        constexpr float loadDistance = 20000;
+        const auto isLoadedFrom = [&](float x, float y) {
+            return Spt::isSkyrimDistantTreeBlockLoaded(block, { .mX = x, .mY = y }, loadDistance);
+        };
+        EXPECT_FALSE(isLoadedFrom(29140, 8192));
+        EXPECT_TRUE(isLoadedFrom(29165, 8192));
+        EXPECT_FALSE(isLoadedFrom(33130, -12000));
+        EXPECT_TRUE(isLoadedFrom(33170, -12000));
+        EXPECT_FALSE(Spt::isSkyrimDistantTreeBlockLoaded({ .mLevel = 8 }, {}, loadDistance));
+    }
+
     TEST(SkyrimDistantTrees, AreDrawnAsInTheOracle)
     {
         constexpr float tolerance = 1e-6f;

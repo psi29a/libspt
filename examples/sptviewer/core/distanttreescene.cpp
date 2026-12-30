@@ -16,6 +16,7 @@
 
 #include <spt/games/distanttrees.hpp>
 #include <spt/games/shading.hpp>
+#include <spt/games/skyrimdistanttrees.hpp>
 #include <spt/games/winddriver.hpp>
 #include <spt/tree.hpp>
 #include <spt/treefile.hpp>
@@ -67,11 +68,41 @@ namespace SptViewer
         {
             return toLowerCase(worldspace).starts_with("dlc4") ? "DLC4" + worldspace.substr(4) : worldspace;
         }
+
+        std::string getAtlas(DistantTreeGame game, std::string_view worldspace)
+        {
+            return game == DistantTreeGame::Skyrim ? Spt::getSkyrimDistantTreeAtlas(worldspace)
+                                                   : Spt::getDistantTreeAtlas(worldspace);
+        }
+
+        Spt::Vector3 getLight(DistantTreeGame game, const SceneLight& light)
+        {
+            if (game == DistantTreeGame::Skyrim)
+                return Spt::lightSkyrimDistantTrees(light.mUnitVectorToSun.mZ, light.mSunColour, light.mAmbientColour);
+            return Spt::lightCrossedQuads({ .mTravelDirection = scaled(light.mUnitVectorToSun, -1),
+                .mColour = light.mSunColour,
+                .mAmbientColour = light.mAmbientColour });
+        }
+
+        float getFogAmount(DistantTreeGame game, float distance, const Spt::Fog& fog)
+        {
+            const Spt::FogRange& range = fog.mRange;
+            if (game == DistantTreeGame::Fallout3)
+                return Spt::getDistantTreeFogAmount(distance, range.mStart, range.mEnd, fog.mPower);
+            const float length = range.mEnd - range.mStart;
+            return Spt::getSkyrimFogAmount(distance,
+                { .mScale = 1 / length,
+                    .mOffset = range.mStart / length,
+                    .mPower = fog.mPower,
+                    .mNearColour = fog.mColour,
+                    .mFarColour = fog.mColour });
+        }
     }
 
     DistantTreeScene::DistantTreeScene(std::span<const Spt::DistantTreeType> types,
-        std::span<const Spt::DistantTreeGroup> groups, std::string_view worldspace,
+        std::span<const Spt::DistantTreeGroup> groups, DistantTreeGame game, std::string_view worldspace,
         const std::optional<TextureFolder>& textures)
+        : mGame(game)
     {
         std::vector<std::uint32_t> triangles;
         for (const Spt::DistantTreeGroup& group : groups)
@@ -102,8 +133,7 @@ namespace SptViewer
 
         Material material{ .mShading = Shading::PerVertex, .mColour = nullptr, .mNormal = nullptr };
         if (textures.has_value())
-            if (std::optional<DdsTexture> atlas
-                = textures->load(Spt::getDistantTreeAtlas(worldspace), mTextureProblems))
+            if (std::optional<DdsTexture> atlas = textures->load(getAtlas(game, worldspace), mTextureProblems))
                 material.mColour = std::make_shared<const Texture>(std::move(atlas->mLevels));
         if (material.mColour == nullptr)
             material.mColour = std::make_shared<const Texture>(makeStandInAtlas(types));
@@ -127,16 +157,13 @@ namespace SptViewer
             .mParts = {} };
 
         DrawnPart part{ .mAlphaTest = Spt::sCrossedQuadsKeepAlphaAbove, .mVertices = mVertices };
-        const Spt::Vector3 shownLight = Spt::lightCrossedQuads({ .mTravelDirection = scaled(light.mUnitVectorToSun, -1),
-            .mColour = light.mSunColour,
-            .mAmbientColour = light.mAmbientColour });
+        const Spt::Vector3 shownLight = getLight(mGame, light);
         for (Vertex& vertex : part.mVertices)
         {
             vertex.mLight = shownLight;
             if (light.mFog.has_value())
-                vertex.mFogAmount
-                    = Spt::getDistantTreeFogAmount(getLength(difference(vertex.mPosition, frame.mCamera.mPosition)),
-                        light.mFog->mRange.mStart, light.mFog->mRange.mEnd, light.mFog->mPower);
+                vertex.mFogAmount = getFogAmount(
+                    mGame, getLength(difference(vertex.mPosition, frame.mCamera.mPosition)), *light.mFog);
         }
         frame.mParts.push_back(std::move(part));
         return frame;
@@ -146,12 +173,15 @@ namespace SptViewer
         const std::filesystem::path& block, const std::optional<TextureFolder>& textures)
     {
         const std::vector<Spt::DistantTreeGroup> groups = Spt::readDistantTreeBlock(readFile(block));
-        const std::filesystem::path folder = block.has_parent_path() ? block.parent_path() : ".";
-        const std::optional<std::filesystem::path> list = TextureFolder(folder).find("TreeTypes.lst");
-        if (!list.has_value())
-            throw std::runtime_error("there is no TreeTypes.lst next to it");
+        const DistantTreeGame game = getDistantTreeGame(block).value_or(DistantTreeGame::Fallout3);
         const std::string name = block.filename().string();
-        return std::make_unique<DistantTreeScene>(Spt::readDistantTreeTypes(readFile(*list)), groups,
-            withCapitalsOfDlc4(name.substr(0, name.find('.'))), textures);
+        const std::string worldspace = name.substr(0, name.find('.'));
+        const std::string listName = game == DistantTreeGame::Skyrim ? worldspace + ".lst" : "TreeTypes.lst";
+        const std::filesystem::path folder = block.has_parent_path() ? block.parent_path() : ".";
+        const std::optional<std::filesystem::path> list = TextureFolder(folder).find(listName);
+        if (!list.has_value())
+            throw std::runtime_error("there is no " + listName + " next to it");
+        return std::make_unique<DistantTreeScene>(Spt::readDistantTreeTypes(readFile(*list)), groups, game,
+            game == DistantTreeGame::Fallout3 ? withCapitalsOfDlc4(worldspace) : worldspace, textures);
     }
 }

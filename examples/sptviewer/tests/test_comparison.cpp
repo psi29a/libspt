@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "distanttreescene.hpp"
+#include "files.hpp"
 #include "loadedtree.hpp"
 #include "madeupblock.hpp"
 #include "mipmaps.hpp"
@@ -228,9 +229,19 @@ namespace
             << "of " << difference.mTreePixels << ", the most by " << difference.mLargest;
     }
 
-    TEST(DistantTreeComparison, BothDrawTheSame)
+    class DistantTreeComparison : public testing::TestWithParam<SptViewer::DistantTreeGame>
     {
-        const std::unique_ptr<SptViewer::DistantTreeScene> scene = SptViewerTest::makeMadeUpScene();
+    };
+
+    INSTANTIATE_TEST_SUITE_P(, DistantTreeComparison,
+        testing::Values(SptViewer::DistantTreeGame::Fallout3, SptViewer::DistantTreeGame::Skyrim),
+        [](const testing::TestParamInfo<SptViewer::DistantTreeGame>& game) {
+            return game.param == SptViewer::DistantTreeGame::Skyrim ? "Skyrim" : "Fallout3";
+        });
+
+    TEST_P(DistantTreeComparison, BothDrawTheSame)
+    {
+        const std::unique_ptr<SptViewer::DistantTreeScene> scene = SptViewerTest::makeMadeUpScene(GetParam());
         SptViewer::OrbitCamera camera;
         camera.fit(scene->getBounds().mMinimum, scene->getBounds().mMaximum, 1);
         SptViewer::FrameSettings settings;

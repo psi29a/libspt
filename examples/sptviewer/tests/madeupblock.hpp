@@ -48,13 +48,15 @@ namespace SptViewerTest
             { .mType = 2, .mTrees = { first } } };
     }
 
-    inline std::unique_ptr<SptViewer::DistantTreeScene> makeMadeUpScene()
+    inline std::unique_ptr<SptViewer::DistantTreeScene> makeMadeUpScene(
+        SptViewer::DistantTreeGame game = SptViewer::DistantTreeGame::Fallout3)
     {
         return std::make_unique<SptViewer::DistantTreeScene>(
-            makeMadeUpTypes(), makeMadeUpGroups(), "madeup", std::nullopt);
+            makeMadeUpTypes(), makeMadeUpGroups(), game, "madeup", std::nullopt);
     }
 
-    inline void writeMadeUpBlock(const std::filesystem::path& folder, const std::string& name)
+    inline void writeMadeUpBlock(
+        const std::filesystem::path& folder, const std::string& name, const std::string& list = "treetypes.LST")
     {
         SptTest::SptWriter types;
         types.number(2);
@@ -67,7 +69,7 @@ namespace SptViewerTest
                 .real(type.mBottomRight.mX)
                 .real(type.mBottomRight.mY)
                 .number(0);
-        SptViewer::writeFile(folder / "treetypes.LST", types.data());
+        SptViewer::writeFile(folder / list, types.data());
         SptTest::SptWriter block;
         block.number(3);
         for (const Spt::DistantTreeGroup& group : makeMadeUpGroups())
