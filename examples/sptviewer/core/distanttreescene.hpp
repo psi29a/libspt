@@ -5,6 +5,7 @@
 #ifndef SPTVIEWER_CORE_DISTANTTREESCENE_HPP
 #define SPTVIEWER_CORE_DISTANTTREESCENE_HPP
 
+#include "files.hpp"
 #include "orbitcamera.hpp"
 #include "renderer.hpp"
 #include "scene.hpp"
@@ -24,13 +25,13 @@
 
 namespace SptViewer
 {
-    // One block of Fallout 3's distant trees
+    // One block of distant trees
     class DistantTreeScene : public Scene
     {
     public:
         // Throws std::runtime_error when there is nothing to draw, or a corner isn't a number
         DistantTreeScene(std::span<const Spt::DistantTreeType> types, std::span<const Spt::DistantTreeGroup> groups,
-            std::string_view worldspace, const std::optional<TextureFolder>& textures);
+            DistantTreeGame game, std::string_view worldspace, const std::optional<TextureFolder>& textures);
 
         const Model& getModel() const override { return mModel; }
         const Spt::Bounds& getBounds() const override { return mBounds; }
@@ -40,13 +41,14 @@ namespace SptViewer
             const OrbitCamera& camera, const Spt::DrivenWind& wind, const FrameSettings& settings) const override;
 
     private:
+        DistantTreeGame mGame;
         Model mModel;
         std::vector<Vertex> mVertices;
         Spt::Bounds mBounds;
         std::string mTextureProblems;
     };
 
-    // Takes the types from the TreeTypes.lst next to the block, and the worldspace from the block's name
+    // Takes the types from the list next to the block, and the worldspace from the block's name
     std::unique_ptr<DistantTreeScene> loadDistantTreeBlock(
         const std::filesystem::path& block, const std::optional<TextureFolder>& textures);
 }

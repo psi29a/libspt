@@ -11,7 +11,7 @@ comes out.
 | Headers | `spt/` | `spt/games/` |
 | What it is | what SpeedTree's own runtime does: read a `.spt` file, grow the tree, choose LODs, move it by wind | what Oblivion and Fallout 3 do around that: seeds, size, texture folders, leaf meshes, wind over time, physics, distant trees |
 | Needed | always | only to show trees as these games do |
-| Pages | [reading.md](reading.md), [growing.md](growing.md) | [games.md](games.md), [lighting.md](lighting.md), [distant-trees.md](distant-trees.md) |
+| Pages | [reading.md](reading.md), [growing.md](growing.md) | [games.md](games.md), [lighting.md](lighting.md), [shadows.md](shadows.md), [distant-trees.md](distant-trees.md) |
 
 The games' part uses SpeedTree's part, never the other way round. A test checks
 that (`tests/test_boundary.cpp`). Both are in the namespace `Spt` and in the one
@@ -43,6 +43,7 @@ Spt::Tree growAsInFile(std::span<const std::byte> bytes)
 | [growing.md](growing.md) | `growTree`: from a `TreeFile` to geometry, LODs and bounds |
 | [games.md](games.md) | the games' part: setup before growth, texture paths, leaf meshes, wind over time and physics shapes |
 | [lighting.md](lighting.md) | how the games light branches, leaves and fronds, to test shaders against, and how Skyrim's leaves sway |
+| [shadows.md](shadows.md) | the leaf shade that the games lay over the land around trees |
 | [distant-trees.md](distant-trees.md) | Fallout 3's and Skyrim's files, and Oblivion's `.lod` files and billboards |
 | [viewer.md](viewer.md) | the example viewer, `sptviewer`, and its mesh format |
 | [research-todo.md](research-todo.md) | What the specification still has to answer |
@@ -127,6 +128,7 @@ Spt::LodChoice chooseForCamera(const LoadedTree& tree, const Spt::Vector3& posit
 - moving vertices by the wind matrices, and the rock and rustle of leaves; libspt
   gives the matrices, amounts and times of each frame ([games.md](games.md));
 - lighting, on the GPU; libspt has the games' formulas ([lighting.md](lighting.md));
+- the canopy shadow; libspt marks the masks and says how to read them ([shadows.md](shadows.md));
 - drawing distant trees; libspt gives the corners, the light, and Oblivion's fade
   ([distant-trees.md](distant-trees.md));
 - physics; libspt gives the shapes ([games.md](games.md)).
@@ -157,6 +159,9 @@ in Oblivion, one in Fallout 3.
 The placed corners of distant trees, and the light, fog and fade of Oblivion's
 billboards, match the games' within single-precision rounding, not to the bit. The tree
 lighting matches their shaders to 0.000002, and leaves to 0.0001. Skyrim's leaves are within 0.0002 units.
+
+The marks in the canopy shadow's masks are the games' own, texel for texel. The texture coordinates are
+within 0.00002.
 
 For New Vegas, use `Game::Fallout3`; that is an assumption, since its code is encrypted
 by its copy protection and can't be studied.

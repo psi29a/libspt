@@ -100,17 +100,20 @@ Both editions of Skyrim have the same two files under other names
 `<worldspace>.4.<x>.<y>.btt`. `readDistantTreeTypes`, `readDistantTreeBlock`,
 `makeCrossedQuads` and `placeDistantTree` work on them unchanged. What differs:
 
-- The atlas is `Textures\Terrain\<worldspace>\Trees\<worldspace>TreeLOD.dds`, and the blocks are
-  of level 4. `getDistantTreeAtlas` and `isDistantTreeBlockLoaded` are Fallout 3's only.
+- Each worldspace has its own atlas: `getSkyrimDistantTreeAtlas`.
+- The blocks are of level 4, so a `DistantTreeBlock` needs that as its `mLevel`.
+  `isSkyrimDistantTreeBlockLoaded` tells which are drawn, with `fTreeLoadDistance` as the distance.
 - A list without types isn't an error. Two worldspaces have one, and neither blocks nor an atlas.
 - `mReference` counts plugins as the files' maker did: its highest byte is a position in the list
   of masters. Translate it before comparing it with a loaded reference.
-- Which way round the picture lies on each quad, and the alpha test's value, aren't known.
-  libspt has Fallout 3's.
+- The 2011 edition keeps a pixel above the same alpha, `sCrossedQuadsKeepAlphaAbove`. The Special
+  Edition's value isn't known, and its shader also keeps a pixel exactly at the value.
 
 ```cpp
 #include <spt/games/skyrimdistanttrees.hpp>
 
+std::string getSkyrimDistantTreeAtlas(std::string_view worldspace);
+bool isSkyrimDistantTreeBlockLoaded(const DistantTreeBlock& block, const Vector2& viewer, float loadDistance);
 Vector3 lightSkyrimDistantTrees(float sunDirectionZ, const Vector3& sunColour, const Vector3& ambientColour);
 float getSkyrimFogAmount(float distance, const SkyrimFog& fog);
 Vector3 shadeSkyrimDistantTree(const Vector3& textureColour, const Vector3& light, const SkyrimFog& fog,

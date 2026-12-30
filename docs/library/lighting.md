@@ -52,7 +52,8 @@ highlights and fog.
 - `BranchPoint` is a vertex, or a point between vertices, of `Tree::mBranches`. `mShade` is the
   green of its colour / 255.
 - `BranchTexels` has what the textures give at the pixel. Without a normal map leave
-  `mNormalMap` as it is. Shadows are off while `mShadowMask` is 0.
+  `mNormalMap` as it is. `mShadowMap` and `mShadowMask` are the pattern and mask of the canopy
+  shadow ([shadows.md](shadows.md)). It is off while `mShadowMask` is 0.
 - The games draw highlights only when the normal map has an alpha channel and the sun isn't
   black. Set `BranchShading::mHasHighlights` by that.
 - `mSunHighlightFactor` is the highlight fade below. In one pass only the sun's highlight fades.

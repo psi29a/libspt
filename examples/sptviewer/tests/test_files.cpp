@@ -16,11 +16,11 @@ namespace
     TEST(ListTrees, FindsTheTreesOfAFolderInOrder)
     {
         const SptViewerTest::TemporaryFolder folder;
-        for (const char* const name : { "b.SPT", "a.spt", "c.txt", "a.DTL", "TreeTypes.lst" })
+        for (const char* const name : { "b.SPT", "a.spt", "c.txt", "a.DTL", "c.4.0.0.btt", "TreeTypes.lst" })
             SptViewer::writeFile(folder.getPath() / name, "x");
         std::filesystem::create_directory(folder.getPath() / "folder.spt");
         const std::vector<std::filesystem::path> expected{ folder.getPath() / "a.DTL", folder.getPath() / "a.spt",
-            folder.getPath() / "b.SPT" };
+            folder.getPath() / "b.SPT", folder.getPath() / "c.4.0.0.btt" };
         EXPECT_EQ(SptViewer::listTrees(folder.getPath()), expected);
         EXPECT_EQ(SptViewer::listTrees(folder.getPath() / "c.txt").size(), 1u);
         EXPECT_THROW(SptViewer::listTrees(folder.getPath() / "missing"), std::runtime_error);

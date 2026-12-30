@@ -5,14 +5,33 @@
 #include <spt/games/skyrimdistanttrees.hpp>
 
 #include "../arithmetic.hpp"
+#include "blockdistance.hpp"
 
+#include <spt/games/distanttrees.hpp>
 #include <spt/treefile.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <string>
+#include <string_view>
 
 namespace Spt
 {
+    std::string getSkyrimDistantTreeAtlas(std::string_view worldspace)
+    {
+        return std::string(R"(Textures\Terrain\)")
+            .append(worldspace)
+            .append(R"(\Trees\)")
+            .append(worldspace)
+            .append("TreeLOD.dds");
+    }
+
+    bool isSkyrimDistantTreeBlockLoaded(const DistantTreeBlock& block, const Vector2& viewer, float loadDistance)
+    {
+        return block.mLevel == sLoadedSkyrimDistantTreeBlockLevel
+            && getDistanceToBlock(block, viewer) < static_cast<double>(loadDistance);
+    }
+
     Vector3 lightSkyrimDistantTrees(float sunDirectionZ, const Vector3& sunColour, const Vector3& ambientColour)
     {
         return sum(ambientColour, scaled(sunColour, sunDirectionZ));

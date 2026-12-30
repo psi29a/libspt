@@ -1,7 +1,7 @@
 # The example viewer
 
 `examples/sptviewer` opens `.spt` files, grows them with libspt and draws them. It also draws
-Fallout 3's distant trees. It shows
+the distant trees of Fallout 3 and Skyrim. It shows
 how an engine uses the library, and gives pictures and meshes to hold next to other
 programs. libspt itself doesn't need it, and a normal build neither builds it nor downloads
 anything for it.
@@ -24,7 +24,7 @@ With `LIBSPT_BUILD_TESTS` on, each of the three also builds the viewer's tests.
 
 ## Using it
 
-Give it one `.spt` or `.dtl` file, or a folder. Of a folder it takes the `.spt` and `.dtl` files directly in it,
+Give it one `.spt`, `.dtl` or `.btt` file, or a folder. Of a folder it takes all such files directly in it,
 in the order of their names. `sptviewer --help` lists all options and keys.
 
 | Keys | What they do |
@@ -44,7 +44,7 @@ Drag with the left button to turn, and use the wheel to zoom.
 A file that can't be read or grown gives a message. In the window its place stays empty,
 and the arrow keys go on to the next tree.
 
-### Fallout 3's distant trees
+### Distant trees
 
 A `.dtl` file is a block of trees that Fallout 3 draws in the distance
 ([distant-trees.md](distant-trees.md), *Crossed quads*). The viewer needs the worldspace's `TreeTypes.lst` in
@@ -53,6 +53,12 @@ choose a place with `--target` and `--distance`.
 
 ```sh
 sptviewer --textures extracted/Data extracted/Data/meshes/landscape/lod/wasteland/trees
+```
+
+A `.btt` file is the same for Skyrim, both editions. It needs `<worldspace>.lst` in the same folder.
+
+```sh
+sptviewer --textures extracted/Data extracted/Data/meshes/terrain/tamriel/trees
 ```
 
 The keys and options for the seed, LOD, wind, game and tree record do nothing here, and there is no mesh to save.
@@ -108,7 +114,7 @@ a file has fewer mipmaps than it could, the viewer makes the rest.
 
 - Distant trees use the atlas of `getDistantTreeAtlas`, with the start of the `.dtl` file's name as the worldspace.
   The game goes by the capitals `DLC4`. The viewer takes them in any case, because extracted files often have
-  names in lower case.
+  names in lower case. For a `.btt` file it is the atlas of `getSkyrimDistantTreeAtlas`.
 
 Without a texture the viewer draws a stand-in: brown checks for bark, a leaf shape in each
 part of the texture that a leaf card shows, and a round tree for the billboard and for each type of distant tree.
@@ -146,7 +152,10 @@ Where the games show nothing, or it isn't known, the viewer makes a choice:
 - **The fog of billboards and distant trees** goes by the distance to the camera, where the games take the length of a
   clip-space vector.
 - **Distant trees** are all drawn, at any distance. The game loads blocks by distance, only those of level 8, and hides
-  trees that stand in a loaded cell. The viewer also opens blocks of level 4.
+  trees that stand in a loaded cell. The viewer also opens Fallout 3's blocks of level 4.
+- **Skyrim's distant trees** are drawn as in the 2011 edition. `--fog` has one colour, so the near and far fog
+  colours are the same, and the fog has no upper limit. The factor for brightness is 1. The Special Edition's trees get the
+  same alpha test, because its own value isn't known.
 - **Fronds** are lit as `lightFrond` does, with the bark stand-in. No shipped tree has them.
 - **A branch's tangent or binormal that isn't a number**, where its radius is 0, becomes
   (1, 0, 0) or (0, 1, 0). The games don't check these two, and no shipped tree has one. The normal
