@@ -43,8 +43,9 @@ time makes its whole patch 255.
 In Fallout 3 a tree closer to the west or south edge of its cell than its radius leaves no mark at all.
 Pass `Game::Oblivion` to have the patches without these gaps.
 
-`getCanopyRadius` rounds as Fallout 3 does. Which of two roundings Oblivion uses in play isn't known. The other one
-gives a radius 1 smaller for a few scales.
+**Oblivion shows some patches late.** It draws the masks into its texture only when the square of loaded cells
+moves, so trees that finish loading after that have no patch until the next move. An engine that draws it
+again when a tree arrives shows patches that the game misses.
 
 ## The mask of all loaded cells
 
@@ -83,8 +84,21 @@ sun's diffuse light and its highlight by it, and nothing else:
 | -- | -- |
 | Branches | yes. For `shadeBranch` ([lighting.md](lighting.md)) put the two texels into `BranchTexels::mShadowMap` and `mShadowMask` instead |
 | Land and ordinary objects | yes |
-| Grass | yes. Fallout 3 multiplies the mask by `fCanopyShadowGrassMult`, 0 to 1. Oblivion's formula isn't known |
+| Grass | yes, as below |
 | Leaves, distant trees and billboards | no |
+
+```cpp
+Vector3 lightGrass(
+    const GrassLights& lights, const Vector3& pattern, float mask, LightRange range, float strength = 1);
+```
+
+`lightGrass` gives the light on a blade of grass in both games. Multiply the texture's colour by it, then add the fog.
+
+- The place on both textures is that of the blade's own point after the wind has moved it, with a scale of 1.
+- `strength` is the INI setting `fCanopyShadowGrassMult`. Outside 0 to 1 it counts as the nearer of the two.
+- `mNearbyColour` is a point light's colour as it arrives at the blade, already faded with distance. The shadow doesn't
+  touch it. How the games fade it on grass isn't known.
+- `LightRange` ([lighting.md](lighting.md)) only matters with a point light: `LimitedTo1` keeps the sum at 1 or less.
 
 The games have no canopy shadow at all when `iCanopyShadowScale`, the pattern's size, is 0 once cut to an integer.
 `patternSize` must not be 0.
