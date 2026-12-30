@@ -10,7 +10,6 @@
 #include <spt/games/canopyshadow.hpp>
 #include <spt/treefile.hpp>
 
-#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -61,13 +60,8 @@ namespace SptViewer
         const Spt::Vector3& position, const Spt::Vector2& patternOffset)
     {
         constexpr float ownScaleIsInThePosition = 1;
-        Spt::CanopyCoordinates coordinates
-            = Spt::getCanopyCoordinates({ .mX = position.mX + sMiddle, .mY = position.mY + sMiddle },
-                ownScaleIsInThePosition, patternOffset, Spt::getCanopyMapArea(1, 0, 0));
-        // The renderers repeat every texture
-        coordinates.mMask
-            = { .mX = std::clamp(coordinates.mMask.mX, 0.f, 1.f), .mY = std::clamp(coordinates.mMask.mY, 0.f, 1.f) };
-        return coordinates;
+        return Spt::getCanopyCoordinates({ .mX = position.mX + sMiddle, .mY = position.mY + sMiddle },
+            ownScaleIsInThePosition, patternOffset, Spt::getCanopyMapArea(1, 0, 0));
     }
 
     std::vector<Vertex> makeGroundVertices(const std::optional<Spt::Vector2>& canopyPatternOffset)

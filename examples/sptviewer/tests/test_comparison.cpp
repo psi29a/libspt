@@ -285,6 +285,50 @@ namespace
         }
     }
 
+    TEST_P(EachRenderer, DoesNotRepeatTheCanopyMask)
+    {
+        const SptViewer::TreeScene scene(SptViewer::growForGame(SptTest::makeSampleTree(), {}), {});
+        SptViewer::Model model = scene.getModel();
+        SptViewer::Image darkAtTheEdges{ .mWidth = 4, .mHeight = 1, .mPixels = {} };
+        for (const std::uint8_t texel :
+            { std::uint8_t{ 255 }, std::uint8_t{ 0 }, std::uint8_t{ 0 }, std::uint8_t{ 255 } })
+            darkAtTheEdges.mPixels.insert(darkAtTheEdges.mPixels.end(), 4, texel);
+        for (SptViewer::Part& part : model.mParts)
+        {
+            part.mMaterial.mCanopyPattern = makePixel(0, 0, 0);
+            part.mMaterial.mCanopyMask
+                = std::make_shared<const SptViewer::Texture>(SptViewer::Texture{ darkAtTheEdges });
+        }
+        SptViewer::OrbitCamera camera;
+        camera.setAngles(30, 60);
+        camera.setTarget({ .mX = 1500, .mY = -1500, .mZ = 0 }); // on the ground, away from the tree
+        camera.setDistance(300);
+        SptViewer::FrameSettings settings;
+        settings.mLod = SptViewer::FixedLod{};
+        settings.mGround = SptViewer::Ground::WithCanopyShadow;
+        SptViewer::Frame frame = scene.makeFrame(camera, {}, settings);
+        const SptViewer::Surface surface{ .mWidth = sSide, .mHeight = sSide, .mIsWindow = false, .mTitle = "" };
+        try
+        {
+            const std::unique_ptr<SptViewer::Renderer> renderer = GetParam().mMake(surface);
+            const auto drawAt = [&](float across) {
+                for (SptViewer::DrawnPart& part : frame.mParts)
+                    for (SptViewer::Vertex& vertex : part.mVertices)
+                        vertex.mCanopy.mMask = { .mX = across, .mY = 0.5f };
+                return drawWith(*renderer, model, frame);
+            };
+            const SptViewer::Image edge = drawAt(1);
+            constexpr std::size_t middle = std::size_t{ sSide } * sSide / 2 + sSide / 2;
+            EXPECT_GT(differenceAt(edge, drawAt(0.5f), middle), 50);
+            EXPECT_EQ(differenceAt(edge, drawAt(1.5f), middle), 0);
+            EXPECT_EQ(differenceAt(edge, drawAt(-0.5f), middle), 0);
+        }
+        catch (const SptViewer::NoGraphics& reason)
+        {
+            GTEST_SKIP() << reason.what();
+        }
+    }
+
     void expectBothDrawTheSame(const SptViewer::Model& model, const SptViewer::Frame& frame)
     {
         const SptViewer::Surface surface{ .mWidth = sSide, .mHeight = sSide, .mIsWindow = false, .mTitle = "" };

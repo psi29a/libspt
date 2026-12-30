@@ -64,7 +64,7 @@ void main()
     if (facing <= 0.2)
         shine *= max(facing + 0.5, 0.0);
 
-    float mask = hasCanopyShadow * texture(canopyMask, canopyCoordinates.zw).r;
+    float mask = hasCanopyShadow * texture(canopyMask, clamp(canopyCoordinates.zw, 0.0, 1.0)).r;
     vec3 shadow = mix(vec3(1.0), texture(canopyPattern, canopyCoordinates.xy).rgb, mask);
     vec3 light = max(ambientColour + sunColour * shadow * clamp(facing, 0.0, 1.0), 0.0);
     vec3 colour = light * texel.rgb * shade + clamp(sunColour * shine * sunHighlightFactor, 0.0, 1.0) * shadow;

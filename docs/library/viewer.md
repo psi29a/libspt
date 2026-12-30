@@ -179,7 +179,8 @@ Where the games show nothing, or it isn't known, the viewer makes a choice:
   cell's own mask of 64 × 64 texels, filtered linearly. The games draw it into a larger texture first,
   with slightly larger texels, and it isn't known how they filter it then. So the patch's edge can look a little different.
 - **Where the canopy shadow shows:** whenever it is asked for, also with Fallout 3's rules, though that game has it in three
-  worldspaces only. Without the grown tree, far away, there is none. A tree without a billboard has none either, as in the games.
+  worldspaces only. Without the grown tree, far away, there is none. A tree whose billboard size is 200 or less
+  either way has none either, as in the games.
 - **The mask's random numbers** are the same each time.
 - **The ground** is lit like a branch. Fronds get no canopy shadow, because no game shows any.
 - **Fronds** are lit as `lightFrond` does, with the bark stand-in. No shipped tree has them.

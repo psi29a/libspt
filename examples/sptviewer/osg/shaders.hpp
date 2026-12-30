@@ -96,7 +96,10 @@ void main()
 
     vec3 shadow = vec3(1.0);
     if (hasCanopyShadow)
-        shadow = mix(shadow, texture2D(canopyPattern, canopyPoint.xy).rgb, texture2D(canopyMask, canopyPoint.zw).r);
+    {
+        float mask = texture2D(canopyMask, clamp(canopyPoint.zw, 0.0, 1.0)).r;
+        shadow = mix(shadow, texture2D(canopyPattern, canopyPoint.xy).rgb, mask);
+    }
     vec3 light = max(ambientColour + sunColour * shadow * clamp(facing, 0.0, 1.0), 0.0);
     vec3 colour = light * texel.rgb * pointShade;
     if (hasHighlights)

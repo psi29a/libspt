@@ -59,7 +59,7 @@ namespace SptViewer
         Shading mShading = Shading::PerPixel;
         std::shared_ptr<const Texture> mColour;
         std::shared_ptr<const Texture> mNormal;
-        // These two are for PerPixel parts only. The mask is in every channel
+        // These two are for PerPixel parts only. The mask is in every channel and doesn't repeat
         std::shared_ptr<const Texture> mCanopyPattern;
         std::shared_ptr<const Texture> mCanopyMask;
     };

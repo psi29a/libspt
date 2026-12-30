@@ -75,12 +75,12 @@ namespace
         EXPECT_EQ(atTree.mMask.mY, 0.5f);
     }
 
-    TEST(CanopyGround, DoesNotRepeatTheMaskOutside)
+    TEST(CanopyGround, GoesOnOutsideTheCell)
     {
         const Spt::CanopyCoordinates outside
             = SptViewer::getCanopyCoordinatesAroundTree({ .mX = 3000, .mY = 3000, .mZ = 500 }, {});
-        EXPECT_EQ(outside.mMask.mX, 1);
-        EXPECT_EQ(outside.mMask.mY, 0);
+        EXPECT_FLOAT_EQ(outside.mMask.mX, 0.5f + 3000.f / 4096);
+        EXPECT_FLOAT_EQ(outside.mMask.mY, 0.5f - 3000.f / 4096);
         const Spt::CanopyCoordinates inside = SptViewer::getCanopyCoordinatesAroundTree({}, {});
         EXPECT_FLOAT_EQ(outside.mPattern.mX - inside.mPattern.mX, 3000.f / 512);
     }
