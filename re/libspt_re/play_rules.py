@@ -11,6 +11,7 @@ notes/spt-in-play.md says what each address is.
 
 from __future__ import annotations
 
+import contextlib
 import itertools
 import struct
 from dataclasses import dataclass
@@ -144,6 +145,32 @@ def billboards(readers: GameReaders) -> list[list[object]]:
 
 BILLBOARD_COLUMNS = ["width", "height", "billboard"]
 BILLBOARD_COLUMNS += [f"corner{i}_{axis}" for i in range(BILLBOARD_CORNERS) for axis in "xyz"]
+
+
+MAKE_LAST_LOD_BILLBOARD = 0x00562E20  # thiscall on the grown tree (its record)
+MATRIX_STACK = (0x007879A0, 0x0078B690, 0x0078D140, 0x0078C110)
+GROWN_TREE_FILE = 0x0C
+
+
+def last_lod_billboards(readers: GameReaders) -> list[list[object]]:
+    emu = readers.emu
+    for address in MATRIX_STACK:
+        emu.replace_function(address, lambda _e: (0, 0))
+    emu.stop_at(MESH_DATA, "square made")
+    tree, record = readers.zeroed(RECORD_SIZE), readers.zeroed(RECORD_SIZE)
+    emu.w32(tree + GROWN_TREE_FILE, readers.zeroed(RECORD_SIZE))
+    rows: list[list[object]] = []
+    for width, height in itertools.product(WIDTHS, HEIGHTS):
+        emu.wf32(record + RECORD_WIDTH, width)
+        emu.wf32(record + RECORD_HEIGHT, height)
+        with contextlib.suppress(StoppedAtError):
+            emu.call(MAKE_LAST_LOD_BILLBOARD, record, ecx=tree)
+        corners = struct.unpack("<12f", emu.read(emu.stack_arg(1), 12 * BILLBOARD_CORNERS))
+        rows.append([emu.rf32(record + RECORD_WIDTH), emu.rf32(record + RECORD_HEIGHT), *corners])
+    return rows
+
+
+LAST_LOD_BILLBOARD_COLUMNS = [column for column in BILLBOARD_COLUMNS if column != "billboard"]
 
 
 FO3_MAKE_TYPE_MESH = 0x005C42A0  # (tree type)
@@ -280,6 +307,8 @@ def main() -> None:
     record, seeds = readers.zeroed(RECORD_SIZE), readers.zeroed(4 * len(SEEDS))
     _write("spt-seed-choice", oblivion, SEED_COLUMNS, seed_choices(readers.emu, OBLIVION_SEED, record, seeds))
     _write("spt-billboard-size", oblivion, BILLBOARD_COLUMNS, billboards(readers))
+    own = last_lod_billboards(GameReaders(oblivion))
+    _write("spt-last-lod-billboard", oblivion, LAST_LOD_BILLBOARD_COLUMNS, own)
 
     exe = locate_fallout3()
     fallout3 = Fallout3(exe)

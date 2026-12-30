@@ -38,3 +38,10 @@ A game setting's value in an executable isn't always the one in play: GMST recor
 2026-12-30. Overridden and used by trees: in Oblivion the two LOD distances, the six
 settings of the leaves' wind and `fSunAlphaTransTime`; in Fallout 3 the sun's three extremes.
 `fTreeWindVariance` is overridden too, but nothing reads it.
+
+## A room's fog
+
+Oblivion's `0x00541dd0` sets the sky's fog: start +0xc8, end +0xcc. In a room (sky mode +0xdc = 1) it reads the
+cell's lighting through `0x004c9a20` (+0xc) and `0x004c9a40` (+0x10). The 0.17 is the double at `0x00a56ea0`, the limit
+`0x00a3f4f0`. Fallout 3: `0x006c6230`, `0x007447f0`, `0x007447c0`, +0xd4 and +0xd8. Afterwards both shorten the
+fog to the loaded cells when `0x004e9f40` / `0x010fd82c` says there is no distant land. The oracle runs with it on.

@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 9 |
+| Specification version | 10 |
 | Games | Oblivion, Shivering Isles, Fallout 3 |
 
 What Oblivion and Fallout 3 do with a `.spt` tree outside the tree's own
@@ -27,6 +27,7 @@ games needs the rest.
 | 7 | Corrected: the LOD's alpha test is for leaves, not for branches. New: a stand-in billboard whose reference has lost its flag |
 | 8 | Corrected: the games do use the record's sixth value, for the tree's shadow. Oracles for the order of the change from billboard to grown tree, and for the "visible when distant" flag in savegames |
 | 9 | Corrected: the settings of the leaves' wind in Oblivion, which `Oblivion.esm` overrides. What becomes of leaves on turned trees, seen in the game. New: the billboard a grown tree becomes far away |
+| 10 | The rock and rustle of single leaves, leaning trees and near lamps, measured in both games; the order of a reference's rotations. An oracle for the billboard a grown tree becomes |
 
 ## Sources
 
@@ -51,6 +52,9 @@ Tags as in [README.md](README.md). In this document:
 
 - **[oracle: spt-billboard-size]**: which widths and heights get a billboard,
   and its corners.
+
+- **[oracle: spt-last-lod-billboard]**: the corners of the billboard a grown tree becomes,
+  for the same widths and heights, before it is turned upright: *x* across, *y* up.
 
 - **[oracle: spt-physics-shapes]**, **[oracle: spt-fo3-physics-shapes]**: each
   game building its physics shape for a shipped tree with an added block
@@ -310,7 +314,13 @@ give a tree its reference's full rotation, as they do any other object
 placed trees lean (bushes, 25 records, most by 5° to 45°) and 3 are turned
 about the vertical; in `Fallout3.esm` none of the 39,811 has any rotation.
 [file] The light's direction and position, unlike the camera's vectors, are
-brought into the tree's space first. [decompiled]
+brought into the tree's space first. [decompiled] Trees leaning by 30°, and one leaning about
+both axes and turned, look in both games as these rules draw them, leaf by leaf. Cards
+that face the camera don't fit. [observed]
+
+A reference's three angles (*x*, *y*, *z*) take a point *P* of the tree to
+*Rₓ*(−*x*) · *R*ᵧ(−*y*) · *R*\_z(−*z*) · *P*, with *P* a column and *R*(angle) the usual
+counterclockwise turn about that axis. [observed]
 
 The leaf shader computes, per vertex, with *c* the card corner of index
 ⌊*corner* + 4 × *card* + *h*⌋ (so *h* never changes the corner) scaled by
@@ -344,6 +354,10 @@ sin(2π · frac(0.499999583 · *x* + 0.5) − π), Oblivion as cos(2π ·
 frac(0.499999553 · *x* + 0.25) − π) with a polynomial for the cosine; the
 scale just below 0.5 makes the angle drift slightly as *x* grows. [game]
 
+Films of one tree in each game, in a steady wind, agree with steps 1 to 4 leaf by leaf. The
+amounts come out within 4 % and the two times advance as *Wind in the engine* says, each
+game with its own settings and not with the other's. [observed]
+
 ## LOD in play
 
 Each frame the engines set the tree's camera to the viewer and choose the
@@ -366,11 +380,11 @@ Each part comes with an alpha-test value *a* (84 to 255, spt-growth.md,
 **The last LOD is a billboard of the games' own.** The games count a billboard as one LOD more
 (*What the games ask of the library*). Where the choice falls on it, the tree has no
 branches and no leaves, and the engine draws a flat picture instead, with that LOD's
-alpha-test value: [decompiled] [hypothesis]
+alpha-test value. [decompiled] Seen in Fallout 3. [observed]
 
 - It is the square and the texture of *Distant billboards* below, with side *H* of the record's
   BNAM (1400 when *H* ≤ 0), but every tree has one: the limits on *W* and *H* don't apply. It
-  isn't the library's own billboard.
+  isn't the library's own billboard. In Oblivion: [oracle: spt-last-lod-billboard]
 - It turns about the vertical to face the camera, whatever the reference's rotation, and has
   the reference's scale. Seen in Fallout 3 with turns of 0°, 45°, 90° and 180° and scales 1 and 1.5.
   [observed]
@@ -716,6 +730,7 @@ sway. [decompiled] [game]
 | The game's geometry requests | branches and leaves only, never fronds or the library's billboards | [decompiled] |
 | Record BNAM 270 × 270 (a bush) | no distant billboard | [decompiled] [game] |
 | Record BNAM 0 × 0 | a billboard of side 1400 | [oracle: spt-billboard-size] |
+| The billboard of the last LOD, for 72 pairs of width and height | a square of side *H*, or 1400 when *H* ≤ 0; no size is left out | [oracle: spt-last-lod-billboard] |
 | A width of 200 or a height of 350, and the next floats up (200.00002, 350.00003) | no billboard; a billboard when neither size is small | [oracle: spt-billboard-size] |
 | 200 billboards: placement, light, fog, fade and alpha | within single-precision rounding of the formulas | [oracle: spt-billboard-light] |
 | Fade with 8 settings, each without fog and with 5 fogs | start and length exactly as the formula | [oracle: spt-billboard-fade] |

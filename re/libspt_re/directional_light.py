@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Run both games' code that turns the sun's light: by a room's two angles, or by the hour outdoors.
+"""Run both games' code that turns the sun's light (by a room's two angles, or by the hour) and sets a room's fog.
 
     uv run --project re spt-directional-light-oracles
 
@@ -34,6 +34,7 @@ CLIMATE_TIMES = 0x50
 WORLD_ROOM = 0x34
 CELL_FLAGS, CELL_INDOORS = 0x24, 1
 LIGHTING_ANGLES = 0x14
+LIGHTING_FOG = 0x0C  # start, end
 MAIN_THREAD_BITS = 24
 
 
@@ -49,6 +50,8 @@ class SunCode:
     cell_lighting: int
     light_first_column: tuple[int, int, int]
     path_settings: tuple[int, int, int, int]  # extreme x, y, z, the sun's fading time
+    set_fog: int  # thiscall on the sky
+    sky_fog: tuple[int, int]  # start, end
 
 
 OBLIVION = SunCode(
@@ -62,6 +65,8 @@ OBLIVION = SunCode(
     cell_lighting=0x3C,
     light_first_column=(0x30, 0x3C, 0x48),
     path_settings=(0x00B366C8, 0x00B366D0, 0x00B366D8, 0x00B366C0),
+    set_fog=0x00541DD0,
+    sky_fog=(0xC8, 0xCC),
 )
 FALLOUT3 = SunCode(
     turn_light=0x006C92D0,
@@ -74,9 +79,12 @@ FALLOUT3 = SunCode(
     cell_lighting=0x44,
     light_first_column=(0x34, 0x40, 0x4C),
     path_settings=(0x01105038, 0x01105044, 0x01105050, 0x0110502C),
+    set_fog=0x006C6230,
+    sky_fog=(0xD4, 0xD8),
 )
 FO3_CELL_TEMPLATE, FO3_CELL_FROM_TEMPLATE, FO3_ROTATION_FROM_TEMPLATE = 0xD8, 0xDC, 0x20
 FO3_TEMPLATE_LIGHTING = 0x18
+HAS_DISTANT_LAND, FO3_HAS_DISTANT_LAND = 0x004E9F40, 0x010FD82C  # without it the fog ends at the loaded cells
 
 
 @dataclass
@@ -97,11 +105,13 @@ class Sun:
     def oblivion(cls, exe: GameExe) -> Sun:
         machine = Machine.from_exe(exe)
         machine.emu.fpu_control = X87_CONTROL[MAIN_THREAD_BITS]
+        machine.emu.replace_function(HAS_DISTANT_LAND, lambda _e: (1, 0))
         return cls(OBLIVION, machine.emu, machine.zeroed)
 
     @classmethod
     def fallout3(cls, exe: GameExe) -> Sun:
         game = Fallout3(exe)
+        game.emu.write(FO3_HAS_DISTANT_LAND, b"\x01")
         return cls(FALLOUT3, game.emu, game.zeroed)
 
     def _direction(self, mode: int) -> list[Value]:
@@ -109,17 +119,29 @@ class Sun:
         self.emu.call(self.code.turn_light, self.sky, 0, ecx=self.sun)
         return [self.emu.rf32(self.light + offset) for offset in self.code.light_first_column]
 
-    def in_room(self, angles: tuple[int, int] | None, template: tuple[int, int] | None = None) -> list[Value]:
-        emu, world, cell = self.emu, self.zeroed(OBJECT_SIZE), self.zeroed(OBJECT_SIZE)
-        emu.w32(self.code.world, world)
-        if angles is not None:
-            emu.w32(world + WORLD_ROOM, cell)
-            emu.w32(cell + CELL_FLAGS, CELL_INDOORS)
-            emu.w32(cell + self.code.cell_lighting, self._lighting(angles, 0))
+    def in_room(self, angles: tuple[int, int], template: tuple[int, int] | None = None) -> list[Value]:
+        cell = self._enter_room(self._lighting(angles, 0))
         if template is not None:
-            emu.w32(cell + FO3_CELL_TEMPLATE, self._lighting(template, FO3_TEMPLATE_LIGHTING))
-            emu.w32(cell + FO3_CELL_FROM_TEMPLATE, FO3_ROTATION_FROM_TEMPLATE)
+            self.emu.w32(cell + FO3_CELL_TEMPLATE, self._lighting(template, FO3_TEMPLATE_LIGHTING))
+            self.emu.w32(cell + FO3_CELL_FROM_TEMPLATE, FO3_ROTATION_FROM_TEMPLATE)
         return self._direction(INDOORS)
+
+    def fog_in_room(self, start: float, end: float) -> list[Value]:
+        lighting = self.zeroed(OBJECT_SIZE)
+        for i, distance in enumerate((start, end)):
+            self.emu.wf32(lighting + LIGHTING_FOG + 4 * i, distance)
+        self._enter_room(lighting)
+        self.emu.w32(self.sky + self.code.sky_mode, INDOORS)
+        self.emu.call(self.code.set_fog, ecx=self.sky)
+        return [self.emu.rf32(self.sky + offset) for offset in self.code.sky_fog]
+
+    def _enter_room(self, lighting: int) -> int:
+        world, cell = self.zeroed(OBJECT_SIZE), self.zeroed(OBJECT_SIZE)
+        self.emu.w32(self.code.world, world)
+        self.emu.w32(world + WORLD_ROOM, cell)
+        self.emu.w32(cell + CELL_FLAGS, CELL_INDOORS)
+        self.emu.w32(cell + self.code.cell_lighting, lighting)
+        return cell
 
     def _lighting(self, angles: tuple[int, int], offset: int) -> int:
         lighting = self.zeroed(OBJECT_SIZE)
@@ -144,6 +166,10 @@ ANGLES = (
     *((3, 0), (32, 78), (180, 360), (360, 360), (725, -1), (-1, 0), (30, -40), (0, -90)),
 )
 ROOM_COLUMNS = ["angle_around", "angle_up", *(f"travel_{a}" for a in "xyz")]
+FOG_DISTANCES = tuple(
+    itertools.product((-100.0, -0.0, 0.0, 1.0, 500.0, 4000.0), (-1.0, 0.0, 1.0, 500.0, 3999.0, 163840.0, 163841.0, 1e6))
+)
+FOG_COLUMNS = ["record_start", "record_end", "start", "end"]
 TEMPLATE_COLUMNS = ["template_around", "template_up", "taken_from_template", *ROOM_COLUMNS]
 CLIMATES = ((36, 60, 96, 120), (30, 48, 108, 132), (48, 50, 90, 91))  # ten minutes each
 HOURS = (*(i / 2 for i in range(48)), 6.01, 9.99, 23.99)
@@ -158,6 +184,10 @@ OUTDOOR_COLUMNS = [
 
 def rooms(sun: Sun) -> Rows:
     return [[*angles, *sun.in_room(angles)] for angles in ANGLES]
+
+
+def room_fogs(sun: Sun) -> Rows:
+    return [[*distances, *sun.fog_in_room(*distances)] for distances in FOG_DISTANCES]
 
 
 def templates(sun: Sun) -> Rows:
@@ -176,6 +206,8 @@ def main() -> None:
     for name, exe, make_sun, columns, make in (
         ("spt-room-light", oblivion, Sun.oblivion, ROOM_COLUMNS, rooms),
         ("spt-fo3-room-light", fallout3, Sun.fallout3, ROOM_COLUMNS, rooms),
+        ("spt-room-fog", oblivion, Sun.oblivion, FOG_COLUMNS, room_fogs),
+        ("spt-fo3-room-fog", fallout3, Sun.fallout3, FOG_COLUMNS, room_fogs),
         ("spt-fo3-room-light-template", fallout3, Sun.fallout3, TEMPLATE_COLUMNS, templates),
         ("spt-sunlight", oblivion, Sun.oblivion, OUTDOOR_COLUMNS, lambda sun: hours(sun, OBLIVION_PATHS)),
         ("spt-fo3-sunlight", fallout3, Sun.fallout3, OUTDOOR_COLUMNS, lambda sun: hours(sun, FO3_PATHS)),

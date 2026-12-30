@@ -61,6 +61,17 @@ def test_billboard_size():
                 assert got == [rounded(value) for value in corner]
 
 
+def test_last_lod_billboard_has_no_size_limit():
+    cases = _rows("spt-last-lod-billboard")
+    assert len(cases) == len(_rows("spt-billboard-size"))
+    for case in cases:
+        side = float(case["height"]) if float(case["height"]) > 0 else 1400.0
+        corners = [(-side / 2, 0, 0), (-side / 2, side, 0), (side / 2, side, 0), (side / 2, 0, 0)]
+        for i, corner in enumerate(corners):
+            got = [rounded(float(case[f"corner{i}_{axis}"])) for axis in "xyz"]
+            assert got == [rounded(value) for value in corner]
+
+
 def test_distant_tree_corners():
     for case in _rows("spt-fo3-distant-tree-corners"):
         value = {column: rounded(float(number)) for column, number in case.items()}
