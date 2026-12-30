@@ -20,6 +20,7 @@ follow in later versions.
 | 2 | Corrected: a child past its parent's last cross-section starts from section 0 in Fallout 3 too; only 8004 = 1 is static leaf lighting. New: the 7000 block, seed 1 without a seed, the self-shadow rectangle, LOD fades that divide by 0, values no shipped file has, *Inputs of the oracles*, the x87's precision for each task and thread, growth at 24 bits, *New Vegas* |
 | 3 | Corrected: with fewer quads in 10002 than leaf maps, the maps that have one use it; a 7000 card whose group is too large keeps the texture coordinates of its own map, only its corners come from a later entry. New: more quads than leaf maps, the texture flip setting on leaves |
 | 4 | Which thread chooses the LOD in Fallout 3 |
+| 5 | Corrected: Oblivion's LOD distances in play are 512 and 8192 times the INI's value, not 2048 and 16384. `Oblivion.esm` overrides the executable |
 
 ## Arithmetic
 
@@ -417,12 +418,15 @@ changes a few of the loaded tree's values first, the same way in each:
   the trees in play are about ten times the size the file gives, and
   everything that reads 2006 (the size draw, the leaf sizes) reads the new
   value. [decompiled] [oracle: spt-in-play]
-- **LOD distances.** 2003 (near) becomes rounded(*m* · 2048) and 2001 (far)
-  rounded(*m* · 16384), *m* the INI setting `fLODMultTrees` (`[LOD]`; 1.2
-  in Oblivion's executable and in the INI it ships, while Fallout 3's
-  shipped INI sets 0.5 over its executable's 1.2); 2048 and 16384 are the game settings
-  `fTreeNearDistanceBase` and `fTreeFarDistanceBase`. The file's 2001 and
-  2003 aren't used in play. [decompiled]
+- **LOD distances.** 2003 (near) becomes rounded(*m* · *N*) and 2001 (far)
+  rounded(*m* · *F*), *m* the INI setting `fLODMultTrees` (`[LOD]`), *N* and *F* the
+  game settings `fTreeNearDistanceBase` and `fTreeFarDistanceBase`. The file's 2001 and 2003
+  aren't used in play, and the reference's scale changes neither. [decompiled] [observed]
+  - **Oblivion: *N* = 512 and *F* = 8192**, from `Oblivion.esm`, which overrides the
+    executable's 2048 and 16384. [game] *m* is 1.2 in the executable and in the INI it ships, so
+    614.4 and 9830.4 by default.
+  - **Fallout 3: *N* = 2048 and *F* = 16384.** Its data changes neither. [game] *m* is 0.5 in the
+    INI it ships, over the executable's 1.2, so 1024 and 8192.
 - **Leaf groups.** 2 when the tree has three leaf maps or fewer, else 1
   (*Leaf placement*). [decompiled]
 - **Lighting.** Branch, leaf and frond lighting all dynamic: 8004 becomes 0

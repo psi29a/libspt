@@ -221,6 +221,7 @@ New Vegas (`FalloutNV.exe`, Steam): its `.text` is encrypted by SteamStub
   (→ `0x007a24d0`: near inner +0x44, far +0x40) = fLODMultTrees:LOD
   (`0x00b0760c`, exe default 1.2) × fTreeNearDistanceBase (`0x00b39e08`,
   2048\) and × fTreeFarDistanceBase (`0x00b39e10`, 16384), then Compute.
+  `Oblivion.esm` overrides those two with 512 and 8192.
   Fallout 3's setup `0x006ce730` reads the same settings (value table at
   `0x01105060`…`0x01105078`, read at `0x006ce8ae`, `0x006ce949`,
   `0x006ce954`). Oracle `spt-in-play`.

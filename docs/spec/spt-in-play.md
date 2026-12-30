@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 8 |
+| Specification version | 9 |
 | Games | Oblivion, Shivering Isles, Fallout 3 |
 
 What Oblivion and Fallout 3 do with a `.spt` tree outside the tree's own
@@ -26,6 +26,7 @@ games needs the rest.
 | 6 | Corrected: a leaf's shade isn't capped at 0.99; only a green of 255 becomes 0.99 |
 | 7 | Corrected: the LOD's alpha test is for leaves, not for branches. New: a stand-in billboard whose reference has lost its flag |
 | 8 | Corrected: the games do use the record's sixth value, for the tree's shadow. Oracles for the order of the change from billboard to grown tree, and for the "visible when distant" flag in savegames |
+| 9 | Corrected: the settings of the leaves' wind in Oblivion, which `Oblivion.esm` overrides. What becomes of leaves on turned trees, seen in the game. New: the billboard a grown tree becomes far away |
 
 ## Sources
 
@@ -300,7 +301,10 @@ aren't card corners, and what it draws can't be told from the tree code.
 shader uses them in the tree's own space, before the reference's rotation
 and scale. [decompiled] [game] On a reference without rotation the cards
 face the camera. On a turned or leaning one the cards turn with it: they
-face the camera's direction turned by the reference's rotation. The engines
+face the camera's direction turned by the reference's rotation. Their backs aren't
+drawn, so a tree turned about the vertical by an angle *t* against no rotation has leaves that
+are narrower by cos *t*, and past 90° **almost no leaves at all**: seen in Oblivion at 40°,
+60°, 80°, 95°, 100°, 200° and 300°. [observed] The engines
 give a tree its reference's full rotation, as they do any other object
 (checked in Oblivion). [decompiled] In `Oblivion.esm` 16,527 of the 141,612
 placed trees lean (bushes, 25 records, most by 5° to 45°) and 3 are turned
@@ -358,6 +362,26 @@ Each part comes with an alpha-test value *a* (84 to 255, spt-growth.md,
   drawn with alpha tests only. [oracle: spt-lod-alpha-test] \[oracle:
   spt-fo3-lod-alpha-test\]
 - **Branches have no alpha test**: with any *a* below 255 the whole part is drawn.
+
+**The last LOD is a billboard of the games' own.** The games count a billboard as one LOD more
+(*What the games ask of the library*). Where the choice falls on it, the tree has no
+branches and no leaves, and the engine draws a flat picture instead, with that LOD's
+alpha-test value: [decompiled] [hypothesis]
+
+- It is the square and the texture of *Distant billboards* below, with side *H* of the record's
+  BNAM (1400 when *H* ≤ 0), but every tree has one: the limits on *W* and *H* don't apply. It
+  isn't the library's own billboard.
+- It turns about the vertical to face the camera, whatever the reference's rotation, and has
+  the reference's scale. Seen in Fallout 3 with turns of 0°, 45°, 90° and 180° and scales 1 and 1.5.
+  [observed]
+- It is lit like a plain object, by the light where the tree stands. [decompiled]
+  [hypothesis] In Fallout 3 its brightness followed the room's light. [observed]
+- The grown tree needn't be as large as *H*. Fallout 3's WhiteOak01 is about 1115 units high with
+  the seed used, its billboard 755 of 768, so it shrinks by a third at the change. [observed]
+
+Both games come this far with the settings they ship, in the land around the player that is
+fully loaded: Oblivion's far distance is 9830 units and Fallout 3's 8192, and the last LOD
+begins before it. [hypothesis]
 
 ## Distant billboards
 
@@ -618,12 +642,20 @@ wind speed (0 indoors) and *t* the frame time: [oracle: spt-wind-driver]
    D3DXMatrixRotationYawPitchRoll\]; positions are rotated as row vectors.
 4. For matrix 2 only: *s* = |*yaw*| + |*pitch*|.
 
-Then the leaf values: with the game settings (defaults) `fLeafRockTimeScale`
-(2), `fLeafRustleTimeScale` (0.5) and the four sway influences
-`fLeafRockAmountSwayInfluence`, `fLeafRustleAmountSwayInfluence`,
-`fLeafRockSpeedSwayInfluence`, `fLeafRustleSpeedSwayInfluence` (all 1),
-writing *m*(*X*) = *s* · *X* · 0.5 + (1 − *X*): [oracle: spt-wind-driver]
-[oracle: spt-fo3-wind-driver]
+Then the leaf values, with six game settings. `Oblivion.esm` overrides all six, and none of
+Fallout 3's files does, so the two games **don't** share them in play: [game]
+
+| Game setting | Executables | Oblivion in play | Fallout 3 in play |
+| -- | -- | -- | -- |
+| `fLeafRockTimeScale` | 2 | 1 | 2 |
+| `fLeafRustleTimeScale` | 0.5 | 0.75 | 0.5 |
+| `fLeafRockAmountSwayInfluence` | 1 | 0.01 | 1 |
+| `fLeafRustleAmountSwayInfluence` | 1 | 0.01 | 1 |
+| `fLeafRockSpeedSwayInfluence` | 1 | 0.85 | 1 |
+| `fLeafRustleSpeedSwayInfluence` | 1 | 1.5 | 1 |
+
+With *X* one of the four influences, *m*(*X*) = *s* · *X* · 0.5 + (1 − *X*):
+[oracle: spt-wind-driver] [oracle: spt-fo3-wind-driver]
 
 - rock amount *A*ᵣ = *m*(rock amount influence) · *v*; rustle amount *A*ᵤ =
   *m*(rustle amount influence) · *v*;
