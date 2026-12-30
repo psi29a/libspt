@@ -4,6 +4,21 @@ libspt is implemented from these documents and nothing else
 ([CLEANROOM.md](../../CLEANROOM.md)). Research sessions write them; a person
 reviews every change; implementation sessions read them.
 
+## Documents
+
+| Document | What it covers |
+| -- | -- |
+| [spt-format.md](spt-format.md) | the `.spt` file format |
+| [spt-growth.md](spt-growth.md) | how the games turn a tree's values into geometry |
+| [spt-in-play.md](spt-in-play.md) | what Oblivion and Fallout 3 do around a grown tree: tree records, drawing, wind, and Oblivion's distant billboards |
+| [tree-lighting.md](tree-lighting.md) | how the games light a grown tree's branches and leaves |
+| [tree-shadows.md](tree-shadows.md) | shadows of trees and on trees in Oblivion |
+| [fo3-tree-shadows.md](fo3-tree-shadows.md) | shadows of trees and on trees in Fallout 3 |
+| [fo3-distant-trees.md](fo3-distant-trees.md) | Fallout 3's distant trees: their files, and how the game draws them |
+| [skyrim-distant-trees.md](skyrim-distant-trees.md) | Skyrim's distant trees: the same for its files |
+| [skyrim-grown-trees.md](skyrim-grown-trees.md) | how the leaves of Skyrim's near trees sway |
+| [later-games-tree-meshes.md](later-games-tree-meshes.md) | what the games after Oblivion keep about trees in NIF meshes and plugin records |
+
 ## What goes in
 
 - File formats: layout, encoding, what each field means.
