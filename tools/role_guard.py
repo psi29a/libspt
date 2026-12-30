@@ -25,6 +25,7 @@ edits made in the merge. A merge that can't be redone to find them fails.
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -73,6 +74,19 @@ def git(*args: str) -> str:
     return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
 
 
+def split_names(output: bytes) -> list[str]:
+    """Split the output of git's -z, the only form in which it doesn't quote unusual names."""
+    return [os.fsdecode(name) for name in output.split(b"\0") if name]
+
+
+def git_names(*args: str) -> list[str]:
+    return split_names(subprocess.run(["git", *args], check=True, capture_output=True).stdout)
+
+
+def printable(path: str) -> str:
+    return path if path.isprintable() else ascii(path)
+
+
 class UncheckableMergeError(Exception):
     pass
 
@@ -87,22 +101,22 @@ def paths_merged_by_hand(merge: str, parents: list[str]) -> set[str]:
         ["git", "merge-tree", "--write-tree", "--name-only", "--no-messages", "-z", *parents],
         check=False,
         capture_output=True,
-        text=True,
     )
     if redone.returncode not in (0, 1):
-        raise UncheckableMergeError(redone.stderr.strip())
-    tree, *conflicts = redone.stdout.rstrip("\0").split("\0")
+        raise UncheckableMergeError(os.fsdecode(redone.stderr).strip())
+    tree, *conflicts = split_names(redone.stdout)
     # A conflict settled by keeping what git left in the tree shows no difference, so both are needed
-    edits = git("diff-tree", "-r", "--no-renames", "--name-only", "-z", tree, merge).split("\0")
-    return {path for path in (*conflicts, *edits) if path}
+    edits = git_names("diff-tree", "-r", "--no-renames", "--name-only", "-z", tree, merge)
+    return {*conflicts, *edits}
 
 
-def changed_paths(commit: str) -> list[str] | None:
-    """Name-status lines; for a merge, only what git didn't merge by itself (None when that's nothing)."""
+def changed_paths(commit: str) -> list[tuple[str, str]] | None:
+    """Statuses and paths; for a merge, only what git didn't merge by itself (None when that's nothing)."""
     parents = git("rev-list", "--parents", "-n", "1", commit).split()[1:]
     if len(parents) < 2:
-        return git("diff-tree", "--no-commit-id", "--root", "-r", "--name-status", commit).splitlines()
-    return [f"M\t{path}" for path in sorted(paths_merged_by_hand(commit, parents))] or None
+        fields = git_names("diff-tree", "--no-commit-id", "--root", "-r", "--no-renames", "--name-status", "-z", commit)
+        return list(zip(fields[::2], fields[1::2], strict=True))
+    return [("M", path) for path in sorted(paths_merged_by_hand(commit, parents))] or None
 
 
 def check_commit(commit: str) -> list[str]:
@@ -123,20 +137,20 @@ def check_commit(commit: str) -> list[str]:
         return [f"{where}: needs exactly one `Role:` trailer ({', '.join(RULES)}), has {roles or 'none'}"]
     role = roles[0]
     problems = []
-    for change in changes:
-        status, _, path = change.partition("\t")
-        path = path.split("\t")[-1]
+    for status, path in changes:
         if status.startswith("D"):
             continue
         if LOCAL_ONLY.search(path):
-            problems.append(f"{where}: {path} must stay local (LEGAL.md)")
+            problems.append(f"{where}: {printable(path)} must stay local (LEGAL.md)")
         if not RULES[role](path):
-            problems.append(f"{where}: a {role} commit may not touch {path} (CLEANROOM.md)")
-    for path in (p.split("\t")[-1] for p in changes if is_spec(p.split("\t")[-1])):
-        diff = git("show", "--format=", "--unified=0", commit, "--", path)
+            problems.append(f"{where}: a {role} commit may not touch {printable(path)} (CLEANROOM.md)")
+    for path in (path for _, path in changes if is_spec(path)):
+        diff = git("--literal-pathspecs", "show", "--format=", "--unified=0", commit, "--", path)
         for line in diff.splitlines():
             if line.startswith("+") and not line.startswith("+++") and ADDRESS.search(line):
-                problems.append(f"{where}: {path} adds an address; addresses stay in re/notes/: {line[1:].strip()}")
+                problems.append(
+                    f"{where}: {printable(path)} adds an address; addresses stay in re/notes/: {line[1:].strip()}"
+                )
     return problems
 
 
