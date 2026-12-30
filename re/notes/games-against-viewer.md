@@ -174,6 +174,12 @@ Oblivion's dogwood in rooms (medians over pixels; two suns that light enough of 
 | Sun, HDR, `fTreeDimmer` 2 (first sun) | 1.15 | 0.96 |
 | Three lamps, HDR | 0.97, 1.01, 1.00 | 0.94, 1.03, 1.02 |
 
+Fallout 3 with HDR reports package 13. The same ruler with whiteoak01 in rooms: sun on leaves 1.00 and 0.99, a lamp 1.00;
+on the trunk 0.98 and 1.17 for the sun (the second with few and dark pixels) and 1.01 for the lamp. `0x00b7d920` multiplies the sun by
+`0x0131a3d8` with HDR unless `0x0131a3b6` is set, which looks like Oblivion's room flag. Its fog, in a room whose start is 0 and end 2000: the
+trunk comes out toward (95, 95, 133), the leaves toward (79, 85, 107), where the background shows
+(104, 104, 144) and a colour dimmed by 0.4 would be (42, 42, 58). The curve of the picture isn't linear, so this only tells the two apart.
+
 Outdoors, a made-up world with the dogwood and weathers that differ only in their two dimmers. The sun's
 light against the weather with 1 and 1:
 
@@ -195,4 +201,4 @@ The leaves read 3 to 10 % low, but only the product fits all five.
 
 ## Not compared
 
-High dynamic range in Fallout 3, Oblivion's distant billboards.
+Fallout 3 outdoors with high dynamic range, Oblivion's distant billboards.

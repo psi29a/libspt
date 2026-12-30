@@ -20,7 +20,7 @@ grows trees needs none of this; an engine that wants the games' look does.
 | 3 | Neither game alpha-tests branches; which normal map formats count as having an alpha channel; what a NaN normal, tangent or binormal becomes |
 | 4 | What the canopy shadow is, with a document on shadows for each game; the flag that also turns highlights on |
 | 5 | Where the sun's light comes from: a room's two angles, and the hour outdoors; the fog's distance isn't the distance from the camera; a room's fog |
-| 6 | Corrected: with high dynamic range, Oblivion's leaves get the sunlight dimmer as well as the tree dimmer, rooms have no sunlight dimmer, and both come from the weather. Lamps close to a tree, measured in both games |
+| 6 | Corrected: with high dynamic range, Oblivion's leaves get the sunlight dimmer as well as the tree dimmer, rooms have no sunlight dimmer, and both come from the weather. Lamps close to a tree, measured in both games. An oracle for a room's fog |
 
 ## Sources
 
@@ -61,6 +61,9 @@ Tags as in [README.md](README.md). In this document:
   NaN in each of the three.
 - **[oracle: spt-shader-package]**, **[oracle: spt-fo3-shader-package]**: the
   package each game's code chooses.
+- **[oracle: spt-room-fog]**, **[oracle: spt-fo3-room-fog]**: the games setting a room's
+  fog. `record_start` and `record_end` are what the room's record has, `start` and `end` what
+  the game uses.
 - **[oracle: spt-room-light]**, **[oracle: spt-fo3-room-light]**: the direction the
   light travels in a room, by the two angles of its record.
   **[oracle: spt-fo3-room-light-template]**: the same with a lighting template.
@@ -134,7 +137,7 @@ can blend into half-float textures; Oblivion also needs
 
 So a current card with HDR gets 13 with an NVIDIA driver, 17 with an AMD one,
 and 2 with any other, such as Intel's. On an AMD card with 512 slots, HDR and
-filtering, Oblivion reports package 17. [observed] Packages 9, 18
+filtering, Oblivion reports package 17. Fallout 3 under Proton, where the driver has NVIDIA's name, reports 13. [observed] Packages 9, 18
 and 19 are never chosen. [decompiled] In Fallout 3 the rule can also give 1, 5 and 8, which don't
 ship. [game] Each game writes its choice to `RendererInfo.txt` as `Shader Package`. [decompiled] [observed]
 
@@ -160,7 +163,11 @@ Without high dynamic range there is neither.
   `fSunlightDimmer` (1.3) and `fTreeDimmer` (1.2) in `[BlurShaderHDR]`. [decompiled]
 - 10 of the 37 weathers in `Oblivion.esm` have 1.3 for sunlight and 1.2 for trees. The others have
   0.5 to 2 for sunlight and 1 to 2 for trees, one has only zeros. [file]
-- In a room the tree dimmer was 1.2 also with `fTreeDimmer` at 2. [observed] It looks like the value
+- Fallout 3 has the same two numbers and leaves out the sunlight dimmer in a room in the same way.
+  Its values come from the image space, or from the settings `fSunlightDimmer` (1.5) and
+  `fTreeDimmer` (1). [decompiled] [game] In a room its leaves had the sun at 1.00 and 0.99 times the plain strength. [observed]
+  Outdoors wasn't measured.
+- In an Oblivion room the tree dimmer was 1.2 also with `fTreeDimmer` at 2. [observed] It looks like the value
   the last weather left. [hypothesis]
 
 ## Where the sun's light comes from
@@ -192,15 +199,16 @@ so *L* = (−cos *a* · cos *u*, sin *a* · cos *u*, −sin *u*).
   [oracle: spt-fo3-room-light-template]
 - A room's fog runs from the float at byte 12 to the float at byte 16. When the end isn't above
   0 or is past 163,840, it is 163,840. When the start isn't above 0 or is past the
-  end, it is **0.17 times the end**. [decompiled] [hypothesis] So a room with a start of 0
+  end, it is **0.17 times the end**, rounded. [oracle: spt-room-fog] [oracle: spt-fo3-room-fog] So a room with a start of 0
   has no fog up close. Two rooms photographed in Oblivion agree. [observed]
 - **In Fallout 3 without high dynamic range the fog's colour is dimmed** by the sun's dimmer
-  divided by 3.75. [decompiled] [hypothesis] The sun's dimmer is the image space's, or
+  divided by 3.75. [decompiled] [observed] The sun's dimmer is the image space's, or
   `fSunlightDimmer` when there is none. In two rooms run that way trees faded toward 0.4 times
   the room's fog colour, (51, 51, 64) for (128, 128, 160), which is a dimmer of 1.5. The empty background
   behind them has the full colour. [observed] With high dynamic range, and in Oblivion, the
-  colour is as it is in the record. [decompiled] [hypothesis] Two of Oblivion's rooms agree,
-  without high dynamic range. [observed]
+  colour is as it is in the record. [decompiled] Oblivion's rooms agree without high dynamic range and
+  Fallout 3's with it: a trunk behind 79 % of fog showed a fog colour of 0.92 times the
+  background, not 0.4. [observed]
 - XCLL also has a *fade* for this light, at byte 28. No code was found in either game that
   reads it. [decompiled] [hypothesis] It is 1 in all but 6 of Oblivion's rooms and 2 of
   Fallout 3's. [game]
@@ -554,6 +562,7 @@ shows what it should look like, so this is a choice, not a fact. [hypothesis]
 | Leaf with shade 0 next to a point light | lit by the point light alone | step 2 of *Leaves* |
 | Fronds with and without fog and a point light | within 2e-6 | [oracle: spt-frond-pixels] [oracle: spt-fo3-frond-pixels] |
 | Attenuation texture, 324 texels | exact | [oracle: spt-attenuation-map] [oracle: spt-fo3-attenuation-map] |
+| 48 pairs of a room's fog distances, with zeros, negatives, a start past the end and ends around 163,840 | the rule of *In a room*, exactly | [oracle: spt-room-fog] [oracle: spt-fo3-room-fog] |
 | 36 pairs of a room's angles from 0 to 300, and five more | within 1e-6, in both games | [oracle: spt-room-light] [oracle: spt-fo3-room-light] |
 | A room's *u* of −40, −90 and −1 | the same height of the light | [oracle: spt-room-light] [oracle: spt-fo3-room-light] |
 | 51 hours of the day with three climates and two sun paths | within 1e-3 of the vector in Oblivion, 1e-5 of the unit vector in Fallout 3 | [oracle: spt-sunlight] [oracle: spt-fo3-sunlight] |

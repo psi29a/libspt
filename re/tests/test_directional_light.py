@@ -72,3 +72,19 @@ def test_fallout3_sunlight() -> None:
         x, y, z = _sunlight(case, rise, fall)
         length = math.hypot(x, y, z)
         assert _travel(case) == pytest.approx([-x / length, y / length, z / length], abs=1e-5)
+
+
+FARTHEST_FOG = 163840.0
+
+
+def _room_fog(start: float, end: float) -> list[float]:
+    end = end if 0 < end <= FARTHEST_FOG else FARTHEST_FOG
+    return [start if 0 < start <= end else rounded(0.17 * end), end]
+
+
+@pytest.mark.parametrize("name", ["spt-room-fog", "spt-fo3-room-fog"])
+def test_room_fog(name: str) -> None:
+    for case in _cases(name):
+        assert [float(case["start"]), float(case["end"])] == pytest.approx(
+            _room_fog(float(case["record_start"]), float(case["record_end"])), rel=1e-7
+        )
