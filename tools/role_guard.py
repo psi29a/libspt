@@ -20,7 +20,7 @@ maintenance. It fails when a commit
   - adds an address to docs/spec/ (addresses stay in re/notes/).
 
 A merge counts only for the files git didn't merge by itself: conflicts, and
-edits made in the merge. A merge that can't be redone to find them fails.
+edits made in the merge. A merge that can't be redone to find them fails, and so does a shallow clone.
 """
 
 from __future__ import annotations
@@ -95,8 +95,6 @@ def paths_merged_by_hand(merge: str, parents: list[str]) -> set[str]:
     """Redo the merge: what conflicts, or comes out different from the commit, is a person's work."""
     if len(parents) != 2:
         raise UncheckableMergeError("merges more than two branches")
-    if git("rev-parse", "--is-shallow-repository").strip() != "false":
-        raise UncheckableMergeError("needs the full history (git fetch --unshallow)")
     redone = subprocess.run(
         ["git", "merge-tree", "--write-tree", "--name-only", "--no-messages", "-z", *parents],
         check=False,
@@ -157,6 +155,10 @@ def check_commit(commit: str) -> list[str]:
 def main() -> int:
     base = sys.argv[1] if len(sys.argv) > 1 else "origin/trunk"
     head = sys.argv[2] if len(sys.argv) > 2 else "HEAD"
+    # A shallow clone hides commits, and shows a merge at its edge as a commit without parents
+    if git("rev-parse", "--is-shallow-repository").strip() != "false":
+        print("FAIL needs the full history (git fetch --unshallow)")
+        return 1
     commits = git("rev-list", "--reverse", f"{base}..{head}").split()
     problems = [problem for commit in commits for problem in check_commit(commit)]
     for problem in problems:

@@ -310,15 +310,32 @@ def test_merge_of_more_than_two_branches_fails(repo):
     assert "Merge topic: can't check this merge" in result.stdout
 
 
-def test_merge_in_a_shallow_clone_fails(repo, merging, tmp_path_factory):
-    merging(*both_sides_of("src/a.cpp"))
-    assert finish_merge(repo).returncode == 0
-    shallow = tmp_path_factory.mktemp("shallow")
-    run(shallow, "git", "clone", "-q", "--depth", "2", repo.as_uri(), ".")
-    run(shallow, "git", "tag", "base", "HEAD^1")
-    result = guard(shallow)
+def shallow_clone(repo: Path, folder: Path, depth: int) -> Path:
+    run(folder, "git", "clone", "-q", "--depth", str(depth), repo.as_uri(), ".")
+    run(folder, "git", "fetch", "-q", "--depth", "1", "origin", "tag", "base")
+    return folder
+
+
+def assert_needs_full_history(repo: Path) -> None:
+    result = guard(repo)
     assert result.returncode == 1
-    assert "can't check this merge" in result.stdout
+    assert "needs the full history" in result.stdout
+
+
+@pytest.mark.parametrize("depth", [1, 2])
+def test_merge_in_a_shallow_clone_fails(repo, merging, tmp_path_factory, depth):
+    run(repo, "git", "rm", "-q", "README.md")
+    merging(*both_sides_of("src/a.cpp"))
+    assert finish_merge(repo, "implementation").returncode == 0
+    assert_needs_full_history(shallow_clone(repo, tmp_path_factory.mktemp("shallow"), depth))
+
+
+def test_commits_hidden_by_a_shallow_clone_fail(repo, tmp_path_factory):
+    run(repo, "git", "rm", "-q", "README.md")
+    commit(repo, {"src/a.cpp": "\n"}, "research")
+    commit(repo, {"src/b.cpp": "\n"}, "implementation")
+    assert guard(repo).returncode == 1
+    assert_needs_full_history(shallow_clone(repo, tmp_path_factory.mktemp("shallow"), 1))
 
 
 def test_merge_with_a_missing_parent_fails(repo, merging):
