@@ -18,6 +18,7 @@ target_link_libraries(sptviewer-testtrees PUBLIC libspt::spt)
 
 add_executable(
     sptviewer-tests
+    test_canopyground.cpp
     test_ddsreader.cpp
     test_distanttreescene.cpp
     test_files.cpp

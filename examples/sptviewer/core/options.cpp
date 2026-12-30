@@ -195,6 +195,29 @@ namespace SptViewer
                             = value.getNumbers<2>('x', 0, 1e6f, "a width and height such as 900x1200");
                         options.mFrame.mBillboardSize = { .mX = size[0], .mY = size[1] };
                     } },
+            Option{ .mName = "--canopy-radius",
+                .mApply =
+                    [](Options& options, const Value& value) {
+                        options.mCanopyRadius = value.getNumber(std::numeric_limits<std::int32_t>::min(),
+                            std::numeric_limits<std::int32_t>::max(), "a whole number");
+                    } },
+            Option{ .mName = "--ground",
+                .mApply =
+                    [](Options& options, const Value& value) {
+                        if (value.getText() == "none")
+                            options.mFrame.mGround = Ground::None;
+                        else if (value.getText() == "plain")
+                            options.mFrame.mGround = Ground::Plain;
+                        else if (value.getText() == "shade")
+                            options.mFrame.mGround = Ground::WithCanopyShadow;
+                        else
+                            value.refuse("none, plain or shade");
+                    } },
+            Option{ .mName = "--hour",
+                .mApply =
+                    [](Options& options, const Value& value) {
+                        options.mFrame.mHourOfDay = value.getNumber(0.f, 24.f, "a number from 0 to 24");
+                    } },
             Option{ .mName = "--textures",
                 .mApply = [](Options& options, const Value& value) { options.mTextures = value.getText(); } },
             Option{ .mName = "--leaf-texture",
@@ -330,8 +353,8 @@ namespace SptViewer
 
 Without --picture and --mesh it opens a window. A .dtl file is a block of Fallout 3's distant
 trees and needs its TreeTypes.lst next to it. A .btt file is the same for Skyrim and needs its
-worldspace's .lst. The options under Tree, --lod, --lod-level, --wind and --time do nothing to
-either, except --textures.
+worldspace's .lst. The options under Tree, --lod, --lod-level, --wind, --time, --ground and
+--hour do nothing to either, except --textures.
 
 Tree:
   --game oblivion|fallout3    whose rules to grow and move the tree by (oblivion)
@@ -342,6 +365,7 @@ Tree:
   --rock-speed N              from the tree record (1)
   --rustle-speed N            from the tree record (1)
   --billboard-size WxH        the tree record's BNAM (the grown tree's own size)
+  --canopy-radius N           the tree record's CNAM, sixth value (0, which the games replace by 300)
   --textures FOLDER           a folder that has the game's Textures folder in it
   --leaf-texture NAME         the tree record's ICON, a file in Textures\Trees\Leaves
 
@@ -351,6 +375,8 @@ View:
   --lod-level N               the games' LOD level, from 1 (near) to 0 (far)
   --wind N                    the weather's wind speed (0.2)
   --time SECONDS              how long the wind has blown (0)
+  --ground none|plain|shade   flat land under the tree, plain or with the games' canopy shadow (none)
+  --hour N                    the hour of the day at the start, 0 to 24, which the shadow sways by (12)
   --yaw DEGREES --pitch DEGREES --field-of-view DEGREES   (30, 10, 45)
   --distance N --target X,Y,Z what the camera orbits; both fit the tree by themselves
   --size WIDTHxHEIGHT         (1280x720)
@@ -369,7 +395,8 @@ Keys:
   + and -        more and less wind            p              pause the wind
   r              next renderer                 c              fit the camera to the tree
   s              save a picture                m              save the mesh
-  q, escape      quit                          mouse          drag to turn, wheel to zoom
+  h              ground: none, plain, shade    q, escape      quit
+  mouse          drag to turn, wheel to zoom
 )";
     }
 }

@@ -15,6 +15,11 @@ namespace SptViewer
 {
     Texture makeStandInBark();
 
+    Texture makeStandInGround();
+
+    // Dark spots with light between them, in the place of the games' canopy pattern
+    Texture makeStandInLeafShade();
+
     // A leaf shape in the part of the texture that each quad shows, and holes everywhere else
     Texture makeStandInLeaves(std::span<const Spt::Quad> quads);
 

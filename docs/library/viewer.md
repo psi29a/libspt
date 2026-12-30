@@ -34,6 +34,7 @@ in the order of their names. `sptviewer --help` lists all options and keys.
 | page up, page down; l | more and less detail; detail by distance |
 | + and -; p | more and less wind; pause the wind |
 | g | Oblivion or Fallout 3 rules |
+| h | the ground: none, plain, with canopy shadow |
 | r | next renderer. The tree, seed, camera and settings stay |
 | c | fit the camera to the tree |
 | s, m | save a picture or the mesh in the current folder |
@@ -61,7 +62,20 @@ A `.btt` file is the same for Skyrim, both editions. It needs `<worldspace>.lst`
 sptviewer --textures extracted/Data extracted/Data/meshes/terrain/tamriel/trees
 ```
 
-The keys and options for the seed, LOD, wind, game and tree record do nothing here, and there is no mesh to save.
+The keys and options for the seed, LOD, wind, game, tree record and ground do nothing here, and there is no mesh to save.
+
+### Ground and canopy shadow
+
+`--ground shade` puts the tree on a flat square of land with the shade that Oblivion and Fallout 3 lay
+around their trees ([shadows.md](shadows.md)). It darkens the branches too, but never the leaves. `--ground plain` is
+the same land without it, to compare.
+
+```sh
+sptviewer --ground shade --canopy-radius 512 --textures extracted/Data extracted/Data/trees
+```
+
+The shade sways with the hour of the day. `--hour` is where it starts, and one second is 30 seconds of the
+game's day, the games' usual time scale. The p key stops it with the wind.
 
 ### Without a window
 
@@ -91,6 +105,7 @@ read. Set them by option:
 | `--leaf-texture` | see *Textures* | ICON |
 | `--billboard-size` | the grown tree's size | BNAM |
 | `--corner-bend` | 0 | CNAM, 1st float |
+| `--canopy-radius` | 0, which the games replace by 300 | CNAM, 6th value, an integer |
 | `--branch-dimming` | 0.5, as in most of Oblivion's records | CNAM, 4th float |
 | `--leaf-dimming` | 0.7, as in most of Oblivion's records | CNAM, 5th float |
 | `--rock-speed`, `--rustle-speed` | 1 | CNAM, 7th and 8th float |
@@ -116,8 +131,11 @@ a file has fewer mipmaps than it could, the viewer makes the rest.
   The game goes by the capitals `DLC4`. The viewer takes them in any case, because extracted files often have
   names in lower case. For a `.btt` file it is the atlas of `getSkyrimDistantTreeAtlas`.
 
+- The canopy shadow uses `sCanopyPatternTexture`.
+
 Without a texture the viewer draws a stand-in: brown checks for bark, a leaf shape in each
-part of the texture that a leaf card shows, and a round tree for the billboard and for each type of distant tree.
+part of the texture that a leaf card shows, a round tree for the billboard and for each type of distant tree,
+and dark spots for the canopy shadow. The ground is always the viewer's own.
 
 ## How it is made
 
@@ -127,6 +145,7 @@ part of the texture that a leaf card shows, and a round tree for the billboard a
 | `core/treescene` | makes the triangles once, and every frame the vertices: LODs, wind, leaf cards, the billboard, light and fog |
 | `core/distanttreescene` | the same for a block of distant trees, which only needs light and fog every frame |
 | `core/scene.hpp` | what the viewer asks of either |
+| `core/canopyground` | the ground, and the canopy shadow's mask and texture coordinates |
 | `core/steadywind` | moves the wind on in steps of one size |
 | `core/orbitcamera` | the camera |
 | `core/viewer` | keys, and saving without a window |
@@ -156,6 +175,13 @@ Where the games show nothing, or it isn't known, the viewer makes a choice:
 - **Skyrim's distant trees** are drawn as in the 2011 edition. `--fog` has one colour, so the near and far fog
   colours are the same, and the fog has no upper limit. The factor for brightness is 1. The Special Edition's trees get the
   same alpha test, because its own value isn't known.
+- **The canopy shadow** is that of one tree in the middle of one cell of land, the only one loaded. The viewer reads the
+  cell's own mask of 64 × 64 texels, filtered linearly. The games draw it into a larger texture first,
+  with slightly larger texels, and it isn't known how they filter it then. So the patch's edge can look a little different.
+- **Where the canopy shadow shows:** whenever it is asked for, also with Fallout 3's rules, though that game has it in three
+  worldspaces only. Without the grown tree, far away, there is none. A tree without a billboard has none either, as in the games.
+- **The mask's random numbers** are the same each time.
+- **The ground** is lit like a branch. Fronds get no canopy shadow, because no game shows any.
 - **Fronds** are lit as `lightFrond` does, with the bark stand-in. No shipped tree has them.
 - **A branch's tangent or binormal that isn't a number**, where its radius is 0, becomes
   (1, 0, 0) or (0, 1, 0). The games don't check these two, and no shipped tree has one. The normal
@@ -196,7 +222,8 @@ The `card` and `leaf` lines follow their own `leaflod`. The values are those of 
 
 With both renderers built, `sptviewer-comparison` draws a made-up tree with each, off screen,
 and compares the pictures: near and far, from above, in wind, in fog, while two leaf LODs fade,
-with a normal map, and as a billboard, also while that fades. A made-up block of distant trees is compared too. It is skipped when either can't draw on the computer.
+with a normal map, as a billboard, also while that fades, and on the ground with and without canopy
+shadow. A pixel of the shaded ground is also held against `shadeBranch`. A made-up block of distant trees is compared too. It is skipped when either can't draw on the computer.
 
 **The tolerance:** a pixel is different when one of its colours differs by more than 3 of
 255\. At most 0.2% of the tree's pixels may be, or 10 pixels when that is more. The tree's

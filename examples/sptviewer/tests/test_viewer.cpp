@@ -15,6 +15,8 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <memory>
@@ -249,6 +251,12 @@ namespace
     TEST_F(ViewerTest, KeysChangeTheSettings)
     {
         SptViewer::Viewer viewer(mOptions, mRenderers, mMessages);
+        for (const SptViewer::Ground expected :
+            { SptViewer::Ground::Plain, SptViewer::Ground::WithCanopyShadow, SptViewer::Ground::None })
+        {
+            press(viewer, 'h');
+            EXPECT_EQ(viewer.getOptions().mFrame.mGround, expected);
+        }
         press(viewer, 'g');
         EXPECT_EQ(viewer.getOptions().mTree.mGame, Spt::Game::Fallout3);
         const std::int32_t fileSeed = seedOf(viewer);
@@ -263,6 +271,31 @@ namespace
         EXPECT_TRUE(std::holds_alternative<SptViewer::LodByDistance>(viewer.getOptions().mFrame.mLod));
         EXPECT_FALSE(press(viewer, 'q'));
         EXPECT_FALSE(press(viewer, SptViewer::Key::Escape));
+    }
+
+    TEST_F(ViewerTest, TheCanopyPatternSwaysUntilPaused)
+    {
+        mOptions.mInput = mFolder.getPath() / "a.spt";
+        mOptions.mFrame.mGround = SptViewer::Ground::WithCanopyShadow;
+        SptViewer::Viewer viewer(mOptions, mRenderers, mMessages);
+        const auto patternAfter = [&](double seconds) {
+            viewer.update(seconds);
+            const std::vector<SptViewer::Part>& parts = mRecord.mModels.back().mParts;
+            const auto ground = std::ranges::find_if(parts, [](const SptViewer::Part& part) {
+                return part.mVertexCount == 4 && part.mMaterial.mShading == SptViewer::Shading::PerPixel;
+            });
+            return mRecord.mFrames.back()
+                .mParts.at(static_cast<std::size_t>(ground - parts.begin()))
+                .mVertices.front()
+                .mCanopy.mPattern.mX;
+        };
+        const float start = patternAfter(0);
+        // A swing takes 8 seconds and goes 15 units each way
+        EXPECT_NEAR(patternAfter(2) - start, 15.f / 512, 1e-3f);
+        EXPECT_NEAR(patternAfter(4) - start, -15.f / 512, 1e-3f);
+        press(viewer, 'p');
+        const float paused = patternAfter(0);
+        EXPECT_EQ(patternAfter(1), paused);
     }
 
     TEST_F(ViewerTest, ShowsBlocksOfDistantTreesBetweenTheOthers)

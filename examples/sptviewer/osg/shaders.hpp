@@ -14,6 +14,7 @@ attribute vec3 normal;
 attribute vec3 tangent;
 attribute vec3 binormal;
 attribute float shade;
+attribute vec4 canopyCoordinates;
 
 varying vec3 worldPosition;
 varying vec2 texturePoint;
@@ -21,6 +22,7 @@ varying vec3 worldNormal;
 varying vec3 worldTangent;
 varying vec3 worldBinormal;
 varying float pointShade;
+varying vec4 canopyPoint;
 
 void main()
 {
@@ -31,13 +33,17 @@ void main()
     worldTangent = tangent;
     worldBinormal = binormal;
     pointShade = shade;
+    canopyPoint = canopyCoordinates;
 }
 )";
 
-    // Spt::shadeBranch in the high range, with the sun alone and no shadow
+    // Spt::shadeBranch in the high range, with the sun alone and the canopy shadow
     inline constexpr const char* sPerPixelFragmentShader = R"(#version 120
 uniform sampler2D colourTexture;
 uniform sampler2D normalTexture;
+uniform sampler2D canopyPattern;
+uniform sampler2D canopyMask;
+uniform bool hasCanopyShadow;
 uniform vec3 cameraPosition;
 uniform vec3 ambientColour;
 uniform vec3 unitVectorToSun;
@@ -56,6 +62,7 @@ varying vec3 worldNormal;
 varying vec3 worldTangent;
 varying vec3 worldBinormal;
 varying float pointShade;
+varying vec4 canopyPoint;
 
 vec3 unit(vec3 v)
 {
@@ -87,10 +94,13 @@ void main()
     if (facing <= 0.2)
         shine *= max(facing + 0.5, 0.0);
 
-    vec3 light = max(ambientColour + sunColour * clamp(facing, 0.0, 1.0), 0.0);
+    vec3 shadow = vec3(1.0);
+    if (hasCanopyShadow)
+        shadow = mix(shadow, texture2D(canopyPattern, canopyPoint.xy).rgb, texture2D(canopyMask, canopyPoint.zw).r);
+    vec3 light = max(ambientColour + sunColour * shadow * clamp(facing, 0.0, 1.0), 0.0);
     vec3 colour = light * texel.rgb * pointShade;
     if (hasHighlights)
-        colour += clamp(sunColour * shine * sunHighlightFactor, 0.0, 1.0);
+        colour += clamp(sunColour * shine * sunHighlightFactor, 0.0, 1.0) * shadow;
     if (hasFog)
     {
         float share = clamp((fogRange.y - distance(cameraPosition, worldPosition)) / (fogRange.y - fogRange.x), 0.0, 1.0);

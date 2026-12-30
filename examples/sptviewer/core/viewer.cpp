@@ -4,6 +4,7 @@
 
 #include "viewer.hpp"
 
+#include "canopyground.hpp"
 #include "distanttreescene.hpp"
 #include "files.hpp"
 #include "loadedtree.hpp"
@@ -58,7 +59,9 @@ namespace SptViewer
             const TextureChoice textures{
                 .mFolder = std::move(folder), .mLeafIcon = options.mLeafIcon, .mTreeName = path.stem().string()
             };
-            return std::make_unique<TreeScene>(growForGame(readFile(path), options.mTree), textures);
+            return std::make_unique<TreeScene>(growForGame(readFile(path), options.mTree), textures,
+                CanopyRecordValues{
+                    .mRadius = options.mCanopyRadius, .mBillboardSize = options.mFrame.mBillboardSize });
         }
 
         std::string makeMesh(const Scene& scene)
@@ -102,6 +105,16 @@ namespace SptViewer
             SteadyWind wind;
             wind.advance(options.mSeconds, options.mWindSpeed, options.mTree.mGame);
             return wind;
+        }
+
+        FrameSettings afterSeconds(FrameSettings settings, double seconds)
+        {
+            constexpr double gameSecondsPerSecond = 30; // the games' usual time scale
+            constexpr double secondsPerHour = 3600;
+            constexpr double hoursPerDay = 24;
+            settings.mHourOfDay = static_cast<float>(
+                std::fmod(settings.mHourOfDay + seconds * gameSecondsPerSecond / secondsPerHour, hoursPerDay));
+            return settings;
         }
 
         std::filesystem::path chooseOutput(const std::filesystem::path& output, const std::filesystem::path& tree,
@@ -184,7 +197,8 @@ namespace SptViewer
                     if (options.mDistance.has_value())
                         camera.setDistance(*options.mDistance);
                     renderer->setModel(scene->getModel());
-                    renderer->draw(scene->makeFrame(camera, makeWind(options).get(), options.mFrame));
+                    renderer->draw(scene->makeFrame(
+                        camera, makeWind(options).get(), afterSeconds(options.mFrame, options.mSeconds)));
                     files.write(chooseOutput(picture, path, ".png", hasManyTrees), makePng(renderer->capture()));
                 }
             }
@@ -205,6 +219,7 @@ namespace SptViewer
         , mRendererNumber(findRenderer(mRenderers, mOptions.mRenderer))
         , mCamera(makeCamera(mOptions))
         , mWind(makeWind(mOptions))
+        , mSeconds(mOptions.mSeconds)
     {
         makeRenderer();
         loadTree(mOptions.mDistance.has_value() ? CameraMove::Follow : CameraMove::Fit);
@@ -224,7 +239,10 @@ namespace SptViewer
                 return false;
 
         if (!mIsPaused)
+        {
             mWind.advance(seconds, mOptions.mWindSpeed, mOptions.mTree.mGame);
+            mSeconds += seconds;
+        }
         draw();
         return true;
     }
@@ -233,7 +251,7 @@ namespace SptViewer
     {
         if (mScene != nullptr)
         {
-            mRenderer->draw(mScene->makeFrame(mCamera, mWind.get(), mOptions.mFrame));
+            mRenderer->draw(mScene->makeFrame(mCamera, mWind.get(), afterSeconds(mOptions.mFrame, mSeconds)));
             return;
         }
         Frame empty;
@@ -317,6 +335,23 @@ namespace SptViewer
         showTitle();
     }
 
+    void Viewer::stepGround()
+    {
+        Ground& ground = mOptions.mFrame.mGround;
+        switch (ground)
+        {
+            case Ground::None:
+                ground = Ground::Plain;
+                break;
+            case Ground::Plain:
+                ground = Ground::WithCanopyShadow;
+                break;
+            case Ground::WithCanopyShadow:
+                ground = Ground::None;
+                break;
+        }
+    }
+
     void Viewer::makeRenderer()
     {
         mRenderer.reset();
@@ -389,6 +424,9 @@ namespace SptViewer
                 mOptions.mTree.mGame
                     = mOptions.mTree.mGame == Spt::Game::Oblivion ? Spt::Game::Fallout3 : Spt::Game::Oblivion;
                 loadTree(CameraMove::Stay);
+                break;
+            case 'h':
+                stepGround();
                 break;
             case 'l':
                 mOptions.mFrame.mLod = LodByDistance{};

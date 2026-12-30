@@ -131,7 +131,8 @@ namespace SptViewer
             throw std::runtime_error("the block has no trees");
         mBounds = findBounds(mVertices);
 
-        Material material{ .mShading = Shading::PerVertex, .mColour = nullptr, .mNormal = nullptr };
+        Material material;
+        material.mShading = Shading::PerVertex;
         if (textures.has_value())
             if (std::optional<DdsTexture> atlas = textures->load(getAtlas(game, worldspace), mTextureProblems))
                 material.mColour = std::make_shared<const Texture>(std::move(atlas->mLevels));
