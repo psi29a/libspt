@@ -20,7 +20,7 @@ grows trees needs none of this; an engine that wants the games' look does.
 | 3 | Neither game alpha-tests branches; which normal map formats count as having an alpha channel; what a NaN normal, tangent or binormal becomes |
 | 4 | What the canopy shadow is, with a document on shadows for each game; the flag that also turns highlights on |
 | 5 | Where the sun's light comes from: a room's two angles, and the hour outdoors; the fog's distance isn't the distance from the camera; a room's fog |
-| 6 | Lamps close to a tree, measured in both games |
+| 6 | Corrected: with high dynamic range, Oblivion's leaves get the sunlight dimmer as well as the tree dimmer, rooms have no sunlight dimmer, and both come from the weather. Lamps close to a tree, measured in both games |
 
 ## Sources
 
@@ -141,6 +141,28 @@ ship. [game] Each game writes its choice to `RendererInfo.txt` as `Shader Packag
 A driver's name decides this, not its abilities, so an engine that wants one
 look should take 10 to 19, which NVIDIA and AMD cards get with HDR on.
 
+## The sun's dimmers
+
+With high dynamic range Oblivion makes the sun stronger with two numbers, the *sunlight dimmer*
+and the *tree dimmer*. Despite the names they are mostly above 1. [game]
+
+|  | Outdoors | In a room |
+| -- | -- | -- |
+| Branches | sun · sunlight dimmer | sun |
+| Leaves | sun · sunlight dimmer · **tree dimmer** | sun · tree dimmer |
+
+[decompiled] [observed] So outdoors the leaves get **both**. Neither touches the ambient light or a lamp.
+Without high dynamic range there is neither.
+
+- Outdoors both come from the weather: the last three of the 14 floats in the subrecord HNAM
+  of its record (WTHR) are the dimmers for sunlight, grass and trees. While one weather changes into another,
+  the values blend with it. Where one isn't above 0, the setting counts instead:
+  `fSunlightDimmer` (1.3) and `fTreeDimmer` (1.2) in `[BlurShaderHDR]`. [decompiled]
+- 10 of the 37 weathers in `Oblivion.esm` have 1.3 for sunlight and 1.2 for trees. The others have
+  0.5 to 2 for sunlight and 1 to 2 for trees, one has only zeros. [file]
+- In a room the tree dimmer was 1.2 also with `fTreeDimmer` at 2. [observed] It looks like the value
+  the last weather left. [hypothesis]
+
 ## Where the sun's light comes from
 
 *x* points east, *y* north and *z* up. The games compute the way the light **travels**.
@@ -233,7 +255,7 @@ horizon, and it is never quite where the light comes from. [decompiled] [hypothe
 | bump | the normal map at the pixel (spt-in-play.md, *Drawing branches*), a flat one (128, 128, 255) if there is none |
 | shade | the branch vertex colour's green byte / 255 |
 | ambient | the ambient light's colour · the light's dimmer |
-| sun | the sun's colour · its dimmer; with HDR also times `fSunlightDimmer:BlurShaderHDR` (1.3) |
+| sun | the sun's colour · its dimmer; with HDR outdoors also times the sunlight dimmer (*The sun's dimmers*) |
 | each point light | its colour · its dimmer · its fade; position and radius |
 | gloss | 4, the glossiness of the engine's own default material |
 | fade | the material's alpha, 1 for a tree that isn't fading |
@@ -464,8 +486,7 @@ spt-leaf-pixels\] [oracle: spt-fo3-leaf-pixels]
    branches; alpha = the texture's alpha.
 
 There is no normal map, no specular and no shadow on leaves. [game] The dimmer
-is `fTreeDimmer:BlurShaderHDR` (1.2), where branches use `fSunlightDimmer`.
-[decompiled] [game]
+is the tree dimmer of *The sun's dimmers*.
 
 Only the first point light counts, however many reach the tree. Fog is
 computed only if the tree's bounding sphere reaches past the fog's start.

@@ -158,9 +158,40 @@ when the lamp's light isn't multiplied by the leaf's shade, 1.9 to 7.7 off when 
 ## High dynamic range
 
 - Oblivion then reports shader package 17 instead of 7.
-- Whether the dimmers of 1.2 and 1.3 are really there couldn't be measured: with a free curve from the viewer's
-  brightness to the game's, the best factor for the sun came out anywhere from 0.65 to 1.6. The bloom
-  spreads the background's light over the trees. The dimmers rest on the shaders and the code alone.
+- A first try with a free curve from the viewer's brightness to the game's was no use: factors from 0.65 to 1.6, as the
+  bloom spreads the background's light over the trees.
+- What works: the same tree and background under eight levels of ambient light (20 to 255). For each pixel this is
+  a ruler from the game's colour back to light, with bloom and exposure in it. The sun's or a lamp's light is read
+  off it and divided by what the specification predicts without a dimmer.
+
+Oblivion's dogwood in rooms (medians over pixels; two suns that light enough of the tree):
+
+|  | Leaves | Branches |
+| -- | -- | -- |
+| Sun, no HDR | 0.99, 0.99 | 0.97, 1.05 |
+| Sun, HDR | 1.22, 1.21 | 0.98, 1.07 |
+| Sun, HDR, `fSunlightDimmer` 2.6 | 1.21, 1.21 | 0.97, 1.07 |
+| Sun, HDR, `fTreeDimmer` 2 (first sun) | 1.15 | 0.96 |
+| Three lamps, HDR | 0.97, 1.01, 1.00 | 0.94, 1.03, 1.02 |
+
+Outdoors, a made-up world with the dogwood and weathers that differ only in their two dimmers. The sun's
+light against the weather with 1 and 1:
+
+| Sunlight, tree dimmer | Branches | Leaves | Product |
+| -- | -- | -- | -- |
+| 1.3, 1.2 | 1.27 | 1.43 | 1.56 |
+| 2, 1 | 1.93 | 1.79 | 2 |
+| 1, 2 | 1.03 | 1.94 | 2 |
+| 0.5, 1.5 | 0.49 | 0.69 | 0.75 |
+| 0, 0 (so the settings, 1.3 and 1.2) | 1.26 | 1.41 | 1.56 |
+
+The leaves read 3 to 10 % low, but only the product fits all five.
+
+- Code: the weather's values are read in `0x00540850` (record +0x13c sunlight, +0x140 grass, +0x144 tree; settings
+  `0x00b06e34`, `0x00b06e4c`) into `0x00b42f4c` (sunlight) and `0x00b42ea8` (tree). `0x007ed6c0` and
+  `0x007edcd0` fill the light's constants for every shader and multiply the sun by the first when `0x00b43070` (HDR)
+  is set and `0x00b43074` isn't. The latter is set on entering a room (`0x00445604`) and cleared outside (`0x00445a37`).
+  The leaf shader's c10 is the second, without a look at the room flag.
 
 ## Not compared
 
