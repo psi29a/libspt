@@ -70,6 +70,8 @@ namespace Spt
         const double swing = findSwing(hourOfDay, findDaylight(climate, fadingHours, game));
         const double x = (isFallout3 ? -swing : swing) * extremes.mX;
         const double length = std::hypot(x, extremes.mY, extremes.mZ);
+        if (length == 0)
+            return {};
         return { .mX = rounded(x / length), .mY = rounded(extremes.mY / length), .mZ = rounded(extremes.mZ / length) };
     }
 }

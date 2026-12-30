@@ -121,6 +121,19 @@ namespace
         compareSunlight("spt-fo3-sunlight", Game::Fallout3);
     }
 
+    TEST(Sunlight, HasNoDirectionWhereThePathCrossesTheOrigin)
+    {
+        const Spt::ClimateTimes climate{
+            .mSunriseBegin = 36, .mSunriseEnd = 60, .mSunsetBegin = 96, .mSunsetEnd = 120
+        };
+        const Spt::SunPathSettings level{ .mExtremes = Vector3{ .mX = -400, .mY = 0, .mZ = 0 } };
+        expectTravels(Spt::getSunlightDirection(12, climate, level, Game::Oblivion), { .mX = -1, .mY = 0, .mZ = 0 });
+        const Vector3 noon = Spt::getSunlightDirection(13, climate, level, Game::Oblivion);
+        EXPECT_EQ(noon.mX, 0);
+        EXPECT_EQ(noon.mY, 0);
+        EXPECT_EQ(noon.mZ, 0);
+    }
+
     TEST(Sunlight, HasADirectionWithoutANight)
     {
         const Spt::ClimateTimes climate{ .mSunriseBegin = 0, .mSunriseEnd = 0, .mSunsetBegin = 141, .mSunsetEnd = 141 };

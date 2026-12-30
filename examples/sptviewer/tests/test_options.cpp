@@ -67,6 +67,8 @@ namespace
         EXPECT_FALSE(options.mSunGoesByTheHour);
         EXPECT_FALSE(parse("a.spt").mSunGoesByTheHour);
         EXPECT_TRUE(parse("a.spt --hour 9").mSunGoesByTheHour);
+        EXPECT_FALSE(parse("a.spt --hour 9 --sun-direction 0,0,1").mSunGoesByTheHour);
+        EXPECT_TRUE(parse("a.spt --hour 9 --textures --sun-direction").mSunGoesByTheHour);
     }
 
     class RefusedOptions : public testing::TestWithParam<const char*>

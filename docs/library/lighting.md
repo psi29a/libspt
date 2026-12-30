@@ -54,7 +54,7 @@ Both give the way the light **travels**, with *x* east, *y* north and *z* up, an
 - **Outdoors** it goes by the hour, 0 to 24, and the four times of the climate's record (CLMT, TNAM). The sun drawn on
   the sky is somewhere else. `SunPathSettings` has the game settings `fSunXExtreme`, `fSunYExtreme`, `fSunZExtreme` and
   `fSunAlphaTransTime`. Leave one empty for the value the game has in play. The light never comes from below, and at night
-  it goes back from west to east. Its colour is then the weather's night colour, which the engine has to choose.
+  it goes back from west to east. Settings that put the light at the origin give a vector of length 0. Its colour is then the weather's night colour, which the engine has to choose.
 - **In a room** it goes by two angles of the room's record (CELL, XCLL): the whole numbers at bytes 20 and 24. The light
   comes **from below** when the second is from 1 to 179, which some rooms have. A Fallout 3 room can take both from its
   lighting template instead. A negative angle gives what it gives in the games, which isn't what it says.

@@ -83,6 +83,8 @@ The sun stands still, where `--sun-direction` puts it. With `--hour` and no `--s
 has it at that hour ([lighting.md](lighting.md)), and moves on with the day. Fallout 3's is somewhere else than
 Oblivion's. It never moves the canopy shadow, as in the games.
 
+`--time` moves the day on too, also for a picture: `--hour 7.5 --time 720` has the sun of 13:30.
+
 ```sh
 sptviewer --hour 7.5 --ground plain extracted/Data/trees
 ```
@@ -179,8 +181,8 @@ Where the games show nothing, or it isn't known, the viewer makes a choice:
 - **The billboard's size** is in the tree's record. Without `--billboard-size` the viewer takes the grown
   tree's width and height. Small trees have no billboard, as in the game.
 - **Sunrise and sunset** with `--hour` are from 6 to 10 and from 16 to 20 o'clock. In the games they are the climate's.
-- **The sun's colour** stays the same all day and all night. In the games it is the weather's. `--sun-colour` and
-  `--ambient-colour` change it.
+- **The sun's colour** stays the same all day and all night. In the games it is the weather's.
+  `--sun-colour` changes it, and `--ambient-colour` the light that comes from everywhere.
 - **Skyrim's distant trees** get no sun by the hour, because its path in that game isn't known.
 - **Fog** goes by the length of the clip-space vector, as in the games, so a narrower `--field-of-view` gives more of it.
   The viewer's near plane follows the tree, so its distance is left out. For branches and the ground every pixel has its

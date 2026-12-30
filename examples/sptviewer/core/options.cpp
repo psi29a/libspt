@@ -317,6 +317,7 @@ namespace SptViewer
     Options parseOptions(std::span<const std::string_view> arguments)
     {
         Options options;
+        bool hasSunDirection = false;
         for (std::size_t i = 0; i < arguments.size(); ++i)
         {
             const std::string_view argument = arguments[i];
@@ -339,13 +340,14 @@ namespace SptViewer
             if (i == arguments.size() || arguments[i].empty())
                 throw OptionError(std::string(argument) + " needs a value");
             option->mApply(options, Value(argument, arguments[i]));
+            hasSunDirection = hasSunDirection || argument == "--sun-direction";
         }
         if (options.mInput.empty())
             throw OptionError("give a .spt, .dtl or .btt file, or a folder with them");
         if (const std::optional<Spt::Fog>& fog = options.mFrame.mLight.mFog;
             fog.has_value() && fog->mRange.mStart >= fog->mRange.mEnd)
             throw OptionError("--fog-colour and --fog-power need --fog too");
-        if (std::ranges::find(arguments, "--sun-direction") != arguments.end())
+        if (hasSunDirection)
             options.mSunGoesByTheHour = false;
         return options;
     }
