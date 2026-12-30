@@ -5,6 +5,7 @@
 #include "scene.hpp"
 #include "renderer.hpp"
 
+#include <spt/games/canopyshadow.hpp>
 #include <spt/games/shading.hpp>
 #include <spt/games/treelighting.hpp>
 #include <spt/treefile.hpp>
@@ -77,15 +78,19 @@ namespace SptViewer
             Spt::Vector3 mFogColour{};
             float mFogStart = 0;
             float mFogEnd = 0;
-            std::array<float, 3> mPadding{};
+            float mHasCanopyShadow = 0;
+            std::array<float, 2> mPadding{};
         };
         static_assert(sizeof(LightingBlock) == 96);
+        static_assert(sizeof(Spt::CanopyCoordinates) == 4 * sizeof(float));
         static_assert(std::is_trivially_copyable_v<Vertex> && sizeof(Vertex) % sizeof(float) == 0);
 
         constexpr std::uint32_t sLightingBinding = 0;
         constexpr std::uint32_t sPartBinding = 1;
         constexpr std::uint32_t sColourBinding = 2;
         constexpr std::uint32_t sNormalBinding = 3;
+        constexpr std::uint32_t sCanopyPatternBinding = 4;
+        constexpr std::uint32_t sCanopyMaskBinding = 5;
 
         constexpr std::uint32_t sMatricesSize = 2 * sizeof(Matrix);
 
@@ -113,6 +118,7 @@ namespace SptViewer
                     attribute(5, VK_FORMAT_R32G32B32_SFLOAT, offsetof(Vertex, mLight)),
                     attribute(6, VK_FORMAT_R32_SFLOAT, offsetof(Vertex, mShade)),
                     attribute(7, VK_FORMAT_R32_SFLOAT, offsetof(Vertex, mFogAmount)),
+                    attribute(8, VK_FORMAT_R32G32B32A32_SFLOAT, offsetof(Vertex, mCanopy)),
                 });
         }
 
@@ -130,6 +136,8 @@ namespace SptViewer
                 binding(sPartBinding, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER),
                 binding(sColourBinding, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER),
                 binding(sNormalBinding, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER),
+                binding(sCanopyPatternBinding, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER),
+                binding(sCanopyMaskBinding, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER),
             });
             return vsg::PipelineLayout::create(vsg::DescriptorSetLayouts{ descriptors },
                 vsg::PushConstantRanges{
@@ -257,7 +265,8 @@ namespace SptViewer
             .mAmbientColour = lighting.mAmbientColour,
             .mSunHighlightFactor = lighting.mHasHighlights ? lighting.mSunHighlightFactor : 0,
             .mUnitVectorToSun = lighting.mUnitVectorToSun,
-            .mSunColour = lighting.mSunColour };
+            .mSunColour = lighting.mSunColour,
+            .mHasCanopyShadow = lighting.mHasCanopyShadow ? 1.F : 0.F };
         if (lighting.mFog.has_value())
         {
             block.mHasFog = 1;
@@ -305,6 +314,9 @@ namespace SptViewer
                     vsg::DescriptorImage::create(textures.get(part.mMaterial.mColour, white), sColourBinding),
                     vsg::DescriptorImage::create(
                         textures.get(part.mMaterial.mNormal, Spt::sFlatNormalMap), sNormalBinding),
+                    vsg::DescriptorImage::create(
+                        textures.get(part.mMaterial.mCanopyPattern, white), sCanopyPatternBinding),
+                    vsg::DescriptorImage::create(textures.get(part.mMaterial.mCanopyMask, white), sCanopyMaskBinding),
                 });
 
             const auto material = vsg::StateGroup::create();

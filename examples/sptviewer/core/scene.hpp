@@ -15,6 +15,7 @@
 #include <spt/treefile.hpp>
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <variant>
@@ -54,12 +55,21 @@ namespace SptViewer
         float mRustleSpeed = 1;
     };
 
+    enum class Ground : std::uint8_t
+    {
+        None,
+        Plain,
+        WithCanopyShadow, // which falls on the branches too
+    };
+
     struct FrameSettings
     {
         std::optional<Spt::Vector2> mBillboardSize; // BNAM of the tree record; without it, the grown tree's size
         LodSetting mLod;
         SceneLight mLight;
         LeafRecordValues mLeaves;
+        Ground mGround = Ground::None;
+        float mHourOfDay = 12; // 0 to 24. Only the canopy shadow goes by it
     };
 
     class Scene

@@ -32,6 +32,7 @@ namespace SptViewer
         std::filesystem::path mInput;
         std::string mRenderer; // the first one there is when empty
         TreeSettings mTree;
+        std::int32_t mCanopyRadius = 0; // CNAM's sixth value
         std::optional<std::filesystem::path> mTextures;
         std::string mLeafIcon;
         FrameSettings mFrame;

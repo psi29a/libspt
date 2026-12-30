@@ -14,6 +14,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <random>
 #include <span>
 #include <utility>
 
@@ -132,6 +133,47 @@ namespace SptViewer
                 setPixel(image, x, y,
                     { level, static_cast<std::uint8_t>(level * 3 / 4), static_cast<std::uint8_t>(level / 2), 255 });
             }
+        return withAllLevels(std::move(image));
+    }
+
+    Texture makeStandInGround()
+    {
+        Image image = makeSquare();
+        std::minstd_rand generator; // NOLINT(bugprone-random-generator-seed): the same each time
+        for (std::uint32_t y = 0; y < sSide; ++y)
+            for (std::uint32_t x = 0; x < sSide; ++x)
+            {
+                const auto grain = static_cast<std::uint8_t>(generator() % 24);
+                setPixel(image, x, y,
+                    { static_cast<std::uint8_t>(128 + grain), static_cast<std::uint8_t>(134 + grain),
+                        static_cast<std::uint8_t>(84 + grain), 255 });
+            }
+        return withAllLevels(std::move(image));
+    }
+
+    Texture makeStandInLeafShade()
+    {
+        Image image = makeSquare();
+        std::ranges::fill(image.mPixels, std::uint8_t{ 255 });
+        std::minstd_rand generator; // NOLINT(bugprone-random-generator-seed): the same each time
+        const auto pick = [&generator](std::uint32_t count) { return static_cast<std::uint32_t>(generator() % count); };
+        constexpr int spotCount = 260;
+        for (int spot = 0; spot < spotCount; ++spot)
+        {
+            const std::uint32_t left = pick(sSide);
+            const std::uint32_t top = pick(sSide);
+            const std::uint32_t width = 10 + pick(18);
+            const std::uint32_t height = 10 + pick(18);
+            const auto level = static_cast<std::uint8_t>(50 + pick(50));
+            for (std::uint32_t y = 0; y < height; ++y)
+                for (std::uint32_t x = 0; x < width; ++x)
+                {
+                    const float across = (static_cast<float>(x) + 0.5f) / static_cast<float>(width) * 2 - 1;
+                    const float down = (static_cast<float>(y) + 0.5f) / static_cast<float>(height) * 2 - 1;
+                    if (std::hypot(across, down) < 1)
+                        setPixel(image, (left + x) % sSide, (top + y) % sSide, { level, level, level, 255 });
+                }
+        }
         return withAllLevels(std::move(image));
     }
 

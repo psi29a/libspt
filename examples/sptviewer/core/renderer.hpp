@@ -7,6 +7,7 @@
 
 #include "nographics.hpp" // IWYU pragma: export
 
+#include <spt/games/canopyshadow.hpp>
 #include <spt/games/shading.hpp>
 #include <spt/treefile.hpp>
 
@@ -30,7 +31,7 @@ namespace SptViewer
         std::vector<std::uint8_t> mPixels;
     };
 
-    // Every level down to 1 x 1, so that renderers never make their own.
+    // Every level down to 1 x 1, so that renderers never make their own, or one that is used at any distance.
     // Drawn repeating, trilinear, without anisotropy
     using Texture = std::vector<Image>;
 
@@ -50,6 +51,7 @@ namespace SptViewer
         Spt::Vector3 mLight{ .mX = 1, .mY = 1, .mZ = 1 };
         float mShade = 1;
         float mFogAmount = 0;
+        Spt::CanopyCoordinates mCanopy;
     };
 
     struct Material
@@ -57,6 +59,9 @@ namespace SptViewer
         Shading mShading = Shading::PerPixel;
         std::shared_ptr<const Texture> mColour;
         std::shared_ptr<const Texture> mNormal;
+        // These two are for PerPixel parts only. The mask is in every channel and doesn't repeat
+        std::shared_ptr<const Texture> mCanopyPattern;
+        std::shared_ptr<const Texture> mCanopyMask;
     };
 
     // Parts keep their place, material, vertex count and indices until the next setModel
@@ -90,6 +95,7 @@ namespace SptViewer
         bool mHasHighlights = true;
         float mGloss = 4;
         float mSunHighlightFactor = 1;
+        bool mHasCanopyShadow = false;
     };
 
     struct DrawnPart

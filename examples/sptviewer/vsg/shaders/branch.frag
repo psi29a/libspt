@@ -17,9 +17,12 @@ layout(set = 0, binding = 0) uniform Lighting
     vec3 fogColour;
     float fogStart;
     float fogEnd;
+    float hasCanopyShadow;
 };
 layout(set = 0, binding = 2) uniform sampler2D colourMap;
 layout(set = 0, binding = 3) uniform sampler2D normalMap;
+layout(set = 0, binding = 4) uniform sampler2D canopyPattern;
+layout(set = 0, binding = 5) uniform sampler2D canopyMask;
 
 layout(location = 0) in vec3 position;
 layout(location = 1) in vec3 normal;
@@ -27,6 +30,7 @@ layout(location = 2) in vec3 tangent;
 layout(location = 3) in vec3 binormal;
 layout(location = 4) in vec2 textureCoordinates;
 layout(location = 6) in float shade;
+layout(location = 8) in vec4 canopyCoordinates;
 
 layout(location = 0) out vec4 outColour;
 
@@ -60,8 +64,10 @@ void main()
     if (facing <= 0.2)
         shine *= max(facing + 0.5, 0.0);
 
-    vec3 light = max(ambientColour + sunColour * clamp(facing, 0.0, 1.0), 0.0);
-    vec3 colour = light * texel.rgb * shade + clamp(sunColour * shine * sunHighlightFactor, 0.0, 1.0);
+    float mask = hasCanopyShadow * texture(canopyMask, clamp(canopyCoordinates.zw, 0.0, 1.0)).r;
+    vec3 shadow = mix(vec3(1.0), texture(canopyPattern, canopyCoordinates.xy).rgb, mask);
+    vec3 light = max(ambientColour + sunColour * shadow * clamp(facing, 0.0, 1.0), 0.0);
+    vec3 colour = light * texel.rgb * shade + clamp(sunColour * shine * sunHighlightFactor, 0.0, 1.0) * shadow;
     if (hasFog > 0.0)
         colour = mix(colour, fogColour, getFogAmount(distance(cameraPosition, position)));
     outColour = vec4(colour, 1.0);

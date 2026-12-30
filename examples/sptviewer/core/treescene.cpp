@@ -4,6 +4,7 @@
 
 #include "treescene.hpp"
 
+#include "canopyground.hpp"
 #include "ddsreader.hpp"
 #include "loadedtree.hpp"
 #include "orbitcamera.hpp"
@@ -13,6 +14,7 @@
 #include "vectors.hpp"
 
 #include <spt/game.hpp>
+#include <spt/games/canopyshadow.hpp>
 #include <spt/games/distantbillboards.hpp>
 #include <spt/games/leafmesh.hpp>
 #include <spt/games/shading.hpp>
@@ -192,17 +194,28 @@ namespace SptViewer
         }
     }
 
-    TreeScene::TreeScene(LoadedTree tree, const TextureChoice& textures)
+    TreeScene::TreeScene(LoadedTree tree, const TextureChoice& textures, const CanopyRecordValues& canopy)
         : mTree(std::move(tree))
     {
-        addStrips(mTree.mTree.mBranches, makeBranchMaterial(textures), mBranchLods);
+        Material branches = makeBranchMaterial(textures);
+        branches.mCanopyMask
+            = share(makeCanopyMaskTexture(mTree.mGame, canopy.mBillboardSize.value_or(getGrownSize()), canopy.mRadius));
+        if (textures.mFolder.has_value())
+            if (std::optional<DdsTexture> pattern
+                = textures.mFolder->load(Spt::sCanopyPatternTexture, mTextureProblems))
+                branches.mCanopyPattern = share(std::move(pattern->mLevels));
+        if (branches.mCanopyPattern == nullptr)
+            branches.mCanopyPattern = share(makeStandInLeafShade());
+
+        addStrips(mTree.mTree.mBranches, branches, mBranchLods);
         if (!mTree.mTree.mFronds.mPositions.empty())
         {
-            const Material material{
-                .mShading = Shading::PerVertex, .mColour = share(makeStandInBark()), .mNormal = nullptr
-            };
+            Material material;
+            material.mShading = Shading::PerVertex;
+            material.mColour = share(makeStandInBark());
             addStrips(mTree.mTree.mFronds, material, mFrondLods);
         }
+        addGround(branches);
         if (mTree.mGame == Spt::Game::Oblivion)
             addBillboard(textures);
         addLeaves(makeLeafMaterial(textures), Spt::turnsLeafTextureOver(mTree.mFile));
@@ -289,7 +302,8 @@ namespace SptViewer
 
     Material TreeScene::makeLeafMaterial(const TextureChoice& textures)
     {
-        Material material{ .mShading = Shading::PerVertex, .mColour = nullptr, .mNormal = nullptr };
+        Material material;
+        material.mShading = Shading::PerVertex;
         if (textures.mFolder.has_value())
         {
             std::vector<std::string> icons;
@@ -313,9 +327,27 @@ namespace SptViewer
         return material;
     }
 
+    void TreeScene::addGround(const Material& branches)
+    {
+        Material material = branches;
+        material.mColour = share(makeStandInGround());
+        material.mNormal = nullptr;
+        mGroundPart = mModel.mParts.size();
+        mModel.mParts.push_back({ .mMaterial = std::move(material),
+            .mVertexCount = makeGroundVertices(std::nullopt).size(),
+            .mTriangles = { sGroundTriangles.begin(), sGroundTriangles.end() } });
+    }
+
+    Spt::Vector2 TreeScene::getGrownSize() const
+    {
+        const auto& [lowest, highest, radius] = mTree.mTree.mBounds;
+        return { .mX = std::max(highest.mX - lowest.mX, highest.mY - lowest.mY), .mY = highest.mZ };
+    }
+
     void TreeScene::addBillboard(const TextureChoice& textures)
     {
-        Material material{ .mShading = Shading::PerVertex, .mColour = nullptr, .mNormal = nullptr };
+        Material material;
+        material.mShading = Shading::PerVertex;
         const std::string model = "\\" + textures.mTreeName + ".spt";
         if (textures.mFolder.has_value())
             if (std::optional<DdsTexture> found
@@ -334,10 +366,8 @@ namespace SptViewer
 
     std::vector<Vertex> TreeScene::makeBillboardVertices(const FrameSettings& settings, const CameraAxes& axes) const
     {
-        const auto& [lowest, highest, radius] = mTree.mTree.mBounds;
-        const Spt::Vector2 grownSize{ .mX = std::max(highest.mX - lowest.mX, highest.mY - lowest.mY),
-            .mY = highest.mZ };
-        const std::optional<Spt::Billboard> billboard = Spt::makeBillboard(settings.mBillboardSize.value_or(grownSize));
+        const std::optional<Spt::Billboard> billboard
+            = Spt::makeBillboard(settings.mBillboardSize.value_or(getGrownSize()));
         if (!billboard.has_value())
             return {};
         const Spt::Vector2 viewDirection{ .mX = -axes.mBackward.mX, .mY = -axes.mBackward.mY };
@@ -390,6 +420,7 @@ namespace SptViewer
         CameraAxes mAxes;
         Spt::Vector3 mEye;
         Spt::TreeLights mLights;
+        std::optional<Spt::Vector2> mCanopyPatternOffset;
 
         float getFogAmount(const Spt::Vector3& position) const
         {
@@ -420,6 +451,8 @@ namespace SptViewer
                                           .mNormal = vertex.mNormal,
                                           .mVertexColour = scaled({ .mX = 1, .mY = 1, .mZ = 1 }, vertex.mShade) },
                         surroundings.mLights, Spt::sTreeSunDimmer);
+            else if (surroundings.mCanopyPatternOffset.has_value())
+                vertex.mCanopy = getCanopyCoordinatesAroundTree(vertex.mPosition, *surroundings.mCanopyPatternOffset);
             vertices.push_back(vertex);
         }
         return vertices;
@@ -462,12 +495,20 @@ namespace SptViewer
 
         const CameraAxes axes = camera.getAxes();
         const Spt::LodChoice choice = chooseLods(settings.mLod, camera.getPosition());
+        const bool isGrownTree = isGrownTreeDrawn(choice);
         std::vector<Vertex> billboard;
-        if (mBillboardPart.has_value() && !std::holds_alternative<FixedLod>(settings.mLod) && !isGrownTreeDrawn(choice))
+        if (mBillboardPart.has_value() && !std::holds_alternative<FixedLod>(settings.mLod) && !isGrownTree)
             billboard = makeBillboardVertices(settings, axes);
+        std::optional<Spt::Vector2> canopyPatternOffset;
+        if (settings.mGround == Ground::WithCanopyShadow && isGrownTree)
+            canopyPatternOffset = Spt::getCanopyPatternOffset(settings.mHourOfDay);
+        std::vector<Vertex> ground;
+        if (settings.mGround != Ground::None)
+            ground = makeGroundVertices(canopyPatternOffset);
         float reach = radius * roomForWind + shift;
-        for (const Vertex& vertex : billboard)
-            reach = std::max(reach, getLength(difference(vertex.mPosition, camera.getTarget())));
+        for (const std::vector<Vertex>* const vertices : { &billboard, &ground })
+            for (const Vertex& vertex : *vertices)
+                reach = std::max(reach, getLength(difference(vertex.mPosition, camera.getTarget())));
 
         const SceneLight& light = settings.mLight;
         const bool hasSun = light.mSunColour.mX > 0 || light.mSunColour.mY > 0 || light.mSunColour.mZ > 0;
@@ -481,7 +522,8 @@ namespace SptViewer
                 .mFog = light.mFog,
                 .mHasHighlights = mNormalMapHasAlpha && hasSun && highlightFade.has_value(),
                 .mGloss = Spt::sBranchGloss,
-                .mSunHighlightFactor = highlightFade.value_or(0) },
+                .mSunHighlightFactor = highlightFade.value_or(0),
+                .mHasCanopyShadow = canopyPatternOffset.has_value() },
             .mBackground = light.mBackground,
             .mParts = std::vector<DrawnPart>(mModel.mParts.size(), { .mIsVisible = false, .mVertices = {} }) };
 
@@ -493,7 +535,8 @@ namespace SptViewer
             .mLights = { .mAmbientColour = light.mAmbientColour,
                 .mUnitVectorToSun = light.mUnitVectorToSun,
                 .mSunColour = light.mSunColour,
-                .mNearby = {} } };
+                .mNearby = {} },
+            .mCanopyPatternOffset = canopyPatternOffset };
         const auto show = [&](std::size_t part, const Spt::DrawnLod& lod, std::vector<Vertex> vertices) {
             DrawnPart& drawn = frame.mParts[part];
             drawn.mIsVisible = true;
@@ -516,6 +559,11 @@ namespace SptViewer
         for (const Spt::DrawnLod& lod : choice.mLeaves)
             if (const LeafPart* const part = findPart(mLeafLods, lod))
                 show(part->mPart, lod, makeLeafVertices(*part, tree.mLeafLods[lod.mLod], surroundings));
+        if (!ground.empty())
+        {
+            frame.mParts[mGroundPart].mIsVisible = true;
+            frame.mParts[mGroundPart].mVertices = std::move(ground);
+        }
         if (mBillboardPart.has_value() && !billboard.empty())
             showBillboard(frame.mParts[*mBillboardPart], std::move(billboard), eye.mPosition, light.mFog);
         return frame;

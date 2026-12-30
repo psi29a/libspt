@@ -62,6 +62,7 @@ namespace SptViewer
         void stepSeed(int steps);
         void stepLod(int steps);
         void changeWind(float change);
+        void stepGround();
         void switchRenderer();
         void makeRenderer();
         void draw();
@@ -81,6 +82,7 @@ namespace SptViewer
         OrbitCamera mCamera;
         float mFittingDistance = 0;
         SteadyWind mWind;
+        double mSeconds = 0;
         bool mIsPaused = false;
     };
 }

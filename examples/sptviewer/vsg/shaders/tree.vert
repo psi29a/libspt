@@ -18,6 +18,7 @@ layout(location = 4) in vec2 textureCoordinates;
 layout(location = 5) in vec3 light;
 layout(location = 6) in float shade;
 layout(location = 7) in float fogAmount;
+layout(location = 8) in vec4 canopyCoordinates;
 
 layout(location = 0) out vec3 outPosition;
 layout(location = 1) out vec3 outNormal;
@@ -27,6 +28,7 @@ layout(location = 4) out vec2 outTextureCoordinates;
 layout(location = 5) out vec3 outLight;
 layout(location = 6) out float outShade;
 layout(location = 7) out float outFogAmount;
+layout(location = 8) out vec4 outCanopyCoordinates;
 
 void main()
 {
@@ -39,4 +41,5 @@ void main()
     outLight = light;
     outShade = shade;
     outFogAmount = fogAmount;
+    outCanopyCoordinates = canopyCoordinates;
 }

@@ -5,6 +5,7 @@
 #ifndef SPTVIEWER_CORE_TREESCENE_HPP
 #define SPTVIEWER_CORE_TREESCENE_HPP
 
+#include "canopyground.hpp"
 #include "loadedtree.hpp"
 #include "orbitcamera.hpp"
 #include "renderer.hpp"
@@ -33,7 +34,7 @@ namespace SptViewer
     class TreeScene : public Scene
     {
     public:
-        TreeScene(LoadedTree tree, const TextureChoice& textures);
+        TreeScene(LoadedTree tree, const TextureChoice& textures, const CanopyRecordValues& canopy = {});
 
         const LoadedTree& getTree() const { return mTree; }
         const Model& getModel() const override { return mModel; }
@@ -72,6 +73,8 @@ namespace SptViewer
         void addLeaves(const Material& material, bool turnsTextureOver);
         Material makeBranchMaterial(const TextureChoice& textures);
         Material makeLeafMaterial(const TextureChoice& textures);
+        void addGround(const Material& branches);
+        Spt::Vector2 getGrownSize() const;
         void addBillboard(const TextureChoice& textures);
         std::vector<Vertex> makeBillboardVertices(const FrameSettings& settings, const CameraAxes& axes) const;
         std::vector<Vertex> makeStripVertices(const VertexNumbers& numbers, const Spt::Geometry& geometry,
@@ -85,6 +88,7 @@ namespace SptViewer
         std::vector<std::optional<StripPart>> mFrondLods;
         std::vector<std::optional<LeafPart>> mLeafLods;
         std::optional<std::size_t> mBillboardPart;
+        std::size_t mGroundPart = 0;
         std::string mTextureProblems;
         bool mNormalMapHasAlpha = false;
     };

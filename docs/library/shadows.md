@@ -6,7 +6,8 @@ shade, the **pattern**, flat over the land, and show it only in patches around t
 says where. `spt/games/canopyshadow.hpp` makes the mask and says how to read both textures. The facts are from
 [tree-shadows.md](../spec/tree-shadows.md) and [fo3-tree-shadows.md](../spec/fo3-tree-shadows.md).
 
-An engine that casts real shadows from its trees needs none of this.
+An engine that casts real shadows from its trees needs none of this. The example viewer shows it with
+`--ground shade` ([viewer.md](viewer.md)).
 
 ## Where there is one
 

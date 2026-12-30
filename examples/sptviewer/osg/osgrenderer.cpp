@@ -66,6 +66,8 @@ namespace SptViewer
     {
         constexpr int sColourUnit = 0;
         constexpr int sNormalUnit = 1;
+        constexpr int sCanopyPatternUnit = 2;
+        constexpr int sCanopyMaskUnit = 3;
 
         enum Attribute : std::uint8_t
         {
@@ -75,6 +77,7 @@ namespace SptViewer
             Tangent,
             Binormal,
             Shade,
+            Canopy,
             Light = Normal,
             FogAmount = Tangent,
         };
@@ -149,6 +152,14 @@ namespace SptViewer
             {
                 return get(material.mNormal ? material.mNormal : mFlat);
             }
+            osg::Texture2D* getCanopyPattern(const Material& material)
+            {
+                return get(material.mCanopyPattern ? material.mCanopyPattern : mWhite);
+            }
+            osg::Texture2D* getCanopyMask(const Material& material)
+            {
+                return get(material.mCanopyMask ? material.mCanopyMask : mWhite);
+            }
 
         private:
             osg::Texture2D* get(const std::shared_ptr<const Texture>& texture)
@@ -181,6 +192,7 @@ namespace SptViewer
             program->addBindAttribLocation("tangent", Tangent);
             program->addBindAttribLocation("binormal", Binormal);
             program->addBindAttribLocation("shade", Shade);
+            program->addBindAttribLocation("canopyCoordinates", Canopy);
             return program;
         }
 
@@ -214,6 +226,7 @@ namespace SptViewer
                     mTangents = add<osg::Vec3Array>(geometry, Tangent, part.mVertexCount);
                     mBinormals = add<osg::Vec3Array>(geometry, Binormal, part.mVertexCount);
                     mShades = add<osg::FloatArray>(geometry, Shade, part.mVertexCount);
+                    mCanopies = add<osg::Vec4Array>(geometry, Canopy, part.mVertexCount);
                 }
                 else
                 {
@@ -237,6 +250,10 @@ namespace SptViewer
                     copyInto(*mTangents, vertices, [](const Vertex& vertex) { return toOsg(vertex.mTangent); });
                     copyInto(*mBinormals, vertices, [](const Vertex& vertex) { return toOsg(vertex.mBinormal); });
                     copyInto(*mShades, vertices, [](const Vertex& vertex) { return vertex.mShade; });
+                    copyInto(*mCanopies, vertices, [](const Vertex& vertex) {
+                        const auto& [pattern, mask] = vertex.mCanopy;
+                        return osg::Vec4f(pattern.mX, pattern.mY, mask.mX, mask.mY);
+                    });
                 }
                 else
                 {
@@ -261,6 +278,7 @@ namespace SptViewer
             osg::ref_ptr<osg::Vec3Array> mTangents;
             osg::ref_ptr<osg::Vec3Array> mBinormals;
             osg::ref_ptr<osg::FloatArray> mShades;
+            osg::ref_ptr<osg::Vec4Array> mCanopies;
             osg::ref_ptr<osg::Vec3Array> mLights;
             osg::ref_ptr<osg::FloatArray> mFogAmounts;
         };
@@ -288,7 +306,11 @@ namespace SptViewer
             state.setAttributeAndModes(program);
             state.setTextureAttribute(sColourUnit, textures.getColour(part.mMaterial));
             if (part.mMaterial.mShading == Shading::PerPixel)
+            {
                 state.setTextureAttribute(sNormalUnit, textures.getNormal(part.mMaterial));
+                state.setTextureAttribute(sCanopyPatternUnit, textures.getCanopyPattern(part.mMaterial));
+                state.setTextureAttribute(sCanopyMaskUnit, textures.getCanopyMask(part.mMaterial));
+            }
             else
                 state.setAttributeAndModes(
                     new osg::BlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA));
@@ -310,6 +332,8 @@ namespace SptViewer
                 state->setMode(static_cast<GLenum>(mode), osg::StateAttribute::OFF);
             setUniform(*state, "colourTexture", osg::Uniform::SAMPLER_2D, sColourUnit);
             setUniform(*state, "normalTexture", osg::Uniform::SAMPLER_2D, sNormalUnit);
+            setUniform(*state, "canopyPattern", osg::Uniform::SAMPLER_2D, sCanopyPatternUnit);
+            setUniform(*state, "canopyMask", osg::Uniform::SAMPLER_2D, sCanopyMaskUnit);
             return state;
         }
 
@@ -322,6 +346,7 @@ namespace SptViewer
             setUniform(state, "hasHighlights", osg::Uniform::BOOL, lighting.mHasHighlights);
             setUniform(state, "gloss", osg::Uniform::FLOAT, lighting.mGloss);
             setUniform(state, "sunHighlightFactor", osg::Uniform::FLOAT, lighting.mSunHighlightFactor);
+            setUniform(state, "hasCanopyShadow", osg::Uniform::BOOL, lighting.mHasCanopyShadow);
 
             const Spt::Fog fog = lighting.mFog.value_or(Spt::Fog{});
             setUniform(state, "hasFog", osg::Uniform::BOOL, lighting.mFog.has_value());

@@ -6,6 +6,7 @@
 #include "files.hpp"
 #include "loadedtree.hpp"
 #include "madeupblock.hpp"
+#include "madeupfile.hpp"
 #include "mipmaps.hpp"
 #include "orbitcamera.hpp"
 #include "renderer.hpp"
@@ -15,7 +16,10 @@
 #include "treescene.hpp"
 
 #include <spt/game.hpp>
+#include <spt/games/shading.hpp>
+#include <spt/games/treelighting.hpp>
 #include <spt/tree.hpp>
+#include <spt/treefile.hpp>
 
 #include <gtest/gtest.h>
 
@@ -24,9 +28,11 @@
 #include <cstdint>
 #include <cstdlib>
 #include <memory>
+#include <optional>
 #include <ostream>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace
 {
@@ -49,6 +55,7 @@ namespace
         bool mHasFog = false;
         bool mHasNormalMap = false;
         bool mIsBillboard = false;
+        SptViewer::Ground mGround = SptViewer::Ground::None;
     };
 
     std::ostream& operator<<(std::ostream& stream, const View& view)
@@ -203,6 +210,125 @@ namespace
         }
     }
 
+    std::shared_ptr<const SptViewer::Texture> makePixel(
+        std::uint8_t red, std::uint8_t green, std::uint8_t blue, std::uint8_t alpha = 255)
+    {
+        return std::make_shared<const SptViewer::Texture>(
+            SptViewer::Texture{ { .mWidth = 1, .mHeight = 1, .mPixels = { red, green, blue, alpha } } });
+    }
+
+    Spt::ColourWithAlpha readPixel(const SptViewer::Texture& texture)
+    {
+        const std::vector<std::uint8_t>& pixels = texture.front().mPixels;
+        const auto share = [&](std::size_t channel) { return static_cast<float>(pixels.at(channel)) / 255; };
+        return { .mColour = { .mX = share(0), .mY = share(1), .mZ = share(2) }, .mAlpha = share(3) };
+    }
+
+    TEST_P(EachRenderer, ShadesTheSunAsTheLibraryDoes)
+    {
+        const SptViewer::TreeScene scene(SptViewer::growForGame(SptTest::makeSampleTree(), {}), {});
+        SptViewer::Model model = scene.getModel();
+        const SptViewer::Material material{ .mColour = makePixel(120, 110, 100),
+            .mNormal = makePixel(140, 120, 250, 204),
+            .mCanopyPattern = makePixel(40, 90, 140),
+            .mCanopyMask = makePixel(180, 180, 180) };
+        for (SptViewer::Part& part : model.mParts)
+            if (part.mMaterial.mShading == SptViewer::Shading::PerPixel)
+                part.mMaterial = material;
+
+        const Spt::Vector3 target{ .mX = 1500, .mY = -1500, .mZ = 0 }; // on the ground, away from the tree
+        SptViewer::OrbitCamera camera;
+        camera.setAngles(30, 60);
+        camera.setTarget(target);
+        camera.setDistance(300);
+        const SptViewer::Surface surface{ .mWidth = sSide, .mHeight = sSide, .mIsWindow = false, .mTitle = "" };
+        try
+        {
+            const std::unique_ptr<SptViewer::Renderer> renderer = GetParam().mMake(surface);
+            for (const bool hasShadow : { false, true })
+            {
+                SptViewer::FrameSettings settings;
+                settings.mLod = SptViewer::FixedLod{};
+                settings.mGround = hasShadow ? SptViewer::Ground::WithCanopyShadow : SptViewer::Ground::Plain;
+                SptViewer::Frame frame = scene.makeFrame(camera, {}, settings);
+                frame.mLighting.mHasHighlights = true;
+                frame.mLighting.mSunHighlightFactor = 0.2f;
+                const SptViewer::Image drawn = drawWith(*renderer, model, frame);
+
+                Spt::BranchTexels texels{ .mTexture = readPixel(*material.mColour),
+                    .mNormalMap = readPixel(*material.mNormal) };
+                if (hasShadow)
+                {
+                    texels.mShadowMap = readPixel(*material.mCanopyPattern).mColour;
+                    texels.mShadowMask = readPixel(*material.mCanopyMask).mColour.mX;
+                }
+                const Spt::ColourWithAlpha expected = Spt::shadeBranch({ .mPosition = target,
+                                                                           .mTangent = { .mX = 1, .mY = 0, .mZ = 0 },
+                                                                           .mBinormal = { .mX = 0, .mY = 1, .mZ = 0 },
+                                                                           .mNormal = { .mX = 0, .mY = 0, .mZ = 1 } },
+                    texels,
+                    { .mAmbientColour = frame.mLighting.mAmbientColour,
+                        .mUnitVectorToSun = frame.mLighting.mUnitVectorToSun,
+                        .mSunColour = frame.mLighting.mSunColour,
+                        .mNearby = {} },
+                    frame.mCamera.mPosition, std::nullopt, { .mSunHighlightFactor = 0.2f });
+                constexpr std::size_t middle = 4 * (std::size_t{ sSide } * sSide / 2 + sSide / 2);
+                EXPECT_NEAR(drawn.mPixels.at(middle), 255 * expected.mColour.mX, 1.5f);
+                EXPECT_NEAR(drawn.mPixels.at(middle + 1), 255 * expected.mColour.mY, 1.5f);
+                EXPECT_NEAR(drawn.mPixels.at(middle + 2), 255 * expected.mColour.mZ, 1.5f);
+                EXPECT_LT(expected.mColour.mX, 1);
+            }
+        }
+        catch (const SptViewer::NoGraphics& reason)
+        {
+            GTEST_SKIP() << reason.what();
+        }
+    }
+
+    TEST_P(EachRenderer, DoesNotRepeatTheCanopyMask)
+    {
+        const SptViewer::TreeScene scene(SptViewer::growForGame(SptTest::makeSampleTree(), {}), {});
+        SptViewer::Model model = scene.getModel();
+        SptViewer::Image darkAtTheEdges{ .mWidth = 4, .mHeight = 1, .mPixels = {} };
+        for (const std::uint8_t texel :
+            { std::uint8_t{ 255 }, std::uint8_t{ 0 }, std::uint8_t{ 0 }, std::uint8_t{ 255 } })
+            darkAtTheEdges.mPixels.insert(darkAtTheEdges.mPixels.end(), 4, texel);
+        for (SptViewer::Part& part : model.mParts)
+        {
+            part.mMaterial.mCanopyPattern = makePixel(0, 0, 0);
+            part.mMaterial.mCanopyMask
+                = std::make_shared<const SptViewer::Texture>(SptViewer::Texture{ darkAtTheEdges });
+        }
+        SptViewer::OrbitCamera camera;
+        camera.setAngles(30, 60);
+        camera.setTarget({ .mX = 1500, .mY = -1500, .mZ = 0 }); // on the ground, away from the tree
+        camera.setDistance(300);
+        SptViewer::FrameSettings settings;
+        settings.mLod = SptViewer::FixedLod{};
+        settings.mGround = SptViewer::Ground::WithCanopyShadow;
+        SptViewer::Frame frame = scene.makeFrame(camera, {}, settings);
+        const SptViewer::Surface surface{ .mWidth = sSide, .mHeight = sSide, .mIsWindow = false, .mTitle = "" };
+        try
+        {
+            const std::unique_ptr<SptViewer::Renderer> renderer = GetParam().mMake(surface);
+            const auto drawAt = [&](float across) {
+                for (SptViewer::DrawnPart& part : frame.mParts)
+                    for (SptViewer::Vertex& vertex : part.mVertices)
+                        vertex.mCanopy.mMask = { .mX = across, .mY = 0.5f };
+                return drawWith(*renderer, model, frame);
+            };
+            const SptViewer::Image edge = drawAt(1);
+            constexpr std::size_t middle = std::size_t{ sSide } * sSide / 2 + sSide / 2;
+            EXPECT_GT(differenceAt(edge, drawAt(0.5f), middle), 50);
+            EXPECT_EQ(differenceAt(edge, drawAt(1.5f), middle), 0);
+            EXPECT_EQ(differenceAt(edge, drawAt(-0.5f), middle), 0);
+        }
+        catch (const SptViewer::NoGraphics& reason)
+        {
+            GTEST_SKIP() << reason.what();
+        }
+    }
+
     void expectBothDrawTheSame(const SptViewer::Model& model, const SptViewer::Frame& frame)
     {
         const SptViewer::Surface surface{ .mWidth = sSide, .mHeight = sSide, .mIsWindow = false, .mTitle = "" };
@@ -266,14 +392,31 @@ namespace
                 .mLod = SptViewer::LodLevel{ .mLevel = 0 },
                 .mHasFog = true,
                 .mIsBillboard = true },
-            View{ .mName = "NormalMap", .mZoom = 0.3f, .mHasNormalMap = true }),
+            View{ .mName = "NormalMap", .mZoom = 0.3f, .mHasNormalMap = true },
+            View{ .mName = "PlainGround", .mPitch = 15, .mZoom = 3, .mGround = SptViewer::Ground::Plain },
+            View{ .mName = "CanopyShadow", .mPitch = 15, .mZoom = 3, .mGround = SptViewer::Ground::WithCanopyShadow },
+            View{ .mName = "CanopyShadowInWindAndFog",
+                .mGame = Spt::Game::Fallout3,
+                .mPitch = 15,
+                .mZoom = 2,
+                .mWindSpeed = 0.6f,
+                .mHasFog = true,
+                .mGround = SptViewer::Ground::WithCanopyShadow },
+            View{ .mName = "CanopyShadowOnANormalMap",
+                .mZoom = 0.3f,
+                .mHasNormalMap = true,
+                .mGround = SptViewer::Ground::WithCanopyShadow }),
         [](const testing::TestParamInfo<View>& view) { return view.param.mName; });
 
     TEST_P(RendererComparison, BothDrawTheSame)
     {
         const View& view = GetParam();
-        const SptViewer::TreeScene scene(
-            SptViewer::growForGame(SptTest::makeSampleTree(), { .mGame = view.mGame }), {});
+        // The sample tree grows down, below the ground
+        const SptViewer::TreeSettings rules{ .mGame = view.mGame };
+        const SptViewer::TreeScene scene(view.mGround == SptViewer::Ground::None
+                ? SptViewer::growForGame(SptTest::makeSampleTree(), rules)
+                : SptViewer::growForGame(SptTest::madeUpFileWith(""), rules),
+            {}, { .mBillboardSize = Spt::Vector2{ .mX = 900, .mY = 1200 } });
         SptViewer::OrbitCamera camera;
         camera.setAngles(view.mYaw, view.mPitch);
         const Spt::Bounds& bounds = scene.getTree().mTree.mBounds;
@@ -283,6 +426,7 @@ namespace
         wind.advance(1.5, view.mWindSpeed, view.mGame);
         SptViewer::FrameSettings settings;
         settings.mLod = view.mLod;
+        settings.mGround = view.mGround;
         if (view.mIsBillboard)
         {
             settings.mBillboardSize = { .mX = 1000, .mY = 1000 };

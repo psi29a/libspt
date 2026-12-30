@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "canopyground.hpp"
 #include "ddswriter.hpp"
 #include "files.hpp"
 #include "loadedtree.hpp"
@@ -19,6 +20,7 @@
 #include "vectors.hpp"
 
 #include <spt/game.hpp>
+#include <spt/games/canopyshadow.hpp>
 #include <spt/games/winddriver.hpp>
 #include <spt/lodchoice.hpp>
 #include <spt/tree.hpp>
@@ -306,6 +308,75 @@ namespace
         EXPECT_EQ(opacityAt(10100), 0);
     }
 
+    SptViewer::FrameSettings onGround(SptViewer::Ground ground, const SptViewer::LodSetting& lod = {})
+    {
+        SptViewer::FrameSettings settings = atLod(lod);
+        settings.mGround = ground;
+        return settings;
+    }
+
+    TEST(TreeScene, DrawsGroundOnlyWhenAsked)
+    {
+        for (const Spt::Game game : { Spt::Game::Oblivion, Spt::Game::Fallout3 })
+        {
+            const TreeScene scene = makeSampleScene(game);
+            const SptViewer::OrbitCamera camera = fitTo(scene);
+            const Frame none = scene.makeFrame(camera, {}, {});
+            EXPECT_EQ(visiblePartsOf(none, scene, SptViewer::Shading::PerPixel).size(), 1u);
+            const Frame plain = scene.makeFrame(camera, {}, onGround(SptViewer::Ground::Plain));
+            expectFits(plain, scene);
+            const std::vector<std::size_t> visible = visiblePartsOf(plain, scene, SptViewer::Shading::PerPixel);
+            ASSERT_EQ(visible.size(), 2u);
+            EXPECT_FALSE(plain.mLighting.mHasCanopyShadow);
+            for (const Vertex& corner : plain.mParts[visible[1]].mVertices)
+                EXPECT_GT(plain.mCamera.mFar,
+                    SptViewer::dot(
+                        SptViewer::difference(camera.getPosition(), corner.mPosition), camera.getAxes().mBackward));
+        }
+    }
+
+    TEST(TreeScene, ShadesGroundAndBranchesByTheirPlaceAfterTheWind)
+    {
+        const TreeScene scene = makeSampleScene();
+        SptViewer::SteadyWind wind;
+        wind.advance(1, 0.8f, Spt::Game::Oblivion);
+        SptViewer::FrameSettings settings = onGround(SptViewer::Ground::WithCanopyShadow);
+        settings.mHourOfDay = 9.3f;
+        const Frame frame = scene.makeFrame(fitTo(scene), wind.get(), settings);
+        expectFits(frame, scene);
+        EXPECT_TRUE(frame.mLighting.mHasCanopyShadow);
+        const std::vector<std::size_t> visible = visiblePartsOf(frame, scene, SptViewer::Shading::PerPixel);
+        ASSERT_EQ(visible.size(), 2u);
+        const Spt::Vector2 offset = Spt::getCanopyPatternOffset(9.3f);
+        for (const std::size_t part : visible)
+        {
+            const SptViewer::Material& material = scene.getModel().mParts[part].mMaterial;
+            ASSERT_NE(material.mCanopyPattern, nullptr);
+            ASSERT_NE(material.mCanopyMask, nullptr);
+            for (const Vertex& vertex : frame.mParts[part].mVertices)
+            {
+                const Spt::CanopyCoordinates expected
+                    = SptViewer::getCanopyCoordinatesAroundTree(vertex.mPosition, offset);
+                ASSERT_EQ(vertex.mCanopy.mPattern.mX, expected.mPattern.mX);
+                ASSERT_EQ(vertex.mCanopy.mPattern.mY, expected.mPattern.mY);
+                ASSERT_EQ(vertex.mCanopy.mMask.mX, expected.mMask.mX);
+                ASSERT_EQ(vertex.mCanopy.mMask.mY, expected.mMask.mY);
+            }
+        }
+    }
+
+    TEST(TreeScene, HasNoCanopyShadowWithoutTheGrownTree)
+    {
+        for (const Spt::Game game : { Spt::Game::Oblivion, Spt::Game::Fallout3 })
+        {
+            const TreeScene scene = makeSampleScene(game);
+            const Frame frame = scene.makeFrame(
+                fitTo(scene), {}, onGround(SptViewer::Ground::WithCanopyShadow, SptViewer::LodLevel{ .mLevel = 0 }));
+            EXPECT_FALSE(frame.mLighting.mHasCanopyShadow);
+            EXPECT_EQ(visiblePartsOf(frame, scene, SptViewer::Shading::PerPixel).size(), 1u);
+        }
+    }
+
     TEST(TreeScene, DrawsFronds)
     {
         Spt::TreeFile file = SptTest::makeSampleTree();
@@ -354,6 +425,7 @@ namespace
         save("Branches", "bark_n.dds", "DXT5");
         save("Leaves", "oak.dds", "DXT5");
         save("Billboards", "oak.dds", "DXT1");
+        save("", "canopyshadow.dds", "DXT1");
         Spt::TreeFile file = SptTest::makeSampleTree();
         file.mProperties.mBranchTexture = R"(C:\Trees\bark.tga)";
         const SptViewer::TextureChoice textures{
@@ -363,6 +435,7 @@ namespace
         const std::vector<SptViewer::Part>& parts = scene.getModel().mParts;
         EXPECT_EQ(parts.front().mMaterial.mColour->front().mWidth, 4u);
         ASSERT_NE(parts.front().mMaterial.mNormal, nullptr);
+        EXPECT_EQ(parts.front().mMaterial.mCanopyPattern->front().mWidth, 4u);
         EXPECT_EQ(parts.back().mMaterial.mColour->front().mWidth, 4u);
         const Frame far = scene.makeFrame(fitTo(scene), {}, farAway());
         const std::vector<std::size_t> billboard = visiblePartsOf(far, scene, SptViewer::Shading::PerVertex);
