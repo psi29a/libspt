@@ -187,7 +187,8 @@ Where the games show nothing, or it isn't known, the viewer makes a choice:
 - **A branch's tangent or binormal that isn't a number**, where its radius is 0, becomes
   (1, 0, 0) or (0, 1, 0). The games don't check these two, and no shipped tree has one. The normal
   becomes (0, 0, 1), as in the games.
-- **Fallout 3's LOD distances** use a multiplier of 0.5, from the INI file it ships, and Oblivion's 1.2.
+- **LOD distances and leaf wind** are those each game has in play, with its own data files and the INI it ships
+  ([games.md](games.md)).
 - **Highlights fade** from 500 to 800 units, Oblivion's own distances and those of Fallout 3's
   medium preset. The viewer measures to a sphere around the tree's box. Oblivion draws a fading highlight in a pass of its
   own, the viewer always in one pass, so the two can differ slightly there.

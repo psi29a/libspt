@@ -13,24 +13,44 @@
 
 #include <cmath>
 #include <cstddef>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace
 {
     using Spt::Game;
+    using Spt::WindDriverSettings;
     using SptTest::number;
     using SptTest::OracleCase;
 
-    void compareWithGame(std::string_view name, Game game)
+    WindDriverSettings settingsOf(const OracleCase& oracle)
+    {
+        return { .mRockTimeScale = number(oracle, "rock_time_scale"),
+            .mRustleTimeScale = number(oracle, "rustle_time_scale"),
+            .mRockAmountSwayInfluence = number(oracle, "rock_amount"),
+            .mRustleAmountSwayInfluence = number(oracle, "rustle_amount"),
+            .mRockSpeedSwayInfluence = number(oracle, "rock_speed"),
+            .mRustleSpeedSwayInfluence = number(oracle, "rustle_speed") };
+    }
+
+    std::vector<OracleCase> readFrames(std::string_view name, Game game)
+    {
+        std::vector<OracleCase> frames = SptTest::readOracle(name);
+        // Oblivion's wind runs on the main thread, at 24 bits
+        if (game == Game::Oblivion)
+            std::erase_if(frames, [](const OracleCase& oracle) { return oracle.at("x87_bits") != "24"; });
+        return frames;
+    }
+
+    void compareFrames(
+        const std::vector<OracleCase>& frames, Game game, const std::optional<WindDriverSettings>& settings)
     {
         Spt::DrivenWind wind;
         std::string run;
-        for (const OracleCase& oracle : SptTest::readOracle(name))
+        for (const OracleCase& oracle : frames)
         {
-            // Oblivion's wind runs on the main thread, at 24 bits
-            if (game == Game::Oblivion && oracle.at("x87_bits") != "24")
-                continue;
             SCOPED_TRACE(oracle.at("run") + " frame " + oracle.at("frame"));
             if (run != oracle.at("run"))
             {
@@ -38,13 +58,7 @@ namespace
                 wind = {};
             }
             Spt::advanceWind(wind, number(oracle, "speed"), number(oracle, "seconds"),
-                { .mRockTimeScale = number(oracle, "rock_time_scale"),
-                    .mRustleTimeScale = number(oracle, "rustle_time_scale"),
-                    .mRockAmountSwayInfluence = number(oracle, "rock_amount"),
-                    .mRustleAmountSwayInfluence = number(oracle, "rustle_amount"),
-                    .mRockSpeedSwayInfluence = number(oracle, "rock_speed"),
-                    .mRustleSpeedSwayInfluence = number(oracle, "rustle_speed") },
-                game);
+                settings.has_value() ? *settings : settingsOf(oracle), game);
             for (std::size_t i = 0; i < Spt::sDrivenWindMatrixCount; ++i)
             {
                 const std::string matrix = std::to_string(i);
@@ -60,6 +74,18 @@ namespace
         EXPECT_FALSE(run.empty());
     }
 
+    void compareWithGame(std::string_view name, Game game)
+    {
+        compareFrames(readFrames(name, game), game, std::nullopt);
+    }
+
+    void compareEmptySettings(std::string_view oracleName, std::string_view run, Game game)
+    {
+        std::vector<OracleCase> frames = readFrames(oracleName, game);
+        std::erase_if(frames, [&](const OracleCase& oracle) { return oracle.at("run") != run; });
+        compareFrames(frames, game, WindDriverSettings{});
+    }
+
     TEST(WindDriver, EveryFrameIsOblivions)
     {
         compareWithGame("spt-wind-driver", Game::Oblivion);
@@ -68,6 +94,12 @@ namespace
     TEST(WindDriver, EveryFrameIsFallout3s)
     {
         compareWithGame("spt-fo3-wind-driver", Game::Fallout3);
+    }
+
+    TEST(WindDriver, EmptySettingsAreThoseOfTheGameInPlay)
+    {
+        compareEmptySettings("spt-wind-driver", "settings of Oblivion.esm", Game::Oblivion);
+        compareEmptySettings("spt-fo3-wind-driver", "constant", Game::Fallout3);
     }
 
     void expectMoved(const Spt::Vector3& from, const Spt::SwayAngles& angles, const Spt::Vector3& expected)

@@ -347,12 +347,33 @@ namespace
         Spt::applyGameSetup({ .mLodMultiplier = 0.5f, .mBranchDimming = 0.25f, .mLeafDimming = 0.75f }, file, settings);
         EXPECT_EQ(file.mProperties.mSize, 500.f);
         EXPECT_EQ(file.mProperties.mSizeVariance, 50.f);
-        EXPECT_EQ(file.mProperties.mNearLodDistance, 1024.f);
-        EXPECT_EQ(file.mProperties.mFarLodDistance, 8192.f);
+        EXPECT_EQ(file.mProperties.mNearLodDistance, 256.f);
+        EXPECT_EQ(file.mProperties.mFarLodDistance, 4096.f);
         EXPECT_EQ(file.mLeafLighting.mMethod, 0);
         EXPECT_EQ(file.mLeaves.mShadingAmount, 0.75f);
         EXPECT_EQ(settings.mBranchDimming, 0.25f);
         EXPECT_EQ(settings.mLeafGroupCount, 2);
+    }
+
+    TEST(GameSetup, LodDistancesAreThoseOfTheGameInPlay)
+    {
+        const auto setUp = [](Spt::Game game, const Spt::GameSetup& setup) {
+            TreeFile file = makeSampleTree();
+            GrowthSettings settings;
+            settings.mGame = game;
+            Spt::applyGameSetup(setup, file, settings);
+            return file.mProperties;
+        };
+        const Spt::TreeProperties oblivion = setUp(Spt::Game::Oblivion, {});
+        EXPECT_FLOAT_EQ(oblivion.mNearLodDistance, 614.4f);
+        EXPECT_FLOAT_EQ(oblivion.mFarLodDistance, 9830.4f);
+        const Spt::TreeProperties fallout3 = setUp(Spt::Game::Fallout3, {});
+        EXPECT_EQ(fallout3.mNearLodDistance, 1024.f);
+        EXPECT_EQ(fallout3.mFarLodDistance, 8192.f);
+        const Spt::TreeProperties chosen
+            = setUp(Spt::Game::Fallout3, { .mLodMultiplier = 2, .mNearDistanceBase = 100, .mFarDistanceBase = 300 });
+        EXPECT_EQ(chosen.mNearLodDistance, 200.f);
+        EXPECT_EQ(chosen.mFarLodDistance, 600.f);
     }
 
     TEST(GameSetup, IgnoresDimmingOutsideItsRange)

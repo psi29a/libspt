@@ -6,7 +6,6 @@
 
 #include "vectors.hpp"
 
-#include <spt/game.hpp>
 #include <spt/games/gamesetup.hpp>
 #include <spt/growtree.hpp>
 #include <spt/readtree.hpp>
@@ -24,9 +23,6 @@ namespace SptViewer
 {
     namespace
     {
-        // The value of fLODMultTrees in the INI file that Fallout 3 ships
-        constexpr float sFallout3LodMultiplier = 0.5f;
-
         bool hasFinitePlaces(const Spt::Tree& tree)
         {
             return isFinite(tree.mBounds.mMinimum) && isFinite(tree.mBounds.mMaximum)
@@ -47,8 +43,6 @@ namespace SptViewer
     {
         LoadedTree loaded{ .mFile = std::move(file), .mTree = {}, .mGame = settings.mGame };
         Spt::GameSetup setup;
-        if (settings.mGame == Spt::Game::Fallout3)
-            setup.mLodMultiplier = sFallout3LodMultiplier;
         setup.mBranchDimming = settings.mBranchDimming;
         setup.mLeafDimming = settings.mLeafDimming;
         Spt::GrowthSettings growth;
