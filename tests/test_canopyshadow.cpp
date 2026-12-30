@@ -6,6 +6,7 @@
 
 #include <spt/game.hpp>
 #include <spt/games/canopyshadow.hpp>
+#include <spt/games/treelighting.hpp>
 #include <spt/treefile.hpp>
 
 #include <gtest/gtest.h>
@@ -24,6 +25,7 @@
 
 namespace
 {
+    using Spt::LightRange;
     using Spt::Vector2;
     using Spt::Vector3;
     using SptTest::number;
@@ -298,11 +300,23 @@ namespace
         }
     }
 
+    Vector3 colour(const OracleCase& oracle, const std::string& name)
+    {
+        return {
+            .mX = number(oracle, name + "_r"), .mY = number(oracle, name + "_g"), .mZ = number(oracle, name + "_b")
+        };
+    }
+
+    void expectGrass(const OracleCase& oracle, const Vector3& light)
+    {
+        const Vector3 texture = colour(oracle, "texture");
+        EXPECT_NEAR(texture.mX * light.mX, number(oracle, "red"), 1e-6f);
+        EXPECT_NEAR(texture.mY * light.mY, number(oracle, "green"), 1e-6f);
+        EXPECT_NEAR(texture.mZ * light.mZ, number(oracle, "blue"), 1e-6f);
+    }
+
     TEST(CanopyShadow, OnFallout3sGrass)
     {
-        const auto colour = [](const OracleCase& oracle, const std::string& name) {
-            return std::array{ number(oracle, name + "_r"), number(oracle, name + "_g"), number(oracle, name + "_b") };
-        };
         for (const OracleCase& oracle : readOracle("spt-fo3-canopy-grass"))
         {
             SCOPED_TRACE(oracle.at("x"));
@@ -311,17 +325,55 @@ namespace
                                   { .mSouthWestCorner = vector2(oracle, "origin"), .mSize = number(oracle, "size") },
                                   number(oracle, "canopy_scale")),
                 oracle, "canopy", 2e-5f);
-
-            const std::array<float, 3> pattern = colour(oracle, "canopy");
-            const float strength = std::clamp(number(oracle, "strength"), 0.f, 1.f);
-            const Vector3 shadow = Spt::getCanopyShadow(
-                { .mX = pattern[0], .mY = pattern[1], .mZ = pattern[2] }, strength * number(oracle, "mask"));
-            const std::array<float, 3> sun = colour(oracle, "sun");
-            const std::array<float, 3> ambient = colour(oracle, "ambient");
-            const std::array<float, 3> texture = colour(oracle, "texture");
-            EXPECT_NEAR(texture[0] * (ambient[0] + sun[0] * shadow.mX), number(oracle, "red"), 1e-6f);
-            EXPECT_NEAR(texture[1] * (ambient[1] + sun[1] * shadow.mY), number(oracle, "green"), 1e-6f);
-            EXPECT_NEAR(texture[2] * (ambient[2] + sun[2] * shadow.mZ), number(oracle, "blue"), 1e-6f);
+            const Spt::GrassLights lights{ .mAmbientColour = colour(oracle, "ambient"),
+                .mSunColour = colour(oracle, "sun") };
+            expectGrass(oracle,
+                Spt::lightGrass(lights, colour(oracle, "canopy"), number(oracle, "mask"), LightRange::High,
+                    number(oracle, "strength")));
         }
+    }
+
+    TEST(CanopyShadow, OnOblivionsGrass)
+    {
+        constexpr int firstShaderWithPointLight = 2032;
+        // The oracle's texels are what the point light loses. Where the 0.4 comes from isn't in the specification
+        const auto getPointLight = [](const OracleCase& oracle) {
+            const float left = 1 - number(oracle, "attenuation_1") - number(oracle, "attenuation_2");
+            const float share = 0.4f * std::max(left, 0.f);
+            const Vector3 point = colour(oracle, "point");
+            return Vector3{ .mX = point.mX * share, .mY = point.mY * share, .mZ = point.mZ * share };
+        };
+        const std::vector<OracleCase> oracles = readOracle("spt-canopy-grass");
+        EXPECT_FALSE(oracles.empty());
+        for (const OracleCase& oracle : oracles)
+        {
+            SCOPED_TRACE(
+                oracle.at("first_package") + ", " + oracle.at("vertex_shader") + " at " + oracle.at("blown_x"));
+            const Vector2 blade{ .mX = number(oracle, "blown_x"), .mY = number(oracle, "blown_y") };
+            const Spt::CanopyMapArea area{ .mSouthWestCorner
+                = { .mX = number(oracle, "west_edge"), .mY = number(oracle, "south_edge") },
+                .mSize = number(oracle, "area_size") };
+            expectCoordinates(
+                Spt::getCanopyCoordinates(blade, 1, vector2(oracle, "offset"), area, number(oracle, "pattern_size")),
+                oracle, "pattern", 1e-4f);
+
+            Spt::GrassLights lights{ .mAmbientColour = colour(oracle, "ambient"), .mSunColour = colour(oracle, "sun") };
+            if (std::stoi(oracle.at("vertex_shader")) >= firstShaderWithPointLight)
+                lights.mNearbyColour = getPointLight(oracle);
+            const LightRange range = oracle.at("first_package") == "2" ? LightRange::LimitedTo1 : LightRange::High;
+            expectGrass(oracle,
+                Spt::lightGrass(
+                    lights, colour(oracle, "pattern"), number(oracle, "mask"), range, number(oracle, "strength")));
+        }
+    }
+
+    TEST(CanopyShadow, OnGrassIsNeverStrongerThanTheMask)
+    {
+        const Spt::GrassLights lights{ .mAmbientColour = {}, .mSunColour = { .mX = 1, .mY = 1, .mZ = 1 } };
+        const auto lightAt
+            = [&](float strength) { return Spt::lightGrass(lights, {}, 0.5f, LightRange::High, strength).mX; };
+        EXPECT_EQ(lightAt(1), 0.5f);
+        EXPECT_EQ(lightAt(3), 0.5f);
+        EXPECT_EQ(lightAt(-1), 1.f);
     }
 }

@@ -6,12 +6,14 @@
 #define LIBSPT_GAMES_CANOPYSHADOW_HPP
 
 #include <spt/game.hpp>
+#include <spt/games/treelighting.hpp>
 #include <spt/treefile.hpp>
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string_view>
 
 namespace Spt
@@ -67,6 +69,17 @@ namespace Spt
 
     // What is left of the sun's light
     Vector3 getCanopyShadow(const Vector3& pattern, float mask);
+
+    struct GrassLights
+    {
+        Vector3 mAmbientColour;
+        Vector3 mSunColour;
+        std::optional<Vector3> mNearbyColour = std::nullopt; // what is left of it at the blade
+    };
+
+    // The strength is fCanopyShadowGrassMult
+    Vector3 lightGrass(
+        const GrassLights& lights, const Vector3& pattern, float mask, LightRange range, float strength = 1);
 }
 
 #endif
