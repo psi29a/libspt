@@ -267,6 +267,9 @@ is static `0x0007e2fb`. The archive check is `0x00c50340` with flags 6 and type 
 the load at `0x00b2c110`; in it (`0x00c506b0`) the flags drop to 0, and loose files count,
 only when the byte `0x01200665` is set. It is 1 in the executable, and the INI sets it to 0.
 
+Leaning trees were walked into the same way, with the reference's *x* angle at ±30° or its *y* angle at
+±60°. Only watched: how the body gets the reference's rotation wasn't read in the code.
+
 ## Branch lighting
 
 SpeedTreeBranchShader (vtable `0x00a9459c`) derives from ShadowLightShader
