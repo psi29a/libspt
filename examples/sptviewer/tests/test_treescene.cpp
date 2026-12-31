@@ -146,7 +146,7 @@ namespace
         const Spt::Quad& corners = lod.mCornersByMapEntry.at(static_cast<std::size_t>(lod.mLeaves[0].mMapEntry));
         const auto [right, up, backward] = camera.getAxes();
         constexpr std::size_t cornerOfFirstVertex = 2;
-        const Spt::Vector3 offset = SptViewer::difference(vertices[0].mPosition, lod.mLeaves[0].mCentre);
+        const Spt::Vector3 offset = vertices[0].mPosition - lod.mLeaves[0].mCentre;
         EXPECT_NEAR(SptViewer::dot(offset, right), corners.at(cornerOfFirstVertex).mX, 1e-3f);
         EXPECT_NEAR(SptViewer::dot(offset, up), corners.at(cornerOfFirstVertex).mY, 1e-3f);
         EXPECT_NEAR(SptViewer::dot(offset, backward), 0, 1e-3f);
@@ -160,8 +160,8 @@ namespace
         const auto offsetWith = [&](const Spt::DrivenWind& wind) {
             const Frame frame = scene.makeFrame(camera, wind, {});
             const std::size_t part = visiblePartsOf(frame, scene, SptViewer::Shading::PerVertex).at(0);
-            return SptViewer::difference(
-                frame.mParts[part].mVertices[0].mPosition, scene.getTree().mTree.mLeafLods.front().mLeaves[0].mCentre);
+            return frame.mParts[part].mVertices[0].mPosition
+                - scene.getTree().mTree.mLeafLods.front().mLeaves[0].mCentre;
         };
         Spt::DrivenWind rustle;
         rustle.mRustleAmount = 0.5f;
@@ -270,7 +270,7 @@ namespace
             const SptViewer::SceneLight& light = settings.mLight;
             EXPECT_NEAR(billboard.mVertices.front().mLight.mX,
                 light.mAmbientColour.mX + 0.85f * 0.8f * sunlightDimmer * light.mSunColour.mX, 1e-3f);
-            settings.mLight.mUnitVectorToSun = SptViewer::scaled(settings.mLight.mUnitVectorToSun, -1);
+            settings.mLight.mUnitVectorToSun = settings.mLight.mUnitVectorToSun * -1;
             const Frame atNight = scene.makeFrame(camera, {}, settings);
             EXPECT_EQ(onlyVisiblePartOf(atNight).mVertices.front().mLight.mX, light.mAmbientColour.mX);
         }
@@ -393,9 +393,7 @@ namespace
     {
         std::ptrdiff_t hidden = 0;
         for (std::size_t i = 0; i < leaves.size(); i += 4)
-            hidden += SptViewer::getLength(SptViewer::difference(leaves[i].mPosition, leaves.at(i + 2).mPosition)) == 0
-                ? 1
-                : 0;
+            hidden += SptViewer::getLength(leaves[i].mPosition - leaves.at(i + 2).mPosition) == 0 ? 1 : 0;
         return hidden;
     }
 
@@ -431,9 +429,9 @@ namespace
                 const Vertex& vertex = frame.mParts[branches].mVertices[i];
                 const Vertex& before = same.mParts[branches].mVertices[i];
                 const Spt::Vector3 place = Spt::turnFromTreeToWorld(leaning.mRotation, before.mPosition);
-                EXPECT_LT(SptViewer::getLength(SptViewer::difference(vertex.mPosition, place)), 1e-2f);
+                EXPECT_LT(SptViewer::getLength(vertex.mPosition - place), 1e-2f);
                 const Spt::Vector3 normal = Spt::turnFromTreeToWorld(leaning.mRotation, before.mNormal);
-                EXPECT_LT(SptViewer::getLength(SptViewer::difference(vertex.mNormal, normal)), 1e-5f);
+                EXPECT_LT(SptViewer::getLength(vertex.mNormal - normal), 1e-5f);
             }
         }
     }
@@ -452,14 +450,13 @@ namespace
         const std::vector<Vertex> upright = cardAt({});
         const std::vector<Vertex> turnedOnly = cardAt({ .mX = 0, .mY = 0, .mZ = 2 });
         for (std::size_t i = 0; i < upright.size(); ++i)
-            EXPECT_LT(
-                SptViewer::getLength(SptViewer::difference(upright[i].mPosition, turnedOnly.at(i).mPosition)), 0.01f);
+            EXPECT_LT(SptViewer::getLength(upright[i].mPosition - turnedOnly.at(i).mPosition), 0.01f);
 
         const std::vector<Vertex> leaning = cardAt({ .mX = 0.4f, .mY = 0, .mZ = 0 });
         const Spt::Vector3 upward = Spt::turnFromTreeToWorld(settings.mRotation, { .mX = 0, .mY = 0, .mZ = 1200 });
-        const Spt::Vector3 edge = SptViewer::difference(leaning.at(1).mPosition, leaning.at(0).mPosition);
-        EXPECT_LT(SptViewer::getLength(SptViewer::difference(edge, upward)), 0.01f);
-        const Spt::Vector3 across = SptViewer::difference(leaning.at(3).mPosition, leaning.at(0).mPosition);
+        const Spt::Vector3 edge = leaning.at(1).mPosition - leaning.at(0).mPosition;
+        EXPECT_LT(SptViewer::getLength(edge - upward), 0.01f);
+        const Spt::Vector3 across = leaning.at(3).mPosition - leaning.at(0).mPosition;
         EXPECT_NEAR(SptViewer::dot(across, camera.getPosition()) / (1200.f * 3000.f), 0, 1e-5f);
     }
 
@@ -497,8 +494,7 @@ namespace
             EXPECT_FALSE(plain.mLighting.mHasCanopyShadow);
             for (const Vertex& corner : plain.mParts[visible[1]].mVertices)
                 EXPECT_GT(plain.mCamera.mFar,
-                    SptViewer::dot(
-                        SptViewer::difference(camera.getPosition(), corner.mPosition), camera.getAxes().mBackward));
+                    SptViewer::dot(camera.getPosition() - corner.mPosition, camera.getAxes().mBackward));
         }
     }
 
@@ -653,7 +649,7 @@ namespace
         EXPECT_FALSE(scene.makeFrame(fitTo(scene), {}, night).mLighting.mHasHighlights);
 
         const Spt::Bounds& bounds = scene.getTree().mTree.mBounds;
-        const float radius = SptViewer::getLength(SptViewer::difference(bounds.mMaximum, bounds.mMinimum)) / 2;
+        const float radius = SptViewer::getLength(bounds.mMaximum - bounds.mMinimum) / 2;
         const auto lightingAt = [&](float distance) {
             SptViewer::OrbitCamera camera = fitTo(scene);
             camera.setDistance(radius + distance);

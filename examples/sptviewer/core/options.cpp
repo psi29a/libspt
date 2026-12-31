@@ -141,7 +141,7 @@ namespace SptViewer
 
         Spt::ReferenceRotation parseRotation(const Value& value)
         {
-            return Spt::makeReferenceRotation(scaled(value.getVector(), std::numbers::pi_v<float> / 180));
+            return Spt::makeReferenceRotation(value.getVector() * (std::numbers::pi_v<float> / 180));
         }
 
         Spt::Vector3 parseDirection(const Value& value)

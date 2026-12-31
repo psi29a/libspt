@@ -5,6 +5,8 @@
 #ifndef LIBSPT_TREEFILE_HPP
 #define LIBSPT_TREEFILE_HPP
 
+#include <spt/vector.hpp> // IWYU pragma: export
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -15,19 +17,6 @@
 
 namespace Spt
 {
-    struct Vector2
-    {
-        float mX = 0;
-        float mY = 0;
-    };
-
-    struct Vector3
-    {
-        float mX = 0;
-        float mY = 0;
-        float mZ = 0;
-    };
-
     struct CurvePoint
     {
         Vector2 mPosition;

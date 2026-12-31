@@ -44,8 +44,8 @@ namespace SptViewer
         const bool isEmpty = boxMinimum.mX > boxMaximum.mX;
         if (isEmpty)
             return;
-        mTarget = scaled(sum(boxMinimum, boxMaximum), 0.5f);
-        const float radius = getLength(difference(boxMaximum, boxMinimum)) / 2;
+        mTarget = (boxMinimum + boxMaximum) * 0.5f;
+        const float radius = getLength(boxMaximum - boxMinimum) / 2;
         const float halfHeight = toRadians(mVerticalFieldOfView) / 2;
         const float halfWidth = std::atan(std::tan(halfHeight) * mAspectRatio);
         mDistance = std::clamp(radius / std::sin(std::min(halfHeight, halfWidth)), sClosest, sFurthest);
@@ -64,7 +64,7 @@ namespace SptViewer
 
     Spt::Vector3 OrbitCamera::getPosition() const
     {
-        return sum(mTarget, scaled(getAxes().mBackward, mDistance));
+        return mTarget + getAxes().mBackward * mDistance;
     }
 
     Camera OrbitCamera::makeCamera(float radiusToShow) const

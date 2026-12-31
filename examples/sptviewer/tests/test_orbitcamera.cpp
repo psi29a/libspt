@@ -28,8 +28,7 @@ namespace
 
     void expectNear(const Spt::Vector3& actual, const Spt::Vector3& expected)
     {
-        EXPECT_LT(SptViewer::getLength(SptViewer::difference(actual, expected)), 1e-3f)
-            << actual.mX << " " << actual.mY << " " << actual.mZ;
+        EXPECT_LT(SptViewer::getLength(actual - expected), 1e-3f) << actual.mX << " " << actual.mY << " " << actual.mZ;
     }
 
     TEST(OrbitCamera, LooksAlongYAtYaw0)
@@ -95,9 +94,7 @@ namespace
             orbit.setAspectRatio(aspectRatio);
             orbit.setDistance(distance);
             const SptViewer::CameraAxes axes = orbit.getAxes();
-            return SptViewer::getFogDistance(
-                SptViewer::sum(SptViewer::scaled(axes.mRight, rightward), SptViewer::scaled(axes.mUp, upward)),
-                orbit.makeCamera(1));
+            return SptViewer::getFogDistance(axes.mRight * rightward + axes.mUp * upward, orbit.makeCamera(1));
         };
         constexpr float tolerance = 0.01f;
         EXPECT_NEAR(measure(20, 2, 0, 0), distance, tolerance);

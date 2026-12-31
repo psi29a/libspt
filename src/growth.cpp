@@ -255,7 +255,7 @@ namespace Spt
                 const float spread1 = level.mDisturbance.readSpread(section.mX, mRandom);
                 const float spread2 = level.mDisturbance.readSpread(section.mX, mRandom);
                 frame = multiplied<Real>(turn(firstTurnInLoop<Real>(spread2), sineCosineOfDegrees(spread1)), frame);
-                section.mPosition = sum(previous.mPosition, scaled(previous.mDirection, step));
+                section.mPosition = previous.mPosition + previous.mDirection * step;
                 section.mDistance = previous.mDistance + step;
             }
             section.mFrame = frame;
@@ -286,7 +286,7 @@ namespace Spt
             = rounded((Real(distance) - Real(before.mDistance)) / (Real(after.mDistance) - Real(before.mDistance)));
         const bool usesSectionWeights
             = std::cmp_equal(branch.mStart.mLevel, mFile.mWindLevel) || mFile.mBranchesAboveWindLevelSway;
-        return { .mPosition = sum(scaled(difference(after.mPosition, before.mPosition), fraction), before.mPosition),
+        return { .mPosition = (after.mPosition - before.mPosition) * fraction + before.mPosition,
             .mFrame = before.mFrame,
             .mAxis = before.mDirection,
             .mRadius = interpolated<Real>(before.mRadius, after.mRadius, fraction),
@@ -394,7 +394,7 @@ namespace Spt
         const Matrix3 tilted{ tilt.mCosine, 0, -tilt.mSine, 0, 1, 0, tilt.mSine, 0, tilt.mCosine };
         const Matrix3 frame = multiplied<Real>(tilted,
             multiplied<Real>(rotationAbout<Real>(applied<Real>(place.mFrame, place.mAxis), rotation), place.mFrame));
-        const Vector3 centre = sum(place.mPosition, scaled(directionOf<Real>(frame), distance));
+        const Vector3 centre = place.mPosition + directionOf<Real>(frame) * distance;
         if (collides(centre, *mapEntry, firstLeafOfBranch))
             return;
         if (mLeaves.size() >= mSettings.mLimits.mLeaves)
@@ -410,7 +410,7 @@ namespace Spt
         leaf.mLeaf.mNormal = leafNormal(branchIndex, centre, place.mPosition, map.mColourVariance);
         const float variance = mRandom.drawBetween(-map.mColourVariance, map.mColourVariance);
         leaf.mLeaf.mColour
-            = packShadedColour(sum(map.mColour, { .mX = variance, .mY = variance, .mZ = variance }), leaf.mShade);
+            = packShadedColour(map.mColour + Vector3{ .mX = variance, .mY = variance, .mZ = variance }, leaf.mShade);
         leaf.mLeaf.mWindWeight = place.mWindWeight;
         leaf.mLeaf.mWindMatrixInput = branch.mWindMatrixInput;
         mLeaves.push_back(leaf);
@@ -463,10 +463,10 @@ namespace Spt
             }
             origin = *parent;
         }
-        const Vector3 outward = normalised<Real>(difference(centre, place));
-        Vector3 normal = normalised<Real>(difference(centre, mBranches[origin].mSections.front().mPosition));
+        const Vector3 outward = normalised<Real>(centre - place);
+        Vector3 normal = normalised<Real>(centre - mBranches[origin].mSections.front().mPosition);
         if (!(static_cast<double>(approximateSquareRoot(dot<Real>(outward, outward))) < 0.0001))
-            normal = sum(normal, scaled(difference(outward, normal), variance));
+            normal = normal + (outward - normal) * variance;
         return normalised<Real>(normal);
     }
 

@@ -19,7 +19,7 @@ namespace Spt
     {
         double getShareOfHalfRadius(const Vector3& point, const ShadowLight& light)
         {
-            const Vector3 way = difference(point, light.mPosition);
+            const Vector3 way = point - light.mPosition;
             const double distance
                 = std::hypot(static_cast<double>(way.mX), static_cast<double>(way.mY), static_cast<double>(way.mZ));
             return std::clamp(2 * distance / light.mRadius, 0., 1.);

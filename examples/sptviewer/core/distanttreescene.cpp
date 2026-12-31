@@ -50,7 +50,7 @@ namespace SptViewer
                     lowest.*axis = std::min(lowest.*axis, vertex.mPosition.*axis);
                     highest.*axis = std::max(highest.*axis, vertex.mPosition.*axis);
                 }
-            return { .mMinimum = lowest, .mMaximum = highest, .mRadius = getLength(difference(highest, lowest)) / 2 };
+            return { .mMinimum = lowest, .mMaximum = highest, .mRadius = getLength(highest - lowest) / 2 };
         }
 
         Texture makeStandInAtlas(std::span<const Spt::DistantTreeType> types)
@@ -80,7 +80,7 @@ namespace SptViewer
         {
             if (game == DistantTreeGame::Skyrim)
                 return Spt::lightSkyrimDistantTrees(light.mUnitVectorToSun.mZ, light.mSunColour, light.mAmbientColour);
-            return Spt::lightCrossedQuads({ .mTravelDirection = scaled(light.mUnitVectorToSun, -1),
+            return Spt::lightCrossedQuads({ .mTravelDirection = light.mUnitVectorToSun * -1,
                 .mColour = light.mSunColour,
                 .mAmbientColour = light.mAmbientColour });
         }
@@ -147,8 +147,8 @@ namespace SptViewer
         const OrbitCamera& camera, const Spt::DrivenWind& /*wind*/, const FrameSettings& settings) const
     {
         const SceneLight& light = settings.mLight;
-        const Spt::Vector3 middle = scaled(sum(mBounds.mMinimum, mBounds.mMaximum), 0.5f);
-        const float shift = getLength(difference(middle, camera.getTarget()));
+        const Spt::Vector3 middle = (mBounds.mMinimum + mBounds.mMaximum) * 0.5f;
+        const float shift = getLength(middle - camera.getTarget());
         Frame frame{ .mCamera = camera.makeCamera(mBounds.mRadius + shift + 1),
             .mLighting = { .mAmbientColour = light.mAmbientColour,
                 .mUnitVectorToSun = light.mUnitVectorToSun,

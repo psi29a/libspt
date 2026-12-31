@@ -25,7 +25,7 @@ namespace Spt
 
     inline Colour packShadedColour(const Vector3& colour, std::uint8_t shade)
     {
-        return packColour(scaled(colour, static_cast<float>(shade) / 255.f));
+        return packColour(colour * (static_cast<float>(shade) / 255.f));
     }
 
     inline Vector3 unpackColour(const Colour& colour)

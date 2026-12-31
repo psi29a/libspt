@@ -226,7 +226,7 @@ namespace Spt
 
     float getDistanceToSphere(const Vector3& from, const Vector3& centre, float radius)
     {
-        const Vector3 offset = difference(centre, from);
+        const Vector3 offset = centre - from;
         return rounded(std::sqrt(static_cast<double>(Spt::dot<float>(offset, offset)))) - radius;
     }
 

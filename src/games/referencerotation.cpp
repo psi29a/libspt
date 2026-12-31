@@ -47,6 +47,6 @@ namespace Spt
     Vector3 turnFromWorldToTree(const ReferenceRotation& rotation, const Vector3& vector)
     {
         const auto& [first, second, third] = rotation.mRows;
-        return sum(sum(scaled(first, vector.mX), scaled(second, vector.mY)), scaled(third, vector.mZ));
+        return first * vector.mX + second * vector.mY + third * vector.mZ;
     }
 }

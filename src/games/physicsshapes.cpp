@@ -18,7 +18,7 @@ namespace Spt
     {
         Vector3 raised(const Vector3& position, float height)
         {
-            return sum(position, { .mX = 0, .mY = 0, .mZ = height });
+            return position + Vector3{ .mX = 0, .mY = 0, .mZ = height };
         }
 
         // Fallout 3 has the unit as a float, and rounds each step
@@ -49,7 +49,7 @@ namespace Spt
 
             PhysicsShape operator()(const CollisionBox& box) const
             {
-                const Vector3 halfSize = scaled(convert(box.mSize), 0.5f);
+                const Vector3 halfSize = convert(box.mSize) * 0.5f;
                 return PhysicsBox{ .mCentre = raised(convert(box.mPosition), halfSize.mZ), .mHalfSize = halfSize };
             }
 

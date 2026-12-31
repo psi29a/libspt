@@ -84,6 +84,9 @@ error: like the games, libspt stops there and keeps what it read. Then
 Texture names are the file's bytes,
 usually a full path on the author's computer, in no known encoding.
 
+`Vector2` and `Vector3` are in `spt/vector.hpp`, which `spt/treefile.hpp` includes. `Vector3` has `+`, `-` and `*` by a
+number.
+
 ### `TreeProperties`
 
 | Member | Tag | Meaning |

@@ -142,8 +142,7 @@ namespace SptViewer
             const float cosine = std::cos(motion.mRockAngle);
             const Spt::Vector3 right = turnedAboutVertical(axes.mRight, motion.mRustleAngle);
             const Spt::Vector3 upward = turnedAboutVertical(axes.mUp, motion.mRustleAngle);
-            return sum(scaled(right, cosine * corner.mX - sine * corner.mY),
-                scaled(upward, sine * corner.mX + cosine * corner.mY));
+            return right * (cosine * corner.mX - sine * corner.mY) + upward * (sine * corner.mX + cosine * corner.mY);
         }
 
         Spt::Vector3 cross(const Spt::Vector3& left, const Spt::Vector3& right)
@@ -158,9 +157,9 @@ namespace SptViewer
         {
             const float area = (card[2].mX - card[0].mX) * (card[3].mY - card[1].mY)
                 - (card[2].mY - card[0].mY) * (card[3].mX - card[1].mX);
-            const Spt::Vector3 placedArea = cross(difference(placed[2].mPosition, placed[0].mPosition),
-                difference(placed[3].mPosition, placed[1].mPosition));
-            const bool showsBack = dot(placedArea, difference(camera, placed[0].mPosition)) * area < 0;
+            const Spt::Vector3 placedArea
+                = cross(placed[2].mPosition - placed[0].mPosition, placed[3].mPosition - placed[1].mPosition);
+            const bool showsBack = dot(placedArea, camera - placed[0].mPosition) * area < 0;
             if (showsBack)
                 for (Vertex& vertex : placed)
                     vertex.mPosition = placed[0].mPosition;
@@ -173,7 +172,7 @@ namespace SptViewer
                 .mPosition = { .mX = 0.5f, .mY = 0.5f, .mZ = 0.97f }, .mRotation = {}, .mScalePercent = 99.97f
             };
             return Spt::lightBillboard(tree,
-                { .mTravelDirection = scaled(light.mUnitVectorToSun, -1),
+                { .mTravelDirection = light.mUnitVectorToSun * -1,
                     .mColour = light.mSunColour,
                     .mAmbientColour = light.mAmbientColour });
         }
@@ -446,8 +445,8 @@ namespace SptViewer
         const Spt::Vector3 cameraInTreeSpace = turnFromWorldToTree(rotation, camera);
         return makeBillboardVertices(billboard,
             Spt::lightLastLodBillboard(turnFromTreeToWorld(rotation, Spt::sLastLodBillboardNormal),
-                { .mTravelDirection = scaled(light.mUnitVectorToSun, -1),
-                    .mColour = scaled(light.mSunColour, sun.mOnBranches),
+                { .mTravelDirection = light.mUnitVectorToSun * -1,
+                    .mColour = light.mSunColour * sun.mOnBranches,
                     .mAmbientColour = light.mAmbientColour }),
             [&](const Spt::Vector2& corner) {
                 return turnFromTreeToWorld(rotation, Spt::turnLastLodBillboardCorner(corner, cameraInTreeSpace));
@@ -525,7 +524,7 @@ namespace SptViewer
                 vertex.mLight
                     = Spt::lightFrond({ .mPosition = vertex.mPosition,
                                           .mNormal = vertex.mNormal,
-                                          .mVertexColour = scaled({ .mX = 1, .mY = 1, .mZ = 1 }, vertex.mShade) },
+                                          .mVertexColour = Spt::Vector3{ .mX = 1, .mY = 1, .mZ = 1 } * vertex.mShade },
                         surroundings.mLights, surroundings.mSunOnLeaves);
             for (Spt::Vector3* const vector :
                 { &vertex.mPosition, &vertex.mNormal, &vertex.mTangent, &vertex.mBinormal })
@@ -554,7 +553,7 @@ namespace SptViewer
             const LeafMotion motion = findLeafMotion(cornerAndColour, surroundings.mWind, mTree, record);
 
             Vertex& vertex = vertices[i];
-            vertex.mPosition = movedByWind(sum(leaf.mCentre, placeCorner(corner, motion, surroundings.mAxes)),
+            vertex.mPosition = movedByWind(leaf.mCentre + placeCorner(corner, motion, surroundings.mAxes),
                 leaf.mWindWeight, leaf.mWindMatrixInput, surroundings.mWindMatrices, mTree.mGame);
             vertex.mNormal = Spt::bendLeafNormal(vertex.mNormal, corner, record.mCornerBend);
             vertex.mLight = Spt::lightLeaf(
@@ -577,10 +576,10 @@ namespace SptViewer
     {
         const Spt::Bounds& bounds = mTree.mTree.mBounds;
         const bool isEmpty = bounds.mMinimum.mX > bounds.mMaximum.mX;
-        const float radius = isEmpty ? 0 : getLength(difference(bounds.mMaximum, bounds.mMinimum)) / 2;
+        const float radius = isEmpty ? 0 : getLength(bounds.mMaximum - bounds.mMinimum) / 2;
         const Spt::ReferenceRotation& rotation = settings.mRotation;
-        const Spt::Vector3 middle = turnFromTreeToWorld(rotation, scaled(sum(bounds.mMinimum, bounds.mMaximum), 0.5f));
-        const float shift = getLength(difference(middle, camera.getTarget()));
+        const Spt::Vector3 middle = turnFromTreeToWorld(rotation, (bounds.mMinimum + bounds.mMaximum) * 0.5f);
+        const float shift = getLength(middle - camera.getTarget());
         constexpr float roomForWind = 2;
 
         const CameraAxes axes = camera.getAxes();
@@ -607,7 +606,7 @@ namespace SptViewer
         float reach = radius * roomForWind + shift;
         for (const std::vector<Vertex>* const vertices : { &billboard, &ground, &trunkCapsule })
             for (const Vertex& vertex : *vertices)
-                reach = std::max(reach, getLength(difference(vertex.mPosition, camera.getTarget())));
+                reach = std::max(reach, getLength(vertex.mPosition - camera.getTarget()));
 
         const SceneLight& light = settings.mLight;
         const bool hasSun = light.mSunColour.mX > 0 || light.mSunColour.mY > 0 || light.mSunColour.mZ > 0;
@@ -618,7 +617,7 @@ namespace SptViewer
         Frame frame{ .mCamera = eye,
             .mLighting = { .mAmbientColour = light.mAmbientColour,
                 .mUnitVectorToSun = light.mUnitVectorToSun,
-                .mSunColour = scaled(light.mSunColour, sun.mOnBranches),
+                .mSunColour = light.mSunColour * sun.mOnBranches,
                 .mFog = light.mFog,
                 .mHasHighlights = mNormalMapHasAlpha && hasSun && highlightFade.has_value(),
                 .mGloss = Spt::sBranchGloss,

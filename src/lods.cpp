@@ -237,13 +237,13 @@ namespace Spt
         {
             GrownLeaf merged = first;
             const std::int32_t entry = first.mLeaf.mMapEntry;
-            const Vector3 centres = sum(second.mLeaf.mCentre, first.mLeaf.mCentre);
+            const Vector3 centres = second.mLeaf.mCentre + first.mLeaf.mCentre;
             const float rise = rounded(Real(maps.getSize(entry).mY) * Real(sizeFactor) * Real(0.5)
                 * (Real(maps.getMap(entry).mOrigin.mY) - Real(0.5)));
-            merged.mLeaf.mCentre = scaled(centres, 0.5f);
+            merged.mLeaf.mCentre = centres * 0.5f;
             merged.mLeaf.mCentre.mZ = rise + merged.mLeaf.mCentre.mZ;
             merged.mLeaf.mColour
-                = packColour(scaled(sum(unpackColour(first.mLeaf.mColour), unpackColour(second.mLeaf.mColour)), 0.5f));
+                = packColour((unpackColour(first.mLeaf.mColour) + unpackColour(second.mLeaf.mColour)) * 0.5f);
             return merged;
         }
 

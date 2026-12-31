@@ -11,21 +11,6 @@
 
 namespace SptViewer
 {
-    inline Spt::Vector3 sum(const Spt::Vector3& left, const Spt::Vector3& right)
-    {
-        return { .mX = left.mX + right.mX, .mY = left.mY + right.mY, .mZ = left.mZ + right.mZ };
-    }
-
-    inline Spt::Vector3 scaled(const Spt::Vector3& vector, float factor)
-    {
-        return { .mX = vector.mX * factor, .mY = vector.mY * factor, .mZ = vector.mZ * factor };
-    }
-
-    inline Spt::Vector3 difference(const Spt::Vector3& left, const Spt::Vector3& right)
-    {
-        return sum(left, scaled(right, -1));
-    }
-
     inline float dot(const Spt::Vector3& left, const Spt::Vector3& right)
     {
         return left.mX * right.mX + left.mY * right.mY + left.mZ * right.mZ;

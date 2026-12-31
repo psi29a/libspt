@@ -56,6 +56,6 @@ namespace Spt
         const double phase = static_cast<double>(position.mX) + position.mY + position.mZ;
         const double progress = static_cast<double>(rate) * time;
         const double wave = smoothWave(0.1 * progress + phase) + 0.1 * smoothWave(0.25 * progress + phase);
-        return sum(position, scaled(vertex.mNormal, rounded(wave * amplitude * vertex.mColourAlpha)));
+        return position + vertex.mNormal * rounded(wave * amplitude * vertex.mColourAlpha);
     }
 }

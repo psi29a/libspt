@@ -24,8 +24,7 @@ namespace
         for (const SptViewer::Vertex& vertex : vertices)
         {
             const float nearestHeight = std::clamp(vertex.mPosition.mZ, 20.f, 100.f);
-            EXPECT_NEAR(SptViewer::getLength(
-                            SptViewer::difference(vertex.mPosition, { .mX = 0, .mY = 0, .mZ = nearestHeight })),
+            EXPECT_NEAR(SptViewer::getLength(vertex.mPosition - Spt::Vector3{ .mX = 0, .mY = 0, .mZ = nearestHeight }),
                 20, 1e-3f);
         }
         EXPECT_NEAR(vertices.front().mPosition.mZ, 0, 1e-3f);

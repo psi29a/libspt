@@ -25,7 +25,9 @@ namespace Spt
     template <class Real>
     inline constexpr bool sIsFallout3 = std::is_same_v<Real, float>;
 
-    inline constexpr float sDegreesPerRadian = 57.295780181884766f;
+    // Rounded once: 180 / pi_v<float> is the next lower float
+    inline constexpr float sDegreesPerRadian = static_cast<float>(180 / std::numbers::pi);
+    static_assert(sDegreesPerRadian == 57.295780181884766f);
     inline constexpr float sPi = std::numbers::pi_v<float>;
     inline constexpr float sTwoPi = 2 * sPi;
     inline constexpr float sHalfPi = sPi / 2;
@@ -99,21 +101,6 @@ namespace Spt
         };
     }
 
-    inline Vector3 sum(const Vector3& left, const Vector3& right)
-    {
-        return forEachComponent(left, right, [](float one, float two) { return one + two; });
-    }
-
-    inline Vector3 difference(const Vector3& left, const Vector3& right)
-    {
-        return forEachComponent(left, right, [](float one, float two) { return one - two; });
-    }
-
-    inline Vector3 scaled(const Vector3& vector, float factor)
-    {
-        return { .mX = vector.mX * factor, .mY = vector.mY * factor, .mZ = vector.mZ * factor };
-    }
-
     template <class Real>
     float dot(const Vector3& left, const Vector3& right)
     {
@@ -138,7 +125,7 @@ namespace Spt
     inline Vector3 scaledToLength1(const Vector3& vector, float lengthSquared)
     {
         const float length = std::sqrt(lengthSquared);
-        return scaled(vector, 1.f / length);
+        return vector * (1.f / length);
     }
 
     template <class Real>
