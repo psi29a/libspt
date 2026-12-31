@@ -21,6 +21,7 @@
 
 #include <spt/game.hpp>
 #include <spt/games/canopyshadow.hpp>
+#include <spt/games/referencerotation.hpp>
 #include <spt/games/winddriver.hpp>
 #include <spt/lodchoice.hpp>
 #include <spt/tree.hpp>
@@ -35,6 +36,7 @@
 #include <exception>
 #include <filesystem>
 #include <limits>
+#include <numbers>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -379,6 +381,80 @@ namespace
         SptViewer::FrameSettings settings = atLod(lod);
         settings.mGround = ground;
         return settings;
+    }
+
+    std::vector<Vertex> leavesOf(const Frame& frame, const TreeScene& scene)
+    {
+        const std::vector<std::size_t> visible = visiblePartsOf(frame, scene, SptViewer::Shading::PerVertex);
+        return visible.empty() ? std::vector<Vertex>{} : frame.mParts[visible[0]].mVertices;
+    }
+
+    std::ptrdiff_t countHiddenCards(const std::vector<Vertex>& leaves)
+    {
+        std::ptrdiff_t hidden = 0;
+        for (std::size_t i = 0; i < leaves.size(); i += 4)
+            hidden += SptViewer::getLength(SptViewer::difference(leaves[i].mPosition, leaves.at(i + 2).mPosition)) == 0
+                ? 1
+                : 0;
+        return hidden;
+    }
+
+    SptViewer::FrameSettings turned(const Spt::Vector3& angles)
+    {
+        SptViewer::FrameSettings settings = atLod(SptViewer::FixedLod{ .mLod = 0 });
+        settings.mRotation = Spt::makeReferenceRotation(angles);
+        return settings;
+    }
+
+    TEST(TreeScene, TurnsTheTreeUnderTheSameSun)
+    {
+        for (const Spt::Game game : { Spt::Game::Oblivion, Spt::Game::Fallout3 })
+        {
+            const TreeScene scene = makeSampleScene(game);
+            const SptViewer::OrbitCamera camera = fitTo(scene);
+            const SptViewer::FrameSettings leaning = turned({ .mX = 0.4f, .mY = -0.3f, .mZ = 0.9f });
+            SptViewer::FrameSettings upright = turned({});
+            upright.mLight.mUnitVectorToSun
+                = Spt::turnFromWorldToTree(leaning.mRotation, leaning.mLight.mUnitVectorToSun);
+            const Frame frame = scene.makeFrame(camera, {}, leaning);
+            const Frame same = scene.makeFrame(camera, {}, upright);
+            expectFits(frame, scene);
+            const std::vector<Vertex> leaves = leavesOf(frame, scene);
+            const std::vector<Vertex> uprightLeaves = leavesOf(same, scene);
+            ASSERT_FALSE(leaves.empty());
+            ASSERT_EQ(leaves.size(), uprightLeaves.size());
+            for (std::size_t i = 0; i < leaves.size(); ++i)
+                EXPECT_NEAR(leaves[i].mLight.mX, uprightLeaves[i].mLight.mX, 1e-5f);
+            const std::size_t branches = visiblePartsOf(frame, scene, SptViewer::Shading::PerPixel).at(0);
+            for (std::size_t i = 0; i < frame.mParts[branches].mVertices.size(); ++i)
+            {
+                const Vertex& vertex = frame.mParts[branches].mVertices[i];
+                const Vertex& before = same.mParts[branches].mVertices[i];
+                const Spt::Vector3 place = Spt::turnFromTreeToWorld(leaning.mRotation, before.mPosition);
+                EXPECT_LT(SptViewer::getLength(SptViewer::difference(vertex.mPosition, place)), 1e-2f);
+                const Spt::Vector3 normal = Spt::turnFromTreeToWorld(leaning.mRotation, before.mNormal);
+                EXPECT_LT(SptViewer::getLength(SptViewer::difference(vertex.mNormal, normal)), 1e-5f);
+            }
+        }
+    }
+
+    TEST(TreeScene, HidesTheBacksOfLeavesOnceATreeIsTurnedTooFar)
+    {
+        const TreeScene scene = makeSampleScene();
+        const SptViewer::OrbitCamera camera = fitTo(scene);
+        const auto hiddenAt = [&](float degrees) {
+            return countHiddenCards(
+                leavesOf(scene.makeFrame(
+                             camera, {}, turned({ .mX = 0, .mY = 0, .mZ = degrees * std::numbers::pi_v<float> / 180 })),
+                    scene));
+        };
+        const auto cards
+            = static_cast<std::ptrdiff_t>(leavesOf(scene.makeFrame(camera, {}, turned({})), scene).size() / 4);
+        ASSERT_GT(cards, 0);
+        EXPECT_EQ(hiddenAt(0), 0);
+        EXPECT_EQ(hiddenAt(30), 0);
+        EXPECT_EQ(hiddenAt(180), cards);
+        EXPECT_EQ(hiddenAt(330), 0);
     }
 
     TEST(TreeScene, DrawsGroundOnlyWhenAsked)

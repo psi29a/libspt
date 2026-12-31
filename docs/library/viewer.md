@@ -62,7 +62,19 @@ A `.btt` file is the same for Skyrim, both editions. It needs `<worldspace>.lst`
 sptviewer --textures extracted/Data extracted/Data/meshes/terrain/tamriel/trees
 ```
 
-The keys and options for the seed, LOD, wind, game, tree record and ground do nothing here, and there is no mesh to save.
+The keys and options for the seed, LOD, wind, game, tree record, rotation and ground do nothing here, and there is no mesh to save.
+
+### Turned and leaning trees
+
+`--rotation` gives the tree the three angles of a reference in the games' world, in degrees. 16,527 of the
+trees placed in Oblivion lean, all of them bushes. The leaf cards turn along with the tree, as in both games, and nobody sees their backs. So a tree turned about the vertical
+has narrower leaves, and past 90° almost none:
+
+```sh
+sptviewer --rotation 0,0,60 --textures extracted/Data extracted/Data/trees
+```
+
+The billboard of the last LOD doesn't turn, and neither does a saved mesh.
 
 ### Ground and canopy shadow
 

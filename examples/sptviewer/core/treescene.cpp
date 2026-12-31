@@ -18,6 +18,7 @@
 #include <spt/games/canopyshadow.hpp>
 #include <spt/games/distantbillboards.hpp>
 #include <spt/games/leafmesh.hpp>
+#include <spt/games/referencerotation.hpp>
 #include <spt/games/shading.hpp>
 #include <spt/games/textures.hpp>
 #include <spt/games/treelighting.hpp>
@@ -36,6 +37,7 @@
 #include <memory>
 #include <numbers>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -139,6 +141,26 @@ namespace SptViewer
             const Spt::Vector3 upward = turnedAboutVertical(axes.mUp, motion.mRustleAngle);
             return sum(scaled(right, cosine * corner.mX - sine * corner.mY),
                 scaled(upward, sine * corner.mX + cosine * corner.mY));
+        }
+
+        Spt::Vector3 cross(const Spt::Vector3& left, const Spt::Vector3& right)
+        {
+            return { .mX = left.mY * right.mZ - left.mZ * right.mY,
+                .mY = left.mZ * right.mX - left.mX * right.mZ,
+                .mZ = left.mX * right.mY - left.mY * right.mX };
+        }
+
+        void hideBack(std::span<Vertex, sCornerCount> placed, const std::array<Spt::Vector2, sCornerCount>& card,
+            const Spt::Vector3& camera)
+        {
+            const float area = (card[2].mX - card[0].mX) * (card[3].mY - card[1].mY)
+                - (card[2].mY - card[0].mY) * (card[3].mX - card[1].mX);
+            const Spt::Vector3 placedArea = cross(difference(placed[2].mPosition, placed[0].mPosition),
+                difference(placed[3].mPosition, placed[1].mPosition));
+            const bool showsBack = dot(placedArea, difference(camera, placed[0].mPosition)) * area < 0;
+            if (showsBack)
+                for (Vertex& vertex : placed)
+                    vertex.mPosition = placed[0].mPosition;
         }
 
         // The fractions of the position and the scale, which hold the light, are those of most shipped trees
@@ -449,6 +471,9 @@ namespace SptViewer
         Spt::TreeLights mLights;
         float mSunOnLeaves = 1;
         std::optional<Spt::Vector2> mCanopyPatternOffset;
+        Spt::ReferenceRotation mRotation;
+
+        Spt::Vector3 toWorld(const Spt::Vector3& vector) const { return turnFromTreeToWorld(mRotation, vector); }
 
         float getFogAmount(const Spt::Vector3& position) const
         {
@@ -472,14 +497,17 @@ namespace SptViewer
             vertex.mBinormal = finiteOr(geometry.mBinormals[number], { .mX = 0, .mY = 1, .mZ = 0 });
             vertex.mTextureCoordinates = finiteOr0(geometry.mTextureCoordinates[number]);
             vertex.mShade = static_cast<float>(geometry.mColours[number][1]) / 255;
-            vertex.mFogAmount = surroundings.getFogAmount(vertex.mPosition);
             if (shading == Shading::PerVertex)
                 vertex.mLight
                     = Spt::lightFrond({ .mPosition = vertex.mPosition,
                                           .mNormal = vertex.mNormal,
                                           .mVertexColour = scaled({ .mX = 1, .mY = 1, .mZ = 1 }, vertex.mShade) },
                         surroundings.mLights, surroundings.mSunOnLeaves);
-            else if (surroundings.mCanopyPatternOffset.has_value())
+            for (Spt::Vector3* const vector :
+                { &vertex.mPosition, &vertex.mNormal, &vertex.mTangent, &vertex.mBinormal })
+                *vector = surroundings.toWorld(*vector);
+            vertex.mFogAmount = surroundings.getFogAmount(vertex.mPosition);
+            if (shading == Shading::PerPixel && surroundings.mCanopyPatternOffset.has_value())
                 vertex.mCanopy = getCanopyCoordinatesAroundTree(vertex.mPosition, *surroundings.mCanopyPatternOffset);
             vertices.push_back(vertex);
         }
@@ -491,6 +519,7 @@ namespace SptViewer
     {
         const LeafRecordValues& record = surroundings.mSettings.mLeaves;
         std::vector<Vertex> vertices = part.mVertices;
+        std::array<Spt::Vector2, sCornerCount> card{};
         for (std::size_t i = 0; i < vertices.size(); ++i)
         {
             const Spt::Leaf& leaf = lod.mLeaves[i / sCornerCount];
@@ -507,7 +536,14 @@ namespace SptViewer
             vertex.mLight = Spt::lightLeaf(
                 { .mPosition = vertex.mPosition, .mNormal = vertex.mNormal, .mShade = cornerAndColour - cornerIndex },
                 surroundings.mLights, surroundings.mSunOnLeaves);
+            vertex.mPosition = surroundings.toWorld(vertex.mPosition);
+            vertex.mNormal = surroundings.toWorld(vertex.mNormal);
             vertex.mFogAmount = surroundings.getFogAmount(vertex.mPosition);
+
+            card.at(i % sCornerCount) = corner;
+            if (i % sCornerCount == sCornerCount - 1)
+                hideBack(std::span(vertices).subspan(i + 1 - sCornerCount).first<sCornerCount>(), card,
+                    surroundings.mCamera.mPosition);
         }
         return vertices;
     }
@@ -518,7 +554,8 @@ namespace SptViewer
         const Spt::Bounds& bounds = mTree.mTree.mBounds;
         const bool isEmpty = bounds.mMinimum.mX > bounds.mMaximum.mX;
         const float radius = isEmpty ? 0 : getLength(difference(bounds.mMaximum, bounds.mMinimum)) / 2;
-        const Spt::Vector3 middle = scaled(sum(bounds.mMinimum, bounds.mMaximum), 0.5f);
+        const Spt::ReferenceRotation& rotation = settings.mRotation;
+        const Spt::Vector3 middle = turnFromTreeToWorld(rotation, scaled(sum(bounds.mMinimum, bounds.mMaximum), 0.5f));
         const float shift = getLength(difference(middle, camera.getTarget()));
         constexpr float roomForWind = 2;
 
@@ -566,11 +603,12 @@ namespace SptViewer
             .mAxes = axes,
             .mCamera = frame.mCamera,
             .mLights = { .mAmbientColour = light.mAmbientColour,
-                .mUnitVectorToSun = light.mUnitVectorToSun,
+                .mUnitVectorToSun = turnFromWorldToTree(rotation, light.mUnitVectorToSun),
                 .mSunColour = light.mSunColour,
                 .mNearby = {} },
             .mSunOnLeaves = sun.mOnLeaves,
-            .mCanopyPatternOffset = canopyPatternOffset };
+            .mCanopyPatternOffset = canopyPatternOffset,
+            .mRotation = rotation };
         const auto show = [&](std::size_t part, const Spt::DrawnLod& lod, std::vector<Vertex> vertices) {
             DrawnPart& drawn = frame.mParts[part];
             drawn.mIsVisible = true;
