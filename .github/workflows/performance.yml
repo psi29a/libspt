@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 The libspt contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+name: Performance
+
+# Apart from ci.yml, so that editing a description doesn't build everything again
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: performance-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  description:
+    name: Performance in the description
+    # A merged pull request can be edited too
+    if: github.event.pull_request.state == 'open'
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+      # The description is anyone's text: it only goes from the event file to the tool's input
+      - name: The description shows the performance (AGENTS.md)
+        env:
+          BASE: origin/${{ github.event.pull_request.base.ref }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" | uv run tools/performance_check.py "$BASE" "$HEAD"

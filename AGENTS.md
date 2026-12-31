@@ -74,11 +74,16 @@ the comparison, so that the numbers can be followed over time.
   and paste its table in the description's Performance section.
 - **Implementation also logs it.** Commit the change, run the comparison with
   `--log`, and commit the new log file. Research and maintenance may not write
-  `docs/library/`, so they leave out `--log`.
+  `docs/library/`, so they leave out `--log`. A pull request that only records
+  a session in `provenance/` has nothing new to log, but still shows the table.
 - **If anything got worse,** make it cheaper, or say in the pull request what
   got worse, by how much and what for. The person decides. Never loosen a
   limit or a tolerance to make it pass.
 - **Look into every jump the change doesn't explain,** improvements too.
+
+CI fails a pull request without the table, without words on what got worse, or
+without the log file (`tools/performance_check.py`). Editing the description
+runs that check again.
 
 [docs/library/performance.md](docs/library/performance.md) has the details. A
 research session doesn't read that page; the rules here are enough for it.
