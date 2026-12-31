@@ -31,6 +31,10 @@ namespace Spt
 {
     namespace
     {
+        // Values of the tag 3008
+        constexpr std::int32_t sAgainstSameBranch = 1;
+        constexpr std::int32_t sAgainstAll = 2;
+
         const std::vector<Level>& getLevels(const TreeFile& file)
         {
             constexpr std::size_t mostLevels = 32;
@@ -368,13 +372,14 @@ namespace Spt
         if (std::cmp_greater(count, mSettings.mLimits.mTriedLeaves - mTriedLeafCount))
             throw GrowthError("the tree tries more leaves than the limit");
         mTriedLeafCount += static_cast<std::size_t>(count);
-        const std::size_t firstLeafOfBranch = mLeaves.size();
+        if (mFile.mLeaves.mCollisionTest == sAgainstSameBranch)
+            mObstaclesByX.clear();
         for (std::int32_t i = 0; i < count; ++i)
-            growLeaf(branchIndex, firstLeafOfBranch);
+            growLeaf(branchIndex);
     }
 
     template <class Real>
-    void Growth<Real>::growLeaf(std::size_t branchIndex, std::size_t firstLeafOfBranch)
+    void Growth<Real>::growLeaf(std::size_t branchIndex)
     {
         const Branch& branch = mBranches[branchIndex];
         const BranchLevel<Real>& level = mLevels[branch.mStart.mLevel];
@@ -390,12 +395,12 @@ namespace Spt
 
         const PlaceOnBranch place = findPlace(branch, position);
         const float distance = leafDistance<Real>(reading * mSize, mLeafLevel.mSegmentsAlong);
-        const SineCosine tilt = sineCosineOfDegrees(60);
+        static const SineCosine tilt = sineCosineOfDegrees(60);
         const Matrix3 tilted{ tilt.mCosine, 0, -tilt.mSine, 0, 1, 0, tilt.mSine, 0, tilt.mCosine };
         const Matrix3 frame = multiplied<Real>(tilted,
             multiplied<Real>(rotationAbout<Real>(applied<Real>(place.mFrame, place.mAxis), rotation), place.mFrame));
         const Vector3 centre = place.mPosition + directionOf<Real>(frame) * distance;
-        if (collides(centre, *mapEntry, firstLeafOfBranch))
+        if (collides(centre, *mapEntry))
             return;
         if (mLeaves.size() >= mSettings.mLimits.mLeaves)
             throw GrowthError("the tree has more leaves than the limit");
@@ -414,26 +419,34 @@ namespace Spt
         leaf.mLeaf.mWindWeight = place.mWindWeight;
         leaf.mLeaf.mWindMatrixInput = branch.mWindMatrixInput;
         mLeaves.push_back(leaf);
+        rememberForCollision(centre);
     }
 
     template <class Real>
-    bool Growth<Real>::collides(const Vector3& centre, std::int32_t mapEntry, std::size_t firstLeafOfBranch) const
+    void Growth<Real>::rememberForCollision(const Vector3& centre)
     {
-        constexpr std::int32_t againstSameBranch = 1;
-        constexpr std::int32_t againstAll = 2;
         const std::int32_t test = mFile.mLeaves.mCollisionTest;
-        if (test != againstSameBranch && test != againstAll)
+        const bool isTested = test == sAgainstSameBranch || test == sAgainstAll;
+        if (!isTested || std::isnan(centre.mX))
+            return;
+        mObstaclesByX.insert(std::ranges::upper_bound(mObstaclesByX, centre.mX, {}, &Vector3::mX), centre);
+    }
+
+    template <class Real>
+    bool Growth<Real>::collides(const Vector3& centre, std::int32_t mapEntry) const
+    {
+        if (mObstaclesByX.empty())
             return false;
         const float reach = mFile.mLeaves.mCollisionReach * mLeafMaps.getLargerSize(mapEntry);
-        const auto isNear = [&](float other, float own) {
-            return Real(other) - Real(reach) < Real(own) && Real(own) < Real(other) + Real(reach);
-        };
-        const std::size_t first = test == againstSameBranch ? firstLeafOfBranch : 0;
-        return std::any_of(
-            mLeaves.begin() + static_cast<std::ptrdiff_t>(first), mLeaves.end(), [&](const GrownLeaf& leaf) {
-                const Vector3& other = leaf.mLeaf.mCentre;
-                return isNear(other.mX, centre.mX) && isNear(other.mY, centre.mY) && isNear(other.mZ, centre.mZ);
-            });
+        const auto startsBefore = [&](float other, float own) { return Real(other) - Real(reach) < Real(own); };
+        const auto endsAfter = [&](float other, float own) { return Real(own) < Real(other) + Real(reach); };
+        const auto isNear = [&](float other, float own) { return startsBefore(other, own) && endsAfter(other, own); };
+        const auto firstNear = std::ranges::partition_point(
+            mObstaclesByX, [&](const Vector3& other) { return !endsAfter(other.mX, centre.mX); });
+        for (auto other = firstNear; other != mObstaclesByX.end() && startsBefore(other->mX, centre.mX); ++other)
+            if (isNear(other->mY, centre.mY) && isNear(other->mZ, centre.mZ))
+                return true;
+        return false;
     }
 
     template <class Real>

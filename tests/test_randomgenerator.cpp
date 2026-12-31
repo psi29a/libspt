@@ -53,6 +53,22 @@ namespace
         compareWithOracle("spt-fo3-random", Game::Fallout3);
     }
 
+    TEST(RandomGenerator, SeedingAgainStartsTheSameDrawsAgain)
+    {
+        for (const Game game : { Game::Oblivion, Game::Fallout3 })
+        {
+            RandomGenerator random(game);
+            for (const std::int32_t seed : { 1234, 1234, 99, 1234 })
+            {
+                random.seed(seed);
+                RandomGenerator expected(game);
+                expected.seed(seed);
+                for (int draw = 0; draw < 300; ++draw)
+                    ASSERT_EQ(random.draw(), expected.draw()) << "seed " << seed << " draw " << draw;
+            }
+        }
+    }
+
     TEST(RandomGenerator, SeedsBelow1Are1)
     {
         for (const std::int32_t seed : { 0, -5 })
