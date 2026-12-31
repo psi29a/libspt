@@ -71,6 +71,7 @@ namespace SptViewer
         SceneLight mLight;
         LeafRecordValues mLeaves;
         Ground mGround = Ground::None;
+        bool mShowsTrunkCapsule = false;
         Spt::ReferenceRotation mRotation;
         float mHourOfDay = 12; // 0 to 24. Only the canopy shadow goes by it
     };

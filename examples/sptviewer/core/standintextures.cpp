@@ -177,6 +177,20 @@ namespace SptViewer
         return withAllLevels(std::move(image));
     }
 
+    Texture makeCageBars()
+    {
+        constexpr std::uint32_t halfBar = sSide / 10;
+        const auto isInBar = [](std::uint32_t place) { return place < halfBar || place >= sSide - halfBar; };
+        Image image = makeSquare();
+        for (std::uint32_t y = 0; y < sSide; ++y)
+            for (std::uint32_t x = 0; x < sSide; ++x)
+            {
+                const auto alpha = static_cast<std::uint8_t>(isInBar(x) || isInBar(y) ? 255 : 0);
+                setPixel(image, x, y, { 255, 120, 0, alpha });
+            }
+        return withAllLevels(std::move(image));
+    }
+
     Texture makeStandInLeaves(std::span<const Spt::Quad> quads)
     {
         return makeStandIns(quads, drawLeaf);

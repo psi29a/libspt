@@ -460,6 +460,9 @@ namespace SptViewer
             case 'h':
                 stepGround();
                 break;
+            case 'k':
+                mOptions.mFrame.mShowsTrunkCapsule = !mOptions.mFrame.mShowsTrunkCapsule;
+                break;
             case 'l':
                 mOptions.mFrame.mLod = LodByDistance{};
                 showTitle();

@@ -58,6 +58,12 @@ namespace Spt
         float mRadius = 0;
     };
 
+    struct Trunk
+    {
+        float mBareHeight = 0; // up to where its first branches may start
+        float mThickness = 0;
+    };
+
     struct Tree
     {
         std::int32_t mSeed = 0;
@@ -70,6 +76,7 @@ namespace Spt
         std::vector<float> mLeafGroupWindPhases;
         bool mLeavesAreStaticallyLit = false;
         Bounds mBounds;
+        Trunk mTrunk;
         WindState mWind;
     };
 

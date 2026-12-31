@@ -70,6 +70,7 @@ from `LeafMap::mSizeInTreeWithoutSize`.
 | `mLeafGroupCount`, `mLeafGroupWindPhases` | the group count used, and a phase per group |
 | `mLeavesAreStaticallyLit` | whether leaf colours include light; then don't light them again |
 | `mBounds` | a box around everything, and the games' radius |
+| `mTrunk` | `mBareHeight`, the length along the trunk up to where its first branches may start, and `mThickness` at its foot. Without segments along the trunk, `mThickness` is 0 but `mBareHeight` can still be above 0 |
 | `mWind` | the wind settings the tree starts with |
 
 ### `Geometry`

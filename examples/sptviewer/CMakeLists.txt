@@ -17,6 +17,7 @@ add_library(
     sptviewer-core
     STATIC
     core/canopyground.cpp
+    core/capsulecage.cpp
     core/ddsreader.cpp
     core/distanttreescene.cpp
     core/files.cpp

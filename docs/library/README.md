@@ -41,7 +41,7 @@ Spt::Tree growAsInFile(std::span<const std::byte> bytes)
 | -- | -- |
 | [reading.md](reading.md) | `readTree`: from bytes to a `TreeFile` |
 | [growing.md](growing.md) | `growTree`: from a `TreeFile` to geometry, LODs and bounds |
-| [games.md](games.md) | the games' part: setup before growth, texture paths, leaf meshes, wind over time and physics shapes |
+| [games.md](games.md) | the games' part: setup before growth, texture paths, leaf meshes, wind over time, physics shapes and what stops the player |
 | [lighting.md](lighting.md) | how the games light branches, leaves and fronds, to test shaders against, and how Skyrim's leaves sway |
 | [shadows.md](shadows.md) | the leaf shade that the games lay over the land around trees, and characters' shadows on branches |
 | [distant-trees.md](distant-trees.md) | Fallout 3's and Skyrim's files, and Oblivion's `.lod` files and billboards |
