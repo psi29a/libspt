@@ -17,6 +17,4 @@ with it: in columns, in a `#` header line, or in the specification's test cases.
 
 ## Open questions
 
-1. Does the trunk's capsule lean with a reference that leans, or stay upright in the world? The
-   specification only says that it doesn't follow a leaning trunk. The viewer leans it with the reference.
-   Only bushes lean in Oblivion's world, and none of its bushes has a capsule, so an engine rarely needs this.
+None at the moment.

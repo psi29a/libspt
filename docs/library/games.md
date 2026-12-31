@@ -232,7 +232,8 @@ play. `referenceScale` is only the reference's own scale, without `fTreeSizeConv
   trees. Fallout 3's have none.
 - Oblivion finds a loose NIF too. Fallout 3 only looks inside its archives, unless the INI setting
   `bInvalidateOlderFiles` (`[Archive]`) is on, and it is off by default.
-- The capsule stands upright on the tree's origin, up to where the first branches may start. It doesn't follow
-  a trunk that grows crooked. Branches and leaves stop nobody.
+- The capsule stands on the tree's origin along its own *z*, up to where the first branches may start. It doesn't
+  follow a trunk that grows crooked. Branches and leaves stop nobody.
+- When the reference leans, the capsule leans along, and so does the NIF's body.
 - `referenceScale` is already in the capsule, so don't scale it again.
 - The last argument is as for `makePhysicsShapes`.
