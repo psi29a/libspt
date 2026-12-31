@@ -45,6 +45,7 @@ Spt::Tree growAsInFile(std::span<const std::byte> bytes)
 | [lighting.md](lighting.md) | how the games light branches, leaves and fronds, to test shaders against, and how Skyrim's leaves sway |
 | [shadows.md](shadows.md) | the leaf shade that the games lay over the land around trees, and characters' shadows on branches |
 | [distant-trees.md](distant-trees.md) | Fallout 3's and Skyrim's files, and Oblivion's `.lod` files and billboards |
+| [performance.md](performance.md) | how fast libspt is, and how to check that a change doesn't make it slower |
 | [viewer.md](viewer.md) | the example viewer, `sptviewer`, and its mesh format |
 | [research-todo.md](research-todo.md) | What the specification still has to answer |
 
@@ -114,6 +115,24 @@ Spt::LodChoice chooseForCamera(const LoadedTree& tree, const Spt::Vector3& posit
 6. **Each frame**, move the wind on once with `advanceWind` ([games.md](games.md)).
    Then, for each tree, choose the LODs with `getLodLevel` and `chooseLods`, and draw
    each part with its alpha-test value.
+
+**A whole program** is in `examples/engine`. It uses only the public headers and has no
+renderer, so its parts can be copied into an engine:
+
+| Function in `enginetree.hpp` | When | What it gives |
+| -- | -- | -- |
+| `loadTree` | once per tree record | vertex and index buffers with every LOD, and the textures' paths. Branch triangles run counterclockwise, seen from outside |
+| `makeCollision` | once per reference | the trunk's capsule, where the reference stands |
+| `makeWindMatrices` | each frame, for all trees | the shader's four wind matrices |
+| `makeLeafMotion` | each frame, per tree record | how far the shader rocks and rustles the leaves |
+| `chooseDrawCalls` | each frame, per reference | the parts and LODs to draw, with their alpha tests |
+
+The program, `sptengine`, prints all of that for one file. libspt's own build makes it, unless
+`LIBSPT_ENGINE_EXAMPLE` is off:
+
+```sh
+build/dev/examples/engine/sptengine tree.spt            # or: tree.spt fallout3
+```
 
 `readTree` and `growTree` throw `ReadError` and `GrowthError`, both
 `std::runtime_error`s. An engine should catch them and show no tree.
