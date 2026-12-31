@@ -27,6 +27,7 @@ namespace Spt
         std::optional<DrawnLod> mBranches;
         std::optional<DrawnLod> mFronds;
         std::vector<DrawnLod> mLeaves;
+        std::optional<DrawnLod> mBillboard; // counted as the LOD after the last leaf LOD
     };
 
     float getLodLevel(const TreeFile& file, const Vector3& tree, const Vector3& camera);

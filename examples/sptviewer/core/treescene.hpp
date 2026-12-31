@@ -78,7 +78,8 @@ namespace SptViewer
         void addGround(const Material& branches);
         Spt::Vector2 getGrownSize() const;
         void addBillboard(const TextureChoice& textures);
-        std::vector<Vertex> makeBillboardVertices(const FrameSettings& settings, const CameraAxes& axes) const;
+        std::vector<Vertex> makeDistantBillboard(const FrameSettings& settings, const CameraAxes& axes) const;
+        std::vector<Vertex> makeLastLodBillboard(const FrameSettings& settings, const Spt::Vector3& camera) const;
         std::vector<Vertex> makeStripVertices(const VertexNumbers& numbers, const Spt::Geometry& geometry,
             Shading shading, const Surroundings& surroundings) const;
         std::vector<Vertex> makeLeafVertices(
@@ -89,7 +90,7 @@ namespace SptViewer
         std::vector<std::optional<StripPart>> mBranchLods;
         std::vector<std::optional<StripPart>> mFrondLods;
         std::vector<std::optional<LeafPart>> mLeafLods;
-        std::optional<std::size_t> mBillboardPart;
+        std::size_t mBillboardPart = 0;
         std::size_t mGroundPart = 0;
         std::string mTextureProblems;
         bool mNormalMapHasAlpha = false;

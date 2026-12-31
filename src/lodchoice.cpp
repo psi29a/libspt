@@ -71,7 +71,10 @@ namespace Spt
             float alphaTest = sAlphaTest;
             if (countsBillboard)
             {
-                const DrawnLod first = fadeBetweenLods<Real>(fade, lodLevel, leafLods + 1).front();
+                const std::vector<DrawnLod> drawn = fadeBetweenLods<Real>(fade, lodLevel, leafLods + 1);
+                if (std::cmp_equal(drawn.back().mLod, leafLods))
+                    result.mBillboard = drawn.back();
+                const DrawnLod& first = drawn.front();
                 if (std::cmp_equal(first.mLod, leafLods))
                     return result;
                 if (std::cmp_equal(first.mLod + 1, leafLods))
