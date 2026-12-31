@@ -44,7 +44,8 @@ namespace
     {
         const SptViewer::Options options = parse(
             "--renderer vsg --game fallout3 --seed -5 --lod 2 --wind 0.5 --time 2.5 --yaw -90 --size 640x480 "
-            "--sun-direction 0,0,2 --fog 10,20 --fog-colour 1,0.5,0 --leaf-dimming file --billboard-size 900x1200 "
+            "--sun-direction 0,0,2 --rotation 0,0,90 --fog 10,20 --fog-colour 1,0.5,0 --leaf-dimming file "
+            "--billboard-size 900x1200 "
             "--ground shade --canopy-radius 640 --hour 18.5 --picture out.png trees");
         EXPECT_EQ(options.mRenderer, "vsg");
         EXPECT_EQ(options.mTree.mGame, Spt::Game::Fallout3);
@@ -60,6 +61,7 @@ namespace
         EXPECT_EQ(fog.mRange.mEnd, 20.f);
         EXPECT_EQ(fog.mColour.mY, 0.5f);
         EXPECT_EQ(SptTest::require(options.mFrame.mBillboardSize).mY, 1200.f);
+        EXPECT_NEAR(options.mFrame.mRotation.mRows[0].mY, 1, 1e-6f);
         EXPECT_EQ(options.mPicture, "out.png");
         EXPECT_EQ(options.mFrame.mGround, SptViewer::Ground::WithCanopyShadow);
         EXPECT_EQ(options.mCanopyRadius, 640);

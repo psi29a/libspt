@@ -20,6 +20,7 @@
 #include "vectors.hpp"
 
 #include <spt/game.hpp>
+#include <spt/games/referencerotation.hpp>
 #include <spt/games/sunlight.hpp>
 #include <spt/growtree.hpp>
 #include <spt/tree.hpp>
@@ -83,8 +84,18 @@ namespace SptViewer
 
         void fitCamera(OrbitCamera& camera, const Scene& scene, const Options& options)
         {
-            const Spt::Bounds& bounds = scene.getBounds();
-            camera.fit(bounds.mMinimum, bounds.mMaximum);
+            const auto& [lowest, highest, radius] = scene.getBounds();
+            const bool canTurn = scene.getGrownTree() != nullptr;
+            const Spt::ReferenceRotation rotation = canTurn ? options.mFrame.mRotation : Spt::ReferenceRotation{};
+            const Spt::Vector3 middle = turnFromTreeToWorld(rotation, scaled(sum(lowest, highest), 0.5f));
+            const Spt::Vector3 half = scaled(difference(highest, lowest), 0.5f);
+            const auto reachAlong = [&half](const Spt::Vector3& row) {
+                return std::abs(row.mX) * half.mX + std::abs(row.mY) * half.mY + std::abs(row.mZ) * half.mZ;
+            };
+            const Spt::Vector3 turnedHalf{ .mX = reachAlong(rotation.mRows[0]),
+                .mY = reachAlong(rotation.mRows[1]),
+                .mZ = reachAlong(rotation.mRows[2]) };
+            camera.fit(difference(middle, turnedHalf), sum(middle, turnedHalf));
             if (options.mTarget.has_value())
                 camera.setTarget(*options.mTarget);
         }
