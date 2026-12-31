@@ -1,0 +1,8 @@
+# libspt oracle cases
+# generator: re/libspt_re/shadow_conditions.py (spt-canopy-filtering)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+addressing	filter_asked_for	magnified	minified	mipmaps
+wrap	0	linear	linear	linear
+wrap	2	linear	linear	linear
+clamp	0	linear	linear	linear
+clamp	2	linear	linear	linear

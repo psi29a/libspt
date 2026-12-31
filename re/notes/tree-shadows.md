@@ -128,3 +128,16 @@ Oracles: `re/libspt_re/tree_shadows.py`, checked by
   aren't among them. A scan for the constants 0x8000 and 0xffff7fff found no
   other writer than the setter `0x004d6fe0`, whose two callers are in
   `distant-billboards.md`.
+
+## The conditions, run
+
+`re/libspt_re/shadow_conditions.py` runs what the sections above only read:
+
+- Settings and card: `0x00406b00` to `0x00406b48` (start) and `0x0055fc72` (strength on grass). bDrawShadows
+  `0x00b06cb4` is only read in the options menu; bShadowsOnGrass `0x00b06f14` in `0x004073d0`, which hides the
+  grass while it gives characters' shadow lights to what they reach.
+- Casters: the bits of `0x00b2c678` against the kind, in `0x007d2070`.
+- Filtering: each sampler set-up ends with mode 2 of the table (`0x00771640`), whatever its last argument.
+- The drawn mask: the camera is at (0, 0, 1) and looks at the origin with north up (`0x0070c340`).
+- Lamps: `0x007ed2a0` skips a light whose object is hidden, one with +0xf4 = 1 (a shadow light) and one with
+  +0x118 = 0xff. The count `0x007ed600` includes hidden ones.

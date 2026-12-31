@@ -14,6 +14,10 @@ from libspt_re.spt_models import rounded
 DAY = 24.0
 
 
+SKY_CLOSE = 1e-3
+COLOUR_CLOSE = 1e-5
+
+
 def _cases(name: str) -> list[dict[str, str]]:
     _, columns, rows = read_cases(ORACLES / f"{name}.tsv")
     assert rows, name
@@ -88,3 +92,37 @@ def test_room_fog(name: str) -> None:
     for case in _cases(name):
         expected = _room_fog(float(case["record_start"]), float(case["record_end"]))
         assert [rounded(float(case["start"])), rounded(float(case["end"]))] == expected
+
+
+@pytest.mark.parametrize("name", ["spt-sun-in-sky", "spt-fo3-sun-in-sky"])
+def test_sun_in_sky(name: str) -> None:
+    for case, light in zip(_cases(name), _cases(name.replace("sun-in-sky", "sunlight")), strict=True):
+        assert case["hour"] == light["hour"]
+        travel_x, travel_y, _ = _travel(light)
+        east, north = -travel_x / travel_y * float(case["extreme_y"]), float(case["extreme_y"])
+        expected = [east, north, abs(float(case["extreme_x"])) - abs(east)]
+        assert [float(case[f"sky_{axis}"]) for axis in "xyz"] == pytest.approx(expected, abs=SKY_CLOSE)
+
+
+def _colour_shares(extension: float, times: list[float], hour: float) -> dict[str, float]:
+    dawn, morning, evening, dusk = times[0] - extension, times[1], times[2], times[3] + extension
+    shares = dict.fromkeys(("sunrise", "day", "sunset", "night"), 0.0)
+    for start, end, twilight, before, after in (
+        (dawn, morning, "sunrise", "night", "day"),
+        (evening, dusk, "sunset", "day", "night"),
+    ):
+        if start < hour < end:
+            half = (end - start) / 2
+            shares[twilight] = 1 - abs(hour - start - half) / half
+            shares[after if hour >= start + half else before] = 1 - shares[twilight]
+            return shares
+    shares["day" if morning <= hour <= evening else "night"] = 1.0
+    return shares
+
+
+@pytest.mark.parametrize("name", ["spt-sunlight-colour", "spt-fo3-sunlight-colour"])
+def test_sunlight_colour(name: str) -> None:
+    for case in _cases(name):
+        times = [int(case[time]) / 6 for time in ("sunrise_begin", "sunrise_end", "sunset_begin", "sunset_end")]
+        expected = _colour_shares(float(case["extension"]), times, float(case["hour"]))
+        assert {part: float(case[part]) for part in expected} == pytest.approx(expected, abs=COLOUR_CLOSE)

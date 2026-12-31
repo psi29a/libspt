@@ -1,0 +1,9 @@
+# libspt oracle cases
+# generator: re/libspt_re/fo3_shadow_conditions.py (actor_shadow_modes)
+# exe-sha256: c3f97c2255fa041a851c17cf372d69aaadd8694e2dc4230ba556001bbfbd2f3e
+drawing_mode	actor_shadow_passes
+0	1
+1	1
+2	0
+3	1
+4	1

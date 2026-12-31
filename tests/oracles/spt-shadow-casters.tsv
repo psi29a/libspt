@@ -1,0 +1,24 @@
+# libspt oracle cases
+# generator: re/libspt_re/shadow_conditions.py (spt-shadow-casters)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+record	neither_setting	actors_only	architecture_only	both
+ACTI	0	0	1	1
+APPA	0	0	0	0
+ARMO	0	0	0	0
+BOOK	0	0	0	0
+CLOT	0	0	0	0
+CONT	0	0	0	0
+DOOR	0	0	1	1
+INGR	0	0	0	0
+LIGH	0	0	0	0
+MISC	0	0	0	0
+STAT	0	0	1	1
+GRAS	0	0	0	0
+TREE	0	0	0	0
+FLOR	0	0	0	0
+FURN	0	0	0	0
+WEAP	0	0	0	0
+AMMO	0	0	0	0
+NPC_	0	1	0	1
+CREA	0	1	0	1
+KEYM	0	0	0	0

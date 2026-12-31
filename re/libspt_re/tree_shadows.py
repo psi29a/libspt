@@ -414,6 +414,7 @@ def samplers(exe: GameExe) -> Rows:
 SHADOW_TEXTURES = {"ShadowMap": "pattern", "ShadowMaskMap": "mask"}
 SAMPLER_COLUMNS = ["pass", "points", "texture", "addressing"]
 
+DRAW_SHADOWS, SHADOWS_ON_GRASS = 0x00B06CB4, 0x00B06F14
 PATTERN, RENDERER_FLAGS, MASK_DRAWN = 0x00B43108, 0x00B42F40, 0x20
 PATTERN_SIZE = 0x00B44F04
 CHOOSE_WITHOUT_POINT_LIGHTS, ITS_ARGUMENTS, ITS_SHADOW_ARGUMENT = 0x00856D60, 15, 9
@@ -458,8 +459,13 @@ def choices(exe: GameExe) -> Rows:
         geometry = zeroed(OBJECT_SIZE)
         emu.w32(geometry + 0xB4, zeroed(OBJECT_SIZE))
         seen.clear()
-        emu.call(billboard_states.CHOOSE_PASSES, geometry, billboard_states.EVERYTHING_LIT, zeroed(0x40), 1, ecx=lit)
-        (shadowed,) = seen
+        for draw_shadows, on_grass in itertools.product((0, 1), repeat=2):
+            emu.w32(DRAW_SHADOWS, draw_shadows)
+            emu.w32(SHADOWS_ON_GRASS, on_grass)
+            emu.call(
+                billboard_states.CHOOSE_PASSES, geometry, billboard_states.EVERYTHING_LIT, zeroed(0x40), 1, ecx=lit
+            )
+        (shadowed,) = set(seen)
         rows.append([what, loaded, drawn, card_tier, size, shadowed])
     return rows
 

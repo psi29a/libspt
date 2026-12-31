@@ -12,6 +12,7 @@ notes/directional-light.md says what each address is.
 from __future__ import annotations
 
 import itertools
+import struct
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -36,6 +37,9 @@ CELL_FLAGS, CELL_INDOORS = 0x24, 1
 LIGHTING_ANGLES = 0x14
 LIGHTING_FOG = 0x0C  # start, end
 MAIN_THREAD_BITS = 24
+SKY_WEATHER, SKY_SUNLIGHT = 0x10, 0x6C
+SUNLIGHT, TIMES_OF_DAY = 4, 4  # which of a weather's colours; each has one for sunrise, day, sunset and night
+ALL_TIMES_CHANGED = 0x3F00
 
 
 @dataclass(frozen=True)
@@ -52,6 +56,11 @@ class SunCode:
     path_settings: tuple[int, int, int, int]  # extreme x, y, z, the sun's fading time
     set_fog: int  # thiscall on the sky
     sky_fog: tuple[int, int]  # start, end
+    place_in_sky: int  # on the sun's nodes
+    mix_colours: int  # thiscall on the sky
+    colour_extension: int  # a setting
+    weather_colours: int
+    whole_weather: int  # on the sky: how much of a new weather has come
 
 
 OBLIVION = SunCode(
@@ -67,6 +76,11 @@ OBLIVION = SunCode(
     path_settings=(0x00B366C8, 0x00B366D0, 0x00B366D8, 0x00B366C0),
     set_fog=0x00541DD0,
     sky_fog=(0xC8, 0xCC),
+    place_in_sky=0x54,
+    mix_colours=0x005418F0,
+    colour_extension=0x00B36668,
+    weather_colours=0x68,
+    whole_weather=0xD8,
 )
 FALLOUT3 = SunCode(
     turn_light=0x006C92D0,
@@ -81,6 +95,11 @@ FALLOUT3 = SunCode(
     path_settings=(0x01105038, 0x01105044, 0x01105050, 0x0110502C),
     set_fog=0x006C6230,
     sky_fog=(0xD4, 0xD8),
+    place_in_sky=0x58,
+    mix_colours=0x006C5CE0,
+    colour_extension=0x01104EC4,
+    weather_colours=0xE0,
+    whole_weather=0xF4,
 )
 FO3_CELL_TEMPLATE, FO3_CELL_FROM_TEMPLATE, FO3_ROTATION_FROM_TEMPLATE = 0xD8, 0xDC, 0x20
 FO3_TEMPLATE_LIGHTING = 0x18
@@ -160,6 +179,34 @@ class Sun:
         emu.wf32(self.sky + self.code.sky_hour, hour)
         return [emu.rf32(self.sky + self.code.sky_hour), *self._direction(OUTDOORS)]
 
+    def in_sky(self, path: Path, times: tuple[int, int, int, int], hour: float) -> list[Value]:
+        (at_hour, *_) = self.outdoors(path, times, hour)
+        places = {self.emu.read(self.emu.r32(self.sun + SUN_NODES[i]) + self.code.place_in_sky, 12) for i in (0, 2)}
+        if len(places) != 1:
+            raise ValueError("the sun and its glare are in different places")
+        return [at_hour, *struct.unpack("<3f", places.pop())]
+
+    def colour_shares(self, extension: float, times: tuple[int, int, int, int], hour: float) -> list[Value]:
+        """How much of the weather's sunlight at sunrise, by day, at sunset and at night is in the light."""
+        emu, climate, weather = self.emu, self.zeroed(OBJECT_SIZE), self.zeroed(OBJECT_SIZE)
+        emu.w32(self.code.world, 0)
+        emu.wf32(self.code.colour_extension, extension)
+        emu.w32(self.sky + SKY_CLIMATE, climate)
+        emu.w32(self.sky + SKY_WEATHER, weather)
+        emu.w32(self.sky + self.code.sky_mode, OUTDOORS)
+        emu.wf32(self.sky + self.code.whole_weather, 1.0)
+        emu.wf32(self.sky + self.code.sky_hour, hour)
+        emu.write(climate + CLIMATE_TIMES, bytes(times))
+        shares = []
+        for part in range(TIMES_OF_DAY):
+            for time in range(TIMES_OF_DAY):
+                colour = b"\xff\xff\xff\0" if time == part else bytes(4)
+                emu.write(weather + self.code.weather_colours + 4 * (TIMES_OF_DAY * SUNLIGHT + time), colour)
+            emu.w32(self.sky + self.code.sky_flags, ALL_TIMES_CHANGED)
+            emu.call(self.code.mix_colours, ecx=self.sky)
+            shares.append(emu.rf32(self.sky + SKY_SUNLIGHT))
+        return [emu.rf32(self.sky + self.code.sky_hour), *shares]
+
 
 ANGLES = (
     *itertools.product((0, 30, 90, 165, 180, 300), (0, 30, 45, 90, 200, 270)),
@@ -179,6 +226,12 @@ OUTDOOR_COLUMNS = [
     *("extreme_x", "extreme_y", "extreme_z", "fading_time"),
     *("sunrise_begin", "sunrise_end", "sunset_begin", "sunset_end", "hour"),
     *(f"travel_{a}" for a in "xyz"),
+]
+SKY_COLUMNS = [*OUTDOOR_COLUMNS[:9], *(f"sky_{a}" for a in "xyz")]
+EXTENSIONS = (0.5, 1.0)
+COLOUR_COLUMNS = [
+    *("extension", "sunrise_begin", "sunrise_end", "sunset_begin", "sunset_end", "hour"),
+    *("sunrise", "day", "sunset", "night"),
 ]
 
 
@@ -201,6 +254,16 @@ def hours(sun: Sun, paths: tuple[Path, ...]) -> Rows:
     return [[*path, *times, *sun.outdoors(path, times, hour)] for path, times, hour in cases]
 
 
+def places_in_sky(sun: Sun, paths: tuple[Path, ...]) -> Rows:
+    cases = itertools.product(paths, CLIMATES, HOURS)
+    return [[*path, *times, *sun.in_sky(path, times, hour)] for path, times, hour in cases]
+
+
+def colours(sun: Sun) -> Rows:
+    cases = itertools.product(EXTENSIONS, CLIMATES, HOURS)
+    return [[extension, *times, *sun.colour_shares(extension, times, hour)] for extension, times, hour in cases]
+
+
 def main() -> None:
     oblivion, fallout3 = GameExe.locate(), locate_fallout3()
     for name, exe, make_sun, columns, make in (
@@ -211,6 +274,10 @@ def main() -> None:
         ("spt-fo3-room-light-template", fallout3, Sun.fallout3, TEMPLATE_COLUMNS, templates),
         ("spt-sunlight", oblivion, Sun.oblivion, OUTDOOR_COLUMNS, lambda sun: hours(sun, OBLIVION_PATHS)),
         ("spt-fo3-sunlight", fallout3, Sun.fallout3, OUTDOOR_COLUMNS, lambda sun: hours(sun, FO3_PATHS)),
+        ("spt-sun-in-sky", oblivion, Sun.oblivion, SKY_COLUMNS, lambda sun: places_in_sky(sun, OBLIVION_PATHS)),
+        ("spt-fo3-sun-in-sky", fallout3, Sun.fallout3, SKY_COLUMNS, lambda sun: places_in_sky(sun, FO3_PATHS)),
+        ("spt-sunlight-colour", oblivion, Sun.oblivion, COLOUR_COLUMNS, colours),
+        ("spt-fo3-sunlight-colour", fallout3, Sun.fallout3, COLOUR_COLUMNS, colours),
     ):
         rows = make(make_sun(exe))
         generator = f"re/libspt_re/directional_light.py ({name})"
