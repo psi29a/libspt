@@ -133,8 +133,9 @@ this shadow. In Fallout 3 there are none while `bDrawShadows` is 0, its default.
 1. Project the point, after the wind, with the light. `placeOnMap` is the place on the map from 0 to 1, with *v* downward.
 2. Read the map at both of the places `getShadowMapPlaces` gives. The point is only in shadow when both reads say so. The
    second place moves away from the first with the distance from the light.
-3. Pass the two texels, and the point's own depth in the same measure, to `getCharacterShadow`. `mShownShare` is what is left
-   of the shadow:
+3. Pass the two texels and the point's own depth to `getCharacterShadow`. `getShadowBias` is a fixed number, so all three
+   have to be measured as the games do, not in world units: in Oblivion as a fraction of the light's radius, and in
+   Fallout 3 as the depth in the light's projection, from 0 to 1. `mShownShare` is what is left of the shadow:
 
 | Game | `mShownShare` |
 | -- | -- |
