@@ -5,18 +5,22 @@ or improves them.
 
 ## The rule
 
-1. **A pull request that changes `include/` or `src/` runs the comparison** and puts its table in
-   the description. It compares with trunk, on one computer:
+1. **Every pull request runs the comparison** with trunk, also one that shouldn't change anything, and puts
+   its table in the description:
 
    ```sh
-   uv run examples/benchmark/compare.py
+   uv run examples/benchmark/compare.py --log
    ```
 
 2. **It fails when anything got worse.** Then make the change cheaper. When that can't be done, say in
    the pull request what got worse, by how much and what it is for, and let the reviewer decide.
 
-3. **When the numbers change, log them:** commit the change, run the comparison with `--log`, and commit the
-   new lines of [performance.tsv](performance.tsv) after it.
+3. **`--log` adds a file to `docs/library/performance/`.** Commit the change first, as the log names its commit, and the
+   new file after it. Research and maintenance commits may not touch `docs/library/`, so those pull requests leave
+   out `--log`.
+
+4. **It also prints what looks odd** in the log. Look into a jump that the change doesn't explain, also when
+   it is for the better: work may have gone missing.
 
 CI does its part with `HeapUse.NeverGrows`: it grows the made-up tree and fails when the library allocates more often
 or more bytes than before. The limits are in `examples/benchmark/tests/test_heapuse.cpp`. Lower them when
@@ -53,14 +57,31 @@ All steps run on one thread, and each number is for all trees together.
 
 ## The log
 
-[performance.tsv](performance.tsv) has a line for each step of each logged commit. **Compare times only between lines with the same
-processor, compiler and trees.** `trees` is how many of the games' files were used, or `made-up`, and `date` is
-the day of the measurement. A build changes the numbers too, so compare two commits with `compare.py`
-and not with the log. The log is to see where the speed went over a longer time.
+`docs/library/performance/` has a file for each measured commit, so that pull requests don't
+get in each other's way. `trees` is how many of the games' files were used, or `made-up`, which is always there.
 
-Growing all 149 shipped trees:
+```sh
+uv run examples/benchmark/trend.py                          # time
+uv run examples/benchmark/trend.py --metric instructions
+```
 
-| Commit | What changed | Time | Instructions | Allocated |
-| -- | -- | -- | -- | -- |
-| `71115155b6d3` | before the faster growth | 379 ms | 3.62 billion | 292.6 MB |
-| `12f6e4e7d8cf` | leaves only look for room near them, and seeds are reused (#90) | 246 ms | 2.66 billion | 294.1 MB |
+`trend.py` draws each step over time, and then lists:
+
+- **jumps** from one logged commit to the next, up or down, past the limits above;
+- **what the newest commit costs more than the best one so far.** This finds many small losses that each
+  stay under the limit.
+
+It only compares lines with the same processor, compiler and trees. Times are from different days, so what else the
+computer did can show in them. When only the time jumps and not the instructions, measure both commits again
+with `compare.py`.
+
+The files up to `12f6e4e7d8cf` were measured in one go on 2027-01-01, with that day's benchmark. `trunk-capsule-1000x` starts with
+the commit that added it.
+
+### Jumps that are explained
+
+| Commit | Jump | Why |
+| -- | -- | -- |
+| `21b4677e5ebc` | `choose-lods-1000x` costs 2% more | #58 corrected the games' LOD distances, so more of the 1000 distances are within a fade. `chooseLods` itself didn't change |
+| `70657a3a4ff4` | `read` takes 11% more time, only at this commit | It repeats, but the instructions are the same and #68 doesn't touch reading. Most likely it's where the compiler put the code |
+| `12f6e4e7d8cf` | `grow` takes 35% less time and 0.5% more heap | #90 keeps the leaves sorted, to look for room only near them |

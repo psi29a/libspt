@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import datetime
 import io
 import os
 import platform
@@ -29,21 +28,21 @@ import tarfile
 import tempfile
 from pathlib import Path
 
+from trend import LOG, METRICS, TOLERANCE, find_odd, read_log, write_log
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-LOG = ROOT / "docs" / "library" / "performance.tsv"
-METRICS = ["nanoseconds", "instructions", "allocations", "allocated-bytes"]
-# How much more may still be noise, as a share. Heap use has none
-TOLERANCE = {"nanoseconds": 0.05, "instructions": 0.01, "allocations": 0, "allocated-bytes": 0}
-LOG_COLUMNS = ["date", "commit", "processor", "compiler", "trees", "step", *METRICS]
 RUNS_PER_BATCH = 5
 MOST_BATCHES = 4
 
-Costs = dict[str, dict[str, int]]
+Step = tuple[str, str]  # which trees, and what is done with them
+Costs = dict[Step, dict[str, int]]
 
 
 def git(*arguments: str) -> str:
-    return subprocess.run(["git", "-C", ROOT, *arguments], check=True, capture_output=True, text=True).stdout.strip()
+    return subprocess.run(
+        ["git", "-C", ROOT, *arguments], check=True, capture_output=True, text=True, env={**os.environ, "TZ": "UTC"}
+    ).stdout.strip()
 
 
 def unpack(revision: str, folder: Path) -> Path:
@@ -64,22 +63,18 @@ def build(source: Path, folder: Path) -> Path:
     return folder / "sptbenchmark"
 
 
-def keep_best(best: Costs, program: Path, trees: list[str]) -> str:
-    """Runs the program once, and returns which trees it measured."""
+def keep_best(best: Costs, program: Path, trees: list[str]) -> None:
     result = subprocess.run([program, *trees], capture_output=True, text=True, check=False)
     if result.returncode != 0:
         sys.exit(result.stderr)
-    measured = ""
     for row in csv.DictReader(io.StringIO(result.stdout), delimiter="\t"):
-        measured = row["trees"]
-        costs = best.setdefault(row["step"], {})
+        costs = best.setdefault((row["trees"], row["step"]), {})
         for metric in METRICS:
             if row[metric]:
                 costs[metric] = min(int(row[metric]), costs.get(metric, sys.maxsize))
-    return measured
 
 
-def find_worse(base: Costs, head: Costs) -> list[tuple[str, str]]:
+def find_worse(base: Costs, head: Costs) -> list[tuple[Step, str]]:
     return [
         (step, metric)
         for step, costs in base.items()
@@ -88,8 +83,8 @@ def find_worse(base: Costs, head: Costs) -> list[tuple[str, str]]:
     ]
 
 
-def describe(base: Costs, head: Costs, worse: list[tuple[str, str]]) -> str:
-    lines = ["| Step | Measure | Before | After | Change |", "| -- | -- | --: | --: | --: |"]
+def describe(base: Costs, head: Costs, worse: list[tuple[Step, str]]) -> str:
+    lines = ["| Trees | Step | Measure | Before | After | Change |", "| -- | -- | -- | --: | --: | --: |"]
     for step, costs in base.items():
         for metric, before in costs.items():
             after = head[step].get(metric)
@@ -97,7 +92,7 @@ def describe(base: Costs, head: Costs, worse: list[tuple[str, str]]) -> str:
                 continue
             change = f"{(after - before) / before:+.1%}" if before else "new"
             mark = " **worse**" if (step, metric) in worse else ""
-            lines.append(f"| {step} | {metric} | {before:,} | {after:,} | {change}{mark} |")
+            lines.append(f"| {step[0]} | {step[1]} | {metric} | {before:,} | {after:,} | {change}{mark} |")
     return "\n".join(lines)
 
 
@@ -120,13 +115,11 @@ def get_compiler(folder: Path) -> str:
     return " ".join(value.strip('"') for value in values.values())
 
 
-def log(revision: str, folder: Path, trees: str, costs: Costs) -> None:
-    start = [datetime.date.today().isoformat(), git("rev-parse", "--short=12", revision)]
-    start += [get_processor(), get_compiler(folder), trees]
-    with LOG.open("a", newline="") as file:
-        writer = csv.writer(file, delimiter="\t", lineterminator="\n")
-        for step, cost in costs.items():
-            writer.writerow([*start, step, *(cost.get(metric, "") for metric in METRICS)])
+def log(revision: str, folder: Path, costs: Costs) -> Path:
+    computer = {"processor": get_processor(), "compiler": get_compiler(folder)}
+    rows = [{**computer, "trees": trees, "step": step, **cost} for (trees, step), cost in costs.items()]
+    committed = git("show", "--no-patch", "--format=%cd", "--date=format-local:%Y-%m-%dT%H:%M:%SZ", revision)
+    return write_log(git("rev-parse", "--short=12", revision), committed, rows)
 
 
 def main() -> None:
@@ -139,7 +132,7 @@ def main() -> None:
     arguments = parser.parse_args()
     if arguments.log and arguments.head is None and git("status", "--porcelain", "--", "src", "include"):
         sys.exit("commit the library's changes first: the log names a commit")
-    trees = [
+    game_trees = [
         word
         for option, folders in (("--oblivion", arguments.oblivion), ("--fallout3", arguments.fallout3))
         for folder in folders
@@ -156,14 +149,16 @@ def main() -> None:
         # The best of more runs only gets closer to the true cost, so more of them settle a doubt
         for _ in range(MOST_BATCHES):
             for _ in range(RUNS_PER_BATCH):
-                keep_best(base, base_program, trees)
-                measured = keep_best(head, head_program, trees)
+                for trees in [[], game_trees] if game_trees else [[]]:
+                    keep_best(base, base_program, trees)
+                    keep_best(head, head_program, trees)
             worse = find_worse(base, head)
             if not any(TOLERANCE[metric] for _, metric in worse):
                 break
         print(describe(base, head, worse))
         if arguments.log:
-            log(arguments.head or "HEAD", folder / "build-head", measured, head)
+            path = log(arguments.head or "HEAD", folder / "build-head", head)
+            print(f"\nlogged in {path.relative_to(ROOT)}\n", *find_odd(read_log()), sep="\n")
     if worse:
         sys.exit(f"\n{len(worse)} costs went up")
 
