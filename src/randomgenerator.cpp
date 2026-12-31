@@ -28,9 +28,17 @@ namespace Spt
 
     void RandomGenerator::seed(std::int32_t seed)
     {
-        mState = std::max(seed, 1);
-        for (float& entry : mTable)
-            entry = step();
+        // Growth often seeds twice in a row with the same number
+        if (!mLastSeeded.has_value() || mLastSeeded->mSeed != seed)
+        {
+            mState = std::max(seed, 1);
+            for (float& entry : mTable)
+                entry = step();
+            mLastSeeded = { .mSeed = seed, .mState = mState, .mTable = mTable };
+            return;
+        }
+        mState = mLastSeeded->mState;
+        mTable = mLastSeeded->mTable;
     }
 
     float RandomGenerator::drawPastTheTable()

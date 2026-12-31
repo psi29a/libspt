@@ -9,6 +9,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 
 namespace Spt
 {
@@ -46,12 +47,20 @@ namespace Spt
         double drawUnroundedBetween(float low, float high);
 
     private:
+        struct SeededTable
+        {
+            std::int32_t mSeed;
+            double mState;
+            std::array<float, 128> mTable;
+        };
+
         float step();
         float drawPastTheTable();
 
         Game mGame;
         double mState = 1;
         std::array<float, 128> mTable{};
+        std::optional<SeededTable> mLastSeeded;
         float mValueAfterTheTable = 106;
         DrawObserver* mObserver = nullptr;
     };
