@@ -57,9 +57,40 @@ The six trees left: `obl/treesilverbirchfreesu` has fewer branch vertices than t
 `fo3/oasiselm01` and `02` differ in a leaf or a few. The patched copy doesn't round
 every step as the specification says, which is the likely reason; it wasn't traced.
 
+## Leaf light
+
+Measured on 2026-12-31. Both formulas on the same leaves: Oblivion's and Fallout 3's own
+growth gave each leaf's normal, shade and card corners, with the leaf dimming and bend
+of the tree's record. OpenMW's normal, from the start of the leaf's branch, is what the
+game's code gives with fields 3001 and 4002 set to 0. The light is OpenMW's
+(ambient + sun · clamp(normal · sun)) against *Leaves* in `docs/spec/tree-lighting.md`,
+in the day colours of Oblivion's weather `Clear`, averaged over eight directions of
+the sun. 139 trees, 49,101 leaves; six files have no leaves, one has no tree record,
+and in three the leaves move when 3001 changes.
+
+Medians over the trees, with the 10th and 90th percentile:
+
+|  | Sun 30° up | Sun 60° up |
+| -- | -- | -- |
+| OpenMW's light / the game's | 1.51 (1.32 to 1.80) | 1.69 (1.34 to 1.99) |
+| The same, with the game's HDR dimmers of 1.3 and 1.2 | 1.28 (1.11 to 1.51) | 1.39 (1.09 to 1.66) |
+| Too bright by the missing shade alone | 1.26 (1.13 to 1.55) | 1.26 (1.13 to 1.52) |
+| Too bright by the missing bend alone | 1.19 (1.09 to 1.28) | 1.30 (1.09 to 1.56) |
+| Difference from 3001 and 4002 alone | 1.00 (0.96 to 1.01) | 1.01 (0.89 to 1.03) |
+| The game's light at a card's top corners / its bottom corners (OpenMW: 1) | 1.53 (1.38 to 1.60) | 2.16 (1.84 to 2.47) |
+
+- **The shade** is 0.79 on average and 0.41 for the darkest twentieth of a tree's leaves. This is
+  what makes a crown dark inside.
+- **The bend** is the record's first value: 2.5 in 137 of the 139 trees and 2 in the others. It outweighs the
+  leaf's own normal, so every card is bright at the top and dark at the bottom.
+- **The normals** differ by 10° (5° to 27°), which hardly shows.
+
+This is arithmetic, not a comparison of pictures: shadows, tone mapping and the
+texture are left out on both sides.
+
 ## Not compared
 
 Read in OpenMW's code, not measured: bark normals come from the round cross-section
-instead of the finished vertices, leaf normals don't use 3001 and 4002, and there
+instead of the finished vertices, and there
 are no branch or leaf LODs and no wind. Every tree grows from the file's seed,
 where the games take one from the tree record's list. No shipped tree has fronds.

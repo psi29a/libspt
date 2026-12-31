@@ -716,8 +716,24 @@ away: [observed]
 | birch given the cottonwood's NIF | 1 | not used | 320.0 |
 | birch given the cottonwood's NIF | 2 | 77.1 | 300.2 |
 
-Fallout 3's code does the same; this wasn't watched there. [decompiled]
-[hypothesis]
+In Fallout 3, with a wider player: [observed]
+
+| Tree | Scale | Capsule radius | The player stops at |
+| -- | -- | -- | -- |
+| none |  |  | walks on to 874 |
+| pine | 1 | 23.5 | 355.2 |
+| pine | 2 | 47.1 | 331.6 |
+| pine, 61 high once scaled | 0.25 | 5.9 | 372.8 |
+| white oak | 1 | 51.5 | 327.2 |
+| sugar maple | 1 | 15.2 | 363.5 |
+| oasis elm, height 0, no NIF | 1 | none | walks through its trunk |
+| sugar maple given a column's NIF | 1 | not used | 349.4, as at the column itself |
+| sugar maple given a column's NIF | 2 | 30.5 | 348.2 |
+
+Fallout 3 only looks for the NIF inside its archives, unless
+`bInvalidateOlderFiles` (`[Archive]`, off by default) is on: with it off, the
+maple with a loose NIF kept its capsule. Oblivion finds a loose one too.
+[decompiled] [observed]
 
 The user data string can carry `~CF` and a digit, which replaces the game
 setting `iCollFreq` for the tree's physics in Oblivion (Fallout 3 doesn't
