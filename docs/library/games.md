@@ -230,6 +230,8 @@ play. `referenceScale` is only the reference's own scale, without `fTreeSizeConv
 - `getCollisionNif` gives the NIF's path, relative to the `Data` folder. The engine checks
   whether that file exists. Oblivion's archives have 7 and the Shivering Isles' 10, all for low
   trees. Fallout 3's have none.
+- Oblivion finds a loose NIF too. Fallout 3 only looks inside its archives, unless the INI setting
+  `bInvalidateOlderFiles` (`[Archive]`) is on, and it is off by default.
 - The capsule stands upright on the tree's origin, up to where the first branches may start. It doesn't follow
   a trunk that grows crooked. Branches and leaves stop nobody.
 - `referenceScale` is already in the capsule, so don't scale it again.
