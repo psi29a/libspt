@@ -102,6 +102,25 @@ the alpha reference decides what shows. Load any save outdoors in Tamriel, then
 
 The atlas tool takes either edition's Data folder.
 
+### Still to do, by someone who owns the Special Edition
+
+Nobody working on this has it, so these wait for a contributor who does. Tell your agent
+this is a research session and point it here.
+
+1. **Alpha reference:** step 1 above, with both atlases. Turn antialiasing (`bUseTAA`),
+   depth of field and lens effects off, so that the bands stay clean.
+2. **Fog:** look at a distant tree in front of distant land in a weather with thick
+   fog, then in clear weather. If the tree fades as the land beside it does, fog
+   is added after the trees are drawn, as the specification guesses.
+3. **Thinning:** step 6 above. Film it, and look at single frames for a pattern of dots
+   four pixels wide.
+4. **Leaf sway:** the test world of *The grown trees, seen in the game*, filmed the
+   same way, against `skyrim-leaf-sway`. Whether the Special Edition loads that
+   plugin hasn't been tried.
+
+The answers go into the open questions of `docs/spec/skyrim-distant-trees.md` and
+`docs/spec/skyrim-grown-trees.md`.
+
 ## The grown trees, seen in the game
 
 Done in the 2011 edition on 2026-12-29, with the same invisible session.
