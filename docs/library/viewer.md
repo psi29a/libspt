@@ -187,7 +187,8 @@ Where the games show nothing, or it isn't known, the viewer makes a choice:
 
 - **As its last LOD** the tree becomes a billboard, as in both games ([distant-trees.md](distant-trees.md), *The
   billboard a grown tree becomes*). A fixed LOD never has one. The sun lights it like flat ground, the same from every
-  side. That follows from its normal, but nobody has measured it in the games.
+  side. That was measured in rooms without high dynamic range. The viewer multiplies the sun by the branches' dimmer first,
+  which is an assumption.
 - **In the distant land** Oblivion has another billboard. The viewer shows it from three cells of 4096 away, if the
   LODs have ended by then. The tree stands in the middle of its cell. Its light is that of a tree
   on flat land, as nearly all of the game's are. Fallout 3's distant trees don't come from `.spt` trees, so with its rules

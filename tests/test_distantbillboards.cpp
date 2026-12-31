@@ -17,6 +17,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <numbers>
 #include <optional>
 #include <string>
 #include <vector>
@@ -183,6 +184,23 @@ namespace
                     Spt::turnFromTreeToWorld(rotation, Spt::sLastLodBillboardNormal), point(oracle, "normal_"), 1e-6f);
             }
         }
+    }
+
+    TEST(LastLodBillboard, IsLitLikeFlatGround)
+    {
+        const auto lightFrom = [](const Vector3& travel) {
+            return Spt::lightLastLodBillboard(Spt::sLastLodBillboardNormal,
+                { .mTravelDirection = travel,
+                    .mColour = { .mX = 1, .mY = 0.5f, .mZ = 0 },
+                    .mAmbientColour = { .mX = 0.1f, .mY = 0.2f, .mZ = 0.3f } });
+        };
+        constexpr float tolerance = 1e-6f;
+        expectNear(lightFrom({ .mX = 0, .mY = 0, .mZ = -1 }), { .mX = 0.95f, .mY = 0.625f, .mZ = 0.3f }, tolerance);
+        const Vector3 thirtyDegreesHigh{ .mX = 0.525f, .mY = 0.4125f, .mZ = 0.3f };
+        constexpr float across = std::numbers::sqrt3_v<float>;
+        expectNear(lightFrom({ .mX = across, .mY = 0, .mZ = -1 }), thirtyDegreesHigh, tolerance);
+        expectNear(lightFrom({ .mX = 0, .mY = -across, .mZ = -1 }), thirtyDegreesHigh, tolerance);
+        expectNear(lightFrom({ .mX = across, .mY = 0, .mZ = 1 }), { .mX = 0.1f, .mY = 0.2f, .mZ = 0.3f }, tolerance);
     }
 
     TEST(Billboard, HasTheGamesSize)

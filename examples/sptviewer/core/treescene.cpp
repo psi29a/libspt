@@ -423,12 +423,13 @@ namespace SptViewer
         const Spt::Billboard billboard = Spt::makeLastLodBillboard(settings.mBillboardSize.value_or(getGrownSize()).mY);
         const Spt::ReferenceRotation& rotation = settings.mRotation;
         const SceneLight& light = settings.mLight;
-        const float towardSun
-            = dot(turnFromTreeToWorld(rotation, Spt::sLastLodBillboardNormal), light.mUnitVectorToSun);
         const Spt::SunFactors sun = Spt::getSunFactors({}, Spt::Place::Outdoors, mTree.mGame);
         const Spt::Vector3 cameraInTreeSpace = turnFromWorldToTree(rotation, camera);
         return makeBillboardVertices(billboard,
-            sum(light.mAmbientColour, scaled(light.mSunColour, sun.mOnBranches * std::max(towardSun, 0.f))),
+            Spt::lightLastLodBillboard(turnFromTreeToWorld(rotation, Spt::sLastLodBillboardNormal),
+                { .mTravelDirection = scaled(light.mUnitVectorToSun, -1),
+                    .mColour = scaled(light.mSunColour, sun.mOnBranches),
+                    .mAmbientColour = light.mAmbientColour }),
             [&](const Spt::Vector2& corner) {
                 return turnFromTreeToWorld(rotation, Spt::turnLastLodBillboardCorner(corner, cameraInTreeSpace));
             });
