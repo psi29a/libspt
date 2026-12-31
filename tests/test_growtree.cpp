@@ -333,6 +333,22 @@ namespace
         }
     }
 
+    TEST_P(BothGames, BillboardChoice)
+    {
+        for (const OracleCase& oracle : readOracle(pick("spt-billboard-choice", "spt-fo3-billboard-choice")))
+        {
+            SCOPED_TRACE(oracle.at("file") + " level " + oracle.at("lod_level"));
+            const Spt::LodChoice choice
+                = Spt::chooseLods(read(oracle.at("file")), floatFromBits(oracle.at("lod_level")), true, GetParam());
+            const std::string& alphaTest = oracle.at("billboard_alpha");
+            ASSERT_EQ(choice.mBillboard.has_value(), !alphaTest.empty());
+            if (choice.mBillboard.has_value())
+            {
+                EXPECT_EQ(choice.mBillboard->mAlphaTest, floatFromBits(alphaTest));
+            }
+        }
+    }
+
     TEST_P(BothGames, WindStrength)
     {
         Spt::WindState wind;

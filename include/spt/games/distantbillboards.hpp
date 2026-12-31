@@ -48,6 +48,8 @@ namespace Spt
     Vector3 turnLastLodBillboardCorner(const Vector2& corner, const Vector3& camera);
     inline constexpr Vector3 sLastLodBillboardNormal{ .mX = 0, .mY = 0, .mZ = 1 };
 
+    Vector3 lightLastLodBillboard(const Vector3& unitNormalInWorld, const SunLight& sun);
+
     Vector3 placeBillboardCorner(
         const Vector2& corner, const BillboardTree& tree, const Vector2& horizontalViewDirection);
 

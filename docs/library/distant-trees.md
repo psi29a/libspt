@@ -255,6 +255,7 @@ std::optional<DrawnBillboard> makeBillboard(const Spt::Vector2& treeRecordSize,
 Billboard makeLastLodBillboard(float treeRecordHeight);
 Vector3 turnLastLodBillboardCorner(const Vector2& corner, const Vector3& camera);
 inline constexpr Vector3 sLastLodBillboardNormal;
+Vector3 lightLastLodBillboard(const Vector3& unitNormalInWorld, const SunLight& sun);
 ```
 
 In both games a grown tree that is far away, but still in the loaded land, becomes a billboard. `LodChoice::mBillboard`
@@ -268,8 +269,11 @@ billboard, with BNAM's second number as its side, but **every tree has one**, sm
   points. So the billboard leans with a leaning tree, and a turn about the up axis makes no difference.
 - Its picture is mirrored, like a distant billboard's. The texture coordinates already do that.
 - Its normal, `sLastLodBillboardNormal`, points up the tree and not at the camera. Turn it with the tree too.
-- Light it like a plain object, not with `lightBillboard`. With that normal the sun should light it like flat ground, the
-  same from every side. That follows from the normal, but nobody has measured it in the games.
+- Light it with `lightLastLodBillboard`, not with `lightBillboard`. The sun lights it like flat ground, the same from every
+  side, at 0.85 of its strength. That number was measured on upright trees in rooms of both games without high dynamic
+  range. For a leaning tree and with high dynamic range it is an assumption. Multiply the texture by the result.
+- With the shipped trees the oracles have, it starts to appear at 4500 to 7700 units in Oblivion and at 5050 to 6300 in
+  Fallout 3.
 - It is as large as the record says, not as the grown tree, so the tree can change its size there.
 
 ### The stand-in

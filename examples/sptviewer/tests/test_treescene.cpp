@@ -268,7 +268,7 @@ namespace
             const float sunlightDimmer = game == Spt::Game::Oblivion ? 1.3f : 1.5f;
             const SptViewer::SceneLight& light = settings.mLight;
             EXPECT_NEAR(billboard.mVertices.front().mLight.mX,
-                light.mAmbientColour.mX + 0.8f * sunlightDimmer * light.mSunColour.mX, 1e-3f);
+                light.mAmbientColour.mX + 0.85f * 0.8f * sunlightDimmer * light.mSunColour.mX, 1e-3f);
             settings.mLight.mUnitVectorToSun = SptViewer::scaled(settings.mLight.mUnitVectorToSun, -1);
             const Frame atNight = scene.makeFrame(camera, {}, settings);
             EXPECT_EQ(onlyVisiblePartOf(atNight).mVertices.front().mLight.mX, light.mAmbientColour.mX);

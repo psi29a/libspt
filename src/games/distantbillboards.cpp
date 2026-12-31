@@ -92,6 +92,14 @@ namespace Spt
         return placeBillboardCorner(corner, {}, { .mX = -camera.mX, .mY = isOnAxis ? -1 : -camera.mY });
     }
 
+    Vector3 lightLastLodBillboard(const Vector3& unitNormalInWorld, const SunLight& sun)
+    {
+        // Measured in the running games
+        constexpr float measuredShare = 0.85f;
+        const float towardSun = -dot<double>(unitNormalInWorld, normalised<double>(sun.mTravelDirection));
+        return sum(sun.mAmbientColour, scaled(sun.mColour, measuredShare * std::max(towardSun, 0.f)));
+    }
+
     Vector3 placeBillboardCorner(
         const Vector2& corner, const BillboardTree& tree, const Vector2& horizontalViewDirection)
     {
