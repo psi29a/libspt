@@ -262,7 +262,10 @@ In-game walks, all in the spec's table: one interior room with a lane per
 tree, object 400 units ahead, 4 s of walking (3 s for the first oak, birch
 and redwood). The raised sapling is a local copy with the trunk's 6010 times
 1.02; the birch with a NIF is a copy of the file under a new name with the
-cottonwood's NIF beside it. Not watched: Fallout 3.
+cottonwood's NIF beside it. Fallout 3 in the same kind of room; its column
+is static `0x0007e2fb`. The archive check is `0x00c50340` with flags 6 and type 1, before
+the load at `0x00b2c110`; in it (`0x00c506b0`) the flags drop to 0, and loose files count,
+only when the byte `0x01200665` is set. It is 1 in the executable, and the INI sets it to 0.
 
 ## Branch lighting
 
