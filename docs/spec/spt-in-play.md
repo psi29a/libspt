@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 10 |
+| Specification version | 11 |
 | Games | Oblivion, Shivering Isles, Fallout 3 |
 
 What Oblivion and Fallout 3 do with a `.spt` tree outside the tree's own
@@ -28,6 +28,7 @@ games needs the rest.
 | 8 | Corrected: the games do use the record's sixth value, for the tree's shadow. Oracles for the order of the change from billboard to grown tree, and for the "visible when distant" flag in savegames |
 | 9 | Corrected: the settings of the leaves' wind in Oblivion, which `Oblivion.esm` overrides. What becomes of leaves on turned trees, seen in the game. New: the billboard a grown tree becomes far away |
 | 10 | The rock and rustle of single leaves, leaning trees and near lamps, measured in both games; the order of a reference's rotations. An oracle for the billboard a grown tree becomes |
+| 11 | The billboard a grown tree becomes: when it is drawn next to the last leaves, how it turns, which way its picture and its normal face. Oracles for that in both games |
 
 ## Sources
 
@@ -55,6 +56,11 @@ Tags as in [README.md](README.md). In this document:
 
 - **[oracle: spt-last-lod-billboard]**: the corners of the billboard a grown tree becomes,
   for the same widths and heights, before it is turned upright: *x* across, *y* up.
+
+- **[oracle: spt-last-lod-turning]**, **[oracle: spt-fo3-last-lod-turning]**: each game making
+  that billboard and turning it to a camera, for trees that stand upright, turned and leaning.
+  `rotation_ab` is the tree's axis *b* along the world's axis *a*. Corners, texture coordinates
+  and normal are as drawn, in the world.
 
 - **[oracle: spt-physics-shapes]**, **[oracle: spt-fo3-physics-shapes]**: each
   game building its physics shape for a shipped tree with an added block
@@ -385,11 +391,30 @@ alpha-test value. [decompiled] Seen in Fallout 3. [observed]
 - It is the square and the texture of *Distant billboards* below, with side *H* of the record's
   BNAM (1400 when *H* ≤ 0), but every tree has one: the limits on *W* and *H* don't apply. It
   isn't the library's own billboard. In Oblivion: [oracle: spt-last-lod-billboard]
-- It turns about the vertical to face the camera, whatever the reference's rotation, and has
-  the reference's scale. Seen in Fallout 3 with turns of 0°, 45°, 90° and 180° and scales 1 and 1.5.
-  [observed]
+- **When:** the games switch it by itself, with the alpha-test value the library gives its LOD, and
+  not at all when that value is 255. So while the last leaf LOD fades out, both are drawn, each with
+  its own value, and the branches too. [decompiled] The value is that of the fade in spt-growth.md
+  (*Choosing LODs*), and *A* in spt-format.md (*10003*). [oracle: spt-library-billboards]
+  [oracle: spt-fo3-library-billboards] Once it is the only LOD the value is 84.
+- **Where it turns:** about the **tree's own** up axis, toward the camera's **position**, not
+  against the direction the camera looks in (which is what distant billboards do). With *d* the
+  camera's position minus the tree's, in the tree's own axes, it faces (*d.x*, *d.y*, 0). The
+  reference's turn about that axis so makes no difference, a leaning tree's billboard leans
+  with it, and the reference's scale applies. [oracle: spt-last-lod-turning]
+  [oracle: spt-fo3-last-lod-turning] Seen in Fallout 3 with turns of 0°, 45°, 90° and 180° and
+  scales 1 and 1.5. [observed]
+- With the camera exactly above the tree it faces the tree's +*y*. [oracle: spt-last-lod-turning]
+  [oracle: spt-fo3-last-lod-turning]
+- **Its picture** is mirrored like a distant billboard's: texture coordinate *u* is 1 on the left
+  as seen from the camera and 0 on the right, *v* is 0 at the top. The foot of the square is at the
+  tree's position, half of it to each side. [oracle: spt-last-lod-turning]
+  [oracle: spt-fo3-last-lod-turning]
+- **Its normal** doesn't point at the camera but along the tree's up axis, at all four corners.
+  [oracle: spt-last-lod-turning] [oracle: spt-fo3-last-lod-turning]
 - It is lit like a plain object, by the light where the tree stands. [decompiled]
-  [hypothesis] In Fallout 3 its brightness followed the room's light. [observed]
+  [hypothesis] With that normal, the sun would light it like flat ground, by the sine of its height,
+  the same from every side. [hypothesis] In Fallout 3 its brightness followed the room's light.
+  [observed]
 - The grown tree needn't be as large as *H*. Fallout 3's WhiteOak01 is about 1115 units high with
   the seed used, its billboard 755 of 768, so it shrinks by a third at the change. [observed]
 
@@ -731,6 +756,7 @@ sway. [decompiled] [game]
 | Record BNAM 270 × 270 (a bush) | no distant billboard | [decompiled] [game] |
 | Record BNAM 0 × 0 | a billboard of side 1400 | [oracle: spt-billboard-size] |
 | The billboard of the last LOD, for 72 pairs of width and height | a square of side *H*, or 1400 when *H* ≤ 0; no size is left out | [oracle: spt-last-lod-billboard] |
+| That billboard for eight camera positions, five rotations of the tree and two sizes | the corners within 0.001 units of the rule; 0.6 units for a camera 9000 above and 0.5 aside, from the rounding of the games' quarter turn | [oracle: spt-last-lod-turning] [oracle: spt-fo3-last-lod-turning] |
 | A width of 200 or a height of 350, and the next floats up (200.00002, 350.00003) | no billboard; a billboard when neither size is small | [oracle: spt-billboard-size] |
 | 200 billboards: placement, light, fog, fade and alpha | within single-precision rounding of the formulas | [oracle: spt-billboard-light] |
 | Fade with 8 settings, each without fog and with 5 fogs | start and length exactly as the formula | [oracle: spt-billboard-fade] |
