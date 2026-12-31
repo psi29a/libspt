@@ -249,7 +249,7 @@ namespace
         EXPECT_TRUE(std::ranges::none_of(distant.mParts, &DrawnPart::mIsVisible));
     }
 
-    TEST(TreeScene, EndsTheLodsWithABillboardLitFromTheCamerasSide)
+    TEST(TreeScene, EndsTheLodsWithABillboardLitLikeFlatGround)
     {
         for (const Spt::Game game : { Spt::Game::Oblivion, Spt::Game::Fallout3 })
         {
@@ -257,9 +257,8 @@ namespace
             SptViewer::OrbitCamera camera;
             camera.setAngles(0, 0);
             camera.setDistance(3000);
-            const Spt::Vector3 position = camera.getPosition();
             SptViewer::FrameSettings settings = farAway();
-            settings.mLight.mUnitVectorToSun = SptViewer::scaled(position, 1 / SptViewer::getLength(position));
+            settings.mLight.mUnitVectorToSun = { .mX = 0.6f, .mY = 0, .mZ = 0.8f };
             const Frame frame = scene.makeFrame(camera, {}, settings);
             expectFits(frame, scene);
             const DrawnPart& billboard = onlyVisiblePartOf(frame);
@@ -269,10 +268,10 @@ namespace
             const float sunlightDimmer = game == Spt::Game::Oblivion ? 1.3f : 1.5f;
             const SptViewer::SceneLight& light = settings.mLight;
             EXPECT_NEAR(billboard.mVertices.front().mLight.mX,
-                light.mAmbientColour.mX + sunlightDimmer * light.mSunColour.mX, 1e-3f);
+                light.mAmbientColour.mX + 0.8f * sunlightDimmer * light.mSunColour.mX, 1e-3f);
             settings.mLight.mUnitVectorToSun = SptViewer::scaled(settings.mLight.mUnitVectorToSun, -1);
-            const Frame fromBehind = scene.makeFrame(camera, {}, settings);
-            EXPECT_EQ(onlyVisiblePartOf(fromBehind).mVertices.front().mLight.mX, light.mAmbientColour.mX);
+            const Frame atNight = scene.makeFrame(camera, {}, settings);
+            EXPECT_EQ(onlyVisiblePartOf(atNight).mVertices.front().mLight.mX, light.mAmbientColour.mX);
         }
     }
 
@@ -436,6 +435,31 @@ namespace
                 EXPECT_LT(SptViewer::getLength(SptViewer::difference(vertex.mNormal, normal)), 1e-5f);
             }
         }
+    }
+
+    TEST(TreeScene, LeansTheBillboardWithTheTree)
+    {
+        const TreeScene scene = makeSampleScene();
+        SptViewer::OrbitCamera camera;
+        camera.setAngles(30, 10);
+        camera.setDistance(3000);
+        SptViewer::FrameSettings settings = farAway();
+        const auto cardAt = [&](const Spt::Vector3& angles) {
+            settings.mRotation = Spt::makeReferenceRotation(angles);
+            return onlyVisiblePartOf(scene.makeFrame(camera, {}, settings)).mVertices;
+        };
+        const std::vector<Vertex> upright = cardAt({});
+        const std::vector<Vertex> turnedOnly = cardAt({ .mX = 0, .mY = 0, .mZ = 2 });
+        for (std::size_t i = 0; i < upright.size(); ++i)
+            EXPECT_LT(
+                SptViewer::getLength(SptViewer::difference(upright[i].mPosition, turnedOnly.at(i).mPosition)), 0.01f);
+
+        const std::vector<Vertex> leaning = cardAt({ .mX = 0.4f, .mY = 0, .mZ = 0 });
+        const Spt::Vector3 upward = Spt::turnFromTreeToWorld(settings.mRotation, { .mX = 0, .mY = 0, .mZ = 1200 });
+        const Spt::Vector3 edge = SptViewer::difference(leaning.at(1).mPosition, leaning.at(0).mPosition);
+        EXPECT_LT(SptViewer::getLength(SptViewer::difference(edge, upward)), 0.01f);
+        const Spt::Vector3 across = SptViewer::difference(leaning.at(3).mPosition, leaning.at(0).mPosition);
+        EXPECT_NEAR(SptViewer::dot(across, camera.getPosition()) / (1200.f * 3000.f), 0, 1e-5f);
     }
 
     TEST(TreeScene, HidesTheBacksOfLeavesOnceATreeIsTurnedTooFar)

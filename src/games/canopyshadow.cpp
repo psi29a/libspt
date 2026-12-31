@@ -16,6 +16,8 @@
 #include <cstdint>
 #include <functional>
 #include <numbers>
+#include <optional>
+#include <span>
 #include <string_view>
 
 namespace Spt
@@ -151,6 +153,23 @@ namespace Spt
             return rounded(1 + static_cast<double>(mask) * (static_cast<double>(colour) - 1));
         };
         return { .mX = shade(pattern.mX), .mY = shade(pattern.mY), .mZ = shade(pattern.mZ) };
+    }
+
+    std::optional<NearbyLight> chooseLampOnGrass(std::span<const NearbyLight> lamps, bool isPointLightingOn)
+    {
+        if (!isPointLightingOn || lamps.empty())
+            return std::nullopt;
+        return lamps.front();
+    }
+
+    Vector3 getLampLightOnGrass(const NearbyLight& lamp, const Vector3& bladePoint)
+    {
+        constexpr double strength = 0.4;
+        const double share = std::hypot(static_cast<double>(lamp.mPosition.mX) - bladePoint.mX,
+                                 static_cast<double>(lamp.mPosition.mY) - bladePoint.mY,
+                                 static_cast<double>(lamp.mPosition.mZ) - bladePoint.mZ)
+            / lamp.mRadius;
+        return scaled(lamp.mColour, rounded(strength * std::max(0.0, 1 - share * share)));
     }
 
     Vector3 lightGrass(const GrassLights& lights, const Vector3& pattern, float mask, LightRange range, float strength)

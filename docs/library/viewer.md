@@ -74,7 +74,7 @@ has narrower leaves, and past 90° almost none:
 sptviewer --rotation 0,0,60 --textures extracted/Data extracted/Data/trees
 ```
 
-The billboard of the last LOD doesn't turn, and neither does a saved mesh.
+The billboard of the last LOD leans with the tree, but always turns to the camera. A saved mesh isn't turned.
 
 ### Ground and canopy shadow
 
@@ -186,8 +186,8 @@ none, even with transparent pixels. Only leaves, fronds and billboards are alpha
 Where the games show nothing, or it isn't known, the viewer makes a choice:
 
 - **As its last LOD** the tree becomes a billboard, as in both games ([distant-trees.md](distant-trees.md), *The
-  billboard a grown tree becomes*). A fixed LOD never has one. The viewer turns it to the camera's place, lights it as a wall that
-  faces the camera, and lets it fade in while the leaves fade out. The specification leaves these three open.
+  billboard a grown tree becomes*). A fixed LOD never has one. The sun lights it like flat ground, the same from every
+  side. That follows from its normal, but nobody has measured it in the games.
 - **In the distant land** Oblivion has another billboard. The viewer shows it from three cells of 4096 away, if the
   LODs have ended by then. The tree stands in the middle of its cell. Its light is that of a tree
   on flat land, as nearly all of the game's are. Fallout 3's distant trees don't come from `.spt` trees, so with its rules

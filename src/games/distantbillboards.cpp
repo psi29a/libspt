@@ -86,6 +86,12 @@ namespace Spt
         };
     }
 
+    Vector3 turnLastLodBillboardCorner(const Vector2& corner, const Vector3& camera)
+    {
+        const bool isOnAxis = camera.mX == 0 && camera.mY == 0;
+        return placeBillboardCorner(corner, {}, { .mX = -camera.mX, .mY = isOnAxis ? -1 : -camera.mY });
+    }
+
     Vector3 placeBillboardCorner(
         const Vector2& corner, const BillboardTree& tree, const Vector2& horizontalViewDirection)
     {

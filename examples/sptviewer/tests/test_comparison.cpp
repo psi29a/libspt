@@ -187,6 +187,7 @@ namespace
         SptViewer::FrameSettings settings;
         settings.mLod = SptViewer::LodLevel{ .mLevel = 0 };
         settings.mBillboardSize = { .mX = 1000, .mY = 1000 };
+        settings.mLight.mBackground = {};
         SptViewer::Frame frame = scene.makeFrame(camera, {}, settings);
         const SptViewer::Surface surface{ .mWidth = sSide, .mHeight = sSide, .mIsWindow = false, .mTitle = "" };
         try

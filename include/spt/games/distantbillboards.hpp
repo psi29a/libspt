@@ -44,6 +44,10 @@ namespace Spt
     // Small trees have one too, unlike in the distance
     Billboard makeLastLodBillboard(float treeRecordHeight);
 
+    // Both are in the tree's space, before the reference's scale
+    Vector3 turnLastLodBillboardCorner(const Vector2& corner, const Vector3& camera);
+    inline constexpr Vector3 sLastLodBillboardNormal{ .mX = 0, .mY = 0, .mZ = 1 };
+
     Vector3 placeBillboardCorner(
         const Vector2& corner, const BillboardTree& tree, const Vector2& horizontalViewDirection);
 
