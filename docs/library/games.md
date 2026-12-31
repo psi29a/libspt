@@ -16,11 +16,30 @@ show trees as these games do, and leave it out otherwise. The facts are from
 | `spt/games/canopyshadow.hpp` | the leaf shade that trees lay over the land: [shadows.md](shadows.md) |
 | `spt/games/shading.hpp` | fog, and a colour with alpha, for all that is drawn |
 | `spt/games/sunlight.hpp` | where the sun's light comes from, by the hour or in a room: [lighting.md](lighting.md). `SunLight`, for both kinds of distant trees |
+| `spt/games/referencerotation.hpp` | how a tree turns and leans with the reference that places it |
 | `spt/games/physicsshapes.hpp` | the physics shapes the games make from a file's collision objects |
 | `spt/games/distanttrees.hpp` | the `.lst`, `.DTL` and `.btt` files, and crossed quads: [distant-trees.md](distant-trees.md) |
 | `spt/games/skyrimdistanttrees.hpp` | the atlas, loaded blocks, light and fog of Skyrim's distant trees: [distant-trees.md](distant-trees.md) |
 | `spt/games/skyrimleafsway.hpp` | how the leaves of Skyrim's near trees sway: [lighting.md](lighting.md) |
 | `spt/games/distantbillboards.hpp` | the `.lod` files, and billboards: [distant-trees.md](distant-trees.md) |
+
+## A reference's rotation
+
+```cpp
+#include <spt/games/referencerotation.hpp>
+
+ReferenceRotation makeReferenceRotation(const Vector3& anglesInRadians);
+Vector3 turnFromTreeToWorld(const ReferenceRotation& rotation, const Vector3& vector);
+Vector3 turnFromWorldToTree(const ReferenceRotation& rotation, const Vector3& vector);
+```
+
+Both games give a tree the full rotation of its reference. The turns are clockwise, first about *z*, then *y*, then *x*. Scale
+and move the tree after that.
+
+- **Sun and lamps** go into the tree's space with `turnFromWorldToTree`, because all of `lighting.md` counts there.
+- **The camera's right and up vectors don't.** The games place the leaf cards with the world's vectors in the tree's space, so
+  the cards of a turned tree don't face the camera. Their backs aren't drawn: a tree turned about the vertical has narrower
+  leaves, and past 90° almost none. To have cards that do face the camera, turn these two vectors as well.
 
 ## Setup before growth
 

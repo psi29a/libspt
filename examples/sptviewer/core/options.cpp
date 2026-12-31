@@ -10,6 +10,7 @@
 #include "vectors.hpp"
 
 #include <spt/game.hpp>
+#include <spt/games/referencerotation.hpp>
 #include <spt/games/shading.hpp>
 #include <spt/growtree.hpp>
 #include <spt/treefile.hpp>
@@ -21,6 +22,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <numbers>
 #include <optional>
 #include <span>
 #include <string>
@@ -135,6 +137,11 @@ namespace SptViewer
             if (seed == Spt::sPickSeed)
                 value.refuse(expected);
             return seed;
+        }
+
+        Spt::ReferenceRotation parseRotation(const Value& value)
+        {
+            return Spt::makeReferenceRotation(scaled(value.getVector(), std::numbers::pi_v<float> / 180));
         }
 
         Spt::Vector3 parseDirection(const Value& value)
@@ -271,6 +278,9 @@ namespace SptViewer
                     } },
             Option{ .mName = "--target",
                 .mApply = [](Options& options, const Value& value) { options.mTarget = value.getVector(); } },
+            Option{ .mName = "--rotation",
+                .mApply
+                = [](Options& options, const Value& value) { options.mFrame.mRotation = parseRotation(value); } },
             Option{ .mName = "--sun-direction",
                 .mApply = [](Options& options,
                               const Value& value) { options.mFrame.mLight.mUnitVectorToSun = parseDirection(value); } },
@@ -358,7 +368,7 @@ namespace SptViewer
 
 Without --picture and --mesh it opens a window. A .dtl file is a block of Fallout 3's distant
 trees and needs its TreeTypes.lst next to it. A .btt file is the same for Skyrim and needs its
-worldspace's .lst. The options under Tree, --lod, --lod-level, --wind and --ground
+worldspace's .lst. The options under Tree, --lod, --lod-level, --wind, --rotation and --ground
 do nothing to either, except --textures, and --hour nothing to Skyrim's.
 
 Tree:
@@ -380,6 +390,7 @@ View:
   --lod-level N               the games' LOD level, from 1 (near) to 0 (far)
   --wind N                    the weather's wind speed (0.2)
   --time SECONDS              how long the wind has blown (0)
+  --rotation X,Y,Z            the angles, in degrees, of the reference that places the tree (0,0,0)
   --ground none|plain|shade   flat land under the tree, plain or with the games' canopy shadow (none)
   --hour N                    the hour of the day at the start, 0 to 24, which the shadow sways by (12).
                               With it the sun is where the game has it at that hour
