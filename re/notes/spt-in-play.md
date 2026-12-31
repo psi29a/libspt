@@ -258,10 +258,11 @@ looks for the NIF, then makes the capsule with `0x008afdc0` / `0x009f2460`
 the reference's scale isn't 1; `0x005640e0` falls back to the loader's body
 when it gets none, which is how low trees use their NIF.
 
-Not run or watched: the 64 limit, the NIF lookup, scales other than 1 in the
-game. The spec marks them [hypothesis]. In-game walks (interior test room,
-object 400 units ahead, 4 s of walking): empty lane and daphne 579.88,
-dogwood 361.16; oak 334.89, birch 337.88, redwood 289.86 (3 s).
+In-game walks, all in the spec's table: one interior room with a lane per
+tree, object 400 units ahead, 4 s of walking (3 s for the first oak, birch
+and redwood). The raised sapling is a local copy with the trunk's 6010 times
+1.02; the birch with a NIF is a copy of the file under a new name with the
+cottonwood's NIF beside it. Not watched: Fallout 3.
 
 ## Branch lighting
 

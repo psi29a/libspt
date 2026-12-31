@@ -643,8 +643,9 @@ the tree's place, of the same size and texture as the distant one.
 The library hands collision objects back as the file has them, not scaled by
 the tree's size. [decompiled] The games read them only when the INI setting
 `bTreeTops` (`[HAVOK]`) is on; it is off in the executables and in the INI
-files both games ship, so by default these objects aren't used and
-the trunk's capsule (below) is. [decompiled] [game] With it on, Oblivion and Fallout 3 build the tree's
+files both games ship, so by default these objects aren't used. Most
+trees then get a capsule made from the trunk, some a shape from a NIF, and low
+ones nothing (*The trunk's capsule*, below). [decompiled] [game] With it on, Oblivion and Fallout 3 build the tree's
 physics shapes from them, scaling every position and size by `fTreeSizeConversion` (10, as
 the tree itself) times the reference's scale, then by the physics unit 0.14287672936916351 (Oblivion
 a double, Fallout 3 the float nearest it). Each number *v* becomes
@@ -670,8 +671,8 @@ handed on like any other. [oracle: spt-physics-shapes]
 
 ### The trunk's capsule
 
-With `bTreeTops` off a tree still stops the player, by a shape the games make
-themselves. After growth at the size it has in play, the trunk is measured:
+With `bTreeTops` off most trees still stop the player, by a shape the games
+make themselves. [observed] After growth at the size it has in play, the trunk is measured:
 [oracle: spt-trunk-measures] [oracle: spt-fo3-trunk-measures]
 
 - *height* = rounded(6010 of the trunk's level · the trunk's length), so the
@@ -681,25 +682,42 @@ themselves. After growth at the size it has in play, the trunk is measured:
 A tree whose height is **more than 64** units gets one upright capsule on its
 origin. With the reference's scale *s*, *h* = rounded(*height* · *s*) and
 *r* = rounded(*thickness* · *s* · 0.5); the limit of 64 is compared before
-scaling. [decompiled] [hypothesis] When *h* ≤ 2 · *r*, *h* becomes
+scaling. [decompiled] [observed] When *h* ≤ 2 · *r*, *h* becomes
 rounded(2 · *r* + 1). The capsule has radius *r* and runs from (0, 0, *r*) to
 (0, 0, rounded(*h* − *r*)), so from the ground to *h*, each number then times
-the physics unit and rounded. It doesn't follow a leaning trunk, and branches
-and leaves have no shape. [oracle: spt-trunk-capsules]
-[oracle: spt-fo3-trunk-capsules]
+the physics unit and rounded. It doesn't follow a leaning trunk.
+[oracle: spt-trunk-capsules] [oracle: spt-fo3-trunk-capsules] Branches and
+leaves have no shape. [decompiled] [observed]
 
 At *s* = 1, a file `Data\Meshes\Trees\` + the tree's file name with `.nif`
 replaces the capsule: its root's collision body is used instead. A tree too
 low for a capsule uses that file at any scale, unscaled, and without the file
 has no shape; a higher tree at another scale gets the capsule even if it has
-the file. [decompiled] [hypothesis] Oblivion ships 7 such files and the
-Shivering Isles 10, all for trees with a height of 64 or less; Fallout 3 ships
-none. [file]
+the file. [decompiled] [observed] Oblivion's archives hold 7 such files and
+the Shivering Isles' 10; Fallout 3's hold none. [game] All 17 are for trees
+with a height of 64 or less. [oracle: spt-trunk-measures]
 
-Seen in Oblivion with the setting off, walking at trees of scale 1: an oak, a
-birch, a redwood and a dogwood stop the player 21 to 24 units before the
-capsule's radius, and a daphne (height 1.6) lets the player through.
-[observed]
+Seen in Oblivion with the setting off, the player walking at a tree 400 units
+away: [observed]
+
+| Tree | Scale | Capsule radius | The player stops at |
+| -- | -- | -- | -- |
+| none |  |  | walks on to 580 |
+| oak | 1 | 41.9 | 334.9 |
+| oak | 2 | 83.9 | 293.6 |
+| oak | 0.5 | 21.0 | 355.5 |
+| birch | 1 | 38.5 | 337.9 |
+| redwood | 1 | 89.3 | 289.9 |
+| dogwood | 1 | 14.6 | 361.2 |
+| daphne, height 1.6 | 1 | none | walks through |
+| oak sapling, height 63.0 | 1 and 2 | none | walks through |
+| the same with 6010 raised, height 64.3 | 1 | 6.5 | 369.0, past its lowest branches |
+| cottonwood, low, with its NIF | 1 and 2 | none | 320.0 at both |
+| birch given the cottonwood's NIF | 1 | not used | 320.0 |
+| birch given the cottonwood's NIF | 2 | 77.1 | 300.2 |
+
+Fallout 3's code does the same; this wasn't watched there. [decompiled]
+[hypothesis]
 
 The user data string can carry `~CF` and a digit, which replaces the game
 setting `iCollFreq` for the tree's physics in Oblivion (Fallout 3 doesn't
