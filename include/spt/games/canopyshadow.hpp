@@ -22,6 +22,9 @@ namespace Spt
 
     inline constexpr std::string_view sCanopyPatternTexture = R"(Textures\Trees\CanopyShadow.dds)";
 
+    // The path is NNAM of Fallout 3's worldspace record
+    bool hasCanopyMask(Place place, std::string_view worldspaceCanopyPath, Game game);
+
     // The size is the tree record's BNAM
     bool marksCanopyMask(const Vector2& billboardSize);
 
@@ -53,6 +56,8 @@ namespace Spt
     CanopyMapArea getCanopyMapArea(std::int32_t loadedCellsAcross, std::int32_t centreCellX, std::int32_t centreCellY);
 
     inline constexpr float sCanopyPatternSize = 512; // iCanopyShadowScale
+
+    bool showsCanopyShadow(std::int32_t shaderPackage, float patternSize = sCanopyPatternSize);
 
     Vector2 getCanopyPatternOffset(float hourOfDay);
 

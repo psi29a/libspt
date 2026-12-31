@@ -60,6 +60,7 @@ add_library(
     src/flareshape.cpp
     src/fronds.cpp
     src/games/canopyshadow.cpp
+    src/games/charactershadow.cpp
     src/games/distantbillboards.cpp
     src/games/distanttrees.cpp
     src/games/gamesetup.cpp

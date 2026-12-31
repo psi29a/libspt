@@ -11,6 +11,13 @@ An engine that casts real shadows from its trees needs none of this. The example
 
 ## Where there is one
 
+```cpp
+bool hasCanopyMask(Place place, std::string_view worldspaceCanopyPath, Game game);
+bool showsCanopyShadow(std::int32_t shaderPackage, float patternSize = sCanopyPatternSize);
+```
+
+`hasCanopyMask` says whether trees mark a cell at all:
+
 - **Oblivion:** in every outdoor cell.
 - **Fallout 3:** only in worldspaces whose record has a canopy shadow path (NNAM) that isn't empty.
   `Fallout3.esm` has three, and the Wasteland isn't one of them.
@@ -100,10 +107,41 @@ Vector3 lightGrass(
   touch it. How the games fade it on grass isn't known.
 - `LightRange` ([lighting.md](lighting.md)) only matters with a point light: `LimitedTo1` keeps the sum at 1 or less.
 
-The games have no canopy shadow at all when `iCanopyShadowScale`, the pattern's size, is 0 once cut to an integer.
-`patternSize` must not be 0.
+`showsCanopyShadow` is false with shader package 1, and when `iCanopyShadowScale`, the pattern's size, is 0 once cut to
+an integer. The games also leave the shadow out while the pattern isn't loaded or no loaded cell has a mask.
+The `patternSize` of `getCanopyCoordinates` must not be 0.
 
 ## Other shadows
 
-Trees cast no other shadow in either game. Branches also receive the shadows of characters. That is the games' general
-shadow and not in libspt; the specification has it.
+Trees cast no other shadow in either game, not even on themselves.
+
+## Characters' shadows on branches
+
+```cpp
+#include <spt/games/charactershadow.hpp>
+
+bool receivesCharacterShadows(std::int32_t shaderPackage);
+ShadowMapPlaces getShadowMapPlaces(const Vector3& point, const Vector2& placeOnMap, const ShadowLight& light, Game game);
+float getShadowBias(std::int32_t shaderPackage, Game game);
+Vector3 getCharacterShadow(const ShadowedPoint& point, const ShadowLight& light, float bias);
+```
+
+In both games a character with a shadow has a light of its own, with a shadow map. A branch that this light reaches is drawn once
+more for each such light, after everything else, and the picture is multiplied by `getCharacterShadow`. Leaves never get
+this shadow. In Fallout 3 there are none while `bDrawShadows` is 0, its default.
+
+1. Project the point, after the wind, with the light. `placeOnMap` is the place on the map from 0 to 1, with *v* downward.
+2. Read the map at both of the places `getShadowMapPlaces` gives. The point is only in shadow when both reads say so. The
+   second place moves away from the first with the distance from the light.
+3. Pass the two texels, and the point's own depth in the same measure, to `getCharacterShadow`. `mShownShare` is what is left
+   of the shadow:
+
+| Game | `mShownShare` |
+| -- | -- |
+| Oblivion | 1 less the fog amount |
+| Fallout 3 | (1 − *N* · *V*, with the product limited to 0 to 1) · the bark texture's alpha, with *N* the normal and *V* the direction the light looks in |
+
+Draw the pass with the depth test "less or equal", without writing depth and without an alpha test. The blending takes the
+destination's colour as the source factor and zero as the destination factor.
+
+How the games place this light and choose its strength is the same for every object, so it isn't here.
