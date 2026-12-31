@@ -377,6 +377,46 @@ namespace
         }
     }
 
+    void compareRoomFog(const std::string& name)
+    {
+        const std::vector<OracleCase> oracles = readOracle(name);
+        EXPECT_FALSE(oracles.empty());
+        for (const OracleCase& oracle : oracles)
+        {
+            SCOPED_TRACE(oracle.at("record_start") + " to " + oracle.at("record_end"));
+            const Spt::FogRange range = Spt::getRoomFogRange(
+                { .mStart = number(oracle, "record_start"), .mEnd = number(oracle, "record_end") });
+            EXPECT_EQ(range.mStart, number(oracle, "start"));
+            EXPECT_EQ(range.mEnd, number(oracle, "end"));
+        }
+    }
+
+    TEST(RoomFog, IsOblivions)
+    {
+        compareRoomFog("spt-room-fog");
+    }
+
+    TEST(RoomFog, IsFallout3s)
+    {
+        compareRoomFog("spt-fo3-room-fog");
+    }
+
+    TEST(SunFactors, LeavesGetBothDimmersOutdoorsAndRoomsHaveNoSunlightDimmer)
+    {
+        const auto expectFactors = [](const Spt::SunFactors& factors, float onBranches, float onLeaves) {
+            EXPECT_FLOAT_EQ(factors.mOnBranches, onBranches);
+            EXPECT_FLOAT_EQ(factors.mOnLeaves, onLeaves);
+        };
+        expectFactors(Spt::getSunFactors({}, Spt::Place::Outdoors, Game::Oblivion), 1.3f, 1.56f);
+        expectFactors(Spt::getSunFactors({}, Spt::Place::Room, Game::Oblivion), 1, 1.2f);
+        expectFactors(Spt::getSunFactors({}, Spt::Place::Outdoors, Game::Fallout3), 1.5f, 1.5f);
+        expectFactors(Spt::getSunFactors({}, Spt::Place::Room, Game::Fallout3), 1, 1);
+        const Spt::SunDimmers ofWeather{ .mSunlight = 0.5f, .mTrees = 2 };
+        expectFactors(Spt::getSunFactors(ofWeather, Spt::Place::Outdoors, Game::Oblivion), 0.5f, 1);
+        expectFactors(
+            Spt::getSunFactors({ .mSunlight = 2, .mTrees = -1 }, Spt::Place::Outdoors, Game::Oblivion), 2, 2.4f);
+    }
+
     TEST(LeafLight, ALampLightsTheDarkInsideOfACrown)
     {
         const Spt::LeafPoint point{ .mPosition = {}, .mNormal = { .mX = 0, .mY = 0, .mZ = 1 }, .mShade = 0 };
@@ -386,7 +426,7 @@ namespace
             .mNearby = { { .mPosition = { .mX = 0, .mY = 0, .mZ = 50 },
                 .mRadius = 100,
                 .mColour = { .mX = 1, .mY = 0.5f, .mZ = 0 } } } };
-        expectNear(Spt::lightLeaf(point, lights, Spt::sTreeSunDimmer), { .mX = 0.75f, .mY = 0.375f, .mZ = 0 }, 1e-6f);
+        expectNear(Spt::lightLeaf(point, lights, 1.2f), { .mX = 0.75f, .mY = 0.375f, .mZ = 0 }, 1e-6f);
     }
 
     TEST(NearbyLight, GivesNothingToAPointAtItsOwnPlace)

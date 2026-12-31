@@ -15,10 +15,10 @@ lights can be brighter.
 The games ship each shader several times, in numbered packages, and choose one by the
 graphics card. For trees only two groups differ:
 
-| `LightRange` | Packages | Branch light | Sun dimmer on leaves |
+| `LightRange` | Packages | Branch light | The sun's dimmers |
 | -- | -- | -- | -- |
-| `LimitedTo1` | 2 to 9 | at most 1 | none: pass 1 |
-| `High` | 10 to 19 | can be more | `sTreeSunDimmer` (1.2, `fTreeDimmer`) |
+| `LimitedTo1` | 2 to 9 | at most 1 | none: use a factor of 1 |
+| `High` | 10 to 19 | can be more | `getSunFactors` |
 
 `High` is what NVIDIA and AMD cards get with HDR on, and the one to take for a single look.
 
@@ -36,8 +36,24 @@ the rule can give.
 `TreeLights` has the ambient light, the sun and the nearby lights. The direction is
 **toward** the sun and of length 1, unlike `SunLight::mTravelDirection` of the distant
 trees. A nearby light needs a radius above 0, and gives nothing
-to a point exactly at its position. All colours already have the light's own dimmer in them. For a branch with HDR on, the
-sun's also has `sBranchSunDimmer` (1.3, `fSunlightDimmer`). Leaves get theirs as an argument.
+to a point exactly at its position. All colours already have the light's own dimmer in them.
+
+### The sun's dimmers
+
+```cpp
+SunFactors getSunFactors(const SunDimmers& dimmers, Place place, Game game);
+```
+
+In the high range the games make the sun stronger, by one factor on branches and another on leaves. Multiply
+`TreeLights::mSunColour` by `mOnBranches` for a branch. For a leaf leave the colour as it is and pass `mOnLeaves` to `lightLeaf`.
+The ambient light and lamps have no such factor.
+
+- **Outdoors** leaves get both dimmers and branches the first: 1.56 and 1.3 with Oblivion's settings, 1.5 and 1.5 with
+  Fallout 3's.
+- **In a room** there is no sunlight dimmer.
+- `SunDimmers` comes from the weather in Oblivion: the 12th and 14th float in HNAM of its record (WTHR), blended while the
+  weather changes. In Fallout 3 it comes from the image space. A value left at 0 becomes the game's setting, `fSunlightDimmer` or
+  `fTreeDimmer`. Outdoors nobody measured Fallout 3's.
 
 ## Where the sun's light comes from
 
@@ -135,12 +151,12 @@ This example shades one corner of a leaf. `tests/test_example.cpp` builds and ru
 ```cpp
 Spt::ColourWithAlpha shadeLeafCorner(const Spt::Leaf& leaf, const Spt::Vector2& cardCorner,
     const Spt::Vector3& cornerPosition, float cornerBend, const Spt::ColourWithAlpha& texel,
-    const Spt::TreeLights& lights, float clipSpaceLength, const Spt::Fog& fog)
+    const Spt::TreeLights& lights, float sunFactor, float clipSpaceLength, const Spt::Fog& fog)
 {
     const Spt::LeafPoint point{ .mPosition = cornerPosition,
         .mNormal = Spt::bendLeafNormal(leaf.mNormal, cardCorner, cornerBend),
         .mShade = leaf.mColour[1] == 255 ? 0.99f : static_cast<float>(leaf.mColour[1]) / 255 };
-    const Spt::Vector3 light = Spt::lightLeaf(point, lights, Spt::sTreeSunDimmer);
+    const Spt::Vector3 light = Spt::lightLeaf(point, lights, sunFactor);
     const float fogAmount = Spt::getFogAmount(clipSpaceLength, fog);
     return Spt::shadeLeafOrFrond(texel, light, fog.mColour, fogAmount);
 }
@@ -164,6 +180,9 @@ in the vertex shader, before the division by *w*. With Direct3D's projection it 
 with *x*, *y* and the depth as the camera sees them and *v* the vertical field of view. So a narrower view and the
 picture's edges have more fog. OpenGL's clip-space *z* is a little different near the camera, and a reversed depth
 gives something else altogether: use the depth itself there.
+
+`getRoomFogRange` turns the two distances of a room's record (CELL, XCLL, the floats at bytes 12 and 16) into
+those the games use. A start of 0 doesn't mean fog from the camera on: it becomes 0.17 times the end.
 
 `shadeBranch` reads the length from `BranchPoint::mClipSpaceLength`. The power is Fallout 3's; use 1 for
 Oblivion. The range's start and end must differ.

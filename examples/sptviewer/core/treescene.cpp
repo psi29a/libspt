@@ -421,6 +421,7 @@ namespace SptViewer
         CameraAxes mAxes;
         const Camera& mCamera;
         Spt::TreeLights mLights;
+        float mSunOnLeaves = 1;
         std::optional<Spt::Vector2> mCanopyPatternOffset;
 
         float getFogAmount(const Spt::Vector3& position) const
@@ -451,7 +452,7 @@ namespace SptViewer
                     = Spt::lightFrond({ .mPosition = vertex.mPosition,
                                           .mNormal = vertex.mNormal,
                                           .mVertexColour = scaled({ .mX = 1, .mY = 1, .mZ = 1 }, vertex.mShade) },
-                        surroundings.mLights, Spt::sTreeSunDimmer);
+                        surroundings.mLights, surroundings.mSunOnLeaves);
             else if (surroundings.mCanopyPatternOffset.has_value())
                 vertex.mCanopy = getCanopyCoordinatesAroundTree(vertex.mPosition, *surroundings.mCanopyPatternOffset);
             vertices.push_back(vertex);
@@ -479,7 +480,7 @@ namespace SptViewer
             vertex.mNormal = Spt::bendLeafNormal(vertex.mNormal, corner, record.mCornerBend);
             vertex.mLight = Spt::lightLeaf(
                 { .mPosition = vertex.mPosition, .mNormal = vertex.mNormal, .mShade = cornerAndColour - cornerIndex },
-                surroundings.mLights, Spt::sTreeSunDimmer);
+                surroundings.mLights, surroundings.mSunOnLeaves);
             vertex.mFogAmount = surroundings.getFogAmount(vertex.mPosition);
         }
         return vertices;
@@ -516,10 +517,11 @@ namespace SptViewer
         const Camera eye = camera.makeCamera(reach + 1);
         const std::optional<float> highlightFade
             = Spt::getHighlightFade(Spt::getDistanceToSphere(eye.mPosition, middle, radius));
+        const Spt::SunFactors sun = Spt::getSunFactors({}, Spt::Place::Outdoors, mTree.mGame);
         Frame frame{ .mCamera = eye,
             .mLighting = { .mAmbientColour = light.mAmbientColour,
                 .mUnitVectorToSun = light.mUnitVectorToSun,
-                .mSunColour = scaled(light.mSunColour, Spt::sBranchSunDimmer),
+                .mSunColour = scaled(light.mSunColour, sun.mOnBranches),
                 .mFog = light.mFog,
                 .mHasHighlights = mNormalMapHasAlpha && hasSun && highlightFade.has_value(),
                 .mGloss = Spt::sBranchGloss,
@@ -537,6 +539,7 @@ namespace SptViewer
                 .mUnitVectorToSun = light.mUnitVectorToSun,
                 .mSunColour = light.mSunColour,
                 .mNearby = {} },
+            .mSunOnLeaves = sun.mOnLeaves,
             .mCanopyPatternOffset = canopyPatternOffset };
         const auto show = [&](std::size_t part, const Spt::DrawnLod& lod, std::vector<Vertex> vertices) {
             DrawnPart& drawn = frame.mParts[part];
