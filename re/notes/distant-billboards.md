@@ -177,3 +177,28 @@ Oracles: `re/libspt_re/distant_directions.py`.
 Word 11 of the frond geometry is the self-shadow array (appended by
 `0x007964f0` from `0x007a51c0`), 8 bytes per vertex; the oracle hashed 4.
 Checked on all ten variants: every value is √̃0 / the box's diagonal.
+
+## The billboard a grown tree becomes
+
+Oracles: `re/libspt_re/last_lod_billboard.py`.
+
+| What | Oblivion | Fallout 3 |
+| -- | -- | -- |
+| Make it for a tree | `0x00562e20` | `0x006cc790` |
+| Its quad (record; lying or standing) | `0x004ba3c0` | `0x0076e740` |
+| The tree's node with its three children | `0x005640e0` | `0x006ced90` |
+| Turn a billboard node to a camera | `0x00721b70` | `0x00cad1e0` |
+| Its caller, when the node is culled | `0x00722320` | `0x00cad1b0` |
+| Per tree: choose and switch the LODs | `0x00560220` | `0x006cea50` |
+
+- The parent is an NiBillboardNode (virtual table `0x00a45134` / `0x00f66340`), the tree node's
+  third child. Its flags are 9, and the low three bits, 1, are the mode "about its own y axis,
+  to the camera's position". Its local rotation is a quarter turn (−1.5707964, about x) that
+  brings the quad's y to the tree's z.
+- The turning happens for whichever camera culls, so for each camera of its own.
+- With less than 1e-12 between the tree's axis and the camera the node keeps its quarter turn. The
+  oracle's camera straight above doesn't get there: the quarter turn's cosine isn't 0 in single
+  precision, which leaves a tiny part along the tree's y.
+- `0x00560220` hands the library's billboard value to slot 0xd8 of the tree node
+  (`0x00563e30`) whenever the library marks it as drawn, before and apart from branches (0xd0) and
+  leaves (0xd4). The library marks it in `0x00787dc0`: drawn unless its alpha is 255.

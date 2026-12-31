@@ -20,6 +20,16 @@ Oracles: `re/libspt_re/tree_shadows.py`, checked by
   `0x007e8e10`.
 - Grass: GRASS2028 to 2035.vso (2032 on with a point light) with GRASS2004 and 2005.pso, chosen in
   `0x007e8e10` under the conditions of the branches. Setting `0x00b12638`, limited in `0x0055fa50`.
+- The point light on grass, oracles in `re/libspt_re/grass_lamp.py`: passes chosen in `0x007c3240`
+  (0xc without, 0xd with; 0x195 and 0x196 with high dynamic range), lamps counted by `0x007ed600`,
+  the first taken by `0x007ed2a0`. bGrassPointLighting (`0x00b09b08`, 0) is copied to
+  `0x00b43344` by `0x004ebda0` when grass is updated.
+- `0x007e61c0` hands the lamp over: colour from the light's +0xec to the shader's +0x164, position
+  through a matrix into the grass's space to `0x00b460a0`, then the radius (+0xf8) divided by the
+  scale. It never reads the dimmer (+0xdc) or the scene light's fade (+0xd4), which trees multiply in
+  at `0x007edcd0`. The attenuation texture is the trees' (`0x00b43110`).
+- GRASS2030, 2031, 2034 and 2035 tilt the blade to the ground's normal, packed in the fractions of
+  its position.
 
 ## Canopy shadow: the mask
 

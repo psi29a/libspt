@@ -1,0 +1,8 @@
+# libspt oracle cases
+# generator: re/libspt_re/grass_lamp.py (spt-grass-lamp-choice)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+bGrassPointLighting	lamps	lamp_drawn
+0	0	0
+0	1	0
+1	0	0
+1	1	1

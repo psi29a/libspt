@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 2 |
+| Specification version | 3 |
 | Games | Oblivion |
 
 Oblivion draws no picture of a tree to make its shadow. Each tree darkens a round
@@ -22,6 +22,7 @@ shadows of characters: see [fo3-tree-shadows.md](fo3-tree-shadows.md).
 | -- | -- |
 | 1 | First version |
 | 2 | The shadow on grass; which thread puts trees in place, and what that means for the patches of trees that load late, seen in the game |
+| 3 | The point light on grass: when there is one, and how it arrives |
 
 ## Sources
 
@@ -45,6 +46,11 @@ Tags as in [README.md](README.md). In this document:
 - **[oracle: spt-canopy-grass]**: the tip of a blade of grass in the wind, drawn by the
   game's grass shaders with this shadow. `vertex_shader` numbers the shader; the four from 2032
   on have a point light. `first_package` is 2 for packages 2 to 9 and 10 for 10 to 19.
+- **[oracle: spt-grass-lamp-choice]**: whether the game picks the grass shaders with a point
+  light, by the setting and by whether a lamp reaches the grass.
+- **[oracle: spt-grass-lamp]**: the game handing a lamp to its grass shaders, then those
+  shaders at the tip of a white blade without sun or ambient light, so that `light_r`, `light_g`
+  and `light_b` are the lamp's light alone. The tip is where the shader puts it.
 - **[oracle: spt-canopy-motion]**: the pattern's offset by the hour of the game's day.
 - **[oracle: spt-canopy-coordinates]**: the game's own set-up of the projection,
   then its compiled vertex shaders for branches with shadow, for turned and
@@ -183,6 +189,22 @@ texture · light, before the fog. [oracle: spt-canopy-grass]
   19, nothing does. [oracle: spt-canopy-grass]
 - Grass has the shadow under the same conditions as branches. [decompiled] [hypothesis]
 
+**The point light on grass.** Grass has one only with `bGrassPointLighting` (`[Grass]`) on, and the
+game ships with it **off**. [oracle: spt-grass-lamp-choice] [game] With it on, for a lamp at *Q* with
+radius *R* and a point of the blade at *P*, after wind:
+
+point light = 0.4 · max(1 − |*Q* − *P*|² / *R*², 0) · the lamp's colour [oracle: spt-grass-lamp]
+
+- The 0.4 is a constant in the shader. It doesn't stand for a normal, a height or a dimmer.
+  [game]
+- The way the blade or the ground faces doesn't matter. [oracle: spt-grass-lamp]
+- The colour is the light's own: unlike on trees, its dimmer and its fade aren't used.
+  [oracle: spt-grass-lamp]
+- The part in max() is read from the attenuation texture of tree-lighting.md, at the same two
+  places as there: `attenuation_1` in [oracle: spt-canopy-grass] is the texel at the first two
+  coordinates of (*Q* − *P*) / *R* · ½ + ½, `attenuation_2` the one at (the third, ½). [game]
+- One lamp counts at most, the first in the game's list. [decompiled] [hypothesis]
+
 It is left out with shader package 1, without the pattern or a mask, or when
 `iCanopyShadowScale` cut to an integer is 0. [oracle: spt-canopy-chosen]
 
@@ -242,6 +264,8 @@ for every object and isn't described here.
 | Two trees near each other; one tree put in place twice | 255 where they overlap; 255 everywhere | [oracle: spt-canopy-stamps] |
 | Loaded squares 3, 4, 5, 7 and 11 cells wide | the area as in *The drawn mask*, also for the even width | [oracle: spt-canopy-area] |
 | Four grass shaders with and four without a point light, ten blades each, both package groups | places within 1e-4, colours within 1e-6 | [oracle: spt-canopy-grass] |
+| `bGrassPointLighting` 0 and 1, with and without a lamp | a lamp on grass only with 1 and a lamp | [oracle: spt-grass-lamp-choice] |
+| Fifteen lamps with other dimmers and fades, on blades on any slope, four shaders | the formula within 10⁻⁵ | [oracle: spt-grass-lamp] |
 | Hours of the day | the offset within 0.02 units of the formula, the game's rounding late in the day | [oracle: spt-canopy-motion] |
 | Turned and scaled trees in wind | texture coordinates within 10⁻⁵ | [oracle: spt-canopy-coordinates] |
 | `iCanopyShadowScale` 0, 0.99, −0.5 and −300 | no shadow for the first three | [oracle: spt-canopy-chosen] |
