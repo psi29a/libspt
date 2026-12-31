@@ -34,7 +34,7 @@ namespace Spt
         {
             if (!light.mIsPositional)
                 return 1;
-            const float distance = approximateDistance<Real>({}, difference(light.mPositionOrDirection, centre));
+            const float distance = approximateDistance<Real>({}, light.mPositionOrDirection - centre);
             const float divisor = rounded(Real(light.mQuadraticAttenuation) * Real(distance) * Real(distance)
                 + Real(light.mConstantAttenuation) + Real(distance) * Real(light.mLinearAttenuation));
             return divisor == 0 ? 1.f : 1.f / divisor;
@@ -55,9 +55,8 @@ namespace Spt
             float brightest = -1;
             for (const Light& light : lights)
             {
-                const Vector3 toLight
-                    = normalised<Real>(light.mIsPositional ? difference(light.mPositionOrDirection, leaf.mCentre)
-                                                           : light.mPositionOrDirection);
+                const Vector3 toLight = normalised<Real>(
+                    light.mIsPositional ? light.mPositionOrDirection - leaf.mCentre : light.mPositionOrDirection);
                 float facing = rounded((Real(normal.mZ) * Real(toLight.mZ) + Real(toLight.mX) * Real(normal.mX))
                     + Real(normal.mY) * Real(toLight.mY));
                 if (facing > brightest)
@@ -75,8 +74,8 @@ namespace Spt
                     .mY = rounded(Real(light.mDiffuse.mY) * level * Real(colour.mY)),
                     .mZ = rounded(level * Real(light.mDiffuse.mZ) * Real(colour.mZ)),
                 };
-                const Vector3 received = scaled(sum(lit, specular), rounded(attenuation));
-                result.mColour = sum(sum(received, colourAt(material, 9)), result.mColour);
+                const Vector3 received = (lit + specular) * rounded(attenuation);
+                result.mColour = received + colourAt(material, 9) + result.mColour;
             }
             return result;
         }
@@ -85,8 +84,8 @@ namespace Spt
         float levelByAngle(const Vector3& centre, const Vector3& light, float darkest)
         {
             constexpr Vector3 firstBoxCentre{ .mX = 0.5f, .mY = 0.5f, .mZ = 0.5f };
-            const Vector3 toLeaf = normalised<Real>(difference(centre, firstBoxCentre));
-            const Vector3 toLight = normalised<Real>(difference(light, firstBoxCentre));
+            const Vector3 toLeaf = normalised<Real>(centre - firstBoxCentre);
+            const Vector3 toLight = normalised<Real>(light - firstBoxCentre);
             const double cosine = std::clamp(static_cast<double>(dot<Real>(toLeaf, toLight)), -1.0, 1.0);
             const float angle = rounded(std::acos(cosine));
             const float facing = rounded((Real(rounded(std::cos(static_cast<double>(angle)))) + Real(1)) * Real(0.5));
@@ -116,7 +115,7 @@ namespace Spt
                 colour = packColour(lit.mColour);
             if ((methods & byAngle) != 0)
                 colour = packShadedColour(
-                    scaled(unpackColour(colour), levelByAngle<Real>(leaf.mLeaf.mCentre, lit.mBrightestLight, darkest)),
+                    unpackColour(colour) * levelByAngle<Real>(leaf.mLeaf.mCentre, lit.mBrightestLight, darkest),
                     leaf.mShade);
         }
     }

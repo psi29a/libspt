@@ -73,9 +73,8 @@ namespace Spt
                     // The games read a ring of one vertex past its end; its normals aren't numbers here
                     const std::size_t after = vertex < segments ? vertex + 1 : std::min<std::size_t>(segments, 1);
                     const std::size_t before = vertex > 0 ? vertex - 1 : std::max<std::size_t>(segments, 1) - 1;
-                    const Vector3 around = normalised<Real>(difference(position(ring, after), position(ring, before)));
-                    const Vector3 along
-                        = normalised<Real>(difference(position(ringAfter, vertex), position(ringBefore, vertex)));
+                    const Vector3 around = normalised<Real>(position(ring, after) - position(ring, before));
+                    const Vector3 along = normalised<Real>(position(ringAfter, vertex) - position(ringBefore, vertex));
                     geometry.mNormals.push_back(cross<Real>(around, along));
                 }
             }

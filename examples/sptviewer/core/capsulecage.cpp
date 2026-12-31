@@ -5,7 +5,6 @@
 #include "capsulecage.hpp"
 
 #include "renderer.hpp"
-#include "vectors.hpp"
 
 #include <spt/games/physicsshapes.hpp>
 #include <spt/treefile.hpp>
@@ -42,8 +41,8 @@ namespace SptViewer
                 return { .mSphereCentre = capsule.mTopCentre,
                     .mLatitude = shareOfHalfSphere(row - sRowsPerHalfSphere - sRowsBetween) * rightAngle };
             const float share = static_cast<float>(row - sRowsPerHalfSphere) / static_cast<float>(sRowsBetween);
-            const Spt::Vector3 upwards = difference(capsule.mTopCentre, capsule.mBottomCentre);
-            return { .mSphereCentre = sum(capsule.mBottomCentre, scaled(upwards, share)), .mLatitude = 0 };
+            const Spt::Vector3 upwards = capsule.mTopCentre - capsule.mBottomCentre;
+            return { .mSphereCentre = capsule.mBottomCentre + upwards * share, .mLatitude = 0 };
         }
     }
 
@@ -61,7 +60,7 @@ namespace SptViewer
                 vertex.mNormal = { .mX = std::cos(ring.mLatitude) * std::cos(longitude),
                     .mY = std::cos(ring.mLatitude) * std::sin(longitude),
                     .mZ = std::sin(ring.mLatitude) };
-                vertex.mPosition = sum(ring.mSphereCentre, scaled(vertex.mNormal, capsule.mRadius));
+                vertex.mPosition = ring.mSphereCentre + vertex.mNormal * capsule.mRadius;
                 vertex.mTextureCoordinates = { .mX = static_cast<float>(column), .mY = static_cast<float>(row) };
                 vertices.push_back(vertex);
             }

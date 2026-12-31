@@ -34,11 +34,11 @@ namespace Spt
         {
         public:
             ShadowAxis(const Vector3& axis, const Vector3& centre, float reach)
-                : mStart(difference(centre, scaled(axis, reach)))
+                : mStart(centre - axis * reach)
                 , mLength(Real(2) * Real(reach))
             {
-                const Vector3 end = sum(scaled(axis, reach), centre);
-                const Vector3 line = difference(end, mStart);
+                const Vector3 end = axis * reach + centre;
+                const Vector3 line = end - mStart;
                 mIsPoint = line.mX == 0 && line.mY == 0 && line.mZ == 0;
                 mDirection = normalised<Real>(line);
             }
@@ -47,7 +47,7 @@ namespace Spt
             {
                 Vector3 foot = mStart;
                 if (!mIsPoint)
-                    foot = sum(mStart, scaled(mDirection, dot<Real>(difference(point, mStart), mDirection)));
+                    foot = mStart + mDirection * dot<Real>(point - mStart, mDirection);
                 return rounded(Real(approximateDistance<Real>(mStart, foot)) / mLength);
             }
 
@@ -78,8 +78,8 @@ namespace Spt
             {
                 const float reach = reaches[static_cast<std::size_t>(leaf.mMapEntry)];
                 const Vector3 corner{ .mX = reach, .mY = reach, .mZ = reach };
-                extend(bounds, difference(leaf.mCentre, corner));
-                extend(bounds, sum(leaf.mCentre, corner));
+                extend(bounds, leaf.mCentre - corner);
+                extend(bounds, leaf.mCentre + corner);
             }
         }
         for (const Vector3& position : tree.mFronds.mPositions)
@@ -96,7 +96,7 @@ namespace Spt
     template <class Real>
     void addSelfShadowCoordinates(const SelfShadowMap& map, const Bounds& bounds, Geometry& geometry)
     {
-        const Vector3 centre = scaled(sum(bounds.mMaximum, bounds.mMinimum), 0.5f);
+        const Vector3 centre = (bounds.mMaximum + bounds.mMinimum) * 0.5f;
         const Real x = Real(bounds.mMaximum.mX) - Real(bounds.mMinimum.mX);
         const Real y = Real(bounds.mMaximum.mY) - Real(bounds.mMinimum.mY);
         const Real z = Real(bounds.mMaximum.mZ) - Real(bounds.mMinimum.mZ);

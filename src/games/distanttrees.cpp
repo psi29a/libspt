@@ -111,11 +111,11 @@ namespace Spt
         CrossedQuads placed = quads;
         for (Vector3& position : placed.mPositions)
         {
-            const Vector3 corner = scaled(position, tree.mScale);
+            const Vector3 corner = position * tree.mScale;
             const Vector3 turned{ .mX = rotation.mCosine * corner.mX - rotation.mSine * corner.mY,
                 .mY = rotation.mSine * corner.mX + rotation.mCosine * corner.mY,
                 .mZ = corner.mZ };
-            position = sum(turned, tree.mPosition);
+            position = turned + tree.mPosition;
         }
         return placed;
     }
@@ -177,6 +177,6 @@ namespace Spt
     ColourWithAlpha shadeDistantTreeSilhouette(
         float textureAlpha, const Vector3& light, const Vector3& fogColour, float fogAmount)
     {
-        return { .mColour = sum(scaled(light, 1 - fogAmount), scaled(fogColour, fogAmount)), .mAlpha = textureAlpha };
+        return { .mColour = light * (1 - fogAmount) + fogColour * fogAmount, .mAlpha = textureAlpha };
     }
 }

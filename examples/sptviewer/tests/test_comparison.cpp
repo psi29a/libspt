@@ -15,7 +15,6 @@
 #include "scene.hpp"
 #include "steadywind.hpp"
 #include "treescene.hpp"
-#include "vectors.hpp"
 
 #include <spt/game.hpp>
 #include <spt/games/shading.hpp>
@@ -323,11 +322,9 @@ namespace
                     const float across = 2 * (static_cast<float>(column) + 0.5f) / width - 1;
                     const float upward = 1 - 2 * (static_cast<float>(row) + 0.5f) / sSide;
                     const Spt::Vector3 ray
-                        = SptViewer::difference(SptViewer::sum(SptViewer::scaled(axes.mRight, across * halfWidth),
-                                                    SptViewer::scaled(axes.mUp, upward * halfHeight)),
-                            axes.mBackward);
+                        = axes.mRight * (across * halfWidth) + axes.mUp * (upward * halfHeight) - axes.mBackward;
                     const Spt::Vector3& eye = frame.mCamera.mPosition;
-                    const Spt::Vector3 ground = SptViewer::sum(eye, SptViewer::scaled(ray, -eye.mZ / ray.mZ));
+                    const Spt::Vector3 ground = eye + ray * (-eye.mZ / ray.mZ);
                     const float expected
                         = Spt::getFogAmount(SptViewer::getFogDistance(ground, frame.mCamera), *settings.mLight.mFog);
                     EXPECT_GT(expected, 0);

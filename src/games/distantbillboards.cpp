@@ -97,7 +97,7 @@ namespace Spt
         // Measured in the running games
         constexpr float measuredShare = 0.85f;
         const float towardSun = -dot<double>(unitNormalInWorld, normalised<double>(sun.mTravelDirection));
-        return sum(sun.mAmbientColour, scaled(sun.mColour, measuredShare * std::max(towardSun, 0.f)));
+        return sun.mAmbientColour + sun.mColour * (measuredShare * std::max(towardSun, 0.f));
     }
 
     Vector3 placeBillboardCorner(
@@ -172,7 +172,7 @@ namespace Spt
         const ColourWithAlpha& texel, const Vector3& light, const Vector3& fogColour, float fogAmount, float fade)
     {
         const Vector3 lit = forEachComponent(light, texel.mColour, [](float one, float two) { return one * two; });
-        return { .mColour = sum(scaled(lit, 1 - fogAmount), scaled(fogColour, fogAmount)),
+        return { .mColour = lit * (1 - fogAmount) + fogColour * fogAmount,
             .mAlpha = texel.mAlpha > sBillboardKeepsAlphaAbove ? fade : 0 };
     }
 }

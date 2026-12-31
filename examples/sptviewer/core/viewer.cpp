@@ -17,7 +17,6 @@
 #include "steadywind.hpp"
 #include "texturefolder.hpp"
 #include "treescene.hpp"
-#include "vectors.hpp"
 
 #include <spt/game.hpp>
 #include <spt/games/referencerotation.hpp>
@@ -87,15 +86,15 @@ namespace SptViewer
             const auto& [lowest, highest, radius] = scene.getBounds();
             const bool canTurn = scene.getGrownTree() != nullptr;
             const Spt::ReferenceRotation rotation = canTurn ? options.mFrame.mRotation : Spt::ReferenceRotation{};
-            const Spt::Vector3 middle = turnFromTreeToWorld(rotation, scaled(sum(lowest, highest), 0.5f));
-            const Spt::Vector3 half = scaled(difference(highest, lowest), 0.5f);
+            const Spt::Vector3 middle = turnFromTreeToWorld(rotation, (lowest + highest) * 0.5f);
+            const Spt::Vector3 half = (highest - lowest) * 0.5f;
             const auto reachAlong = [&half](const Spt::Vector3& row) {
                 return std::abs(row.mX) * half.mX + std::abs(row.mY) * half.mY + std::abs(row.mZ) * half.mZ;
             };
             const Spt::Vector3 turnedHalf{ .mX = reachAlong(rotation.mRows[0]),
                 .mY = reachAlong(rotation.mRows[1]),
                 .mZ = reachAlong(rotation.mRows[2]) };
-            camera.fit(difference(middle, turnedHalf), sum(middle, turnedHalf));
+            camera.fit(middle - turnedHalf, middle + turnedHalf);
             if (options.mTarget.has_value())
                 camera.setTarget(*options.mTarget);
         }
@@ -125,7 +124,7 @@ namespace SptViewer
             constexpr Spt::ClimateTimes from6To20{
                 .mSunriseBegin = 36, .mSunriseEnd = 60, .mSunsetBegin = 96, .mSunsetEnd = 120
             };
-            light.mUnitVectorToSun = scaled(Spt::getSunlightDirection(hourOfDay, from6To20, {}, game), -1);
+            light.mUnitVectorToSun = Spt::getSunlightDirection(hourOfDay, from6To20, {}, game) * -1;
             light.mSunColour = Spt::getSunlightColour(hourOfDay, from6To20,
                 { .mSunrise = options.mSunriseColour,
                     .mDay = light.mSunColour,

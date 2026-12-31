@@ -83,7 +83,7 @@ namespace Spt
             std::vector<float> angles;
             for (std::size_t i = 0; i + 1 < profile.mPoints.size(); ++i)
             {
-                const Vector3 step = difference(profile.mPoints[i + 1], profile.mPoints[i]);
+                const Vector3 step = profile.mPoints[i + 1] - profile.mPoints[i];
                 angles.push_back(rounded(std::atan2(static_cast<double>(step.mZ), static_cast<double>(step.mY))));
             }
             for (std::size_t i = 0; i < profile.mPoints.size(); ++i)
@@ -139,11 +139,11 @@ namespace Spt
                     const Vector3& point = profile.mPoints[column];
                     const Vector3& outward = profile.mNormals[column];
                     const Vector3 across
-                        = sum(profileToGuide<Real>(point, frameBefore), profileToGuide<Real>(point, frame));
+                        = profileToGuide<Real>(point, frameBefore) + profileToGuide<Real>(point, frame);
                     const Vector3 tangent = normalised<Real>(across);
-                    const Vector3 normal = normalised<Real>(scaled(
-                        sum(profileToGuide<Real>(outward, frameBefore), profileToGuide<Real>(outward, frame)), 0.5f));
-                    addVertex(geometry, sum(section.mPosition, scaled(across, 0.5f)), normal,
+                    const Vector3 normal = normalised<Real>(
+                        (profileToGuide<Real>(outward, frameBefore) + profileToGuide<Real>(outward, frame)) * 0.5f);
+                    addVertex(geometry, section.mPosition + across * 0.5f, normal,
                         normalised<Real>(cross<Real>(normal, tangent)), tangent);
                     geometry.mTextureCoordinates.push_back(
                         { .mX = static_cast<float>(column) / static_cast<float>(width - 1),
@@ -183,17 +183,16 @@ namespace Spt
             {
                 const Vector3& point = branch.mSections[row].mPosition;
                 const Vector3 side = bladeSide<Real>(branch, row, turned);
-                const Vector3 reach = scaled(side, guide.mSize);
-                Vector3 left = sum(reach, point);
-                Vector3 right = difference(point, reach);
+                const Vector3 reach = side * guide.mSize;
+                Vector3 left = reach + point;
+                Vector3 right = point - reach;
                 if (row > 0)
                 {
-                    const Vector3 reachBefore = scaled(bladeSide<Real>(branch, row - 1, turned), guide.mSize);
-                    left = scaled(sum(left, sum(reachBefore, point)), 0.5f);
-                    right = scaled(sum(right, difference(point, reachBefore)), 0.5f);
+                    const Vector3 reachBefore = bladeSide<Real>(branch, row - 1, turned) * guide.mSize;
+                    left = (left + (reachBefore + point)) * 0.5f;
+                    right = (right + (point - reachBefore)) * 0.5f;
                 }
-                const Vector3 normal
-                    = normalised<Real>(difference(row == 0 ? branch.mSections[1].mPosition : point, start));
+                const Vector3 normal = normalised<Real>((row == 0 ? branch.mSections[1].mPosition : point) - start);
                 const Vector3 across = cross<Real>(side, normal);
                 const float length2 = approximateSquareRoot(dot<Real>(across, across));
                 const Vector3 binormal = length2 >= 0.1f ? normalised<Real>(across) : normal;

@@ -169,17 +169,17 @@ namespace Spt
                                  static_cast<double>(lamp.mPosition.mY) - bladePoint.mY,
                                  static_cast<double>(lamp.mPosition.mZ) - bladePoint.mZ)
             / lamp.mRadius;
-        return scaled(lamp.mColour, rounded(strength * std::max(0.0, 1 - share * share)));
+        return lamp.mColour * rounded(strength * std::max(0.0, 1 - share * share));
     }
 
     Vector3 lightGrass(const GrassLights& lights, const Vector3& pattern, float mask, LightRange range, float strength)
     {
         const Vector3 shadow = getCanopyShadow(pattern, mask * std::clamp(strength, 0.f, 1.f));
         const auto shaded = [](float sun, float left) { return sun * left; };
-        Vector3 light = sum(lights.mAmbientColour, forEachComponent(lights.mSunColour, shadow, shaded));
+        Vector3 light = lights.mAmbientColour + forEachComponent(lights.mSunColour, shadow, shaded);
         if (!lights.mNearbyColour.has_value())
             return light;
-        light = sum(light, *lights.mNearbyColour);
+        light = light + *lights.mNearbyColour;
         if (range == LightRange::High)
             return light;
         return { .mX = std::min(light.mX, 1.f), .mY = std::min(light.mY, 1.f), .mZ = std::min(light.mZ, 1.f) };

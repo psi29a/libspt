@@ -90,7 +90,7 @@ namespace Spt
     float getLodLevel(const TreeFile& file, const Vector3& tree, const Vector3& camera)
     {
         const TreeProperties& properties = file.mProperties;
-        const Vector3 offset = difference(tree, camera);
+        const Vector3 offset = tree - camera;
         const float distance = approximateSquareRoot(dot<float>(offset, offset));
         const float range = properties.mFarLodDistance - properties.mNearLodDistance;
         return std::clamp(1.f - (distance - properties.mNearLodDistance) / range, 0.f, 1.f);
