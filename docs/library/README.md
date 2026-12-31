@@ -45,6 +45,7 @@ Spt::Tree growAsInFile(std::span<const std::byte> bytes)
 | [lighting.md](lighting.md) | how the games light branches, leaves and fronds, to test shaders against, and how Skyrim's leaves sway |
 | [shadows.md](shadows.md) | the leaf shade that the games lay over the land around trees, and characters' shadows on branches |
 | [distant-trees.md](distant-trees.md) | Fallout 3's and Skyrim's files, and Oblivion's `.lod` files and billboards |
+| [performance.md](performance.md) | how fast libspt is, and how to check that a change doesn't make it slower |
 | [viewer.md](viewer.md) | the example viewer, `sptviewer`, and its mesh format |
 | [research-todo.md](research-todo.md) | What the specification still has to answer |
 
