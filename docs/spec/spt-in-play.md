@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 12 |
+| Specification version | 13 |
 | Games | Oblivion, Shivering Isles, Fallout 3 |
 
 What Oblivion and Fallout 3 do with a `.spt` tree outside the tree's own
@@ -30,6 +30,7 @@ games needs the rest.
 | 10 | The rock and rustle of single leaves, leaning trees and near lamps, measured in both games; the order of a reference's rotations. An oracle for the billboard a grown tree becomes |
 | 11 | The billboard a grown tree becomes: when it is drawn next to the last leaves, how it turns, which way its picture and its normal face. Oracles for that in both games |
 | 12 | At which distances the billboard replaces the shipped trees, and how light falls on it |
+| 13 | The shape that makes trees stop the player: a capsule from the trunk or the body of a NIF, checked in both games, also on scaled and leaning trees |
 
 ## Sources
 
@@ -679,13 +680,13 @@ make themselves. [observed] After growth at the size it has in play, the trunk i
   bare part, up to where its first branches may start;
 - *thickness* = rounded(2 · the radius of the trunk's first cross-section).
 
-A tree whose height is **more than 64** units gets one upright capsule on its
-origin. With the reference's scale *s*, *h* = rounded(*height* · *s*) and
+A tree whose height is **more than 64** units gets one capsule on its origin, along the
+tree's own *z*. With the reference's scale *s*, *h* = rounded(*height* · *s*) and
 *r* = rounded(*thickness* · *s* · 0.5); the limit of 64 is compared before
 scaling. [decompiled] [observed] When *h* ≤ 2 · *r*, *h* becomes
 rounded(2 · *r* + 1). The capsule has radius *r* and runs from (0, 0, *r*) to
 (0, 0, rounded(*h* − *r*)), so from the ground to *h*, each number then times
-the physics unit and rounded. It doesn't follow a leaning trunk.
+the physics unit and rounded. It doesn't follow a trunk that grows at a slant.
 [oracle: spt-trunk-capsules] [oracle: spt-fo3-trunk-capsules] Branches and
 leaves have no shape. [decompiled] [observed]
 
@@ -696,6 +697,22 @@ has no shape; a higher tree at another scale gets the capsule even if it has
 the file. [decompiled] [observed] Oblivion's archives hold 7 such files and
 the Shivering Isles' 10; Fallout 3's hold none. [game] All 17 are for trees
 with a height of 64 or less. [oracle: spt-trunk-measures]
+
+**A leaning reference takes its shape along**, the capsule and the NIF's body alike: they lean
+with the tree and don't stay upright in the world. [observed] The player walks at a tree 400
+units away, as below; "beside" means that the tree's foot is 150 units to the side of
+the path, where an upright capsule would never be in the way:
+
+| Tree and how it leans | Oblivion | Fallout 3 |
+| -- | -- | -- |
+| oak, white oak in Fallout 3, upright | 334.7 | 327.2 and 330.6 in two runs |
+| the same, 30° toward the player | 256.9 | 256.3 |
+| the same, 30° away from the player | 355.4 | 355.0 |
+| the same, beside, 60° across the path | 334.7 | 327.2 |
+| the same, beside, 60° away from the path | walks on to 582 | walks on to 877 |
+| cottonwood with its NIF, upright | 320.0 |  |
+| the same, 30° toward the player | 225.5 |  |
+| the same, 30° away from the player | 366.3 |  |
 
 Seen in Oblivion with the setting off, the player walking at a tree 400 units
 away: [observed]
