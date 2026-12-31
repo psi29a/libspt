@@ -53,6 +53,10 @@ in `docs/library/research-todo.md`. A research session answers it with a
 specification change. Don't guess, and don't take hints that bypass the
 specification.
 
+If a pull request is open for the work, ask there too
+([CLEANROOM.md](../../../CLEANROOM.md), "Asks on pull requests"). The same way
+asks maintenance for changes to the build, CI or the tools.
+
 ## 5. Finish
 
 - `cmake --preset dev && cmake --build --preset dev && ctest --preset dev`

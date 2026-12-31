@@ -6,6 +6,13 @@
 
 ## What changes
 
+## Asks
+
+<!-- What this work needs from another role, one bullet each, starting with **Research:** or
+**Maintenance:**. Set the label `ask: research` or `ask: maintenance` to match. A research ask points to its
+question in docs/library/research-todo.md. Delete this section when there are none (CLEANROOM.md, "Asks on
+pull requests"). -->
+
 ## Sources (research)
 
 <!-- For each fact added to docs/spec/: its tag and how to re-check it. For an oracle: the exact

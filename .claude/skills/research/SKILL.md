@@ -11,9 +11,16 @@ Read [CLEANROOM.md](../../../CLEANROOM.md) first.
 
 ## Where the work comes from
 
-Unless the person names a subject, take it from
-`docs/library/research-todo.md`: what the library needs and the specification
-doesn't say yet. Read it, but never write in it. The answer goes into
+Unless the person names a subject, look in two places and offer the person
+what you found:
+
+- the asks in pull requests with the label `ask: research`, open or merged
+  ([CLEANROOM.md](../../../CLEANROOM.md), "Asks on pull requests", which also
+  says what you may read there and where the answer goes);
+- `docs/library/research-todo.md`: what the library needs and the
+  specification doesn't say yet.
+
+Read `research-todo.md`, but never write in it. The answer goes into
 `docs/spec/` or `tests/oracles/`, and an implementation session removes the
 question once the library uses the answer. Don't read the rest of
 `docs/library/`.

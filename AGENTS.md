@@ -15,6 +15,10 @@ work that needs no knowledge of SpeedTree.
 - **Implementation:** follow `.claude/skills/implement/SKILL.md`. You must be
   in a clean worktree: if `re/` exists next to you, stop and tell the person.
 
+A research or maintenance session that was told its role and nothing else
+starts by looking for pull requests with an ask for it, and offers the person
+what it found (CLEANROOM.md, "Asks on pull requests").
+
 ## 2. Rules for every role
 
 - **Ask before every outward action:** a push, a pull request, an issue, a
