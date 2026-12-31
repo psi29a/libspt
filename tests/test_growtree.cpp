@@ -409,6 +409,17 @@ namespace
         }
     }
 
+    TEST_P(BothGames, TrunkInPlay)
+    {
+        for (const OracleCase& oracle : readOracle(pick("spt-trunk-measures", "spt-fo3-trunk-measures")))
+        {
+            SCOPED_TRACE(oracle.at("file"));
+            const Spt::Trunk trunk = growInPlay(read(oracle.at("file")), {}, GetParam()).mTrunk;
+            EXPECT_EQ(trunk.mBareHeight, floatFromBits(oracle.at("height")));
+            EXPECT_EQ(trunk.mThickness, floatFromBits(oracle.at("thickness")));
+        }
+    }
+
     TEST_P(BothGames, RecordDimming)
     {
         for (const OracleCase& oracle : readOracle(pick("spt-record-dimming", "spt-fo3-record-dimming")))

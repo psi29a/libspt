@@ -72,6 +72,7 @@ add_library(
     src/games/sunlight.cpp
     src/games/textures.cpp
     src/games/treelighting.cpp
+    src/games/trunkcollision.cpp
     src/games/winddriver.cpp
     src/growth.cpp
     src/growtree.cpp

@@ -5,6 +5,7 @@
 #include "treescene.hpp"
 
 #include "canopyground.hpp"
+#include "capsulecage.hpp"
 #include "ddsreader.hpp"
 #include "fogdistance.hpp"
 #include "loadedtree.hpp"
@@ -22,6 +23,7 @@
 #include <spt/games/shading.hpp>
 #include <spt/games/textures.hpp>
 #include <spt/games/treelighting.hpp>
+#include <spt/games/trunkcollision.hpp>
 #include <spt/games/winddriver.hpp>
 #include <spt/lodchoice.hpp>
 #include <spt/tree.hpp>
@@ -52,6 +54,7 @@ namespace SptViewer
         constexpr std::size_t sCornerCount = 4;
         constexpr float sGamesAlphaTest = 84;
         constexpr bool sCountsBillboard = true;
+        constexpr float sReferenceScale = 1;
 
         using WindMatrices = std::array<Spt::WindMatrix, Spt::sDrivenWindMatrixCount>;
 
@@ -261,6 +264,7 @@ namespace SptViewer
         }
         addGround(branches);
         addBillboard(textures);
+        addTrunkCapsule();
         addLeaves(makeLeafMaterial(textures), Spt::turnsLeafTextureOver(mTree.mFile));
     }
 
@@ -405,6 +409,21 @@ namespace SptViewer
         mBillboardPart = mModel.mParts.size();
         mModel.mParts.push_back(
             { .mMaterial = std::move(material), .mVertexCount = sCornerCount, .mTriangles = { 0, 1, 2, 0, 2, 3 } });
+    }
+
+    void TreeScene::addTrunkCapsule()
+    {
+        constexpr bool hasCollisionNif = false;
+        if (Spt::chooseTrunkCollision(mTree.mTree.mTrunk, sReferenceScale, hasCollisionNif)
+            != Spt::TrunkCollision::Capsule)
+            return;
+        Material material;
+        material.mShading = Shading::PerVertex;
+        material.mColour = share(makeCageBars());
+        mTrunkCapsulePart = mModel.mParts.size();
+        mModel.mParts.push_back({ .mMaterial = std::move(material),
+            .mVertexCount = makeCapsuleCageVertices({}).size(),
+            .mTriangles = makeCapsuleCageTriangles() });
     }
 
     std::vector<Vertex> TreeScene::makeDistantBillboard(const FrameSettings& settings, const CameraAxes& axes) const
@@ -579,8 +598,14 @@ namespace SptViewer
         std::vector<Vertex> ground;
         if (settings.mGround != Ground::None)
             ground = makeGroundVertices(canopyPatternOffset);
+        std::vector<Vertex> trunkCapsule;
+        if (settings.mShowsTrunkCapsule && mTrunkCapsulePart.has_value())
+            trunkCapsule
+                = makeCapsuleCageVertices(Spt::makeTrunkCapsule(mTree.mTree.mTrunk, sReferenceScale, mTree.mGame));
+        for (Vertex& vertex : trunkCapsule)
+            vertex.mPosition = turnFromTreeToWorld(rotation, vertex.mPosition);
         float reach = radius * roomForWind + shift;
-        for (const std::vector<Vertex>* const vertices : { &billboard, &ground })
+        for (const std::vector<Vertex>* const vertices : { &billboard, &ground, &trunkCapsule })
             for (const Vertex& vertex : *vertices)
                 reach = std::max(reach, getLength(difference(vertex.mPosition, camera.getTarget())));
 
@@ -620,6 +645,13 @@ namespace SptViewer
             drawn.mAlphaTest = lod.mAlphaTest;
             drawn.mVertices = std::move(vertices);
         };
+
+        if (!trunkCapsule.empty() && mTrunkCapsulePart.has_value())
+        {
+            for (Vertex& vertex : trunkCapsule)
+                vertex.mFogAmount = surroundings.getFogAmount(vertex.mPosition);
+            show(*mTrunkCapsulePart, { .mLod = 0, .mAlphaTest = sGamesAlphaTest }, std::move(trunkCapsule));
+        }
 
         const auto showStrips
             = [&](const std::vector<std::optional<StripPart>>& partsByLod, const std::optional<Spt::DrawnLod>& lod,

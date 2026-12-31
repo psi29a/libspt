@@ -35,6 +35,7 @@ in the order of their names. `sptviewer --help` lists all options and keys.
 | + and -; p | more and less wind; pause the wind |
 | g | Oblivion or Fallout 3 rules |
 | h | the ground: none, plain, with canopy shadow |
+| k | show or hide the trunk's capsule |
 | r | next renderer. The tree, seed, camera and settings stay |
 | c | fit the camera to the tree |
 | s, m | save a picture or the mesh in the current folder |
@@ -62,7 +63,7 @@ A `.btt` file is the same for Skyrim, both editions. It needs `<worldspace>.lst`
 sptviewer --textures extracted/Data extracted/Data/meshes/terrain/tamriel/trees
 ```
 
-The keys and options for the seed, LOD, wind, game, tree record, rotation and ground do nothing here, and there is no mesh to save.
+The keys and options for the seed, LOD, wind, game, tree record, rotation, ground and trunk's capsule do nothing here, and there is no mesh to save.
 
 ### Turned and leaning trees
 
@@ -88,6 +89,16 @@ sptviewer --ground shade --canopy-radius 512 --textures extracted/Data extracted
 
 The shade sways with the hour of the day. `--hour` is where it starts, and one second is 30 seconds of the
 game's day, the games' usual time scale. The p key stops it with the wind.
+
+### What stops the player
+
+`--trunk-capsule show` draws an orange cage around the trunk: the capsule that stops the player in both games
+([games.md](games.md), *The trunk's collision*). Where the trunk is wider than the capsule, it hides the cage. Low trees
+have no capsule, so nothing is drawn for them.
+
+```sh
+sptviewer --trunk-capsule show extracted/Data/trees
+```
 
 ### The sun
 
@@ -173,6 +184,7 @@ and dark spots for the canopy shadow. The ground is always the viewer's own.
 | `core/distanttreescene` | the same for a block of distant trees, which only needs light and fog every frame |
 | `core/scene.hpp` | what the viewer asks of either |
 | `core/canopyground` | the ground, and the canopy shadow's mask and texture coordinates |
+| `core/capsulecage` | the cage in the shape of the trunk's capsule |
 | `core/steadywind` | moves the wind on in steps of one size |
 | `core/orbitcamera` | the camera |
 | `core/viewer` | keys, and saving without a window |
@@ -216,6 +228,8 @@ Where the games show nothing, or it isn't known, the viewer makes a choice:
 - **Where the canopy shadow shows:** whenever it is asked for, also with Fallout 3's rules, though that game has it in three
   worldspaces only. Without the grown tree, far away, there is none. A tree whose billboard size is 200 or less
   either way has none either, as in the games.
+- **The trunk's capsule** is that of a reference of scale 1. The viewer doesn't look for a NIF that
+  replaces it. With `--rotation` it leans along with the tree, which is an assumption.
 - **The mask's random numbers** are the same each time.
 - **The ground** is lit like a branch. Fronds get no canopy shadow, because no game shows any.
 - **Fronds** are lit as `lightFrond` does, with the bark stand-in. No shipped tree has them.

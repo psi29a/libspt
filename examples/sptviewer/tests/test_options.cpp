@@ -38,6 +38,7 @@ namespace
         EXPECT_FALSE(options.mPicture.has_value());
         EXPECT_FALSE(options.mFrame.mLight.mFog.has_value());
         EXPECT_EQ(options.mFrame.mGround, SptViewer::Ground::None);
+        EXPECT_FALSE(options.mFrame.mShowsTrunkCapsule);
     }
 
     TEST(ParseOptions, ReadsEveryKindOfValue)
@@ -65,6 +66,8 @@ namespace
         EXPECT_EQ(options.mPicture, "out.png");
         EXPECT_EQ(options.mFrame.mGround, SptViewer::Ground::WithCanopyShadow);
         EXPECT_EQ(options.mCanopyRadius, 640);
+        EXPECT_TRUE(parse("a.spt --trunk-capsule show").mFrame.mShowsTrunkCapsule);
+        EXPECT_FALSE(parse("a.spt --trunk-capsule hide").mFrame.mShowsTrunkCapsule);
         EXPECT_EQ(options.mFrame.mHourOfDay, 18.5f);
         EXPECT_FALSE(options.mSunGoesByTheHour);
         EXPECT_FALSE(parse("a.spt").mSunGoesByTheHour);
@@ -86,7 +89,7 @@ namespace
             "a.spt --time inf", "a.spt --size 640", "a.spt --size 0x5", "a.spt --size 5x6x7", "a.spt --target 1,2",
             "a.spt --sun-direction 0,0,0", "a.spt --fog 20,10", "a.spt --fog-power 2", "a.spt --game skyrim",
             "a.spt --distance 0", "a.spt --billboard-size 900", "a.spt --leaf-dimming 2", "a.spt --ground grass",
-            "a.spt --hour 25", "a.spt --canopy-radius 1.5"));
+            "a.spt --hour 25", "a.spt --canopy-radius 1.5", "a.spt --trunk-capsule 1"));
 
     TEST_P(RefusedOptions, GiveAMessage)
     {

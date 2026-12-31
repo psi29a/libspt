@@ -4,6 +4,7 @@
 
 #include <spt/growtree.hpp>
 
+#include "arithmetic.hpp"
 #include "bounds.hpp"
 #include "branch.hpp"
 #include "fronds.hpp"
@@ -45,6 +46,14 @@ namespace Spt
         }
 
         template <class Real>
+        Trunk measureTrunk(const TreeFile& file, const Branch& trunk)
+        {
+            const float firstBranches = file.mProperties.mLevels.front().mFirstChildPosition;
+            const float radius = trunk.mSections.empty() ? 0 : trunk.mSections.front().mRadius;
+            return { .mBareHeight = rounded(Real(firstBranches) * Real(trunk.mLength)), .mThickness = 2 * radius };
+        }
+
+        template <class Real>
         Tree growWith(const TreeFile& file, const GrowthSettings& settings)
         {
             Growth<Real> growth(file, settings);
@@ -56,6 +65,8 @@ namespace Spt
             tree.mLeafGroupCount = settings.mLeafGroupCount;
             tree.mLeavesAreStaticallyLit = isStaticallyLit(file);
             tree.mWind = makeWindState(file, settings.mGame);
+
+            tree.mTrunk = measureTrunk<Real>(file, growth.getBranches().front());
 
             // The order matters: each of these takes draws
             tree.mBranches = std::move(growth.getGeometry());

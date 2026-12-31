@@ -220,6 +220,13 @@ namespace SptViewer
                         else
                             value.refuse("none, plain or shade");
                     } },
+            Option{ .mName = "--trunk-capsule",
+                .mApply =
+                    [](Options& options, const Value& value) {
+                        if (value.getText() != "show" && value.getText() != "hide")
+                            value.refuse("show or hide");
+                        options.mFrame.mShowsTrunkCapsule = value.getText() == "show";
+                    } },
             Option{ .mName = "--hour",
                 .mApply =
                     [](Options& options, const Value& value) {
@@ -374,8 +381,8 @@ namespace SptViewer
 
 Without --picture and --mesh it opens a window. A .dtl file is a block of Fallout 3's distant
 trees and needs its TreeTypes.lst next to it. A .btt file is the same for Skyrim and needs its
-worldspace's .lst. The options under Tree, --lod, --lod-level, --wind, --rotation and --ground
-do nothing to either, except --textures, and --hour nothing to Skyrim's.
+worldspace's .lst. The options under Tree, --lod, --lod-level, --wind, --rotation, --ground and
+--trunk-capsule do nothing to either, except --textures, and --hour nothing to Skyrim's.
 
 Tree:
   --game oblivion|fallout3    whose rules to grow and move the tree by (oblivion)
@@ -398,6 +405,7 @@ View:
   --time SECONDS              how long the wind has blown (0)
   --rotation X,Y,Z            the angles, in degrees, of the reference that places the tree (0,0,0)
   --ground none|plain|shade   flat land under the tree, plain or with the games' canopy shadow (none)
+  --trunk-capsule hide|show   the shape that stops the player, for trees that get one (hide)
   --hour N                    the hour of the day at the start, 0 to 24, which the shadow sways by (12).
                               With it the sun is where the game has it at that hour, and has four
                               colours: --sun-colour is the day's
@@ -420,8 +428,8 @@ Keys:
   + and -        more and less wind            p              pause the wind
   r              next renderer                 c              fit the camera to the tree
   s              save a picture                m              save the mesh
-  h              ground: none, plain, shade    q, escape      quit
-  mouse          drag to turn, wheel to zoom
+  h              ground: none, plain, shade    k              show or hide the trunk's capsule
+  mouse          drag to turn, wheel to zoom   q, escape      quit
 )";
     }
 }

@@ -259,6 +259,8 @@ namespace
             press(viewer, 'h');
             EXPECT_EQ(viewer.getOptions().mFrame.mGround, expected);
         }
+        press(viewer, 'k');
+        EXPECT_TRUE(viewer.getOptions().mFrame.mShowsTrunkCapsule);
         press(viewer, 'g');
         EXPECT_EQ(viewer.getOptions().mTree.mGame, Spt::Game::Fallout3);
         const std::int32_t fileSeed = seedOf(viewer);

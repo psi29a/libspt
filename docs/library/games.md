@@ -18,6 +18,7 @@ show trees as these games do, and leave it out otherwise. The facts are from
 | `spt/games/sunlight.hpp` | where the sun's light comes from, by the hour or in a room: [lighting.md](lighting.md). `SunLight`, for both kinds of distant trees |
 | `spt/games/referencerotation.hpp` | how a tree turns and leans with the reference that places it |
 | `spt/games/physicsshapes.hpp` | the physics shapes the games make from a file's collision objects |
+| `spt/games/trunkcollision.hpp` | the capsule around the trunk, which stops the player |
 | `spt/games/distanttrees.hpp` | the `.lst`, `.DTL` and `.btt` files, and crossed quads: [distant-trees.md](distant-trees.md) |
 | `spt/games/skyrimdistanttrees.hpp` | the atlas, loaded blocks, light and fog of Skyrim's distant trees: [distant-trees.md](distant-trees.md) |
 | `spt/games/skyrimleafsway.hpp` | how the leaves of Skyrim's near trees sway: [lighting.md](lighting.md) |
@@ -202,4 +203,34 @@ A file with several collision objects only keeps the spheres, as in the games, w
 them into one shape.
 
 The games only do this with the INI setting `bTreeTops` on, and it is off by
-default. Only 10 of the 149 shipped files have collision objects.
+default. Only 10 of the 149 shipped files have collision objects. What stops the
+player by default is the trunk's collision, below.
+
+## The trunk's collision
+
+```cpp
+#include <spt/games/trunkcollision.hpp>
+
+TrunkCollision chooseTrunkCollision(const Trunk& trunk, float referenceScale, bool hasCollisionNif);
+PhysicsCapsule makeTrunkCapsule(
+    const Trunk& trunk, float referenceScale, Game game, double physicsUnitsPerGameUnit = 1);
+std::string getCollisionNif(std::string_view treeFileName);
+```
+
+`trunk` is `Tree::mTrunk` of a tree grown after `applyGameSetup`, so at the size it has in
+play. `referenceScale` is only the reference's own scale, without `fTreeSizeConversion`.
+`chooseTrunkCollision` says what stops the player:
+
+| `TrunkCollision` | When | Shape |
+| -- | -- | -- |
+| `None` | a bare height of 64 or less, without a NIF | the player walks through |
+| `Capsule` | a higher one, without a NIF or at a scale other than 1 | `makeTrunkCapsule` |
+| `UnscaledNif` | there is a NIF, and the tree is low or its scale is 1 | the collision body of the NIF's root, never scaled |
+
+- `getCollisionNif` gives the NIF's path, relative to the `Data` folder. The engine checks
+  whether that file exists. Oblivion's archives have 7 and the Shivering Isles' 10, all for low
+  trees. Fallout 3's have none.
+- The capsule stands upright on the tree's origin, up to where the first branches may start. It doesn't follow
+  a trunk that grows crooked. Branches and leaves stop nobody.
+- `referenceScale` is already in the capsule, so don't scale it again.
+- The last argument is as for `makePhysicsShapes`.

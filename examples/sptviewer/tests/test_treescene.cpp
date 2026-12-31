@@ -35,6 +35,7 @@
 #include <cstdint>
 #include <exception>
 #include <filesystem>
+#include <functional>
 #include <limits>
 #include <numbers>
 #include <stdexcept>
@@ -541,6 +542,45 @@ namespace
             EXPECT_FALSE(frame.mLighting.mHasCanopyShadow);
             EXPECT_EQ(visiblePartsOf(frame, scene, SptViewer::Shading::PerPixel).size(), 1u);
         }
+    }
+
+    TEST(TreeScene, ShowsTheCapsuleOfAHighTrunk)
+    {
+        SptViewer::FrameSettings settings;
+        settings.mShowsTrunkCapsule = true;
+        for (const Spt::Game game : { Spt::Game::Oblivion, Spt::Game::Fallout3 })
+        {
+            const TreeScene scene = makeSampleScene(game);
+            const SptViewer::OrbitCamera camera = fitTo(scene);
+            const Frame shown = scene.makeFrame(camera, {}, settings);
+            expectFits(shown, scene);
+            const Frame hidden = scene.makeFrame(camera, {}, {});
+            const auto isNew = [](const DrawnPart& before, const DrawnPart& after) {
+                return !before.mIsVisible && after.mIsVisible;
+            };
+            const auto [before, after] = std::ranges::mismatch(hidden.mParts, shown.mParts, std::not_fn(isNew));
+            ASSERT_NE(after, shown.mParts.end());
+            const DrawnPart& capsule = *after;
+            const auto [lowest, highest]
+                = std::ranges::minmax(capsule.mVertices, {}, [](const Vertex& vertex) { return vertex.mPosition.mZ; });
+            EXPECT_NEAR(lowest.mPosition.mZ, 0, 1e-3f);
+            EXPECT_NEAR(highest.mPosition.mZ, scene.getTree().mTree.mTrunk.mBareHeight, 1e-3f);
+        }
+    }
+
+    TEST(TreeScene, HasNoCapsuleForALowTrunk)
+    {
+        Spt::TreeFile file = SptTest::makeSampleTree();
+        file.mProperties.mLevels.front().mFirstChildPosition = 0.05f;
+        const TreeScene scene(SptViewer::growForGame(std::move(file), {}), {});
+        const SptViewer::OrbitCamera camera = fitTo(scene);
+        SptViewer::FrameSettings settings;
+        const std::size_t partsWithout
+            = visiblePartsOf(scene.makeFrame(camera, {}, settings), scene, SptViewer::Shading::PerVertex).size();
+        settings.mShowsTrunkCapsule = true;
+        const Frame frame = scene.makeFrame(camera, {}, settings);
+        expectFits(frame, scene);
+        EXPECT_EQ(visiblePartsOf(frame, scene, SptViewer::Shading::PerVertex).size(), partsWithout);
     }
 
     TEST(TreeScene, DrawsFronds)

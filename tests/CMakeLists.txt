@@ -49,6 +49,7 @@ add_executable(
     test_startingvalues.cpp
     test_sunlight.cpp
     test_treelighting.cpp
+    test_trunkcollision.cpp
     test_version.cpp
     test_winddriver.cpp
 )
