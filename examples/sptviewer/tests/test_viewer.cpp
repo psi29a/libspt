@@ -328,6 +328,15 @@ namespace
         press(viewer, 'g');
         EXPECT_GT(sunAfter(0).mY, 0); // Fallout 3's comes from the north
 
+        mOptions.mNightColour = {};
+        mOptions.mFrame.mHourOfDay = 0;
+        SptViewer::Viewer dark(mOptions, mRenderers, mMessages);
+        dark.update(0);
+        EXPECT_EQ(mRecord.mFrames.back().mLighting.mSunColour.mZ, 0);
+        constexpr double untilNoon = 1440;
+        dark.update(untilNoon);
+        EXPECT_GT(mRecord.mFrames.back().mLighting.mSunColour.mZ, 0);
+
         mOptions.mSunGoesByTheHour = false;
         SptViewer::Viewer still(mOptions, mRenderers, mMessages);
         still.update(tenHours);

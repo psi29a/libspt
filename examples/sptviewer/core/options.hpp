@@ -37,6 +37,10 @@ namespace SptViewer
         std::string mLeafIcon;
         FrameSettings mFrame;
         bool mSunGoesByTheHour = false;
+        // For a sun that goes by the hour. By day it has SceneLight's colour
+        Spt::Vector3 mSunriseColour{ .mX = 0.6f, .mY = 0.42f, .mZ = 0.28f };
+        Spt::Vector3 mSunsetColour{ .mX = 0.66f, .mY = 0.34f, .mZ = 0.2f };
+        Spt::Vector3 mNightColour{ .mX = 0.07f, .mY = 0.09f, .mZ = 0.15f };
         float mWindSpeed = 0.2f;
         float mSeconds = 0;
         float mYaw = 30;

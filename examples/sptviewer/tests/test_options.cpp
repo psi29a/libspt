@@ -68,6 +68,9 @@ namespace
         EXPECT_EQ(options.mFrame.mHourOfDay, 18.5f);
         EXPECT_FALSE(options.mSunGoesByTheHour);
         EXPECT_FALSE(parse("a.spt").mSunGoesByTheHour);
+        EXPECT_EQ(parse("a.spt --sunrise-colour 1,0,0").mSunriseColour.mX, 1.f);
+        EXPECT_EQ(parse("a.spt --sunset-colour 0,1,0").mSunsetColour.mY, 1.f);
+        EXPECT_EQ(parse("a.spt --night-colour 0,0,1").mNightColour.mZ, 1.f);
         EXPECT_TRUE(parse("a.spt --hour 9").mSunGoesByTheHour);
         EXPECT_FALSE(parse("a.spt --hour 9 --sun-direction 0,0,1").mSunGoesByTheHour);
         EXPECT_TRUE(parse("a.spt --hour 9 --textures --sun-direction").mSunGoesByTheHour);

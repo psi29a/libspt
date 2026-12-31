@@ -62,18 +62,34 @@ The ambient light and lamps have no such factor.
 
 Vector3 getSunlightDirection(float hourOfDay, const ClimateTimes& climate, const SunPathSettings& settings, Game game);
 Vector3 getRoomLightDirection(std::uint32_t degreesAround, std::uint32_t degreesUp);
+Vector3 getSunInSky(float hourOfDay, const ClimateTimes& climate, const SunPathSettings& settings, Game game);
 ```
 
-Both give the way the light **travels**, with *x* east, *y* north and *z* up, and of length 1. That is what
+The first two give the way the light **travels**, with *x* east, *y* north and *z* up, and of length 1. That is what
 `SunLight::mTravelDirection` takes. For `TreeLights::mUnitVectorToSun` negate it, and turn it into the tree's space.
 
 - **Outdoors** it goes by the hour, 0 to 24, and the four times of the climate's record (CLMT, TNAM). The sun drawn on
-  the sky is somewhere else. `SunPathSettings` has the game settings `fSunXExtreme`, `fSunYExtreme`, `fSunZExtreme` and
+  the sky is somewhere else: `getSunInSky` gives its place seen from the camera. `SunPathSettings` has the game settings `fSunXExtreme`, `fSunYExtreme`, `fSunZExtreme` and
   `fSunAlphaTransTime`. Leave one empty for the value the game has in play. The light never comes from below, and at night
-  it goes back from west to east. Settings that put the light at the origin give a vector of length 0. Its colour is then the weather's night colour, which the engine has to choose.
+  it goes back from west to east. Settings that put the light at the origin give a vector of length 0.
 - **In a room** it goes by two angles of the room's record (CELL, XCLL): the whole numbers at bytes 20 and 24. The light
   comes **from below** when the second is from 1 to 179, which some rooms have. A Fallout 3 room can take both from its
   lighting template instead. A negative angle gives what it gives in the games, which isn't what it says.
+
+### The sunlight's colour
+
+```cpp
+Vector3 getSunlightColour(float hourOfDay, const ClimateTimes& climate, const SunlightColours& colours, Game game,
+    std::optional<float> extensionHours = std::nullopt);
+Vector3 mixSunlightOfWeathers(const Vector3& oldColour, const Vector3& newColour, float arrivedShare);
+```
+
+`SunlightColours` has the weather's four colours of sunlight (WTHR): sunrise, day, sunset and night. Sunrise and sunset are
+in the middle of their twilights, and the light changes evenly from there to night and to day. `extensionHours` is the
+setting `fDaytimeColorExtension`, by which the twilights reach into the night. Without it you get the value the game has in
+play, 1 hour in Oblivion and half an hour in Fallout 3.
+
+While a new weather arrives, get the colour of both weathers and give them to `mixSunlightOfWeathers`.
 
 ## Branches
 
