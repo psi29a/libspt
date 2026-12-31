@@ -16,6 +16,21 @@ namespace Spt
         float mColourAlpha = 1;
     };
 
+    // fLeafAnimDampenDistStart and fLeafAnimDampenDistEnd
+    struct SkyrimLeafDampening
+    {
+        float mStart = 3600;
+        float mEnd = 4600;
+    };
+
+    // Changes all the time and is below 0 for half of it. The distance is from the eye to the tree's origin, and only
+    // weakens what is above 0
+    float getSkyrimLeafAmplitude(
+        float recordLeafAmplitude, float seconds, float distance, const SkyrimLeafDampening& dampening = {});
+
+    // For a time in seconds
+    float getSkyrimLeafRate(float recordLeafFrequency);
+
     Vector3 swaySkyrimLeaf(const SkyrimLeafVertex& vertex, float amplitude, float rate, float time);
 }
 
