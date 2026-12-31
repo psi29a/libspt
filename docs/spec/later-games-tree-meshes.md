@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 2 |
+| Specification version | 3 |
 | Games | Fallout 3, Fallout: New Vegas, Skyrim, Fallout 4 |
 
 What the games after Oblivion keep about trees in NIF meshes and plugin
@@ -13,18 +13,23 @@ Version 2 moves Skyrim's swaying trees to their own document.
 
 ## Fallout 4's distant trees
 
-- Fallout 4 draws distant trees as ordinary distant objects. [hypothesis] Its trees are
+- Fallout 4 keeps distant trees as ordinary distant objects. Its trees are
   static records (STAT), not tree records: of the 176 STAT records with a model
   under `Landscape\Trees`, 54 have distant meshes and the flag for it.
   `Fallout4.esm` has a single TREE record, a test cloth. [game]
 - A STAT record names up to four distant meshes, one per block level (4, 8,
   16, 32), in its MNAM field: four names of 260 bytes each, zero-padded. The
   trees' are under `Meshes\LOD\Landscape\Trees`. [game]
-- Those meshes are already merged [hypothesis] into
+- Those meshes are already merged into
   `Meshes\Terrain\<worldspace>\Objects\<worldspace>.<level>.<x>.<y>.bto`
   (497 files, levels 4 to 32), textured from
   `Textures\Terrain\<worldspace>\Objects\<worldspace>.Objects.dds` with its
-  `_n` and `_s` maps. [file]
+  `_n` and `_s` maps. [file] In six level 4 files of the largest worldspace, 226 of 240
+  placed trees that were looked up are there whole: at least nine in ten of the vertices of the
+  tree's first distant mesh, turned, scaled and moved as the reference says, lie within 4 units
+  of one in the file. Positions in the file are the world's. Why the other 14 aren't wasn't looked into.
+- That the game draws distant trees from these files, and from nothing else, is a
+  \[hypothesis\]: it wasn't run.
 - **A `.bto` file is a NIF** (version 20.2.0.7, user version 130), with
   ordinary nodes, shapes and shader properties and no block type of its own for
   trees. It belongs to the NIF reader, not to this library. [file]

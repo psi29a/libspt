@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 3 |
+| Specification version | 4 |
 | Games | Skyrim, Skyrim Special Edition |
 
 Skyrim's near trees are NIF meshes, read by a NIF reader and not by this
@@ -63,7 +63,8 @@ CNAM is 12 floats. The names are from [docs: xEdit]; the values are [file].
 In 220 of the 234 records values 2 to 8 are just the common values
 multiplied by the flexibility: 0.04 · *T*, then 0.03, 0.04, 0.034, 0.5, 0.5 and
 0.4 times *B*. So the products are already in the file, and an engine shouldn't
-multiply again. [hypothesis] for that conclusion
+multiply again. [hypothesis] for that conclusion: the code that uses them is protected,
+and none of values 2 to 8 changed anything on screen (see "How branches sway").
 
 ## Which copy is drawn
 
@@ -96,20 +97,41 @@ Special Edition's. [game] [oracle: skyrim-leaf-sway]
    at whole *v* to 1 halfway between, and smooth at both.
 4. *W* = wave(0.1 · *ω* · *t* + *p*) + 0.1 · wave(0.25 · *ω* · *t* + *p*).
 5. The vertex moves by *A* · (alpha of its colour) · *W* along its own normal,
-   then goes through the bones, if any. It only ever moves outwards, by at most
-   1.1 · *A*. The normal itself stays as it is.
+   then goes through the bones, if any: outwards when *A* is positive, inwards when it is
+   negative, by at most 1.1 · |*A*|. The normal itself stays as it is.
 
 - That *t* is the time is clear from the Special Edition, whose shaders work the
   formula out for this frame and the previous one with *t* alone replaced.
   [game]
 - *ω* is about 18 times the record's leaf frequency, with *t* in seconds. [observed] Leaf
   frequencies of 0.5, 1, 2 and 4 gave 0.90, 1.80, 3.60 and 7.20 waves a second, which is
-  0.1 · *ω*. Each is good to 0.01, so the last puts the factor between 17.97 and 18.03. That
-  it is exactly 18 is a [hypothesis]. The weather's wind speed isn't a factor: 0, 100 and 200 of 255 gave the same.
-- *A* grows with the record's leaf amplitude [observed]; that it is that value itself
-  is a [hypothesis]. `fLeafAnimDampenDistStart` and
-  `fLeafAnimDampenDistEnd` (`[Display]`, 3,600 and 4,600) seem to weaken the
-  sway with distance. [hypothesis]
+  0.1 · *ω*. Films of 55 seconds put the factor within 0.01 of 18. The weather's wind speed
+  isn't a factor: 0, 100 and 200 of 255 gave the same.
+
+### The amplitude *A*
+
+[observed] in the 2011 edition, with a made-up tree whose leaves are one square that moves
+as a whole
+
+*A* isn't constant. With *a* the record's leaf amplitude, in the mesh's units, and *t* the
+same time as above, in seconds:
+
+1. *φ* = 2π · *t* / 66.67
+2. *A* = *a* · (sin *φ* + sin 3*φ* + sin 5*φ* + sin 7*φ*) / 4
+3. If *A* is positive, multiply it by the distance factor
+   (*end* − *d*) / (*end* − *start*), limited to 0 to 1. *d* is the distance from the eye to
+   the tree's origin, height included. *start* and *end* are `fLeafAnimDampenDistStart` and
+   `fLeafAnimDampenDistEnd` (`[Display]`, 3,600 and 4,600).
+
+- So for 33 seconds the leaves sway outwards from where the mesh has them, in swells of
+  different strength, and for the next 33 inwards. |*A*| is at most 0.735 · *a*.
+- **Only the outward half is weakened with distance.** Beyond *end* the leaves stand still for
+  33 seconds and then sway at full strength for 33. An engine may prefer to weaken both
+  halves.
+- The leaf frequency has no effect on the 66.67 seconds: 1 and 2 gave the same.
+- Each tree has a *t* of its own: trees side by side are at different places in the round.
+  What sets it isn't known.
+- The Special Edition wasn't filmed.
 
 ## How branches sway
 
@@ -149,11 +171,13 @@ Effects: [docs: Step]. Values: [game]. None of them changes the distant trees.
 | Leaf frequency 2 | 3.6 waves a second, at wind speed 0, 100 and 200 | [observed] |
 | `fTreesMidLODSwitchDist` 3,600, limit 2, the nearest tree | skinned at 3,590, not at 3,620 | [observed] |
 | The same, limit 1, ten trees in a row, the nearest two 1,912 away | one skinned | [observed] |
+| Leaf amplitude 100, 4,033 away, dampening 3,600 to 4,600 | *A* up to 41.7 outwards and 73.5 inwards; measured within 2% | [observed] |
+| The same, dampening 3,000 to 4,400 | up to 19.3 outwards and 73.5 inwards; the same | [observed] |
 
 ## Open questions
 
 - The formula that moves the bones, and whether the trunk flexibility and values 2 to 8 do
   anything in another tree than the aspen.
 - When the aspens' first copy without a skin is drawn, if ever.
-- Whether *A* is exactly the leaf amplitude, and how it falls with distance.
+- What sets each tree's own time *t* for its leaves.
 - Whether the Special Edition does the same.

@@ -34,7 +34,7 @@ Tree-related files other than `.spt`, `.nif` and `.dds`, in each game's archives
 | Skyrim SE | 386 `.btt`, 9 `.lst` | as Skyrim |
 | Fallout 4 | 2 `.lst`, no `.btt`; 497 `.bto` object-LOD blocks | `Meshes\Terrain\DiamondCity\Trees\DiamondCity.LST`, `Meshes\Terrain\Commonwealth\Objects\Commonwealth.16.-16.-32.BTO` |
 
-Fallout 4 also ships tree LOD meshes as NIFs (`Meshes\LOD\Landscape\Trees\*_LOD.nif`, `*_LOD_FLAT.nif`); whether its distant trees are drawn from those through the `.bto` object LOD rather than a tree atlas is a [hypothesis].
+Fallout 4 also ships tree LOD meshes as NIFs (`Meshes\LOD\Landscape\Trees\*_LOD.nif`, `*_LOD_FLAT.nif`); the placed trees' first distant meshes are merged into the level 4 `.bto` files (226 of 240 looked up, in the six blocks with the most trees among the first 4,000 placed trees of `Fallout4.esm`'s Commonwealth). The game wasn't run.
 
 Skyrim's atlas: `textures\terrain\<worldspace>\trees\<worldspace>treelod.dds`.
 

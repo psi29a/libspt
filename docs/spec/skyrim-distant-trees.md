@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 4 |
+| Specification version | 5 |
 | Games | Skyrim, Skyrim Special Edition |
 
 Skyrim has no `.spt` files. Its grown trees are NIF meshes, but the trees
@@ -112,7 +112,8 @@ bytes: [file]
 | 28 | int | leftover memory, except that its low byte is always 0. Ignore it |
 
 - The low byte at offset 28 is where Fallout 3 keeps its "hidden" flag, which
-  the game clears on load. [hypothesis] for Skyrim
+  the game clears on load. Skyrim ignores what the file has there too: with the byte set to 1
+  for all 59 trees of a group, every one was still drawn. [observed]
 - The form ID's high byte counts the masters of the plugin the files were made
   from: 0 in the base game's worldspaces, 2 in those of Dawnguard and Dragonborn.
   It isn't the place in the player's load order, so translate it before
@@ -235,7 +236,7 @@ edition's mipmaps grow denser instead (24 % to 31 %). [file]
 | Texture coordinates −0.0005 and 1.001 | accepted | [file] |
 | Bytes after the last group | ignored | [file] |
 | One type in two groups of a block | both groups' trees | [file] |
-| A type past the end of the list (none shipped) | the group skipped, as in Fallout 3 | [hypothesis] |
+| A type past the end of the list (none shipped) | the group skipped, the block's others drawn, as in Fallout 3 | [observed] |
 | Three corners, four placements, two fogs | position, fog and colour within single-precision rounding | [oracle: skyrim-distant-trees] |
 | Atlas alpha 128 and 129, 2011 edition | dropped, kept | [observed] |
 | A tree turned by 0.2°, seen from the south and from the east | the picture's left half on the left | [observed] |
