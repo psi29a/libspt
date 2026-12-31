@@ -45,6 +45,25 @@ namespace Spt
     // By night too, when the light goes back from west to east
     Vector3 getSunlightDirection(
         float hourOfDay, const ClimateTimes& climate, const SunPathSettings& settings, Game game);
+
+    // The place of the sun's picture, seen from the camera. The light comes from somewhere else
+    Vector3 getSunInSky(float hourOfDay, const ClimateTimes& climate, const SunPathSettings& settings, Game game);
+
+    // The four colours of sunlight in the weather's record (WTHR)
+    struct SunlightColours
+    {
+        Vector3 mSunrise;
+        Vector3 mDay;
+        Vector3 mSunset;
+        Vector3 mNight;
+    };
+
+    // The extension is fDaytimeColorExtension. Each game has its own; empty means the one it has in play
+    Vector3 getSunlightColour(float hourOfDay, const ClimateTimes& climate, const SunlightColours& colours, Game game,
+        std::optional<float> extensionHours = std::nullopt);
+
+    // The share of the new weather that has arrived is from 0 to 1
+    Vector3 mixSunlightOfWeathers(const Vector3& oldColour, const Vector3& newColour, float arrivedShare);
 }
 
 #endif

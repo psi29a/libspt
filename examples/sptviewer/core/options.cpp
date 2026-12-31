@@ -287,6 +287,12 @@ namespace SptViewer
             Option{ .mName = "--sun-colour",
                 .mApply
                 = [](Options& options, const Value& value) { options.mFrame.mLight.mSunColour = value.getColour(); } },
+            Option{ .mName = "--sunrise-colour",
+                .mApply = [](Options& options, const Value& value) { options.mSunriseColour = value.getColour(); } },
+            Option{ .mName = "--sunset-colour",
+                .mApply = [](Options& options, const Value& value) { options.mSunsetColour = value.getColour(); } },
+            Option{ .mName = "--night-colour",
+                .mApply = [](Options& options, const Value& value) { options.mNightColour = value.getColour(); } },
             Option{ .mName = "--ambient-colour",
                 .mApply = [](Options& options,
                               const Value& value) { options.mFrame.mLight.mAmbientColour = value.getColour(); } },
@@ -393,12 +399,14 @@ View:
   --rotation X,Y,Z            the angles, in degrees, of the reference that places the tree (0,0,0)
   --ground none|plain|shade   flat land under the tree, plain or with the games' canopy shadow (none)
   --hour N                    the hour of the day at the start, 0 to 24, which the shadow sways by (12).
-                              With it the sun is where the game has it at that hour
+                              With it the sun is where the game has it at that hour, and has four
+                              colours: --sun-colour is the day's
   --yaw DEGREES --pitch DEGREES --field-of-view DEGREES   (30, 10, 45)
   --distance N --target X,Y,Z what the camera orbits; both fit the tree by themselves
   --size WIDTHxHEIGHT         (1280x720)
   --sun-direction X,Y,Z       toward the sun, at any hour
   --sun-colour R,G,B --ambient-colour R,G,B --background R,G,B
+  --sunrise-colour R,G,B --sunset-colour R,G,B --night-colour R,G,B   (with --hour)
   --fog START,END --fog-colour R,G,B --fog-power N
 
 Output, without a window:

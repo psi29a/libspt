@@ -120,12 +120,18 @@ namespace SptViewer
             return wind;
         }
 
-        Spt::Vector3 findSun(float hourOfDay, Spt::Game game)
+        void moveSun(SceneLight& light, const Options& options, float hourOfDay, Spt::Game game)
         {
             constexpr Spt::ClimateTimes from6To20{
                 .mSunriseBegin = 36, .mSunriseEnd = 60, .mSunsetBegin = 96, .mSunsetEnd = 120
             };
-            return scaled(Spt::getSunlightDirection(hourOfDay, from6To20, {}, game), -1);
+            light.mUnitVectorToSun = scaled(Spt::getSunlightDirection(hourOfDay, from6To20, {}, game), -1);
+            light.mSunColour = Spt::getSunlightColour(hourOfDay, from6To20,
+                { .mSunrise = options.mSunriseColour,
+                    .mDay = light.mSunColour,
+                    .mSunset = options.mSunsetColour,
+                    .mNight = options.mNightColour },
+                game);
         }
 
         FrameSettings makeFrameSettings(const Options& options, const Scene& scene, double seconds)
@@ -138,7 +144,7 @@ namespace SptViewer
                 std::fmod(settings.mHourOfDay + seconds * gameSecondsPerSecond / secondsPerHour, hoursPerDay));
             if (const std::optional<Spt::Game> game = scene.getGameOfSun();
                 options.mSunGoesByTheHour && game.has_value())
-                settings.mLight.mUnitVectorToSun = findSun(settings.mHourOfDay, *game);
+                moveSun(settings.mLight, options, settings.mHourOfDay, *game);
             return settings;
         }
 
