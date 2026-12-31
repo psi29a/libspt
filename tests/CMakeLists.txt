@@ -42,6 +42,7 @@ add_executable(
     test_readblocks.cpp
     test_readcurve.cpp
     test_readheader.cpp
+    test_referencerotation.cpp
     test_shippedfiles.cpp
     test_skyrimleafsway.cpp
     test_startingvalues.cpp

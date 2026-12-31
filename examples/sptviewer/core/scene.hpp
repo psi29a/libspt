@@ -10,6 +10,7 @@
 #include "renderer.hpp"
 
 #include <spt/game.hpp>
+#include <spt/games/referencerotation.hpp>
 #include <spt/games/shading.hpp>
 #include <spt/games/winddriver.hpp>
 #include <spt/tree.hpp>
@@ -70,6 +71,7 @@ namespace SptViewer
         SceneLight mLight;
         LeafRecordValues mLeaves;
         Ground mGround = Ground::None;
+        Spt::ReferenceRotation mRotation;
         float mHourOfDay = 12; // 0 to 24. Only the canopy shadow goes by it
     };
 

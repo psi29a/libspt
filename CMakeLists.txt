@@ -65,6 +65,7 @@ add_library(
     src/games/gamesetup.cpp
     src/games/leafmesh.cpp
     src/games/physicsshapes.cpp
+    src/games/referencerotation.cpp
     src/games/skyrimdistanttrees.cpp
     src/games/skyrimleafsway.cpp
     src/games/sunlight.cpp
