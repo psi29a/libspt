@@ -229,7 +229,7 @@ Where the games show nothing, or it isn't known, the viewer makes a choice:
   worldspaces only. Without the grown tree, far away, there is none. A tree whose billboard size is 200 or less
   either way has none either, as in the games.
 - **The trunk's capsule** is that of a reference of scale 1. The viewer doesn't look for a NIF that
-  replaces it. With `--rotation` it leans along with the tree, which is an assumption.
+  replaces it. With `--rotation` it leans along with the tree, as in both games.
 - **The mask's random numbers** are the same each time.
 - **The ground** is lit like a branch. Fronds get no canopy shadow, because no game shows any.
 - **Fronds** are lit as `lightFrond` does, with the bark stand-in. No shipped tree has them.
