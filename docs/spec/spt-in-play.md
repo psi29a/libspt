@@ -643,8 +643,8 @@ the tree's place, of the same size and texture as the distant one.
 The library hands collision objects back as the file has them, not scaled by
 the tree's size. [decompiled] The games read them only when the INI setting
 `bTreeTops` (`[HAVOK]`) is on; it is off in the executables and in the INI
-files both games ship, so by default no physics shape comes from the tree
-file. [decompiled] [game] With it on, Oblivion and Fallout 3 build the tree's
+files both games ship, so by default these objects aren't used and
+the trunk's capsule (below) is. [decompiled] [game] With it on, Oblivion and Fallout 3 build the tree's
 physics shapes from them, scaling every position and size by `fTreeSizeConversion` (10, as
 the tree itself) times the reference's scale, then by the physics unit 0.14287672936916351 (Oblivion
 a double, Fallout 3 the float nearest it). Each number *v* becomes
@@ -667,6 +667,39 @@ spheres."; Fallout 3 skips it silently). With several objects and no sphere
 among them, that shape has no spheres. Sizes of 0 or less are scaled and
 handed on like any other. [oracle: spt-physics-shapes]
 [oracle: spt-fo3-physics-shapes]
+
+### The trunk's capsule
+
+With `bTreeTops` off a tree still stops the player, by a shape the games make
+themselves. After growth at the size it has in play, the trunk is measured:
+[oracle: spt-trunk-measures] [oracle: spt-fo3-trunk-measures]
+
+- *height* = rounded(6010 of the trunk's level · the trunk's length), so the
+  bare part, up to where its first branches may start;
+- *thickness* = rounded(2 · the radius of the trunk's first cross-section).
+
+A tree whose height is **more than 64** units gets one upright capsule on its
+origin. With the reference's scale *s*, *h* = rounded(*height* · *s*) and
+*r* = rounded(*thickness* · *s* · 0.5); the limit of 64 is compared before
+scaling. [decompiled] [hypothesis] When *h* ≤ 2 · *r*, *h* becomes
+rounded(2 · *r* + 1). The capsule has radius *r* and runs from (0, 0, *r*) to
+(0, 0, rounded(*h* − *r*)), so from the ground to *h*, each number then times
+the physics unit and rounded. It doesn't follow a leaning trunk, and branches
+and leaves have no shape. [oracle: spt-trunk-capsules]
+[oracle: spt-fo3-trunk-capsules]
+
+At *s* = 1, a file `Data\Meshes\Trees\` + the tree's file name with `.nif`
+replaces the capsule: its root's collision body is used instead. A tree too
+low for a capsule uses that file at any scale, unscaled, and without the file
+has no shape; a higher tree at another scale gets the capsule even if it has
+the file. [decompiled] [hypothesis] Oblivion ships 7 such files and the
+Shivering Isles 10, all for trees with a height of 64 or less; Fallout 3 ships
+none. [file]
+
+Seen in Oblivion with the setting off, walking at trees of scale 1: an oak, a
+birch, a redwood and a dogwood stop the player 21 to 24 units before the
+capsule's radius, and a daphne (height 1.6) lets the player through.
+[observed]
 
 The user data string can carry `~CF` and a digit, which replaces the game
 setting `iCollFreq` for the tree's physics in Oblivion (Fallout 3 doesn't
@@ -762,6 +795,8 @@ sway. [decompiled] [game]
 | Leaf colours with every green from 0 to 255, on cards 0 and 11 | *h* = rounded(green / 255), but 0.99 for 255; the third number bit-exact | [oracle: spt-leaf-shades] [oracle: spt-fo3-leaf-shades] |
 | Leaf shader on random inputs | position within the shaders' sine error (3·10⁻⁷ Fallout 3, 4·10⁻⁴ Oblivion), colour exact | [game] |
 | `bTreeTops` off (the default) | the collision objects aren't read | [oracle: spt-physics-shapes] [game] |
+| Trunk height and thickness of every shipped file | bit-exact | [oracle: spt-trunk-measures] [oracle: spt-fo3-trunk-measures] |
+| A trunk no higher than it is thick, one of radius 0, one of height 0 | the capsule's height becomes 2 · *r* + 1 where needed | [oracle: spt-trunk-capsules] [oracle: spt-fo3-trunk-capsules] |
 | Two collision objects, a sphere and a capsule | one shape of the sphere only | [oracle: spt-physics-shapes] [oracle: spt-fo3-physics-shapes] |
 | A sphere, a capsule and a box alone, with reference scales other than 1 | bit-exact numbers | [oracle: spt-physics-shapes] [oracle: spt-fo3-physics-shapes] |
 | A file with 12000, grown at 10 × its size | the library's collision objects unchanged; the game's shapes 10 × the reference's scale × the physics unit | [oracle: spt-physics-shapes] |

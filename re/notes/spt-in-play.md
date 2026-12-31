@@ -246,6 +246,23 @@ times 0.1428767293691635 (`0x00a39088`; Fallout 3 float `0x00f410f0`).
 fLODMultTrees: Fallout 3's exe default 1.2 (`0x011ff6f4`), Fallout_default.ini
 0.5; the quality presets don't set it.
 
+### The trunk's capsule
+
+Oblivion / Fallout 3. Measured in the branch generator (`0x00792dbd`,
+`0x00792dcf` / `0x00c7baac`, `0x00c7babc`), read by `0x00787140` (height) and
+`0x00787120` (thickness) / `0x00c64940`, `0x00c64960`, kept in the tree's
+model at +0x50, +0x54 / +0x48, +0x4c. Loader `0x005636e0` / `0x006cd3c0`
+looks for the NIF, then makes the capsule with `0x008afdc0` / `0x009f2460`
+(material 9, layer 9, friction 0.6) if the height passes 64 (`0x00a56670` /
+`0x00f62dac`). Node builder `0x005610c0` / `0x006cc210` makes a new one when
+the reference's scale isn't 1; `0x005640e0` falls back to the loader's body
+when it gets none, which is how low trees use their NIF.
+
+Not run or watched: the 64 limit, the NIF lookup, scales other than 1 in the
+game. The spec marks them [hypothesis]. In-game walks (interior test room,
+object 400 units ahead, 4 s of walking): empty lane and daphne 579.88,
+dogwood 361.16; oak 334.89, birch 337.88, redwood 289.86 (3 s).
+
 ## Branch lighting
 
 SpeedTreeBranchShader (vtable `0x00a9459c`) derives from ShadowLightShader

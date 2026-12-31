@@ -1,0 +1,14 @@
+# libspt oracle cases
+# generator: re/libspt_re/trunk_collision.py (spt-fo3-trunk-measures)
+# exe-sha256: c3f97c2255fa041a851c17cf372d69aaadd8694e2dc4230ba556001bbfbd2f3e
+file	branches_from	trunk_length	first_radius	height	thickness
+fo3/euonymusbush01.spt	00000000	411bf6cd	40a98ec3	00000000	41298ec3
+fo3/oasiselm01.spt	00000000	411bf6cd	419f5cca	00000000	421f5cca
+fo3/oasiselm02.spt	00000000	411bf6cd	419f5cca	00000000	421f5cca
+fo3/oasistreetop01.spt	00000000	411bf6cd	419f5cca	00000000	421f5cca
+fo3/pine01.spt	3e4ccccc	44987a40	41bc49f7	4373f6cc	423c49f7
+fo3/sugarmaple01.spt	3e999999	43f3b1a0	4173dfe5	4312375f	41f3dfe5
+fo3/sycamore01.spt	3ecccccc	44123760	419f5cca	4369f232	421f5cca
+fo3/wastelandshrub01.spt	00000000	422a073e	400805cb	00000000	408805cb
+fo3/wastelandundergrowth01.spt	00000000	4284891e	3f94709c	00000000	4014709c
+fo3/whiteoak01.spt	3e800000	4487f44f	424e01cf	4387f44f	42ce01cf
