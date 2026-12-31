@@ -18,6 +18,7 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -380,6 +381,27 @@ namespace
         EXPECT_FALSE(Spt::chooseLampOnGrass(std::vector<Spt::NearbyLight>(1)).has_value());
     }
 
+    TEST(LampOnGrass, IsTheFirstThatCounts)
+    {
+        const std::vector<OracleCase> oracles = readOracle("spt-first-lamp");
+        EXPECT_FALSE(oracles.empty());
+        for (const OracleCase& oracle : oracles)
+        {
+            SCOPED_TRACE(oracle.at("lamps_in_the_list"));
+            std::istringstream kinds(oracle.at("lamps_in_the_list"));
+            std::vector<Spt::NearbyLight> lamps;
+            int place = 0;
+            for (std::string kind; kinds >> kind;)
+            {
+                ++place;
+                if (kind == "plain")
+                    lamps.push_back({ .mPosition = {}, .mRadius = static_cast<float>(place), .mColour = {} });
+            }
+            const std::optional<Spt::NearbyLight> lamp = Spt::chooseLampOnGrass(lamps, true);
+            EXPECT_EQ(lamp.has_value() ? lamp->mRadius : 0, number(oracle, "taken"));
+        }
+    }
+
     TEST(LampOnGrass, FadesAsInTheGame)
     {
         const std::vector<OracleCase> oracles = readOracle("spt-grass-lamp");
@@ -402,6 +424,54 @@ namespace
             EXPECT_NEAR(light.mY, expected.mY, tolerance);
             EXPECT_NEAR(light.mZ, expected.mZ, tolerance);
         }
+    }
+
+    TEST(CanopyShadow, OnGrassHasTheStrengthOfTheSetting)
+    {
+        const Spt::GrassLights lights{ .mAmbientColour = {}, .mSunColour = { .mX = 1, .mY = 1, .mZ = 1 } };
+        for (const std::string name : { "spt-canopy-grass-strength", "spt-fo3-canopy-grass-strength" })
+        {
+            const std::vector<OracleCase> oracles = readOracle(name);
+            EXPECT_FALSE(oracles.empty());
+            for (const OracleCase& oracle : oracles)
+                EXPECT_NEAR(1 - Spt::lightGrass(lights, {}, 1, LightRange::High, number(oracle, "setting")).mX,
+                    number(oracle, "strength"), 1e-6f)
+                    << name << " " << oracle.at("setting");
+        }
+    }
+
+    TEST(CanopyMap, HasEachCellWhereTheGameDrawsIt)
+    {
+        constexpr float cellSize = 4096;
+        const Spt::CanopyMapArea area = Spt::getCanopyMapArea(3, 0, 0);
+        const auto placeOfCorner = [&](int cellX, int cellY) {
+            const Vector2 corner{ .mX = static_cast<float>(cellX) * cellSize,
+                .mY = static_cast<float>(cellY) * cellSize };
+            return Spt::getCanopyCoordinates(corner, 1, {}, area).mMask;
+        };
+        const std::map<std::string, Cell> named{
+            { "the south-west cell", { -1, -1 } },
+            { "the south-east cell", { 1, -1 } },
+            { "the north-west cell", { -1, 1 } },
+        };
+        std::size_t compared = 0;
+        for (const OracleCase& oracle : readOracle("spt-canopy-drawn-mask"))
+        {
+            const auto cell = named.find(oracle.at("masks_in"));
+            if (cell == named.end())
+                continue;
+            SCOPED_TRACE(cell->first);
+            const auto [cellX, cellY] = cell->second;
+            const Vector2 southWest = placeOfCorner(cellX, cellY);
+            const Vector2 northEast = placeOfCorner(cellX + 1, cellY + 1);
+            constexpr float tolerance = 1e-6f;
+            EXPECT_NEAR(southWest.mX, number(oracle, "u_west"), tolerance);
+            EXPECT_NEAR(southWest.mY, number(oracle, "v_south"), tolerance);
+            EXPECT_NEAR(northEast.mX, number(oracle, "u_east"), tolerance);
+            EXPECT_NEAR(northEast.mY, number(oracle, "v_north"), tolerance);
+            ++compared;
+        }
+        EXPECT_EQ(compared, named.size());
     }
 
     TEST(CanopyShadow, OnGrassIsNeverStrongerThanTheMask)

@@ -17,6 +17,7 @@
 #include <cmath>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace
 {
@@ -115,13 +116,31 @@ namespace
 
     TEST(BranchShadows, AreOblivions)
     {
-        for (const OracleCase& oracle : readOracle("spt-canopy-chosen"))
+        std::vector<OracleCase> oracles = readOracle("spt-canopy-chosen");
+        const std::vector<OracleCase> onGrass = readOracle("spt-canopy-grass-chosen");
+        EXPECT_FALSE(onGrass.empty());
+        oracles.insert(oracles.end(), onGrass.begin(), onGrass.end());
+        for (const OracleCase& oracle : oracles)
         {
             const bool isLoaded = oracle.at("pattern_loaded") == "1" && oracle.at("mask_drawn") == "1";
             const std::int32_t firstPackageOfTier = std::min(std::stoi(oracle.at("card_tier")), 3);
             EXPECT_EQ(isLoaded && Spt::showsCanopyShadow(firstPackageOfTier, number(oracle, "pattern_size")),
                 oracle.at("shadowed") == "1")
                 << oracle.at("card_tier") << " " << oracle.at("pattern_size");
+        }
+    }
+
+    TEST(CharacterShadow, FallsOnOblivionsBranchesWithTheRightShaders)
+    {
+        const std::vector<OracleCase> oracles = readOracle("spt-received-shadow-chosen");
+        EXPECT_FALSE(oracles.empty());
+        for (const OracleCase& oracle : oracles)
+        {
+            const std::int32_t firstPackageOfTier = std::min(std::stoi(oracle.at("card_tier")), 3);
+            const bool receives = oracle.at("part") == "branches" && oracle.at("shadows_on") == "1"
+                && Spt::receivesCharacterShadows(firstPackageOfTier);
+            EXPECT_EQ(receives ? oracle.at("shadow_lights") : "0", oracle.at("shadow_passes"))
+                << oracle.at("part") << " " << oracle.at("lamps") << " " << oracle.at("card_tier");
         }
     }
 

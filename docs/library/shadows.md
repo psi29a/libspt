@@ -63,8 +63,15 @@ CanopyMapArea getCanopyMapArea(std::int32_t loadedCellsAcross, std::int32_t cent
 The games draw the masks of all loaded cells into one texture of `sCanopyMapSide` (256) texels a side, and
 0 where a cell has none. This gives the square of land it covers. North is at the top, at
 texture coordinate 0. With 5 cells across its texels are larger than those of the
-masks. How the games filter them isn't known, so libspt leaves drawing it to the engine. An engine can also
-make the texture larger, or use the cells' masks as they are.
+masks. libspt leaves drawing it to the engine. An engine can also make the texture larger, or use the cells' masks as they are.
+
+The games draw it again when the square of loaded cells has moved, before the next picture outdoors.
+
+## Filtering
+
+The pattern repeats and the mask doesn't. Oblivion reads both with linear filtering, between mipmaps too. Fallout 3 uses
+anisotropic filtering where the graphics card can do that, also for the cells' masks when it draws them into the texture
+of all loaded cells. Between mipmaps it is always linear.
 
 ## Reading it
 
@@ -113,13 +120,15 @@ Vector3 getLampLightOnGrass(const NearbyLight& lamp, const Vector3& bladePoint);
 
 In Oblivion a lamp can light grass, but only with the INI setting `bGrassPointLighting`, and the game ships with it off.
 
-- `chooseLampOnGrass` takes the lamps that reach the grass, in the game's order. Only the first one counts.
+- `chooseLampOnGrass` takes the lamps that reach the grass, in the game's order. Only the first one counts. Leave out
+  hidden lamps, those that make another object's shadow, and those that are gone from the game's lights.
 - `getLampLightOnGrass` is the light for `mNearbyColour`. Pass the blade's point after the wind has moved it, in the same
   space as the lamp. Which way the blade or the ground faces doesn't count.
 - The lamp's colour is its own here. On trees it is multiplied by the lamp's dimmer and fade, on grass it isn't.
 
 `showsCanopyShadow` is false with shader package 1, and when `iCanopyShadowScale`, the pattern's size, is 0 once cut to
-an integer. The games also leave the shadow out while the pattern isn't loaded or no loaded cell has a mask.
+an integer. Grass follows the same rules as branches. The games also leave the shadow out while the pattern isn't
+loaded or no loaded cell has a mask, and with the INI setting `bDoCanopyShadowPass` at 0.
 The `patternSize` of `getCanopyCoordinates` must not be 0.
 
 ## Other shadows
