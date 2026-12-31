@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <functional>
 #include <numbers>
+#include <string_view>
 
 namespace Spt
 {
@@ -64,6 +65,16 @@ namespace Spt
         {
             return place >= 0 && static_cast<double>(place) <= sCellSize;
         }
+    }
+
+    bool hasCanopyMask(Place place, std::string_view worldspaceCanopyPath, Game game)
+    {
+        return place == Place::Outdoors && (game == Game::Oblivion || !worldspaceCanopyPath.empty());
+    }
+
+    bool showsCanopyShadow(std::int32_t shaderPackage, float patternSize)
+    {
+        return shaderPackage >= 2 && std::trunc(patternSize) != 0;
     }
 
     bool marksCanopyMask(const Vector2& billboardSize)
