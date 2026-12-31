@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 11 |
+| Specification version | 12 |
 | Games | Oblivion, Shivering Isles, Fallout 3 |
 
 What Oblivion and Fallout 3 do with a `.spt` tree outside the tree's own
@@ -29,6 +29,7 @@ games needs the rest.
 | 9 | Corrected: the settings of the leaves' wind in Oblivion, which `Oblivion.esm` overrides. What becomes of leaves on turned trees, seen in the game. New: the billboard a grown tree becomes far away |
 | 10 | The rock and rustle of single leaves, leaning trees and near lamps, measured in both games; the order of a reference's rotations. An oracle for the billboard a grown tree becomes |
 | 11 | The billboard a grown tree becomes: when it is drawn next to the last leaves, how it turns, which way its picture and its normal face. Oracles for that in both games |
+| 12 | At which distances the billboard replaces the shipped trees |
 
 ## Sources
 
@@ -419,8 +420,17 @@ alpha-test value. [decompiled] Seen in Fallout 3. [observed]
   the seed used, its billboard 755 of 768, so it shrinks by a third at the change. [observed]
 
 Both games come this far with the settings they ship, in the land around the player that is
-fully loaded: Oblivion's far distance is 9830 units and Fallout 3's 8192, and the last LOD
-begins before it. [hypothesis]
+fully loaded. That is five cells of 4096 units each way (`uGridsToLoad`), so at least 8192 units
+along each axis. Counted from the choices in [oracle: spt-lod-choice] and [oracle: spt-fo3-lod-choice]
+at each game's own distances:
+
+| Game | Trees | The billboard starts to appear at | It is alone from |
+| -- | -- | -- | -- |
+| Oblivion | 13 | 5200 to 8150 units | 5750 to 9000 |
+| Fallout 3 | 4 | 5350 to 6550 | 6250 to 7300 |
+
+So in Oblivion a few trees near the border of the loaded land go before their grown form has
+faded out.
 
 ## Distant billboards
 
@@ -564,7 +574,8 @@ Billboards come and go by whole cells, never tree by tree.
   2. In the same step the game asks for the land of each cell, and after the last
      one it queues the cells' references for loading.
      [oracle: spt-billboard-hand-over] Until a tree's turn comes, nothing stands in
-     its place. [decompiled] [hypothesis]
+     its place: the billboards of step 1 are gone, and only the tree's own turn makes a stand-in
+     (step 3).
   3. The stand-in billboard below appears when the tree's turn comes, before
      its grown form is asked for, if the tree gets one.
      [oracle: spt-billboard-stand-in]

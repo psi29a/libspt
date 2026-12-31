@@ -1,0 +1,16 @@
+# libspt oracle cases
+# generator: re/libspt_re/fo3_lod_thread.py (spt-fo3-tree-update)
+# exe-sha256: c3f97c2255fa041a851c17cf372d69aaadd8694e2dc4230ba556001bbfbd2f3e
+update	time	in_view	lod_chosen
+all	0	0	1
+all	0	1	1
+all	0.5	0	0
+all	0.5	1	1
+all	100	0	0
+all	100	1	1
+moved	0	0	1
+moved	0	1	1
+moved	0.5	0	0
+moved	0.5	1	1
+moved	100	0	0
+moved	100	1	1

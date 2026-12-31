@@ -108,6 +108,8 @@ the setter wasn't followed.
 - WinMain `0x009b31a0` sets the count to the number of processors and turns 1
   into 2 (`0x009b3295` to `0x009b32c1`, again `0x009b34e8`).
 - `0x008bfac0`, a change of cell, also updates directly.
+- `re/libspt_re/fo3_lod_thread.py` runs this. `0x00606d90` tests the tree's sphere against the six planes of the
+  camera kept in `0x012240f0`.
 
 ## Growing on the main thread
 
