@@ -15,6 +15,10 @@ work that needs no knowledge of SpeedTree.
 - **Implementation:** follow `.claude/skills/implement/SKILL.md`. You must be
   in a clean worktree: if `re/` exists next to you, stop and tell the person.
 
+A research or maintenance session that was told its role and nothing else
+starts by looking for pull requests with an ask for it, and offers the person
+what it found (CLEANROOM.md, "Asks on pull requests").
+
 ## 2. Rules for every role
 
 - **Ask before every outward action:** a push, a pull request, an issue, a
@@ -59,3 +63,22 @@ uvx reuse annotate --copyright="The libspt contributors" --license=GPL-3.0-or-la
 
 Markdown, JSON, `re/uv.lock` and `tests/oracles/` are covered by `REUSE.toml`
 instead. `reuse lint` runs with the other hooks.
+
+## 4. Performance
+
+libspt never gets slower. This binds every role, and every pull request shows
+the comparison, so that the numbers can be followed over time.
+
+- **Compare before you open a pull request.** Run
+  `uv run examples/benchmark/compare.py`, which compares with `origin/trunk`,
+  and paste its table in the description's Performance section.
+- **Implementation also logs it.** Commit the change, run the comparison with
+  `--log`, and commit the new log file. Research and maintenance may not write
+  `docs/library/`, so they leave out `--log`.
+- **If anything got worse,** make it cheaper, or say in the pull request what
+  got worse, by how much and what for. The person decides. Never loosen a
+  limit or a tolerance to make it pass.
+- **Look into every jump the change doesn't explain,** improvements too.
+
+[docs/library/performance.md](docs/library/performance.md) has the details. A
+research session doesn't read that page; the rules here are enough for it.
