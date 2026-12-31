@@ -60,5 +60,7 @@ specification.
 - Commit with `Role: implementation`. Touch only `include/`, `src/`,
   `examples/`, `tests/` (not `tests/oracles/`), `docs/library/`, and the CMake
   files for those.
+- Compare the performance and log it ([AGENTS.md](../../../AGENTS.md),
+  "Performance").
 - Export this session's log, then `uv run tools/record_session.py implementation <log> <commits>`. This log may be attached to the pull
   request.
