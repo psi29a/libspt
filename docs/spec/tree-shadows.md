@@ -31,8 +31,7 @@ Tags as in [README.md](README.md). In this document:
 
 - **[observed]**: pictures of the game itself, with this shadow switched on and off.
 - **[game]**: Oblivion's compiled shaders, textures, settings and `Oblivion.esm`.
-- **[decompiled]**: read in Oblivion's executable. Where no oracle confirms it, it is also
-  marked [hypothesis].
+- **[decompiled]**: read in Oblivion's executable, and confirmed by an oracle.
 - **[oracle: spt-canopy-radius]**: the game putting a tree in place, by the
   record's sizes and sixth value and the reference's scale. `radius` is what it
   asks for, as an unsigned number, before the limits of step 2 below. `x87_bits`
