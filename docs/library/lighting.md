@@ -195,10 +195,20 @@ sway ([skyrim-grown-trees.md](../spec/skyrim-grown-trees.md)).
 
 ```cpp
 Vector3 swaySkyrimLeaf(const SkyrimLeafVertex& vertex, float amplitude, float rate, float time);
+float getSkyrimLeafAmplitude(float recordLeafAmplitude, float seconds, float distance,
+    const SkyrimLeafDampening& dampening = {});
+float getSkyrimLeafRate(float recordLeafFrequency);
 ```
 
 A vertex moves along its normal, by at most 1.1 times `amplitude` times the alpha of its vertex
 colour. Give the position as the mesh has it, and apply bones and placement afterwards.
-The amplitude seems to be the tree record's leaf amplitude, and the rate to have its leaf
-frequency as a factor, but the specification can't confirm either. How the trunk and the branches
-move isn't known.
+The amplitude and the rate are the same for the whole tree.
+
+- `getSkyrimLeafAmplitude` makes the amplitude from the tree record's. It changes in rounds of 66.7 seconds: for half of a round
+  the leaves sway outwards, in swells of different strength, and for the other half inwards. Distance weakens
+  only the outward half, so far leaves stand still for 33 seconds and then sway at full strength for 33.
+- `getSkyrimLeafRate` makes the rate from the tree record's leaf frequency, for a time in seconds.
+- Each tree has a time of its own, for both. How the game picks it isn't known, so give every tree another one.
+
+Both come from films of the 2011 edition, not from its code. The amplitude is right to about 2%. The shader itself is the same
+in the Special Edition, but that one wasn't filmed. How the trunk and the branches move isn't known.

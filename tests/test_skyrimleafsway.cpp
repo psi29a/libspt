@@ -9,6 +9,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <string>
 
 namespace
@@ -36,6 +37,60 @@ namespace
             EXPECT_NEAR(moved.mY, expected.mY, tolerance);
             EXPECT_NEAR(moved.mZ, expected.mZ, tolerance);
         }
+    }
+
+    struct Reach
+    {
+        float mOutwards = 0;
+        float mInwards = 0;
+    };
+
+    Reach findReach(float distance, const Spt::SkyrimLeafDampening& dampening)
+    {
+        Reach reach;
+        constexpr int stepsPerSecond = 20;
+        constexpr int longerThanARound = 67 * stepsPerSecond;
+        for (int step = 0; step < longerThanARound; ++step)
+        {
+            const float amplitude = Spt::getSkyrimLeafAmplitude(
+                100, static_cast<float>(step) / static_cast<float>(stepsPerSecond), distance, dampening);
+            reach.mOutwards = std::max(reach.mOutwards, amplitude);
+            reach.mInwards = std::max(reach.mInwards, -amplitude);
+        }
+        return reach;
+    }
+
+    TEST(SkyrimLeafAmplitude, IsWeakenedByDistanceOnlyOutwards)
+    {
+        // The test cases of the specification
+        constexpr float distance = 4033;
+        constexpr float tolerance = 0.1f;
+        const Reach shipped = findReach(distance, {});
+        EXPECT_NEAR(shipped.mOutwards, 41.7f, tolerance);
+        EXPECT_NEAR(shipped.mInwards, 73.5f, tolerance);
+        const Reach nearer = findReach(distance, { .mStart = 3000, .mEnd = 4400 });
+        EXPECT_NEAR(nearer.mOutwards, 19.3f, tolerance);
+        EXPECT_NEAR(nearer.mInwards, 73.5f, tolerance);
+        EXPECT_NEAR(findReach(0, {}).mOutwards, 73.5f, tolerance);
+        const Reach beyond = findReach(5000, {});
+        EXPECT_EQ(beyond.mOutwards, 0);
+        EXPECT_NEAR(beyond.mInwards, 73.5f, tolerance);
+    }
+
+    TEST(SkyrimLeafAmplitude, StopsAtOnceWithoutARangeToFadeOver)
+    {
+        const Spt::SkyrimLeafDampening sudden{ .mStart = 1000, .mEnd = 1000 };
+        constexpr float outwards = 5;
+        EXPECT_GT(Spt::getSkyrimLeafAmplitude(1, outwards, 1000, sudden), 0);
+        EXPECT_EQ(Spt::getSkyrimLeafAmplitude(1, outwards, 1001, sudden), 0);
+    }
+
+    TEST(SkyrimLeafRate, GivesTheWavesOfTheGame)
+    {
+        // The main wave of the formula turns once for each 10 of rate and time
+        constexpr float wavesPerRate = 0.1f;
+        EXPECT_FLOAT_EQ(wavesPerRate * Spt::getSkyrimLeafRate(2), 3.6f);
+        EXPECT_FLOAT_EQ(wavesPerRate * Spt::getSkyrimLeafRate(0.5f), 0.9f);
     }
 
     TEST(SkyrimLeafSway, LeavesVerticesWithoutAlphaStill)
