@@ -192,6 +192,15 @@ DEVICE_FILTERS = 0x2CC
 SET_UP_SAMPLER, KEEP_STAGE_STATE, KEEP_SAMPLER_STATE = 0x00BFC9A0, 0x00D67B40, 0x00D67A20
 BRANCH_FILTERS = (2, 1)  # the last two arguments of the sampler set-up
 FILTER_STATES = {5: "magnified", 6: "minified", 7: "mipmaps"}
+SET_UP_QUAD_SHADER, NEW_PASS, NEW_STAGE, ADD_STAGE = 0x00BEADD0, 0x00D631C0, 0x00D5C450, 0x00D637A0
+NEW_RENDER_STATES, ADD_RENDER_STATE = 0x00D65840, 0x00D65C10
+
+
+def _table_of_filters(emu: Emu, device: int, magnifies: int, minifies: int) -> None:
+    able = MAGNIFIES_ANISOTROPIC * magnifies | MINIFIES_ANISOTROPIC * minifies
+    emu.w32(device + DEVICE_FILTERS, able)
+    emu.uc.reg_write(UC_X86_REG_EDI, device)
+    _run_to(emu, FILL_FILTERS, "the table", ecx=able)
 
 
 def filtering(exe: GameExe) -> Rows:
@@ -203,11 +212,7 @@ def filtering(exe: GameExe) -> Rows:
     emu.replace_function(KEEP_SAMPLER_STATE, lambda e: (kept.update({e.stack_arg(0): e.stack_arg(1)}) or 0, 4))
     rows: Rows = []
     for magnifies, minifies in itertools.product((0, 1), repeat=2):
-        device = zeroed(OBJECT_SIZE)
-        able = MAGNIFIES_ANISOTROPIC * magnifies | MINIFIES_ANISOTROPIC * minifies
-        emu.w32(device + DEVICE_FILTERS, able)
-        emu.uc.reg_write(UC_X86_REG_EDI, device)
-        _run_to(emu, FILL_FILTERS, "the table", ecx=able)
+        _table_of_filters(emu, zeroed(OBJECT_SIZE), magnifies, minifies)
         kept.clear()
         emu.call(SET_UP_SAMPLER, zeroed(OBJECT_SIZE), 0, 1, *BRANCH_FILTERS)
         rows.append([magnifies, minifies, *(FILTERS[kept[state]] for state in FILTER_STATES)])
@@ -215,6 +220,43 @@ def filtering(exe: GameExe) -> Rows:
 
 
 FILTERING_COLUMNS = ["card_magnifies_anisotropic", "card_minifies_anisotropic", *FILTER_STATES.values()]
+
+
+def mask_drawing_filters(exe: GameExe) -> Rows:
+    game = Game.fallout3(exe)
+    emu, zeroed = game.emu, game.zeroed
+    kept: dict[int, int] = {}
+    samplers: list[tuple[str, ...]] = []
+
+    def new_object(e: Emu) -> tuple[int, int]:
+        e.w32(e.stack_arg(0), zeroed(OBJECT_SIZE))
+        return 0, 0
+
+    def add_stage(_e: Emu) -> tuple[int, int]:
+        samplers.append(tuple(FILTERS[kept[state]] for state in FILTER_STATES))
+        kept.clear()
+        return 0, 2
+
+    emu.stop_at(FILTERS_FILLED, "the table")
+    emu.replace_function(NEW_PASS, new_object)
+    emu.replace_function(NEW_STAGE, new_object)
+    emu.replace_function(ADD_STAGE, add_stage)
+    emu.replace_function(NEW_RENDER_STATES, lambda _e: (zeroed(OBJECT_SIZE), 0))
+    emu.replace_function(ADD_RENDER_STATE, lambda _e: (0, 3))
+    emu.replace_function(KEEP_STAGE_STATE, lambda _e: (0, 3))
+    emu.replace_function(KEEP_SAMPLER_STATE, lambda e: (kept.update({e.stack_arg(0): e.stack_arg(1)}) or 0, 4))
+    rows: Rows = []
+    for magnifies, minifies in itertools.product((0, 1), repeat=2):
+        _table_of_filters(emu, zeroed(OBJECT_SIZE), magnifies, minifies)
+        samplers.clear()
+        emu.call(SET_UP_QUAD_SHADER, ecx=zeroed(OBJECT_SIZE))
+        if len(set(samplers)) != 1:
+            raise RuntimeError(f"the samplers differ: {samplers}")
+        rows.append([magnifies, minifies, len(samplers), *samplers[0]])
+    return rows
+
+
+MASK_FILTER_COLUMNS = [*FILTERING_COLUMNS[:2], "samplers", *FILTER_STATES.values()]
 
 STRENGTH_SETTING, STRENGTH = 0x01105150, 0x011FF770
 LIMIT_STRENGTH, STRENGTH_LIMITED = 0x006CB5FC, (0x006CB619, 0x006CB634)  # the tail of a function
@@ -319,6 +361,7 @@ def main() -> None:
         ("canopy-moves", MOVE_COLUMNS, moves),
         ("canopy-setting", SETTING_COLUMNS, settings),
         ("canopy-filtering", FILTERING_COLUMNS, filtering),
+        ("canopy-mask-filtering", MASK_FILTER_COLUMNS, mask_drawing_filters),
         ("canopy-grass-strength", STRENGTH_COLUMNS, grass_strength),
         ("canopy-new-properties", NEW_PROPERTY_COLUMNS, new_properties),
         ("actor-shadow-modes", MODE_COLUMNS, actor_shadow_modes),

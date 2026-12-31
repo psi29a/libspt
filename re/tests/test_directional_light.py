@@ -120,6 +120,19 @@ def _colour_shares(extension: float, times: list[float], hour: float) -> dict[st
     return shares
 
 
+@pytest.mark.parametrize("name", ["spt-sunlight-mix", "spt-fo3-sunlight-mix"])
+def test_sunlight_while_a_weather_arrives(name: str) -> None:
+    for case in _cases(name):
+        shares = _colour_shares(0.5, [6, 10, 16, 20], float(case["hour"]))
+        for i, part in enumerate(("red", "green", "blue")):
+            new, old = (
+                sum(share * int(case[f"{which}_{time}"].split()[i]) / 255 for time, share in shares.items())
+                for which in ("new", "old")
+            )
+            arrived = float(case["arrived"])
+            assert float(case[part]) == pytest.approx(arrived * new + (1 - arrived) * old, abs=COLOUR_CLOSE)
+
+
 @pytest.mark.parametrize("name", ["spt-sunlight-colour", "spt-fo3-sunlight-colour"])
 def test_sunlight_colour(name: str) -> None:
     for case in _cases(name):

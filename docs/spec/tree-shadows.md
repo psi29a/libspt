@@ -190,6 +190,9 @@ texture · light, before the fog. [oracle: spt-canopy-grass]
   19, nothing does. [oracle: spt-canopy-grass]
 - Grass has the shadow under the same conditions as branches. [oracle: spt-canopy-grass-chosen]
 
+The canopy shadow is left out with shader package 1, without the pattern or a mask, or when
+`iCanopyShadowScale` cut to an integer is 0. [oracle: spt-canopy-chosen]
+
 **The point light on grass.** Grass has one only with `bGrassPointLighting` (`[Grass]`) on, and the
 game ships with it **off**. [oracle: spt-grass-lamp-choice] [game] With it on, for a lamp at *Q* with
 radius *R* and a point of the blade at *P*, after wind:
@@ -204,11 +207,8 @@ point light = 0.4 · max(1 − |*Q* − *P*|² / *R*², 0) · the lamp's colour 
 - The part in max() is read from the attenuation texture of tree-lighting.md, at the same two
   places as there: `attenuation_1` in [oracle: spt-canopy-grass] is the texel at the first two
   coordinates of (*Q* − *P*) / *R* · ½ + ½, `attenuation_2` the one at (the third, ½). [game]
-- One lamp counts at most: the first in the game's list that isn't hidden and isn't another
-  object's shadow light. [oracle: spt-first-lamp]
-
-It is left out with shader package 1, without the pattern or a mask, or when
-`iCanopyShadowScale` cut to an integer is 0. [oracle: spt-canopy-chosen]
+- One lamp counts at most: the first in the game's list that isn't hidden, isn't another
+  object's shadow light and hasn't been removed from the game's lights. [oracle: spt-first-lamp]
 
 ### Settings
 

@@ -112,8 +112,9 @@ bytes: [file]
 | 28 | int | leftover memory, except that its low byte is always 0. Ignore it |
 
 - The low byte at offset 28 is where Fallout 3 keeps its "hidden" flag, which
-  the game clears on load. Skyrim ignores what the file has there too: with the byte set to 1
-  for all 59 trees of a group, every one was still drawn. [observed]
+  the game clears on load. In Skyrim too, a 1 there hides nothing: with the byte set to 1
+  for all 59 trees of a group, every one was still drawn. [observed] That other values do
+  nothing either is a [hypothesis]; no file has one.
 - The form ID's high byte counts the masters of the plugin the files were made
   from: 0 in the base game's worldspaces, 2 in those of Dawnguard and Dragonborn.
   It isn't the place in the player's load order, so translate it before
@@ -236,7 +237,7 @@ edition's mipmaps grow denser instead (24 % to 31 %). [file]
 | Texture coordinates −0.0005 and 1.001 | accepted | [file] |
 | Bytes after the last group | ignored | [file] |
 | One type in two groups of a block | both groups' trees | [file] |
-| A type past the end of the list (none shipped) | the group skipped, the block's others drawn, as in Fallout 3 | [observed] |
+| Type 100 with a list of 34 types (no shipped file has a type past the end) | the group skipped, the block's others drawn, as Fallout 3 does for any such type | [observed] |
 | Three corners, four placements, two fogs | position, fog and colour within single-precision rounding | [oracle: skyrim-distant-trees] |
 | Atlas alpha 128 and 129, 2011 edition | dropped, kept | [observed] |
 | A tree turned by 0.2°, seen from the south and from the east | the picture's left half on the left | [observed] |

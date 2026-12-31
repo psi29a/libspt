@@ -404,7 +404,8 @@ alpha-test value. [decompiled] Seen in Fallout 3. [observed]
   with it, and the reference's scale applies. [oracle: spt-last-lod-turning]
   [oracle: spt-fo3-last-lod-turning] Seen in Fallout 3 with turns of 0°, 45°, 90° and 180° and
   scales 1 and 1.5. [observed]
-- With the camera exactly above the tree it faces the tree's +*y*. [oracle: spt-last-lod-turning]
+- With the camera exactly above an upright tree, where (*d.x*, *d.y*) is (0, 0), it faces the tree's +*y*. A leaning
+  tree with the camera straight above follows the rule before. [oracle: spt-last-lod-turning]
   [oracle: spt-fo3-last-lod-turning]
 - **Its picture** is mirrored like a distant billboard's: texture coordinate *u* is 1 on the left
   as seen from the camera and 0 on the right, *v* is 0 at the top. The foot of the square is at the
@@ -415,20 +416,20 @@ alpha-test value. [decompiled] Seen in Fallout 3. [observed]
 - **It is lit like flat ground**: ambient + 0.85 · sin(*height*) · sun, times the texture, with *height* the light's angle
   above the horizon and nothing from a light below it. The side the light comes from doesn't matter.
   Measured in rooms of both games without high dynamic range, at nine heights from −30° to 90° and
-  from four sides, within 0.01 of the sun's light. The 0.85 (0.846 in Oblivion, 0.85 in Fallout 3) is the same
-  for strengths of 50 to 200. Where it comes from isn't known. [observed]
+  from four sides, within 0.01 of the sun's light. The 0.85 (0.846 in Oblivion, 0.85 in Fallout 3) was measured with
+  a light of 200 of 255; in Oblivion it is the same for 50 and 100. Where it comes from isn't known. [observed]
 - The grown tree needn't be as large as *H*. Fallout 3's WhiteOak01 is about 1115 units high with
   the seed used, its billboard 755 of 768, so it shrinks by a third at the change. [observed]
 
 Both games come this far with the settings they ship, in the land around the player that is
 fully loaded. That is five cells of 4096 units each way (`uGridsToLoad`), so at least 8192 units
-along each axis. Counted from the choices in [oracle: spt-lod-choice] and [oracle: spt-fo3-lod-choice]
-at each game's own distances:
+along each axis. Counted at each game's own distances, from the billboard's own alpha-test value ([oracle: spt-billboard-choice],
+[oracle: spt-fo3-billboard-choice]) and the branches' ([oracle: spt-lod-choice], [oracle: spt-fo3-lod-choice]):
 
 | Game | Trees | The billboard starts to appear at | It is alone from |
 | -- | -- | -- | -- |
-| Oblivion | 13 | 5200 to 8150 units | 5750 to 9000 |
-| Fallout 3 | 4 | 5350 to 6550 | 6250 to 7300 |
+| Oblivion | 13 | 4500 to 7700 units | 5750 to 9000 |
+| Fallout 3 | 4 | 5050 to 6300 | 6250 to 7300 |
 
 So in Oblivion a few trees near the border of the loaded land go before their grown form has
 faded out.

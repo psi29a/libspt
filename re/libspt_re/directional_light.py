@@ -26,6 +26,7 @@ from libspt_re.wind_driver import X87_CONTROL
 
 Rows = list[list[Value]]
 Path = tuple[float, float, float, float]
+Colours = tuple[tuple[int, int, int], ...]  # sunrise, day, sunset and night
 
 OBJECT_SIZE = 0x400
 INDOORS, OUTDOORS = 1, 3
@@ -37,7 +38,7 @@ CELL_FLAGS, CELL_INDOORS = 0x24, 1
 LIGHTING_ANGLES = 0x14
 LIGHTING_FOG = 0x0C  # start, end
 MAIN_THREAD_BITS = 24
-SKY_WEATHER, SKY_SUNLIGHT = 0x10, 0x6C
+SKY_WEATHER, SKY_LAST_WEATHER, SKY_SUNLIGHT = 0x10, 0x14, 0x6C
 SUNLIGHT, TIMES_OF_DAY = 4, 4  # which of a weather's colours; each has one for sunrise, day, sunset and night
 ALL_TIMES_CHANGED = 0x3F00
 
@@ -207,6 +208,25 @@ class Sun:
             shares.append(emu.rf32(self.sky + SKY_SUNLIGHT))
         return [emu.rf32(self.sky + self.code.sky_hour), *shares]
 
+    def mixed_colour(self, weathers: tuple[Colours, Colours], arrived: float, hour: float) -> list[Value]:
+        """The sunlight while the first weather replaces the second."""
+        emu, climate = self.emu, self.zeroed(OBJECT_SIZE)
+        emu.w32(self.code.world, 0)
+        emu.wf32(self.code.colour_extension, EXTENSIONS[0])
+        emu.w32(self.sky + SKY_CLIMATE, climate)
+        for place, colours in zip((SKY_WEATHER, SKY_LAST_WEATHER), weathers, strict=True):
+            weather = self.zeroed(OBJECT_SIZE)
+            emu.w32(self.sky + place, weather)
+            for time, colour in enumerate(colours):
+                emu.write(weather + self.code.weather_colours + 4 * (TIMES_OF_DAY * SUNLIGHT + time), bytes(colour))
+        emu.w32(self.sky + self.code.sky_mode, OUTDOORS)
+        emu.wf32(self.sky + self.code.whole_weather, arrived)
+        emu.wf32(self.sky + self.code.sky_hour, hour)
+        emu.write(climate + CLIMATE_TIMES, bytes(CLIMATES[0]))
+        emu.w32(self.sky + self.code.sky_flags, ALL_TIMES_CHANGED)
+        emu.call(self.code.mix_colours, ecx=self.sky)
+        return [emu.rf32(self.sky + SKY_SUNLIGHT + 4 * i) for i in range(3)]
+
 
 ANGLES = (
     *itertools.product((0, 30, 90, 165, 180, 300), (0, 30, 45, 90, 200, 270)),
@@ -233,6 +253,21 @@ COLOUR_COLUMNS = [
     *("extension", "sunrise_begin", "sunrise_end", "sunset_begin", "sunset_end", "hour"),
     *("sunrise", "day", "sunset", "night"),
 ]
+
+WEATHERS: tuple[tuple[Colours, Colours], ...] = (
+    (
+        ((250, 120, 40), (240, 235, 200), (200, 60, 90), (10, 20, 70)),
+        ((90, 100, 110), (128, 130, 125), (70, 50, 30), (0, 5, 15)),
+    ),
+    (
+        ((1, 2, 3), (255, 0, 128), (0, 255, 1), (64, 32, 16)),
+        ((255, 255, 255), (0, 0, 0), (17, 34, 51), (200, 150, 100)),
+    ),
+)
+ARRIVED = (0.0, 0.25, 0.7, 1.0)
+MIX_HOURS = (3.0, 6.0, 7.25, 8.0, 9.5, 12.0, 16.5, 18.0, 19.75, 22.0)
+MIX_COLUMNS = [f"{which}_{time}" for which in ("new", "old") for time in ("sunrise", "day", "sunset", "night")]
+MIX_COLUMNS += ["arrived", "hour", "red", "green", "blue"]
 
 
 def rooms(sun: Sun) -> Rows:
@@ -264,6 +299,17 @@ def colours(sun: Sun) -> Rows:
     return [[extension, *times, *sun.colour_shares(extension, times, hour)] for extension, times, hour in cases]
 
 
+def mixed_colours(sun: Sun) -> Rows:
+    return [
+        [
+            *(" ".join(map(str, colour)) for weather in weathers for colour in weather),
+            *(arrived, hour),
+            *sun.mixed_colour(weathers, arrived, hour),
+        ]
+        for weathers, arrived, hour in itertools.product(WEATHERS, ARRIVED, MIX_HOURS)
+    ]
+
+
 def main() -> None:
     oblivion, fallout3 = GameExe.locate(), locate_fallout3()
     for name, exe, make_sun, columns, make in (
@@ -278,6 +324,8 @@ def main() -> None:
         ("spt-fo3-sun-in-sky", fallout3, Sun.fallout3, SKY_COLUMNS, lambda sun: places_in_sky(sun, FO3_PATHS)),
         ("spt-sunlight-colour", oblivion, Sun.oblivion, COLOUR_COLUMNS, colours),
         ("spt-fo3-sunlight-colour", fallout3, Sun.fallout3, COLOUR_COLUMNS, colours),
+        ("spt-sunlight-mix", oblivion, Sun.oblivion, MIX_COLUMNS, mixed_colours),
+        ("spt-fo3-sunlight-mix", fallout3, Sun.fallout3, MIX_COLUMNS, mixed_colours),
     ):
         rows = make(make_sun(exe))
         generator = f"re/libspt_re/directional_light.py ({name})"

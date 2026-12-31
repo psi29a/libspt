@@ -11,7 +11,7 @@ import pytest
 
 from libspt_re.oracle import ORACLES, read_cases
 
-NOT_DRAWN, FULLY_DRAWN = "437f0000", "42a80000"
+NOT_DRAWN = "437f0000"
 STEP = 1 / 64
 
 
@@ -25,29 +25,38 @@ class Play(NamedTuple):
     """How far a game's trees go, and between which distances the billboard shows up."""
 
     folders: tuple[str, ...]
+    trees: int
     near: float
     far: float
     appears: tuple[int, int]
     alone: tuple[int, int]
 
 
-OBLIVION = Play(("obl", "si"), 614.4, 9830.4, (5200, 8150), (5750, 9000))
-FALLOUT3 = Play(("fo3",), 1024.0, 8192.0, (5350, 6550), (6250, 7300))
+OBLIVION = Play(("obl", "si"), 13, 614.4, 9830.4, (4500, 7700), (5750, 9000))
+FALLOUT3 = Play(("fo3",), 4, 1024.0, 8192.0, (5050, 6300), (6250, 7300))
 
 
-@pytest.mark.parametrize(("name", "play"), [("spt-lod-choice", OBLIVION), ("spt-fo3-lod-choice", FALLOUT3)])
-def test_distances(name: str, play: Play) -> None:
-    cases = [case for case in _cases(name) if case["billboard"] == "1" and case["file"].split("/")[0] in play.folders]
-    for file in {case["file"] for case in cases}:
-        levels: dict[str, float] = {}
-        for case in cases:
-            if case["file"] == file and case["branch_alpha"] != FULLY_DRAWN:
-                (level,) = struct.unpack(">f", bytes.fromhex(case["lod_level"]))
-                state = "alone" if case["branch_alpha"] == NOT_DRAWN else "appears"
-                levels[state] = max(level, levels.get(state, 0.0))
-        for state, (nearest, farthest) in (("appears", play.appears), ("alone", play.alone)):
-            assert nearest <= play.far - (levels[state] + STEP) * (play.far - play.near), file
-            assert play.far - levels[state] * (play.far - play.near) <= farthest, file
+def _nearest_levels(cases: list[dict[str, str]], folders: tuple[str, ...]) -> dict[str, float]:
+    levels: dict[str, float] = {}
+    for case in cases:
+        if case["file"].split("/")[0] in folders:
+            (level,) = struct.unpack(">f", bytes.fromhex(case["lod_level"]))
+            levels[case["file"]] = max(level, levels.get(case["file"], 0.0))
+    return levels
+
+
+@pytest.mark.parametrize(("game", "play"), [("spt", OBLIVION), ("spt-fo3", FALLOUT3)])
+def test_distances(game: str, play: Play) -> None:
+    drawn = [case for case in _cases(f"{game}-billboard-choice") if case["billboard_alpha"] not in ("", NOT_DRAWN)]
+    without_branches = [
+        case for case in _cases(f"{game}-lod-choice") if case["billboard"] == "1" and case["branch_alpha"] == NOT_DRAWN
+    ]
+    for cases, (nearest, farthest) in ((drawn, play.appears), (without_branches, play.alone)):
+        levels = _nearest_levels(cases, play.folders)
+        assert len(levels) == play.trees
+        for file, level in levels.items():
+            assert nearest <= play.far - (level + STEP) * (play.far - play.near), file
+            assert play.far - level * (play.far - play.near) <= farthest, file
 
 
 def test_a_helper_thread_updates_the_scene() -> None:

@@ -268,7 +268,9 @@ by day, at sunset and at night. Both games mix them the same way. [oracle: spt-s
 - Between the twilights it is the day's colour, and at night the night's.
 - *E* is 1 in Oblivion, where `Oblivion.esm` changes the executable's 0.5, and 0.5 in Fallout 3. [game]
 
-A new weather's colours blend in while it arrives. That wasn't run.
+The mix is the same for red, green and blue. While a new weather arrives, the light is *w* · its mix + (1 − *w*) · the last
+weather's mix, with *w* the part of it that has come, from 0 to 1. [oracle: spt-sunlight-mix]
+[oracle: spt-fo3-sunlight-mix]
 
 ## Branches
 

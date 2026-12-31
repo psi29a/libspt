@@ -1,0 +1,1109 @@
+# libspt oracle cases
+# generator: re/libspt_re/fo3_oracles.py (spt-fo3-billboard-choice)
+# exe-sha256: c3f97c2255fa041a851c17cf372d69aaadd8694e2dc4230ba556001bbfbd2f3e
+file	lod_level	billboard_alpha
+fo3/euonymusbush01.spt	00000000	42a80000
+fo3/euonymusbush01.spt	3c800000	42a80000
+fo3/euonymusbush01.spt	3d000000	42a80000
+fo3/euonymusbush01.spt	3d400000	42a80000
+fo3/euonymusbush01.spt	3d800000	42a80000
+fo3/euonymusbush01.spt	3da00000	42a80000
+fo3/euonymusbush01.spt	3dc00000	42a80000
+fo3/euonymusbush01.spt	3de00000	42a80000
+fo3/euonymusbush01.spt	3e000000	42a80000
+fo3/euonymusbush01.spt	3e100000	42a80000
+fo3/euonymusbush01.spt	3e200000	42a80000
+fo3/euonymusbush01.spt	3e300000	42be6493
+fo3/euonymusbush01.spt	3e400000	42f14928
+fo3/euonymusbush01.spt	3e500000	431216dc
+fo3/euonymusbush01.spt	3e600000	432b8926
+fo3/euonymusbush01.spt	3e700000	4344fb6f
+fo3/euonymusbush01.spt	3e800000	435e6db8
+fo3/euonymusbush01.spt	3e880000	4377e001
+fo3/euonymusbush01.spt	3e900000	
+fo3/euonymusbush01.spt	3e980000	
+fo3/euonymusbush01.spt	3ea00000	
+fo3/euonymusbush01.spt	3ea80000	
+fo3/euonymusbush01.spt	3eb00000	
+fo3/euonymusbush01.spt	3eb80000	
+fo3/euonymusbush01.spt	3ec00000	
+fo3/euonymusbush01.spt	3ec80000	
+fo3/euonymusbush01.spt	3ed00000	
+fo3/euonymusbush01.spt	3ed80000	
+fo3/euonymusbush01.spt	3ee00000	
+fo3/euonymusbush01.spt	3ee80000	
+fo3/euonymusbush01.spt	3ef00000	
+fo3/euonymusbush01.spt	3ef80000	
+fo3/euonymusbush01.spt	3f000000	
+fo3/euonymusbush01.spt	3f040000	
+fo3/euonymusbush01.spt	3f080000	
+fo3/euonymusbush01.spt	3f0c0000	
+fo3/euonymusbush01.spt	3f100000	
+fo3/euonymusbush01.spt	3f140000	
+fo3/euonymusbush01.spt	3f180000	
+fo3/euonymusbush01.spt	3f1c0000	
+fo3/euonymusbush01.spt	3f200000	
+fo3/euonymusbush01.spt	3f240000	
+fo3/euonymusbush01.spt	3f280000	
+fo3/euonymusbush01.spt	3f2c0000	
+fo3/euonymusbush01.spt	3f300000	
+fo3/euonymusbush01.spt	3f340000	
+fo3/euonymusbush01.spt	3f380000	
+fo3/euonymusbush01.spt	3f3c0000	
+fo3/euonymusbush01.spt	3f400000	
+fo3/euonymusbush01.spt	3f440000	
+fo3/euonymusbush01.spt	3f480000	
+fo3/euonymusbush01.spt	3f4c0000	
+fo3/euonymusbush01.spt	3f500000	
+fo3/euonymusbush01.spt	3f540000	
+fo3/euonymusbush01.spt	3f580000	
+fo3/euonymusbush01.spt	3f5c0000	
+fo3/euonymusbush01.spt	3f600000	
+fo3/euonymusbush01.spt	3f640000	
+fo3/euonymusbush01.spt	3f680000	
+fo3/euonymusbush01.spt	3f6c0000	
+fo3/euonymusbush01.spt	3f700000	
+fo3/euonymusbush01.spt	3f740000	
+fo3/euonymusbush01.spt	3f780000	
+fo3/euonymusbush01.spt	3f7c0000	
+fo3/euonymusbush01.spt	3f800000	
+fo3/pine01.spt	00000000	42a80000
+fo3/pine01.spt	3c800000	42a80000
+fo3/pine01.spt	3d000000	42a80000
+fo3/pine01.spt	3d400000	42a80000
+fo3/pine01.spt	3d800000	42a80000
+fo3/pine01.spt	3da00000	42a80000
+fo3/pine01.spt	3dc00000	42a80000
+fo3/pine01.spt	3de00000	42a80000
+fo3/pine01.spt	3e000000	42a80000
+fo3/pine01.spt	3e100000	42a80000
+fo3/pine01.spt	3e200000	42a80000
+fo3/pine01.spt	3e300000	42a80000
+fo3/pine01.spt	3e400000	42a80000
+fo3/pine01.spt	3e500000	42a80000
+fo3/pine01.spt	3e600000	42a80000
+fo3/pine01.spt	3e700000	42a80000
+fo3/pine01.spt	3e800000	42a80000
+fo3/pine01.spt	3e880000	42a80000
+fo3/pine01.spt	3e900000	42a80000
+fo3/pine01.spt	3e980000	42a80000
+fo3/pine01.spt	3ea00000	42d62497
+fo3/pine01.spt	3ea80000	43048494
+fo3/pine01.spt	3eb00000	431df6de
+fo3/pine01.spt	3eb80000	43376926
+fo3/pine01.spt	3ec00000	4350db70
+fo3/pine01.spt	3ec80000	436a4db9
+fo3/pine01.spt	3ed00000	
+fo3/pine01.spt	3ed80000	
+fo3/pine01.spt	3ee00000	
+fo3/pine01.spt	3ee80000	
+fo3/pine01.spt	3ef00000	
+fo3/pine01.spt	3ef80000	
+fo3/pine01.spt	3f000000	
+fo3/pine01.spt	3f040000	
+fo3/pine01.spt	3f080000	
+fo3/pine01.spt	3f0c0000	
+fo3/pine01.spt	3f100000	
+fo3/pine01.spt	3f140000	
+fo3/pine01.spt	3f180000	
+fo3/pine01.spt	3f1c0000	
+fo3/pine01.spt	3f200000	
+fo3/pine01.spt	3f240000	
+fo3/pine01.spt	3f280000	
+fo3/pine01.spt	3f2c0000	
+fo3/pine01.spt	3f300000	
+fo3/pine01.spt	3f340000	
+fo3/pine01.spt	3f380000	
+fo3/pine01.spt	3f3c0000	
+fo3/pine01.spt	3f400000	
+fo3/pine01.spt	3f440000	
+fo3/pine01.spt	3f480000	
+fo3/pine01.spt	3f4c0000	
+fo3/pine01.spt	3f500000	
+fo3/pine01.spt	3f540000	
+fo3/pine01.spt	3f580000	
+fo3/pine01.spt	3f5c0000	
+fo3/pine01.spt	3f600000	
+fo3/pine01.spt	3f640000	
+fo3/pine01.spt	3f680000	
+fo3/pine01.spt	3f6c0000	
+fo3/pine01.spt	3f700000	
+fo3/pine01.spt	3f740000	
+fo3/pine01.spt	3f780000	
+fo3/pine01.spt	3f7c0000	
+fo3/pine01.spt	3f800000	
+fo3/wastelandshrub01.spt	00000000	42a80000
+fo3/wastelandshrub01.spt	3c800000	42a80000
+fo3/wastelandshrub01.spt	3d000000	42a80000
+fo3/wastelandshrub01.spt	3d400000	42a80000
+fo3/wastelandshrub01.spt	3d800000	42a80000
+fo3/wastelandshrub01.spt	3da00000	42a80000
+fo3/wastelandshrub01.spt	3dc00000	42a80000
+fo3/wastelandshrub01.spt	3de00000	42a80000
+fo3/wastelandshrub01.spt	3e000000	42a80000
+fo3/wastelandshrub01.spt	3e100000	42a80000
+fo3/wastelandshrub01.spt	3e200000	42a80000
+fo3/wastelandshrub01.spt	3e300000	42a80000
+fo3/wastelandshrub01.spt	3e400000	42a80000
+fo3/wastelandshrub01.spt	3e500000	42a80000
+fo3/wastelandshrub01.spt	3e600000	42a80000
+fo3/wastelandshrub01.spt	3e700000	42a80000
+fo3/wastelandshrub01.spt	3e800000	42a80000
+fo3/wastelandshrub01.spt	3e880000	42a80000
+fo3/wastelandshrub01.spt	3e900000	42a80000
+fo3/wastelandshrub01.spt	3e980000	42b146dd
+fo3/wastelandshrub01.spt	3ea00000	42c552e3
+fo3/wastelandshrub01.spt	3ea80000	42dfce7b
+fo3/wastelandshrub01.spt	3eb00000	42ff6c3b
+fo3/wastelandshrub01.spt	3eb80000	4311b8b7
+fo3/wastelandshrub01.spt	3ec00000	4325b101
+fo3/wastelandshrub01.spt	3ec80000	433b71d8
+fo3/wastelandshrub01.spt	3ed00000	4352d87a
+fo3/wastelandshrub01.spt	3ed80000	436bc90d
+fo3/wastelandshrub01.spt	3ee00000	
+fo3/wastelandshrub01.spt	3ee80000	
+fo3/wastelandshrub01.spt	3ef00000	
+fo3/wastelandshrub01.spt	3ef80000	
+fo3/wastelandshrub01.spt	3f000000	
+fo3/wastelandshrub01.spt	3f040000	
+fo3/wastelandshrub01.spt	3f080000	
+fo3/wastelandshrub01.spt	3f0c0000	
+fo3/wastelandshrub01.spt	3f100000	
+fo3/wastelandshrub01.spt	3f140000	
+fo3/wastelandshrub01.spt	3f180000	
+fo3/wastelandshrub01.spt	3f1c0000	
+fo3/wastelandshrub01.spt	3f200000	
+fo3/wastelandshrub01.spt	3f240000	
+fo3/wastelandshrub01.spt	3f280000	
+fo3/wastelandshrub01.spt	3f2c0000	
+fo3/wastelandshrub01.spt	3f300000	
+fo3/wastelandshrub01.spt	3f340000	
+fo3/wastelandshrub01.spt	3f380000	
+fo3/wastelandshrub01.spt	3f3c0000	
+fo3/wastelandshrub01.spt	3f400000	
+fo3/wastelandshrub01.spt	3f440000	
+fo3/wastelandshrub01.spt	3f480000	
+fo3/wastelandshrub01.spt	3f4c0000	
+fo3/wastelandshrub01.spt	3f500000	
+fo3/wastelandshrub01.spt	3f540000	
+fo3/wastelandshrub01.spt	3f580000	
+fo3/wastelandshrub01.spt	3f5c0000	
+fo3/wastelandshrub01.spt	3f600000	
+fo3/wastelandshrub01.spt	3f640000	
+fo3/wastelandshrub01.spt	3f680000	
+fo3/wastelandshrub01.spt	3f6c0000	
+fo3/wastelandshrub01.spt	3f700000	
+fo3/wastelandshrub01.spt	3f740000	
+fo3/wastelandshrub01.spt	3f780000	
+fo3/wastelandshrub01.spt	3f7c0000	
+fo3/wastelandshrub01.spt	3f800000	
+fo3/whiteoak01.spt	00000000	42a80000
+fo3/whiteoak01.spt	3c800000	42a80000
+fo3/whiteoak01.spt	3d000000	42a80000
+fo3/whiteoak01.spt	3d400000	42a80000
+fo3/whiteoak01.spt	3d800000	42a80000
+fo3/whiteoak01.spt	3da00000	42a80000
+fo3/whiteoak01.spt	3dc00000	42a80000
+fo3/whiteoak01.spt	3de00000	42a80000
+fo3/whiteoak01.spt	3e000000	42a80000
+fo3/whiteoak01.spt	3e100000	42a80000
+fo3/whiteoak01.spt	3e200000	42a80000
+fo3/whiteoak01.spt	3e300000	42a80000
+fo3/whiteoak01.spt	3e400000	42a80000
+fo3/whiteoak01.spt	3e500000	42a80000
+fo3/whiteoak01.spt	3e600000	42aa4eec
+fo3/whiteoak01.spt	3e700000	42c31bc4
+fo3/whiteoak01.spt	3e800000	42e9d164
+fo3/whiteoak01.spt	3e880000	430d3f78
+fo3/whiteoak01.spt	3e900000	4329b3b6
+fo3/whiteoak01.spt	3e980000	4349be7c
+fo3/whiteoak01.spt	3ea00000	436d027e
+fo3/whiteoak01.spt	3ea80000	
+fo3/whiteoak01.spt	3eb00000	
+fo3/whiteoak01.spt	3eb80000	
+fo3/whiteoak01.spt	3ec00000	
+fo3/whiteoak01.spt	3ec80000	
+fo3/whiteoak01.spt	3ed00000	
+fo3/whiteoak01.spt	3ed80000	
+fo3/whiteoak01.spt	3ee00000	
+fo3/whiteoak01.spt	3ee80000	
+fo3/whiteoak01.spt	3ef00000	
+fo3/whiteoak01.spt	3ef80000	
+fo3/whiteoak01.spt	3f000000	
+fo3/whiteoak01.spt	3f040000	
+fo3/whiteoak01.spt	3f080000	
+fo3/whiteoak01.spt	3f0c0000	
+fo3/whiteoak01.spt	3f100000	
+fo3/whiteoak01.spt	3f140000	
+fo3/whiteoak01.spt	3f180000	
+fo3/whiteoak01.spt	3f1c0000	
+fo3/whiteoak01.spt	3f200000	
+fo3/whiteoak01.spt	3f240000	
+fo3/whiteoak01.spt	3f280000	
+fo3/whiteoak01.spt	3f2c0000	
+fo3/whiteoak01.spt	3f300000	
+fo3/whiteoak01.spt	3f340000	
+fo3/whiteoak01.spt	3f380000	
+fo3/whiteoak01.spt	3f3c0000	
+fo3/whiteoak01.spt	3f400000	
+fo3/whiteoak01.spt	3f440000	
+fo3/whiteoak01.spt	3f480000	
+fo3/whiteoak01.spt	3f4c0000	
+fo3/whiteoak01.spt	3f500000	
+fo3/whiteoak01.spt	3f540000	
+fo3/whiteoak01.spt	3f580000	
+fo3/whiteoak01.spt	3f5c0000	
+fo3/whiteoak01.spt	3f600000	
+fo3/whiteoak01.spt	3f640000	
+fo3/whiteoak01.spt	3f680000	
+fo3/whiteoak01.spt	3f6c0000	
+fo3/whiteoak01.spt	3f700000	
+fo3/whiteoak01.spt	3f740000	
+fo3/whiteoak01.spt	3f780000	
+fo3/whiteoak01.spt	3f7c0000	
+fo3/whiteoak01.spt	3f800000	
+obl/shrubdeadbush.spt	00000000	42a80000
+obl/shrubdeadbush.spt	3c800000	42a80000
+obl/shrubdeadbush.spt	3d000000	42a80000
+obl/shrubdeadbush.spt	3d400000	42a80000
+obl/shrubdeadbush.spt	3d800000	42a80000
+obl/shrubdeadbush.spt	3da00000	42a80000
+obl/shrubdeadbush.spt	3dc00000	42a80000
+obl/shrubdeadbush.spt	3de00000	42a80000
+obl/shrubdeadbush.spt	3e000000	42a80000
+obl/shrubdeadbush.spt	3e100000	42a80000
+obl/shrubdeadbush.spt	3e200000	42a80000
+obl/shrubdeadbush.spt	3e300000	42a80000
+obl/shrubdeadbush.spt	3e400000	42a80000
+obl/shrubdeadbush.spt	3e500000	42a80000
+obl/shrubdeadbush.spt	3e600000	42a80000
+obl/shrubdeadbush.spt	3e700000	42a80000
+obl/shrubdeadbush.spt	3e800000	42a80000
+obl/shrubdeadbush.spt	3e880000	430fdaeb
+obl/shrubdeadbush.spt	3e900000	43353c27
+obl/shrubdeadbush.spt	3e980000	435525c9
+obl/shrubdeadbush.spt	3ea00000	4371f56b
+obl/shrubdeadbush.spt	3ea80000	
+obl/shrubdeadbush.spt	3eb00000	
+obl/shrubdeadbush.spt	3eb80000	
+obl/shrubdeadbush.spt	3ec00000	
+obl/shrubdeadbush.spt	3ec80000	
+obl/shrubdeadbush.spt	3ed00000	
+obl/shrubdeadbush.spt	3ed80000	
+obl/shrubdeadbush.spt	3ee00000	
+obl/shrubdeadbush.spt	3ee80000	
+obl/shrubdeadbush.spt	3ef00000	
+obl/shrubdeadbush.spt	3ef80000	
+obl/shrubdeadbush.spt	3f000000	
+obl/shrubdeadbush.spt	3f040000	
+obl/shrubdeadbush.spt	3f080000	
+obl/shrubdeadbush.spt	3f0c0000	
+obl/shrubdeadbush.spt	3f100000	
+obl/shrubdeadbush.spt	3f140000	
+obl/shrubdeadbush.spt	3f180000	
+obl/shrubdeadbush.spt	3f1c0000	
+obl/shrubdeadbush.spt	3f200000	
+obl/shrubdeadbush.spt	3f240000	
+obl/shrubdeadbush.spt	3f280000	
+obl/shrubdeadbush.spt	3f2c0000	
+obl/shrubdeadbush.spt	3f300000	
+obl/shrubdeadbush.spt	3f340000	
+obl/shrubdeadbush.spt	3f380000	
+obl/shrubdeadbush.spt	3f3c0000	
+obl/shrubdeadbush.spt	3f400000	
+obl/shrubdeadbush.spt	3f440000	
+obl/shrubdeadbush.spt	3f480000	
+obl/shrubdeadbush.spt	3f4c0000	
+obl/shrubdeadbush.spt	3f500000	
+obl/shrubdeadbush.spt	3f540000	
+obl/shrubdeadbush.spt	3f580000	
+obl/shrubdeadbush.spt	3f5c0000	
+obl/shrubdeadbush.spt	3f600000	
+obl/shrubdeadbush.spt	3f640000	
+obl/shrubdeadbush.spt	3f680000	
+obl/shrubdeadbush.spt	3f6c0000	
+obl/shrubdeadbush.spt	3f700000	
+obl/shrubdeadbush.spt	3f740000	
+obl/shrubdeadbush.spt	3f780000	
+obl/shrubdeadbush.spt	3f7c0000	
+obl/shrubdeadbush.spt	3f800000	
+obl/shrubgenericbuckthornfa.spt	00000000	42a80000
+obl/shrubgenericbuckthornfa.spt	3c800000	42a80000
+obl/shrubgenericbuckthornfa.spt	3d000000	42a80000
+obl/shrubgenericbuckthornfa.spt	3d400000	42a80000
+obl/shrubgenericbuckthornfa.spt	3d800000	42a80000
+obl/shrubgenericbuckthornfa.spt	3da00000	42a80000
+obl/shrubgenericbuckthornfa.spt	3dc00000	42a80000
+obl/shrubgenericbuckthornfa.spt	3de00000	42a80000
+obl/shrubgenericbuckthornfa.spt	3e000000	42a80000
+obl/shrubgenericbuckthornfa.spt	3e100000	42a80000
+obl/shrubgenericbuckthornfa.spt	3e200000	42a80000
+obl/shrubgenericbuckthornfa.spt	3e300000	42a80000
+obl/shrubgenericbuckthornfa.spt	3e400000	42a80000
+obl/shrubgenericbuckthornfa.spt	3e500000	42a80000
+obl/shrubgenericbuckthornfa.spt	3e600000	42a80000
+obl/shrubgenericbuckthornfa.spt	3e700000	42a80000
+obl/shrubgenericbuckthornfa.spt	3e800000	42a80000
+obl/shrubgenericbuckthornfa.spt	3e880000	42a80000
+obl/shrubgenericbuckthornfa.spt	3e900000	42a80000
+obl/shrubgenericbuckthornfa.spt	3e980000	42abcc7d
+obl/shrubgenericbuckthornfa.spt	3ea00000	42bb290e
+obl/shrubgenericbuckthornfa.spt	3ea80000	42d6507a
+obl/shrubgenericbuckthornfa.spt	3eb00000	42fd42bf
+obl/shrubgenericbuckthornfa.spt	3eb80000	4317fff0
+obl/shrubgenericbuckthornfa.spt	3ec00000	433743ed
+obl/shrubgenericbuckthornfa.spt	3ec80000	435c6d59
+obl/shrubgenericbuckthornfa.spt	3ed00000	
+obl/shrubgenericbuckthornfa.spt	3ed80000	
+obl/shrubgenericbuckthornfa.spt	3ee00000	
+obl/shrubgenericbuckthornfa.spt	3ee80000	
+obl/shrubgenericbuckthornfa.spt	3ef00000	
+obl/shrubgenericbuckthornfa.spt	3ef80000	
+obl/shrubgenericbuckthornfa.spt	3f000000	
+obl/shrubgenericbuckthornfa.spt	3f040000	
+obl/shrubgenericbuckthornfa.spt	3f080000	
+obl/shrubgenericbuckthornfa.spt	3f0c0000	
+obl/shrubgenericbuckthornfa.spt	3f100000	
+obl/shrubgenericbuckthornfa.spt	3f140000	
+obl/shrubgenericbuckthornfa.spt	3f180000	
+obl/shrubgenericbuckthornfa.spt	3f1c0000	
+obl/shrubgenericbuckthornfa.spt	3f200000	
+obl/shrubgenericbuckthornfa.spt	3f240000	
+obl/shrubgenericbuckthornfa.spt	3f280000	
+obl/shrubgenericbuckthornfa.spt	3f2c0000	
+obl/shrubgenericbuckthornfa.spt	3f300000	
+obl/shrubgenericbuckthornfa.spt	3f340000	
+obl/shrubgenericbuckthornfa.spt	3f380000	
+obl/shrubgenericbuckthornfa.spt	3f3c0000	
+obl/shrubgenericbuckthornfa.spt	3f400000	
+obl/shrubgenericbuckthornfa.spt	3f440000	
+obl/shrubgenericbuckthornfa.spt	3f480000	
+obl/shrubgenericbuckthornfa.spt	3f4c0000	
+obl/shrubgenericbuckthornfa.spt	3f500000	
+obl/shrubgenericbuckthornfa.spt	3f540000	
+obl/shrubgenericbuckthornfa.spt	3f580000	
+obl/shrubgenericbuckthornfa.spt	3f5c0000	
+obl/shrubgenericbuckthornfa.spt	3f600000	
+obl/shrubgenericbuckthornfa.spt	3f640000	
+obl/shrubgenericbuckthornfa.spt	3f680000	
+obl/shrubgenericbuckthornfa.spt	3f6c0000	
+obl/shrubgenericbuckthornfa.spt	3f700000	
+obl/shrubgenericbuckthornfa.spt	3f740000	
+obl/shrubgenericbuckthornfa.spt	3f780000	
+obl/shrubgenericbuckthornfa.spt	3f7c0000	
+obl/shrubgenericbuckthornfa.spt	3f800000	
+obl/shrubvinemaplesnow.spt	00000000	42a80000
+obl/shrubvinemaplesnow.spt	3c800000	42a80000
+obl/shrubvinemaplesnow.spt	3d000000	42a80000
+obl/shrubvinemaplesnow.spt	3d400000	42a80000
+obl/shrubvinemaplesnow.spt	3d800000	42a80000
+obl/shrubvinemaplesnow.spt	3da00000	42a80000
+obl/shrubvinemaplesnow.spt	3dc00000	42a80000
+obl/shrubvinemaplesnow.spt	3de00000	42a80000
+obl/shrubvinemaplesnow.spt	3e000000	42a80000
+obl/shrubvinemaplesnow.spt	3e100000	42a80000
+obl/shrubvinemaplesnow.spt	3e200000	42a80000
+obl/shrubvinemaplesnow.spt	3e300000	42a80000
+obl/shrubvinemaplesnow.spt	3e400000	42a80000
+obl/shrubvinemaplesnow.spt	3e500000	42a80000
+obl/shrubvinemaplesnow.spt	3e600000	42a80000
+obl/shrubvinemaplesnow.spt	3e700000	42a80000
+obl/shrubvinemaplesnow.spt	3e800000	42a80000
+obl/shrubvinemaplesnow.spt	3e880000	42a80000
+obl/shrubvinemaplesnow.spt	3e900000	42a80000
+obl/shrubvinemaplesnow.spt	3e980000	42b13875
+obl/shrubvinemaplesnow.spt	3ea00000	42d3e146
+obl/shrubvinemaplesnow.spt	3ea80000	43025af4
+obl/shrubvinemaplesnow.spt	3eb00000	43202f74
+obl/shrubvinemaplesnow.spt	3eb80000	434294bd
+obl/shrubvinemaplesnow.spt	3ec00000	4369003c
+obl/shrubvinemaplesnow.spt	3ec80000	
+obl/shrubvinemaplesnow.spt	3ed00000	
+obl/shrubvinemaplesnow.spt	3ed80000	
+obl/shrubvinemaplesnow.spt	3ee00000	
+obl/shrubvinemaplesnow.spt	3ee80000	
+obl/shrubvinemaplesnow.spt	3ef00000	
+obl/shrubvinemaplesnow.spt	3ef80000	
+obl/shrubvinemaplesnow.spt	3f000000	
+obl/shrubvinemaplesnow.spt	3f040000	
+obl/shrubvinemaplesnow.spt	3f080000	
+obl/shrubvinemaplesnow.spt	3f0c0000	
+obl/shrubvinemaplesnow.spt	3f100000	
+obl/shrubvinemaplesnow.spt	3f140000	
+obl/shrubvinemaplesnow.spt	3f180000	
+obl/shrubvinemaplesnow.spt	3f1c0000	
+obl/shrubvinemaplesnow.spt	3f200000	
+obl/shrubvinemaplesnow.spt	3f240000	
+obl/shrubvinemaplesnow.spt	3f280000	
+obl/shrubvinemaplesnow.spt	3f2c0000	
+obl/shrubvinemaplesnow.spt	3f300000	
+obl/shrubvinemaplesnow.spt	3f340000	
+obl/shrubvinemaplesnow.spt	3f380000	
+obl/shrubvinemaplesnow.spt	3f3c0000	
+obl/shrubvinemaplesnow.spt	3f400000	
+obl/shrubvinemaplesnow.spt	3f440000	
+obl/shrubvinemaplesnow.spt	3f480000	
+obl/shrubvinemaplesnow.spt	3f4c0000	
+obl/shrubvinemaplesnow.spt	3f500000	
+obl/shrubvinemaplesnow.spt	3f540000	
+obl/shrubvinemaplesnow.spt	3f580000	
+obl/shrubvinemaplesnow.spt	3f5c0000	
+obl/shrubvinemaplesnow.spt	3f600000	
+obl/shrubvinemaplesnow.spt	3f640000	
+obl/shrubvinemaplesnow.spt	3f680000	
+obl/shrubvinemaplesnow.spt	3f6c0000	
+obl/shrubvinemaplesnow.spt	3f700000	
+obl/shrubvinemaplesnow.spt	3f740000	
+obl/shrubvinemaplesnow.spt	3f780000	
+obl/shrubvinemaplesnow.spt	3f7c0000	
+obl/shrubvinemaplesnow.spt	3f800000	
+obl/treecpsnowgum.spt	00000000	42a80000
+obl/treecpsnowgum.spt	3c800000	42a80000
+obl/treecpsnowgum.spt	3d000000	42a80000
+obl/treecpsnowgum.spt	3d400000	42a80000
+obl/treecpsnowgum.spt	3d800000	42a80000
+obl/treecpsnowgum.spt	3da00000	42a80000
+obl/treecpsnowgum.spt	3dc00000	42a80000
+obl/treecpsnowgum.spt	3de00000	42a80000
+obl/treecpsnowgum.spt	3e000000	42a80000
+obl/treecpsnowgum.spt	3e100000	42a80000
+obl/treecpsnowgum.spt	3e200000	42a88425
+obl/treecpsnowgum.spt	3e300000	42c19a9c
+obl/treecpsnowgum.spt	3e400000	42ec6ede
+obl/treecpsnowgum.spt	3e500000	4311a7a2
+obl/treecpsnowgum.spt	3e600000	4332002e
+obl/treecpsnowgum.spt	3e700000	43569913
+obl/treecpsnowgum.spt	3e800000	
+obl/treecpsnowgum.spt	3e880000	
+obl/treecpsnowgum.spt	3e900000	
+obl/treecpsnowgum.spt	3e980000	
+obl/treecpsnowgum.spt	3ea00000	
+obl/treecpsnowgum.spt	3ea80000	
+obl/treecpsnowgum.spt	3eb00000	
+obl/treecpsnowgum.spt	3eb80000	
+obl/treecpsnowgum.spt	3ec00000	
+obl/treecpsnowgum.spt	3ec80000	
+obl/treecpsnowgum.spt	3ed00000	
+obl/treecpsnowgum.spt	3ed80000	
+obl/treecpsnowgum.spt	3ee00000	
+obl/treecpsnowgum.spt	3ee80000	
+obl/treecpsnowgum.spt	3ef00000	
+obl/treecpsnowgum.spt	3ef80000	
+obl/treecpsnowgum.spt	3f000000	
+obl/treecpsnowgum.spt	3f040000	
+obl/treecpsnowgum.spt	3f080000	
+obl/treecpsnowgum.spt	3f0c0000	
+obl/treecpsnowgum.spt	3f100000	
+obl/treecpsnowgum.spt	3f140000	
+obl/treecpsnowgum.spt	3f180000	
+obl/treecpsnowgum.spt	3f1c0000	
+obl/treecpsnowgum.spt	3f200000	
+obl/treecpsnowgum.spt	3f240000	
+obl/treecpsnowgum.spt	3f280000	
+obl/treecpsnowgum.spt	3f2c0000	
+obl/treecpsnowgum.spt	3f300000	
+obl/treecpsnowgum.spt	3f340000	
+obl/treecpsnowgum.spt	3f380000	
+obl/treecpsnowgum.spt	3f3c0000	
+obl/treecpsnowgum.spt	3f400000	
+obl/treecpsnowgum.spt	3f440000	
+obl/treecpsnowgum.spt	3f480000	
+obl/treecpsnowgum.spt	3f4c0000	
+obl/treecpsnowgum.spt	3f500000	
+obl/treecpsnowgum.spt	3f540000	
+obl/treecpsnowgum.spt	3f580000	
+obl/treecpsnowgum.spt	3f5c0000	
+obl/treecpsnowgum.spt	3f600000	
+obl/treecpsnowgum.spt	3f640000	
+obl/treecpsnowgum.spt	3f680000	
+obl/treecpsnowgum.spt	3f6c0000	
+obl/treecpsnowgum.spt	3f700000	
+obl/treecpsnowgum.spt	3f740000	
+obl/treecpsnowgum.spt	3f780000	
+obl/treecpsnowgum.spt	3f7c0000	
+obl/treecpsnowgum.spt	3f800000	
+obl/treeeasthemlock.spt	00000000	42a80000
+obl/treeeasthemlock.spt	3c800000	42a80000
+obl/treeeasthemlock.spt	3d000000	42a80000
+obl/treeeasthemlock.spt	3d400000	42a80000
+obl/treeeasthemlock.spt	3d800000	42a80000
+obl/treeeasthemlock.spt	3da00000	42a80000
+obl/treeeasthemlock.spt	3dc00000	42a80000
+obl/treeeasthemlock.spt	3de00000	42a80000
+obl/treeeasthemlock.spt	3e000000	42a80000
+obl/treeeasthemlock.spt	3e100000	42a80000
+obl/treeeasthemlock.spt	3e200000	42a80000
+obl/treeeasthemlock.spt	3e300000	42a80000
+obl/treeeasthemlock.spt	3e400000	42a80000
+obl/treeeasthemlock.spt	3e500000	42a80000
+obl/treeeasthemlock.spt	3e600000	42a80000
+obl/treeeasthemlock.spt	3e700000	42a80000
+obl/treeeasthemlock.spt	3e800000	42a80000
+obl/treeeasthemlock.spt	3e880000	42a80000
+obl/treeeasthemlock.spt	3e900000	42a80000
+obl/treeeasthemlock.spt	3e980000	42a80000
+obl/treeeasthemlock.spt	3ea00000	42a80000
+obl/treeeasthemlock.spt	3ea80000	42a80000
+obl/treeeasthemlock.spt	3eb00000	4301109c
+obl/treeeasthemlock.spt	3eb80000	432995ab
+obl/treeeasthemlock.spt	3ec00000	434aed43
+obl/treeeasthemlock.spt	3ec80000	43689ffa
+obl/treeeasthemlock.spt	3ed00000	
+obl/treeeasthemlock.spt	3ed80000	
+obl/treeeasthemlock.spt	3ee00000	
+obl/treeeasthemlock.spt	3ee80000	
+obl/treeeasthemlock.spt	3ef00000	
+obl/treeeasthemlock.spt	3ef80000	
+obl/treeeasthemlock.spt	3f000000	
+obl/treeeasthemlock.spt	3f040000	
+obl/treeeasthemlock.spt	3f080000	
+obl/treeeasthemlock.spt	3f0c0000	
+obl/treeeasthemlock.spt	3f100000	
+obl/treeeasthemlock.spt	3f140000	
+obl/treeeasthemlock.spt	3f180000	
+obl/treeeasthemlock.spt	3f1c0000	
+obl/treeeasthemlock.spt	3f200000	
+obl/treeeasthemlock.spt	3f240000	
+obl/treeeasthemlock.spt	3f280000	
+obl/treeeasthemlock.spt	3f2c0000	
+obl/treeeasthemlock.spt	3f300000	
+obl/treeeasthemlock.spt	3f340000	
+obl/treeeasthemlock.spt	3f380000	
+obl/treeeasthemlock.spt	3f3c0000	
+obl/treeeasthemlock.spt	3f400000	
+obl/treeeasthemlock.spt	3f440000	
+obl/treeeasthemlock.spt	3f480000	
+obl/treeeasthemlock.spt	3f4c0000	
+obl/treeeasthemlock.spt	3f500000	
+obl/treeeasthemlock.spt	3f540000	
+obl/treeeasthemlock.spt	3f580000	
+obl/treeeasthemlock.spt	3f5c0000	
+obl/treeeasthemlock.spt	3f600000	
+obl/treeeasthemlock.spt	3f640000	
+obl/treeeasthemlock.spt	3f680000	
+obl/treeeasthemlock.spt	3f6c0000	
+obl/treeeasthemlock.spt	3f700000	
+obl/treeeasthemlock.spt	3f740000	
+obl/treeeasthemlock.spt	3f780000	
+obl/treeeasthemlock.spt	3f7c0000	
+obl/treeeasthemlock.spt	3f800000	
+obl/treeenglishoakforest01fa.spt	00000000	42a80000
+obl/treeenglishoakforest01fa.spt	3c800000	42a80000
+obl/treeenglishoakforest01fa.spt	3d000000	42a80000
+obl/treeenglishoakforest01fa.spt	3d400000	42a80000
+obl/treeenglishoakforest01fa.spt	3d800000	42a80000
+obl/treeenglishoakforest01fa.spt	3da00000	42a80000
+obl/treeenglishoakforest01fa.spt	3dc00000	42a80000
+obl/treeenglishoakforest01fa.spt	3de00000	42a80000
+obl/treeenglishoakforest01fa.spt	3e000000	42a80000
+obl/treeenglishoakforest01fa.spt	3e100000	42a80000
+obl/treeenglishoakforest01fa.spt	3e200000	42a80000
+obl/treeenglishoakforest01fa.spt	3e300000	42a80000
+obl/treeenglishoakforest01fa.spt	3e400000	42a80000
+obl/treeenglishoakforest01fa.spt	3e500000	42a80000
+obl/treeenglishoakforest01fa.spt	3e600000	42a80000
+obl/treeenglishoakforest01fa.spt	3e700000	42a80000
+obl/treeenglishoakforest01fa.spt	3e800000	42a81431
+obl/treeenglishoakforest01fa.spt	3e880000	42a99ccd
+obl/treeenglishoakforest01fa.spt	3e900000	42ae159b
+obl/treeenglishoakforest01fa.spt	3e980000	42b66abb
+obl/treeenglishoakforest01fa.spt	3ea00000	42c3586d
+obl/treeenglishoakforest01fa.spt	3ea80000	42d5805f
+obl/treeenglishoakforest01fa.spt	3eb00000	42ed7292
+obl/treeenglishoakforest01fa.spt	3eb80000	4305d912
+obl/treeenglishoakforest01fa.spt	3ec00000	43185c26
+obl/treeenglishoakforest01fa.spt	3ec80000	432e7b26
+obl/treeenglishoakforest01fa.spt	3ed00000	43486b68
+obl/treeenglishoakforest01fa.spt	3ed80000	43665f81
+obl/treeenglishoakforest01fa.spt	3ee00000	
+obl/treeenglishoakforest01fa.spt	3ee80000	
+obl/treeenglishoakforest01fa.spt	3ef00000	
+obl/treeenglishoakforest01fa.spt	3ef80000	
+obl/treeenglishoakforest01fa.spt	3f000000	
+obl/treeenglishoakforest01fa.spt	3f040000	
+obl/treeenglishoakforest01fa.spt	3f080000	
+obl/treeenglishoakforest01fa.spt	3f0c0000	
+obl/treeenglishoakforest01fa.spt	3f100000	
+obl/treeenglishoakforest01fa.spt	3f140000	
+obl/treeenglishoakforest01fa.spt	3f180000	
+obl/treeenglishoakforest01fa.spt	3f1c0000	
+obl/treeenglishoakforest01fa.spt	3f200000	
+obl/treeenglishoakforest01fa.spt	3f240000	
+obl/treeenglishoakforest01fa.spt	3f280000	
+obl/treeenglishoakforest01fa.spt	3f2c0000	
+obl/treeenglishoakforest01fa.spt	3f300000	
+obl/treeenglishoakforest01fa.spt	3f340000	
+obl/treeenglishoakforest01fa.spt	3f380000	
+obl/treeenglishoakforest01fa.spt	3f3c0000	
+obl/treeenglishoakforest01fa.spt	3f400000	
+obl/treeenglishoakforest01fa.spt	3f440000	
+obl/treeenglishoakforest01fa.spt	3f480000	
+obl/treeenglishoakforest01fa.spt	3f4c0000	
+obl/treeenglishoakforest01fa.spt	3f500000	
+obl/treeenglishoakforest01fa.spt	3f540000	
+obl/treeenglishoakforest01fa.spt	3f580000	
+obl/treeenglishoakforest01fa.spt	3f5c0000	
+obl/treeenglishoakforest01fa.spt	3f600000	
+obl/treeenglishoakforest01fa.spt	3f640000	
+obl/treeenglishoakforest01fa.spt	3f680000	
+obl/treeenglishoakforest01fa.spt	3f6c0000	
+obl/treeenglishoakforest01fa.spt	3f700000	
+obl/treeenglishoakforest01fa.spt	3f740000	
+obl/treeenglishoakforest01fa.spt	3f780000	
+obl/treeenglishoakforest01fa.spt	3f7c0000	
+obl/treeenglishoakforest01fa.spt	3f800000	
+obl/treeenglishoakforest01su.spt	00000000	42a80000
+obl/treeenglishoakforest01su.spt	3c800000	42a80000
+obl/treeenglishoakforest01su.spt	3d000000	42a80000
+obl/treeenglishoakforest01su.spt	3d400000	42a80000
+obl/treeenglishoakforest01su.spt	3d800000	42a80000
+obl/treeenglishoakforest01su.spt	3da00000	42a80000
+obl/treeenglishoakforest01su.spt	3dc00000	42a80000
+obl/treeenglishoakforest01su.spt	3de00000	42a80000
+obl/treeenglishoakforest01su.spt	3e000000	42a80000
+obl/treeenglishoakforest01su.spt	3e100000	42a80000
+obl/treeenglishoakforest01su.spt	3e200000	42a80000
+obl/treeenglishoakforest01su.spt	3e300000	42a80000
+obl/treeenglishoakforest01su.spt	3e400000	42a80000
+obl/treeenglishoakforest01su.spt	3e500000	42a80000
+obl/treeenglishoakforest01su.spt	3e600000	42a80000
+obl/treeenglishoakforest01su.spt	3e700000	42a80000
+obl/treeenglishoakforest01su.spt	3e800000	42a80000
+obl/treeenglishoakforest01su.spt	3e880000	42a80000
+obl/treeenglishoakforest01su.spt	3e900000	42a80000
+obl/treeenglishoakforest01su.spt	3e980000	42a8d43c
+obl/treeenglishoakforest01su.spt	3ea00000	42b32997
+obl/treeenglishoakforest01su.spt	3ea80000	42ced52e
+obl/treeenglishoakforest01su.spt	3eb00000	43007105
+obl/treeenglishoakforest01su.spt	3eb80000	4326b17a
+obl/treeenglishoakforest01su.spt	3ec00000	435bee42
+obl/treeenglishoakforest01su.spt	3ec80000	
+obl/treeenglishoakforest01su.spt	3ed00000	
+obl/treeenglishoakforest01su.spt	3ed80000	
+obl/treeenglishoakforest01su.spt	3ee00000	
+obl/treeenglishoakforest01su.spt	3ee80000	
+obl/treeenglishoakforest01su.spt	3ef00000	
+obl/treeenglishoakforest01su.spt	3ef80000	
+obl/treeenglishoakforest01su.spt	3f000000	
+obl/treeenglishoakforest01su.spt	3f040000	
+obl/treeenglishoakforest01su.spt	3f080000	
+obl/treeenglishoakforest01su.spt	3f0c0000	
+obl/treeenglishoakforest01su.spt	3f100000	
+obl/treeenglishoakforest01su.spt	3f140000	
+obl/treeenglishoakforest01su.spt	3f180000	
+obl/treeenglishoakforest01su.spt	3f1c0000	
+obl/treeenglishoakforest01su.spt	3f200000	
+obl/treeenglishoakforest01su.spt	3f240000	
+obl/treeenglishoakforest01su.spt	3f280000	
+obl/treeenglishoakforest01su.spt	3f2c0000	
+obl/treeenglishoakforest01su.spt	3f300000	
+obl/treeenglishoakforest01su.spt	3f340000	
+obl/treeenglishoakforest01su.spt	3f380000	
+obl/treeenglishoakforest01su.spt	3f3c0000	
+obl/treeenglishoakforest01su.spt	3f400000	
+obl/treeenglishoakforest01su.spt	3f440000	
+obl/treeenglishoakforest01su.spt	3f480000	
+obl/treeenglishoakforest01su.spt	3f4c0000	
+obl/treeenglishoakforest01su.spt	3f500000	
+obl/treeenglishoakforest01su.spt	3f540000	
+obl/treeenglishoakforest01su.spt	3f580000	
+obl/treeenglishoakforest01su.spt	3f5c0000	
+obl/treeenglishoakforest01su.spt	3f600000	
+obl/treeenglishoakforest01su.spt	3f640000	
+obl/treeenglishoakforest01su.spt	3f680000	
+obl/treeenglishoakforest01su.spt	3f6c0000	
+obl/treeenglishoakforest01su.spt	3f700000	
+obl/treeenglishoakforest01su.spt	3f740000	
+obl/treeenglishoakforest01su.spt	3f780000	
+obl/treeenglishoakforest01su.spt	3f7c0000	
+obl/treeenglishoakforest01su.spt	3f800000	
+obl/treems14canvasfreesu.spt	00000000	42a80000
+obl/treems14canvasfreesu.spt	3c800000	42a80000
+obl/treems14canvasfreesu.spt	3d000000	42a80000
+obl/treems14canvasfreesu.spt	3d400000	42a80000
+obl/treems14canvasfreesu.spt	3d800000	42a80000
+obl/treems14canvasfreesu.spt	3da00000	42a80000
+obl/treems14canvasfreesu.spt	3dc00000	42a80000
+obl/treems14canvasfreesu.spt	3de00000	42a80000
+obl/treems14canvasfreesu.spt	3e000000	42af961b
+obl/treems14canvasfreesu.spt	3e100000	42be21a7
+obl/treems14canvasfreesu.spt	3e200000	42d112db
+obl/treems14canvasfreesu.spt	3e300000	42e78eca
+obl/treems14canvasfreesu.spt	3e400000	43008c08
+obl/treems14canvasfreesu.spt	3e500000	430ead38
+obl/treems14canvasfreesu.spt	3e600000	431e0c22
+obl/treems14canvasfreesu.spt	3e700000	432e90e8
+obl/treems14canvasfreesu.spt	3e800000	43402864
+obl/treems14canvasfreesu.spt	3e880000	4352c2bf
+obl/treems14canvasfreesu.spt	3e900000	4366529a
+obl/treems14canvasfreesu.spt	3e980000	437acc74
+obl/treems14canvasfreesu.spt	3ea00000	
+obl/treems14canvasfreesu.spt	3ea80000	
+obl/treems14canvasfreesu.spt	3eb00000	
+obl/treems14canvasfreesu.spt	3eb80000	
+obl/treems14canvasfreesu.spt	3ec00000	
+obl/treems14canvasfreesu.spt	3ec80000	
+obl/treems14canvasfreesu.spt	3ed00000	
+obl/treems14canvasfreesu.spt	3ed80000	
+obl/treems14canvasfreesu.spt	3ee00000	
+obl/treems14canvasfreesu.spt	3ee80000	
+obl/treems14canvasfreesu.spt	3ef00000	
+obl/treems14canvasfreesu.spt	3ef80000	
+obl/treems14canvasfreesu.spt	3f000000	
+obl/treems14canvasfreesu.spt	3f040000	
+obl/treems14canvasfreesu.spt	3f080000	
+obl/treems14canvasfreesu.spt	3f0c0000	
+obl/treems14canvasfreesu.spt	3f100000	
+obl/treems14canvasfreesu.spt	3f140000	
+obl/treems14canvasfreesu.spt	3f180000	
+obl/treems14canvasfreesu.spt	3f1c0000	
+obl/treems14canvasfreesu.spt	3f200000	
+obl/treems14canvasfreesu.spt	3f240000	
+obl/treems14canvasfreesu.spt	3f280000	
+obl/treems14canvasfreesu.spt	3f2c0000	
+obl/treems14canvasfreesu.spt	3f300000	
+obl/treems14canvasfreesu.spt	3f340000	
+obl/treems14canvasfreesu.spt	3f380000	
+obl/treems14canvasfreesu.spt	3f3c0000	
+obl/treems14canvasfreesu.spt	3f400000	
+obl/treems14canvasfreesu.spt	3f440000	
+obl/treems14canvasfreesu.spt	3f480000	
+obl/treems14canvasfreesu.spt	3f4c0000	
+obl/treems14canvasfreesu.spt	3f500000	
+obl/treems14canvasfreesu.spt	3f540000	
+obl/treems14canvasfreesu.spt	3f580000	
+obl/treems14canvasfreesu.spt	3f5c0000	
+obl/treems14canvasfreesu.spt	3f600000	
+obl/treems14canvasfreesu.spt	3f640000	
+obl/treems14canvasfreesu.spt	3f680000	
+obl/treems14canvasfreesu.spt	3f6c0000	
+obl/treems14canvasfreesu.spt	3f700000	
+obl/treems14canvasfreesu.spt	3f740000	
+obl/treems14canvasfreesu.spt	3f780000	
+obl/treems14canvasfreesu.spt	3f7c0000	
+obl/treems14canvasfreesu.spt	3f800000	
+obl/treems14willowoakyoungsu.spt	00000000	42a80000
+obl/treems14willowoakyoungsu.spt	3c800000	42a80000
+obl/treems14willowoakyoungsu.spt	3d000000	42a80000
+obl/treems14willowoakyoungsu.spt	3d400000	42a80000
+obl/treems14willowoakyoungsu.spt	3d800000	42a80000
+obl/treems14willowoakyoungsu.spt	3da00000	42a80000
+obl/treems14willowoakyoungsu.spt	3dc00000	42a80000
+obl/treems14willowoakyoungsu.spt	3de00000	42a80000
+obl/treems14willowoakyoungsu.spt	3e000000	42a80000
+obl/treems14willowoakyoungsu.spt	3e100000	42a80000
+obl/treems14willowoakyoungsu.spt	3e200000	42a80000
+obl/treems14willowoakyoungsu.spt	3e300000	42a80000
+obl/treems14willowoakyoungsu.spt	3e400000	42a80000
+obl/treems14willowoakyoungsu.spt	3e500000	42cecd4e
+obl/treems14willowoakyoungsu.spt	3e600000	431800ca
+obl/treems14willowoakyoungsu.spt	3e700000	433bf18c
+obl/treems14willowoakyoungsu.spt	3e800000	435b1dad
+obl/treems14willowoakyoungsu.spt	3e880000	43777258
+obl/treems14willowoakyoungsu.spt	3e900000	
+obl/treems14willowoakyoungsu.spt	3e980000	
+obl/treems14willowoakyoungsu.spt	3ea00000	
+obl/treems14willowoakyoungsu.spt	3ea80000	
+obl/treems14willowoakyoungsu.spt	3eb00000	
+obl/treems14willowoakyoungsu.spt	3eb80000	
+obl/treems14willowoakyoungsu.spt	3ec00000	
+obl/treems14willowoakyoungsu.spt	3ec80000	
+obl/treems14willowoakyoungsu.spt	3ed00000	
+obl/treems14willowoakyoungsu.spt	3ed80000	
+obl/treems14willowoakyoungsu.spt	3ee00000	
+obl/treems14willowoakyoungsu.spt	3ee80000	
+obl/treems14willowoakyoungsu.spt	3ef00000	
+obl/treems14willowoakyoungsu.spt	3ef80000	
+obl/treems14willowoakyoungsu.spt	3f000000	
+obl/treems14willowoakyoungsu.spt	3f040000	
+obl/treems14willowoakyoungsu.spt	3f080000	
+obl/treems14willowoakyoungsu.spt	3f0c0000	
+obl/treems14willowoakyoungsu.spt	3f100000	
+obl/treems14willowoakyoungsu.spt	3f140000	
+obl/treems14willowoakyoungsu.spt	3f180000	
+obl/treems14willowoakyoungsu.spt	3f1c0000	
+obl/treems14willowoakyoungsu.spt	3f200000	
+obl/treems14willowoakyoungsu.spt	3f240000	
+obl/treems14willowoakyoungsu.spt	3f280000	
+obl/treems14willowoakyoungsu.spt	3f2c0000	
+obl/treems14willowoakyoungsu.spt	3f300000	
+obl/treems14willowoakyoungsu.spt	3f340000	
+obl/treems14willowoakyoungsu.spt	3f380000	
+obl/treems14willowoakyoungsu.spt	3f3c0000	
+obl/treems14willowoakyoungsu.spt	3f400000	
+obl/treems14willowoakyoungsu.spt	3f440000	
+obl/treems14willowoakyoungsu.spt	3f480000	
+obl/treems14willowoakyoungsu.spt	3f4c0000	
+obl/treems14willowoakyoungsu.spt	3f500000	
+obl/treems14willowoakyoungsu.spt	3f540000	
+obl/treems14willowoakyoungsu.spt	3f580000	
+obl/treems14willowoakyoungsu.spt	3f5c0000	
+obl/treems14willowoakyoungsu.spt	3f600000	
+obl/treems14willowoakyoungsu.spt	3f640000	
+obl/treems14willowoakyoungsu.spt	3f680000	
+obl/treems14willowoakyoungsu.spt	3f6c0000	
+obl/treems14willowoakyoungsu.spt	3f700000	
+obl/treems14willowoakyoungsu.spt	3f740000	
+obl/treems14willowoakyoungsu.spt	3f780000	
+obl/treems14willowoakyoungsu.spt	3f7c0000	
+obl/treems14willowoakyoungsu.spt	3f800000	
+obl/treewhitepineyoungfa.spt	00000000	42a80000
+obl/treewhitepineyoungfa.spt	3c800000	42a80000
+obl/treewhitepineyoungfa.spt	3d000000	42a80000
+obl/treewhitepineyoungfa.spt	3d400000	42a80000
+obl/treewhitepineyoungfa.spt	3d800000	42a80000
+obl/treewhitepineyoungfa.spt	3da00000	42a80000
+obl/treewhitepineyoungfa.spt	3dc00000	42a80000
+obl/treewhitepineyoungfa.spt	3de00000	42a80000
+obl/treewhitepineyoungfa.spt	3e000000	42a80000
+obl/treewhitepineyoungfa.spt	3e100000	42a80000
+obl/treewhitepineyoungfa.spt	3e200000	42a80000
+obl/treewhitepineyoungfa.spt	3e300000	42a80000
+obl/treewhitepineyoungfa.spt	3e400000	42a80000
+obl/treewhitepineyoungfa.spt	3e500000	42a80000
+obl/treewhitepineyoungfa.spt	3e600000	42a80000
+obl/treewhitepineyoungfa.spt	3e700000	42a80000
+obl/treewhitepineyoungfa.spt	3e800000	42a803c8
+obl/treewhitepineyoungfa.spt	3e880000	42a88d65
+obl/treewhitepineyoungfa.spt	3e900000	42aab7d2
+obl/treewhitepineyoungfa.spt	3e980000	42afa736
+obl/treewhitepineyoungfa.spt	3ea00000	42b87fbb
+obl/treewhitepineyoungfa.spt	3ea80000	42c66588
+obl/treewhitepineyoungfa.spt	3eb00000	42da7cc6
+obl/treewhitepineyoungfa.spt	3eb80000	42f5e99c
+obl/treewhitepineyoungfa.spt	3ec00000	430ce819
+obl/treewhitepineyoungfa.spt	3ec80000	4323aa5a
+obl/treewhitepineyoungfa.spt	3ed00000	433fcda4
+obl/treewhitepineyoungfa.spt	3ed80000	4361e409
+obl/treewhitepineyoungfa.spt	3ee00000	
+obl/treewhitepineyoungfa.spt	3ee80000	
+obl/treewhitepineyoungfa.spt	3ef00000	
+obl/treewhitepineyoungfa.spt	3ef80000	
+obl/treewhitepineyoungfa.spt	3f000000	
+obl/treewhitepineyoungfa.spt	3f040000	
+obl/treewhitepineyoungfa.spt	3f080000	
+obl/treewhitepineyoungfa.spt	3f0c0000	
+obl/treewhitepineyoungfa.spt	3f100000	
+obl/treewhitepineyoungfa.spt	3f140000	
+obl/treewhitepineyoungfa.spt	3f180000	
+obl/treewhitepineyoungfa.spt	3f1c0000	
+obl/treewhitepineyoungfa.spt	3f200000	
+obl/treewhitepineyoungfa.spt	3f240000	
+obl/treewhitepineyoungfa.spt	3f280000	
+obl/treewhitepineyoungfa.spt	3f2c0000	
+obl/treewhitepineyoungfa.spt	3f300000	
+obl/treewhitepineyoungfa.spt	3f340000	
+obl/treewhitepineyoungfa.spt	3f380000	
+obl/treewhitepineyoungfa.spt	3f3c0000	
+obl/treewhitepineyoungfa.spt	3f400000	
+obl/treewhitepineyoungfa.spt	3f440000	
+obl/treewhitepineyoungfa.spt	3f480000	
+obl/treewhitepineyoungfa.spt	3f4c0000	
+obl/treewhitepineyoungfa.spt	3f500000	
+obl/treewhitepineyoungfa.spt	3f540000	
+obl/treewhitepineyoungfa.spt	3f580000	
+obl/treewhitepineyoungfa.spt	3f5c0000	
+obl/treewhitepineyoungfa.spt	3f600000	
+obl/treewhitepineyoungfa.spt	3f640000	
+obl/treewhitepineyoungfa.spt	3f680000	
+obl/treewhitepineyoungfa.spt	3f6c0000	
+obl/treewhitepineyoungfa.spt	3f700000	
+obl/treewhitepineyoungfa.spt	3f740000	
+obl/treewhitepineyoungfa.spt	3f780000	
+obl/treewhitepineyoungfa.spt	3f7c0000	
+obl/treewhitepineyoungfa.spt	3f800000	
+si/dtree01leaves.spt	00000000	42a80000
+si/dtree01leaves.spt	3c800000	42a80000
+si/dtree01leaves.spt	3d000000	42a80000
+si/dtree01leaves.spt	3d400000	42a80000
+si/dtree01leaves.spt	3d800000	42a80000
+si/dtree01leaves.spt	3da00000	42a80000
+si/dtree01leaves.spt	3dc00000	42a80000
+si/dtree01leaves.spt	3de00000	42a80000
+si/dtree01leaves.spt	3e000000	42a80000
+si/dtree01leaves.spt	3e100000	42a80000
+si/dtree01leaves.spt	3e200000	42a80000
+si/dtree01leaves.spt	3e300000	42a80000
+si/dtree01leaves.spt	3e400000	42a80000
+si/dtree01leaves.spt	3e500000	42a80000
+si/dtree01leaves.spt	3e600000	42a80000
+si/dtree01leaves.spt	3e700000	42a80000
+si/dtree01leaves.spt	3e800000	42a80000
+si/dtree01leaves.spt	3e880000	42a80000
+si/dtree01leaves.spt	3e900000	42a80000
+si/dtree01leaves.spt	3e980000	42a80000
+si/dtree01leaves.spt	3ea00000	42a80000
+si/dtree01leaves.spt	3ea80000	42a80000
+si/dtree01leaves.spt	3eb00000	42a80000
+si/dtree01leaves.spt	3eb80000	42a80000
+si/dtree01leaves.spt	3ec00000	42a80000
+si/dtree01leaves.spt	3ec80000	42a80000
+si/dtree01leaves.spt	3ed00000	42a80000
+si/dtree01leaves.spt	3ed80000	42a80000
+si/dtree01leaves.spt	3ee00000	42a80000
+si/dtree01leaves.spt	3ee80000	42a80000
+si/dtree01leaves.spt	3ef00000	42a80000
+si/dtree01leaves.spt	3ef80000	42a80000
+si/dtree01leaves.spt	3f000000	42a80000
+si/dtree01leaves.spt	3f040000	42f456db
+si/dtree01leaves.spt	3f080000	432056db
+si/dtree01leaves.spt	3f0c0000	43468248
+si/dtree01leaves.spt	3f100000	436cadb6
+si/dtree01leaves.spt	3f140000	
+si/dtree01leaves.spt	3f180000	
+si/dtree01leaves.spt	3f1c0000	
+si/dtree01leaves.spt	3f200000	
+si/dtree01leaves.spt	3f240000	
+si/dtree01leaves.spt	3f280000	
+si/dtree01leaves.spt	3f2c0000	
+si/dtree01leaves.spt	3f300000	
+si/dtree01leaves.spt	3f340000	
+si/dtree01leaves.spt	3f380000	
+si/dtree01leaves.spt	3f3c0000	
+si/dtree01leaves.spt	3f400000	
+si/dtree01leaves.spt	3f440000	
+si/dtree01leaves.spt	3f480000	
+si/dtree01leaves.spt	3f4c0000	
+si/dtree01leaves.spt	3f500000	
+si/dtree01leaves.spt	3f540000	
+si/dtree01leaves.spt	3f580000	
+si/dtree01leaves.spt	3f5c0000	
+si/dtree01leaves.spt	3f600000	
+si/dtree01leaves.spt	3f640000	
+si/dtree01leaves.spt	3f680000	
+si/dtree01leaves.spt	3f6c0000	
+si/dtree01leaves.spt	3f700000	
+si/dtree01leaves.spt	3f740000	
+si/dtree01leaves.spt	3f780000	
+si/dtree01leaves.spt	3f7c0000	
+si/dtree01leaves.spt	3f800000	
+si/dtree10leaves.spt	00000000	42a80000
+si/dtree10leaves.spt	3c800000	42a80000
+si/dtree10leaves.spt	3d000000	42a80000
+si/dtree10leaves.spt	3d400000	42a80000
+si/dtree10leaves.spt	3d800000	42a80000
+si/dtree10leaves.spt	3da00000	42a80000
+si/dtree10leaves.spt	3dc00000	42a80000
+si/dtree10leaves.spt	3de00000	42a80000
+si/dtree10leaves.spt	3e000000	42a80000
+si/dtree10leaves.spt	3e100000	42a80000
+si/dtree10leaves.spt	3e200000	42a80000
+si/dtree10leaves.spt	3e300000	42a80000
+si/dtree10leaves.spt	3e400000	42a80000
+si/dtree10leaves.spt	3e500000	42a80000
+si/dtree10leaves.spt	3e600000	42a80000
+si/dtree10leaves.spt	3e700000	42a80000
+si/dtree10leaves.spt	3e800000	42a80000
+si/dtree10leaves.spt	3e880000	42a80000
+si/dtree10leaves.spt	3e900000	42a80000
+si/dtree10leaves.spt	3e980000	42a80000
+si/dtree10leaves.spt	3ea00000	42a80000
+si/dtree10leaves.spt	3ea80000	42a80000
+si/dtree10leaves.spt	3eb00000	42a80000
+si/dtree10leaves.spt	3eb80000	42a80000
+si/dtree10leaves.spt	3ec00000	42a80000
+si/dtree10leaves.spt	3ec80000	42a80000
+si/dtree10leaves.spt	3ed00000	42a80000
+si/dtree10leaves.spt	3ed80000	42a80000
+si/dtree10leaves.spt	3ee00000	42a80000
+si/dtree10leaves.spt	3ee80000	42a80000
+si/dtree10leaves.spt	3ef00000	42a80000
+si/dtree10leaves.spt	3ef80000	42a80000
+si/dtree10leaves.spt	3f000000	42a80000
+si/dtree10leaves.spt	3f040000	42f456db
+si/dtree10leaves.spt	3f080000	432056db
+si/dtree10leaves.spt	3f0c0000	43468248
+si/dtree10leaves.spt	3f100000	436cadb6
+si/dtree10leaves.spt	3f140000	
+si/dtree10leaves.spt	3f180000	
+si/dtree10leaves.spt	3f1c0000	
+si/dtree10leaves.spt	3f200000	
+si/dtree10leaves.spt	3f240000	
+si/dtree10leaves.spt	3f280000	
+si/dtree10leaves.spt	3f2c0000	
+si/dtree10leaves.spt	3f300000	
+si/dtree10leaves.spt	3f340000	
+si/dtree10leaves.spt	3f380000	
+si/dtree10leaves.spt	3f3c0000	
+si/dtree10leaves.spt	3f400000	
+si/dtree10leaves.spt	3f440000	
+si/dtree10leaves.spt	3f480000	
+si/dtree10leaves.spt	3f4c0000	
+si/dtree10leaves.spt	3f500000	
+si/dtree10leaves.spt	3f540000	
+si/dtree10leaves.spt	3f580000	
+si/dtree10leaves.spt	3f5c0000	
+si/dtree10leaves.spt	3f600000	
+si/dtree10leaves.spt	3f640000	
+si/dtree10leaves.spt	3f680000	
+si/dtree10leaves.spt	3f6c0000	
+si/dtree10leaves.spt	3f700000	
+si/dtree10leaves.spt	3f740000	
+si/dtree10leaves.spt	3f780000	
+si/dtree10leaves.spt	3f7c0000	
+si/dtree10leaves.spt	3f800000	
+si/maniatree01.spt	00000000	42a80000
+si/maniatree01.spt	3c800000	42a80000
+si/maniatree01.spt	3d000000	42a80000
+si/maniatree01.spt	3d400000	42a80000
+si/maniatree01.spt	3d800000	42a80000
+si/maniatree01.spt	3da00000	42a80000
+si/maniatree01.spt	3dc00000	42a80000
+si/maniatree01.spt	3de00000	42a80000
+si/maniatree01.spt	3e000000	42a80000
+si/maniatree01.spt	3e100000	42a80000
+si/maniatree01.spt	3e200000	42a80000
+si/maniatree01.spt	3e300000	42a80000
+si/maniatree01.spt	3e400000	42a80000
+si/maniatree01.spt	3e500000	42a80000
+si/maniatree01.spt	3e600000	42a80000
+si/maniatree01.spt	3e700000	42a80000
+si/maniatree01.spt	3e800000	42b40002
+si/maniatree01.spt	3e880000	42d02002
+si/maniatree01.spt	3e900000	42ec4002
+si/maniatree01.spt	3e980000	43043001
+si/maniatree01.spt	3ea00000	43124001
+si/maniatree01.spt	3ea80000	43205001
+si/maniatree01.spt	3eb00000	432e6002
+si/maniatree01.spt	3eb80000	433c7000
+si/maniatree01.spt	3ec00000	434a8000
+si/maniatree01.spt	3ec80000	43589000
+si/maniatree01.spt	3ed00000	4366a001
+si/maniatree01.spt	3ed80000	4374b001
+si/maniatree01.spt	3ee00000	
+si/maniatree01.spt	3ee80000	
+si/maniatree01.spt	3ef00000	
+si/maniatree01.spt	3ef80000	
+si/maniatree01.spt	3f000000	
+si/maniatree01.spt	3f040000	
+si/maniatree01.spt	3f080000	
+si/maniatree01.spt	3f0c0000	
+si/maniatree01.spt	3f100000	
+si/maniatree01.spt	3f140000	
+si/maniatree01.spt	3f180000	
+si/maniatree01.spt	3f1c0000	
+si/maniatree01.spt	3f200000	
+si/maniatree01.spt	3f240000	
+si/maniatree01.spt	3f280000	
+si/maniatree01.spt	3f2c0000	
+si/maniatree01.spt	3f300000	
+si/maniatree01.spt	3f340000	
+si/maniatree01.spt	3f380000	
+si/maniatree01.spt	3f3c0000	
+si/maniatree01.spt	3f400000	
+si/maniatree01.spt	3f440000	
+si/maniatree01.spt	3f480000	
+si/maniatree01.spt	3f4c0000	
+si/maniatree01.spt	3f500000	
+si/maniatree01.spt	3f540000	
+si/maniatree01.spt	3f580000	
+si/maniatree01.spt	3f5c0000	
+si/maniatree01.spt	3f600000	
+si/maniatree01.spt	3f640000	
+si/maniatree01.spt	3f680000	
+si/maniatree01.spt	3f6c0000	
+si/maniatree01.spt	3f700000	
+si/maniatree01.spt	3f740000	
+si/maniatree01.spt	3f780000	
+si/maniatree01.spt	3f7c0000	
+si/maniatree01.spt	3f800000	

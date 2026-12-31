@@ -1596,8 +1596,6 @@ A tree is grown with the file's own seed unless stated.
 
 - The x87's precision on each thread follows from the code and from public
   documentation. It wasn't watched in a running game.
-- That Fallout 3 chooses the LOD on a helper thread was read, not watched. It
-  doesn't change the result.
 - New Vegas's own code (*New Vegas*).
 - The exact order of the x87's steps, which growth at 24 bits needs.
 - How often a tree is grown on the main thread in play. Both games have the way to

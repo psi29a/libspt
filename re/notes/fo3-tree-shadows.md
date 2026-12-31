@@ -61,6 +61,10 @@ Spec: `docs/spec/fo3-tree-shadows.md`. Oracles:
   1 as last argument, which all branch passes have. `0x00d4b898` fills mode 6 from the card's caps bits 26 and 10
   (+0x2cc): 3, anisotropic, where the bit is set, else 2.
 
+- The masks' quads: property `0x00b7c500` has 0x21 at +0x58, the number of its shader in `0x00b60400`, which makes it in
+  `0x00be96b0`. `0x00beadd0` sets up all its samplers. `0x00b7c820` picks the pass (0x42 for a textured quad). No code of that shader
+  calls `0x00d5c880` again to change the filter, as some others do.
+
 ## Actors' shadows
 
 - `0x006dd342`: the reference's virtual slot 0x100 (is an actor) decides

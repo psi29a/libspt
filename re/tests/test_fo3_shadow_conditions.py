@@ -4,6 +4,8 @@
 
 """When docs/spec/fo3-tree-shadows.md says there is a shadow, Fallout 3's code draws it."""
 
+import pytest
+
 from libspt_re.oracle import ORACLES, read_cases
 
 
@@ -42,9 +44,10 @@ def test_setting_stops_the_drawing_only() -> None:
         assert case["used_after"] == ("1" if case["setting"] == "1" else case["used_before"])
 
 
-def test_filtering_is_anisotropic_where_the_card_can() -> None:
+@pytest.mark.parametrize("name", ["canopy-filtering", "canopy-mask-filtering"])
+def test_filtering_is_anisotropic_where_the_card_can(name: str) -> None:
     names = {"0": "linear", "1": "anisotropic"}
-    for case in _cases("canopy-filtering"):
+    for case in _cases(name):
         assert case["magnified"] == names[case["card_magnifies_anisotropic"]]
         assert case["minified"] == names[case["card_minifies_anisotropic"]]
         assert case["mipmaps"] == "linear"

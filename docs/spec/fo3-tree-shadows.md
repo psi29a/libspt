@@ -64,7 +64,8 @@ Tags as in [README.md](README.md). In this document:
   **[oracle: spt-fo3-canopy-grass-strength]**, **[oracle: spt-fo3-canopy-new-properties]**: the game's code for
   one condition each, with every value it looks at.
 - **[oracle: spt-fo3-canopy-filtering]**: the filtering a branch's texture gets, on cards that can
-  and can't do anisotropic filtering.
+  and can't do anisotropic filtering. **[oracle: spt-fo3-canopy-mask-filtering]**: the same for all 18
+  samplers of the shader that draws the cells' masks into the mask map.
 - **[oracle: spt-fo3-placed-light-casters]**: which kinds of shader a placed light with shadows
   draws into its shadow map, and which kind a branch has.
 - **[oracle: spt-fo3-actor-shadow-modes]**: actors' shadows on a branch in the first five drawing modes.
@@ -155,7 +156,9 @@ A 256 × 256 texture over all loaded cells: [oracle: spt-fo3-canopy-map]
   loaded cells exactly. With the default `uGridsToLoad` of 5 [game] that is 20,480
   units, 80 per texel, so the masks are drawn a little smaller than they are.
 - It is cleared to 0 and the mask of each cell that has one is drawn on its
-  cell's square, seen from straight above.
+  cell's square, seen from straight above. The mask is read with the same filtering as the
+  textures in *Reading it*: anisotropic where the graphics card can do that, otherwise linear.
+  [oracle: spt-fo3-canopy-mask-filtering]
 - When no loaded cell has a mask, there is no canopy shadow at all.
 
 It is redrawn when the square of loaded cells has moved [oracle: spt-fo3-canopy-moves], before the
@@ -314,7 +317,6 @@ made in neither way, and nothing found in the code sets it on one afterwards.
 
 - On the screen the canopy shadow was only looked for on the land in Oasis. Its shadow on
   branches, the size of the patches and that they don't follow the sun come from the code and data.
-- Which filter is used when the cells' masks are drawn into the smaller mask map.
 - The canopy shadow is also left out in two of the game's drawing modes
   ([oracle: spt-fo3-shadow-passes], `scene_mode` 1 and 3). What they are for isn't known.
 - An actor's shadow is also left out of a branch in one of the game's first five drawing modes

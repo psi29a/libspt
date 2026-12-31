@@ -116,19 +116,22 @@ as a whole
 *A* isn't constant. With *a* the record's leaf amplitude, in the mesh's units, and *t* the
 same time as above, in seconds:
 
-1. *φ* = 2π · *t* / 66.67
+1. *φ* = 2π · *t* / 66.7
 2. *A* = *a* · (sin *φ* + sin 3*φ* + sin 5*φ* + sin 7*φ*) / 4
 3. If *A* is positive, multiply it by the distance factor
    (*end* − *d*) / (*end* − *start*), limited to 0 to 1. *d* is the distance from the eye to
    the tree's origin, height included. *start* and *end* are `fLeafAnimDampenDistStart` and
    `fLeafAnimDampenDistEnd` (`[Display]`, 3,600 and 4,600).
 
+- The formula is a fit to what was filmed, not read from the game. Six trees filmed for 55 seconds gave rounds of
+  66.64 to 66.70 seconds and 0.248 to 0.255 for each of the four quarters, and it misses the leaves' place by 1
+  to 2% of *a*.
 - So for 33 seconds the leaves sway outwards from where the mesh has them, in swells of
-  different strength, and for the next 33 inwards. |*A*| is at most 0.735 · *a*.
+  different strength, and for the next 33 inwards. |*A*| is at most about 0.735 · *a*.
 - **Only the outward half is weakened with distance.** Beyond *end* the leaves stand still for
   33 seconds and then sway at full strength for 33. An engine may prefer to weaken both
   halves.
-- The leaf frequency has no effect on the 66.67 seconds: 1 and 2 gave the same.
+- The leaf frequency has no effect on the 66.7 seconds: 1 and 2 gave the same.
 - Each tree has a *t* of its own: trees side by side are at different places in the round.
   What sets it isn't known.
 - The Special Edition wasn't filmed.

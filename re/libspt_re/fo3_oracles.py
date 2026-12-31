@@ -26,6 +26,8 @@ from libspt_re.exe import ExeNotFoundError, GameExe
 from libspt_re.oracle import write_cases
 from libspt_re.spt_models import Tree, read_spt
 from libspt_re.spt_oracles import (
+    BILLBOARD,
+    BILLBOARD_SIZE,
     BRANCH_MESH,
     BRANCH_WIND_ON,
     BRANCH_WIND_SETTINGS,
@@ -37,6 +39,7 @@ from libspt_re.spt_oracles import (
     CHOSEN_WIND_MATRICES,
     EDGE_STEPS,
     FROND_VARIANTS,
+    GEOMETRY_BILLBOARD,
     LEAF_CHOICE_FILES,
     LEAF_CHOICE_LEVELS,
     LEAF_MESH,
@@ -50,6 +53,7 @@ from libspt_re.spt_oracles import (
     WIND_MATRIX_START,
     WIND_METHOD,
     WIND_STRENGTH_CALLS,
+    billboard_alpha,
     patch_fronds,
 )
 
@@ -416,6 +420,23 @@ def lod_choice(exe: GameExe, name: str, data: bytes) -> list[list[object]]:
     return rows
 
 
+def billboard_choice(exe: GameExe, name: str, data: bytes) -> list[list[object]]:
+    """The alpha of the billboard as the last LOD, as in spt-billboard-choice."""
+    if name not in LEAF_CHOICE_FILES:
+        return []
+    fallout3 = Fallout3(exe)
+    emu, tree = fallout3.emu, fallout3.grow(data)
+    emu.write(BILLBOARD_IS_A_LOD, b"\x01")
+    rows: list[list[object]] = []
+    for step in range(LEAF_CHOICE_LEVELS + 1):
+        level = struct.pack("<f", step / LEAF_CHOICE_LEVELS)
+        emu.write(emu.r32(tree) + LOD_LEVEL, level)
+        out = fallout3.zeroed(GEOMETRY_OUT_SIZE)
+        emu.call(GET_GEOMETRY, out, GEOMETRY_BILLBOARD, -1, -1, -1, ecx=tree)
+        rows.append([name, level[::-1].hex(), billboard_alpha(emu.read(out + BILLBOARD, BILLBOARD_SIZE))])
+    return rows
+
+
 def fronds(exe: GameExe, name: str, data: bytes) -> list[list[object]]:
     """Frond geometry of every frond LOD, for the frond variants of this file (FROND_VARIANTS)."""
     rows: list[list[object]] = []
@@ -489,6 +510,7 @@ TABLES = {
         "second_leaf_lod",
         "second_leaf_alpha",
     ],
+    "spt-fo3-billboard-choice": ["file", "lod_level", "billboard_alpha"],
     "spt-fo3-leaf-lighting": ["file", "lod", "leaves", "colours_sha256"],
     "spt-fo3-leaf-cpu-wind": ["file", "lod", "leaves", "centres_sha256"],
     "spt-fo3-fronds": ["file", "variant", "lod", "vertices", "indices", "indices_sha256", *ARRAYS],
@@ -505,6 +527,7 @@ def _per_file_tables(tree: Tree) -> dict[str, Callable[[GameExe, str, bytes], li
         "spt-fo3-wind-strength": wind_strength,
         "spt-fo3-leaf-cpu-wind": lambda exe, name, data: leaf_cpu_wind(exe, name, data, leaf_lod_count),
         "spt-fo3-lod-choice": lod_choice,
+        "spt-fo3-billboard-choice": billboard_choice,
         "spt-fo3-fronds": fronds,
         "spt-fo3-seeds": seeds,
     }

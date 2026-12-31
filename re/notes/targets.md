@@ -34,7 +34,16 @@ Tree-related files other than `.spt`, `.nif` and `.dds`, in each game's archives
 | Skyrim SE | 386 `.btt`, 9 `.lst` | as Skyrim |
 | Fallout 4 | 2 `.lst`, no `.btt`; 497 `.bto` object-LOD blocks | `Meshes\Terrain\DiamondCity\Trees\DiamondCity.LST`, `Meshes\Terrain\Commonwealth\Objects\Commonwealth.16.-16.-32.BTO` |
 
-Fallout 4 also ships tree LOD meshes as NIFs (`Meshes\LOD\Landscape\Trees\*_LOD.nif`, `*_LOD_FLAT.nif`); the placed trees' first distant meshes are merged into the level 4 `.bto` files (226 of 240 looked up, in the six blocks with the most trees among the first 4,000 placed trees of `Fallout4.esm`'s Commonwealth). The game wasn't run.
+Fallout 4 also ships tree LOD meshes as NIFs (`Meshes\LOD\Landscape\Trees\*_LOD.nif`, `*_LOD_FLAT.nif`); they are merged into the `.bto` files, and the game draws them from there.
+
+- **Files.** Level 4: 15 blocks (x −8 to 8, y −32 to −24), 2,348 of 2,365 placed trees. Two blocks of the Glowing Sea
+  ((−36, −28) and (−36, −24)): 66 of the 80 looked up. Level 8: the ten blocks with the most trees, 60 each, 585.
+- **Game** (2026-12-31, in the invisible session): `cow commonwealth 2 -20`, then (8,192, −78,000, 7,000), looking south and 15° down, clear
+  weather, noon. Four runs: as shipped; the 15 blocks as loose files with the matched trees' vertices moved to one point; the same
+  with all vertices; as shipped with `fTreeLoadDistance` 0 in `[TerrainManager]`. In the second the clusters of thin trunks stay, which come from
+  no matched reference; in the third they go too, with the water tower. Loose files need `bInvalidateOlderFiles=1` and an empty `sResourceDataDirsFinal`.
+- The start menu offers to download the account's extra content. Run one `bat` file from the console instead of
+  confirming anything there.
 
 Skyrim's atlas: `textures\terrain\<worldspace>\trees\<worldspace>treelod.dds`.
 
