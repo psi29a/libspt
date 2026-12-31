@@ -21,7 +21,7 @@ grows trees needs none of this; an engine that wants the games' look does.
 | 4 | What the canopy shadow is, with a document on shadows for each game; the flag that also turns highlights on |
 | 5 | Where the sun's light comes from: a room's two angles, and the hour outdoors; the fog's distance isn't the distance from the camera; a room's fog |
 | 6 | Corrected: with high dynamic range, Oblivion's leaves get the sunlight dimmer as well as the tree dimmer, rooms have no sunlight dimmer, and both come from the weather. Lamps close to a tree, measured in both games. An oracle for a room's fog |
-| 7 | The colour of sunlight over the day; the sun's place on the sky confirmed by running both games' code |
+| 7 | The colour of sunlight over the day; the sun's place on the sky confirmed by running both games' code; a room's tree dimmer is that of the weather, and its light's *fade* does nothing |
 
 ## Sources
 
@@ -168,8 +168,10 @@ Without high dynamic range there is neither.
   Its values come from the image space, or from the settings `fSunlightDimmer` (1.5) and
   `fTreeDimmer` (1). [decompiled] [game] In a room its leaves had the sun at 1.00 and 0.99 times the plain strength. [observed]
   Outdoors wasn't measured.
-- In an Oblivion room the tree dimmer was 1.2 also with `fTreeDimmer` at 2. [observed] It looks like the value
-  the last weather left. [hypothesis]
+- **In an Oblivion room the tree dimmer is still the weather's.** The sky goes on having a weather inside, though none is
+  seen. Weathers with 1, 1.2, 1.5 and 2 for trees, forced while standing in one room, made its leaves
+  brighter in even steps. 1 and 2 for sunlight looked the same. [observed] With no change of weather it was 1.2,
+  which most clear weathers have, also with `fTreeDimmer` at 2. [observed]
 
 ## Where the sun's light comes from
 
@@ -211,9 +213,9 @@ so *L* = (−cos *a* · cos *u*, sin *a* · cos *u*, −sin *u*).
   colour is as it is in the record. [decompiled] Oblivion's rooms agree without high dynamic range and
   Fallout 3's with it: a trunk behind 79 % of fog showed a fog colour of 0.92 times the
   background, not 0.4. [observed]
-- XCLL also has a *fade* for this light, at byte 28. No code was found in either game that
-  reads it. [decompiled] [hypothesis] It is 1 in all but 6 of Oblivion's rooms and 2 of
-  Fallout 3's. [game]
+- XCLL also has a *fade* for this light, at byte 28. **It does nothing**: rooms with 0, 0.25, 1 and 4 look the same in
+  both games, [observed] and no code was found that reads it. [decompiled] It is 1 in all but 6 of
+  Oblivion's rooms and 2 of Fallout 3's. [game]
 
 ### Outdoors
 

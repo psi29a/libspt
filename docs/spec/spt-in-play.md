@@ -29,7 +29,7 @@ games needs the rest.
 | 9 | Corrected: the settings of the leaves' wind in Oblivion, which `Oblivion.esm` overrides. What becomes of leaves on turned trees, seen in the game. New: the billboard a grown tree becomes far away |
 | 10 | The rock and rustle of single leaves, leaning trees and near lamps, measured in both games; the order of a reference's rotations. An oracle for the billboard a grown tree becomes |
 | 11 | The billboard a grown tree becomes: when it is drawn next to the last leaves, how it turns, which way its picture and its normal face. Oracles for that in both games |
-| 12 | At which distances the billboard replaces the shipped trees |
+| 12 | At which distances the billboard replaces the shipped trees, and how light falls on it |
 
 ## Sources
 
@@ -412,10 +412,11 @@ alpha-test value. [decompiled] Seen in Fallout 3. [observed]
   [oracle: spt-fo3-last-lod-turning]
 - **Its normal** doesn't point at the camera but along the tree's up axis, at all four corners.
   [oracle: spt-last-lod-turning] [oracle: spt-fo3-last-lod-turning]
-- It is lit like a plain object, by the light where the tree stands. [decompiled]
-  [hypothesis] With that normal, the sun would light it like flat ground, by the sine of its height,
-  the same from every side. [hypothesis] In Fallout 3 its brightness followed the room's light.
-  [observed]
+- **It is lit like flat ground**: ambient + 0.85 · sin(*height*) · sun, times the texture, with *height* the light's angle
+  above the horizon and nothing from a light below it. The side the light comes from doesn't matter.
+  Measured in rooms of both games without high dynamic range, at nine heights from −30° to 90° and
+  from four sides, within 0.01 of the sun's light. The 0.85 (0.846 in Oblivion, 0.85 in Fallout 3) is the same
+  for strengths of 50 to 200. Where it comes from isn't known. [observed]
 - The grown tree needn't be as large as *H*. Fallout 3's WhiteOak01 is about 1115 units high with
   the seed used, its billboard 755 of 768, so it shrinks by a third at the change. [observed]
 

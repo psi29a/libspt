@@ -1,6 +1,6 @@
 # The games against libspt's viewer
 
-Oblivion and Fallout 3, run on 2026-12-27, 2026-12-29 and 2026-12-30, against a copy of an
+Oblivion and Fallout 3, run on 2026-12-27, 2026-12-29, 2026-12-30 and 2026-12-31, against a copy of an
 already built `sptviewer` of the implementation session (built 2026-12-27 12:43).
 Only the program and its `--help` were used. Pictures and scripts stay local.
 
@@ -198,6 +198,38 @@ The leaves read 3 to 10 % low, but only the product fits all five.
   `0x007edcd0` fill the light's constants for every shader and multiply the sun by the first when `0x00b43070` (HDR)
   is set and `0x00b43074` isn't. The latter is set on entering a room (`0x00445604`) and cleared outside (`0x00445a37`).
   The leaf shader's c10 is the second, without a look at the room flag.
+
+## Light on the last LOD's billboard
+
+2026-12-31. Rooms with the dogwood 9500 units away in Oblivion (`fLODMultTrees` 1.2) and whiteoak01 7600 away in Fallout 3,
+no high dynamic range. Nine rooms with ambient light only are the ruler: the mean of the billboard's pixels grows
+evenly with it. Ambient 20 and a sun of 200, read off that ruler (of 255):
+
+| Height of the light | Oblivion | Fallout 3 | 200 · 0.85 · sine |
+| -- | -- | -- | -- |
+| −30°, 0° | 0 | 0 | 0 |
+| 10° | 29 | 29 | 30 |
+| 20° | 58 | 57 | 58 |
+| 30° | 84 | 84 | 85 |
+| 45° | 120 | 119 | 120 |
+| 60° | 147 | 146 | 147 |
+| 75° | 164 | 164 | 164 |
+| 90° | 169 | 170 | 170 |
+
+From four sides at 30° the mean differs by 0.5 of 255 at most. In Oblivion suns of 50, 100 and 200 from above give 43, 84 and
+169\. The 0.85 isn't the normal map: the one the game makes for textures without `_n.dds` is flat
+(128, 128, 255; `0x007b8990`, kept in `0x00b430dc`).
+
+## A room's *fade* and tree dimmer
+
+- Rooms that differ only in XCLL's float at byte 28 (0, 0.25, 1, 4), a grown tree near by: Fallout 3's pictures
+  are the same to the pixel, Oblivion's means within 0.02.
+- Oblivion with high dynamic range, one room, `fw` with made-up weathers while standing in it. Mean green of the tree:
+  30.8 with a tree dimmer of 1, 33.7 without `fw`, 38.4 with 1.5, 47.0 with 2. A weather with 2 for sunlight and 1
+  for trees gives the same picture as 1 and 1.
+- Coming in with `coc` after such a weather outdoors gives 33.8 each time: the sky then picks a weather anew
+  (`0x005422f0`, which runs indoors too and calls `0x00540850`).
+- Oblivion's idle camera spoils series of pictures after a minute: `setgs fVanityModeAutoDelay 100000`.
 
 ## Not compared
 
