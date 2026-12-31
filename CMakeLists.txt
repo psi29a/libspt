@@ -8,6 +8,7 @@ project(libspt VERSION 0.3.0 DESCRIPTION "Read SpeedTree 4 .spt files and grow t
 
 option(LIBSPT_BUILD_TESTS "Build libspt's tests" ${PROJECT_IS_TOP_LEVEL})
 option(LIBSPT_INSTALL "Add libspt to the install target" ${PROJECT_IS_TOP_LEVEL})
+option(LIBSPT_ENGINE_EXAMPLE "Build the example of how an engine uses libspt" ${PROJECT_IS_TOP_LEVEL})
 option(LIBSPT_BUILD_FUZZER "Build the fuzzers (Clang only)" OFF)
 option(LIBSPT_VIEWER_CORE "Build the example viewer's shared code and its tests, without a renderer" OFF)
 option(LIBSPT_VIEWER_OSG "Build the example viewer with its OpenSceneGraph renderer (downloads osgos)" OFF)
@@ -135,6 +136,10 @@ endif()
 if(LIBSPT_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
+endif()
+
+if(LIBSPT_ENGINE_EXAMPLE)
+    add_subdirectory(examples/engine)
 endif()
 
 if(LIBSPT_VIEWER_CORE OR LIBSPT_VIEWER_OSG OR LIBSPT_VIEWER_VSG)
