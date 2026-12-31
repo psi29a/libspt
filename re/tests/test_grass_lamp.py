@@ -13,6 +13,7 @@ SHADERS_OWN_FACTOR = 0.4
 
 def _rows(name: str) -> list[dict[str, str]]:
     _, columns, rows = read_cases(ORACLES / f"{name}.tsv")
+    assert rows, name
     return [dict(zip(columns, row, strict=True)) for row in rows]
 
 

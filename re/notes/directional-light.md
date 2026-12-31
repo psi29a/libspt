@@ -45,3 +45,10 @@ Oblivion's `0x00541dd0` sets the sky's fog: start +0xc8, end +0xcc. In a room (s
 cell's lighting through `0x004c9a20` (+0xc) and `0x004c9a40` (+0x10). The 0.17 is the double at `0x00a56ea0`, the limit
 `0x00a3f4f0`. Fallout 3: `0x006c6230`, `0x007447f0`, `0x007447c0`, +0xd4 and +0xd8. Afterwards both shorten the
 fog to the loaded cells when `0x004e9f40` / `0x010fd82c` says there is no distant land. The oracle runs with it on.
+
+## The colour over the day
+
+Oblivion mixes the sky's ten colours in `0x005418f0`, Fallout 3 in `0x006c5ce0` with `0x006c2dd0`. A weather keeps four
+of each (Oblivion +0x68, Fallout 3 +0xe0; sunlight is the fifth) and the sky the result (+0x3c; sunlight +0x6c, which
+goes to the light's +0xec and +0xd4). The setting fDaytimeColorExtension is `0x00b36668` and `0x01104ec4`. The sun's
+two nodes on the sky are placed in the functions that turn the light.

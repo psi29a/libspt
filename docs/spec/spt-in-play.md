@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 11 |
+| Specification version | 12 |
 | Games | Oblivion, Shivering Isles, Fallout 3 |
 
 What Oblivion and Fallout 3 do with a `.spt` tree outside the tree's own
@@ -29,6 +29,7 @@ games needs the rest.
 | 9 | Corrected: the settings of the leaves' wind in Oblivion, which `Oblivion.esm` overrides. What becomes of leaves on turned trees, seen in the game. New: the billboard a grown tree becomes far away |
 | 10 | The rock and rustle of single leaves, leaning trees and near lamps, measured in both games; the order of a reference's rotations. An oracle for the billboard a grown tree becomes |
 | 11 | The billboard a grown tree becomes: when it is drawn next to the last leaves, how it turns, which way its picture and its normal face. Oracles for that in both games |
+| 12 | At which distances the billboard replaces the shipped trees, and how light falls on it |
 
 ## Sources
 
@@ -403,7 +404,8 @@ alpha-test value. [decompiled] Seen in Fallout 3. [observed]
   with it, and the reference's scale applies. [oracle: spt-last-lod-turning]
   [oracle: spt-fo3-last-lod-turning] Seen in Fallout 3 with turns of 0°, 45°, 90° and 180° and
   scales 1 and 1.5. [observed]
-- With the camera exactly above the tree it faces the tree's +*y*. [oracle: spt-last-lod-turning]
+- With the camera exactly above an upright tree, where (*d.x*, *d.y*) is (0, 0), it faces the tree's +*y*. A leaning
+  tree with the camera straight above follows the rule before. [oracle: spt-last-lod-turning]
   [oracle: spt-fo3-last-lod-turning]
 - **Its picture** is mirrored like a distant billboard's: texture coordinate *u* is 1 on the left
   as seen from the camera and 0 on the right, *v* is 0 at the top. The foot of the square is at the
@@ -411,16 +413,26 @@ alpha-test value. [decompiled] Seen in Fallout 3. [observed]
   [oracle: spt-fo3-last-lod-turning]
 - **Its normal** doesn't point at the camera but along the tree's up axis, at all four corners.
   [oracle: spt-last-lod-turning] [oracle: spt-fo3-last-lod-turning]
-- It is lit like a plain object, by the light where the tree stands. [decompiled]
-  [hypothesis] With that normal, the sun would light it like flat ground, by the sine of its height,
-  the same from every side. [hypothesis] In Fallout 3 its brightness followed the room's light.
-  [observed]
+- **It is lit like flat ground**: ambient + 0.85 · sin(*height*) · sun, times the texture, with *height* the light's angle
+  above the horizon and nothing from a light below it. The side the light comes from doesn't matter.
+  Measured in rooms of both games without high dynamic range, at nine heights from −30° to 90° and
+  from four sides, within 0.01 of the sun's light. The 0.85 (0.846 in Oblivion, 0.85 in Fallout 3) was measured with
+  a light of 200 of 255; in Oblivion it is the same for 50 and 100. Where it comes from isn't known. [observed]
 - The grown tree needn't be as large as *H*. Fallout 3's WhiteOak01 is about 1115 units high with
   the seed used, its billboard 755 of 768, so it shrinks by a third at the change. [observed]
 
 Both games come this far with the settings they ship, in the land around the player that is
-fully loaded: Oblivion's far distance is 9830 units and Fallout 3's 8192, and the last LOD
-begins before it. [hypothesis]
+fully loaded. That is five cells of 4096 units each way (`uGridsToLoad`), so at least 8192 units
+along each axis. Counted at each game's own distances, from the billboard's own alpha-test value ([oracle: spt-billboard-choice],
+[oracle: spt-fo3-billboard-choice]) and the branches' ([oracle: spt-lod-choice], [oracle: spt-fo3-lod-choice]):
+
+| Game | Trees | The billboard starts to appear at | It is alone from |
+| -- | -- | -- | -- |
+| Oblivion | 13 | 4500 to 7700 units | 5750 to 9000 |
+| Fallout 3 | 4 | 5050 to 6300 | 6250 to 7300 |
+
+So in Oblivion a few trees near the border of the loaded land go before their grown form has
+faded out.
 
 ## Distant billboards
 
@@ -564,7 +576,8 @@ Billboards come and go by whole cells, never tree by tree.
   2. In the same step the game asks for the land of each cell, and after the last
      one it queues the cells' references for loading.
      [oracle: spt-billboard-hand-over] Until a tree's turn comes, nothing stands in
-     its place. [decompiled] [hypothesis]
+     its place: the billboards of step 1 are gone, and only the tree's own turn makes a stand-in
+     (step 3).
   3. The stand-in billboard below appears when the tree's turn comes, before
      its grown form is asked for, if the tree gets one.
      [oracle: spt-billboard-stand-in]

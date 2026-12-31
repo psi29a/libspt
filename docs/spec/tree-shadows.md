@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 3 |
+| Specification version | 4 |
 | Games | Oblivion |
 
 Oblivion draws no picture of a tree to make its shadow. Each tree darkens a round
@@ -23,6 +23,7 @@ shadows of characters: see [fo3-tree-shadows.md](fo3-tree-shadows.md).
 | 1 | First version |
 | 2 | The shadow on grass; which thread puts trees in place, and what that means for the patches of trees that load late, seen in the game |
 | 3 | The point light on grass: when there is one, and how it arrives |
+| 4 | The conditions, settings, filtering and drawing states confirmed by running the game's code; which lamp counts on grass |
 
 ## Sources
 
@@ -30,8 +31,7 @@ Tags as in [README.md](README.md). In this document:
 
 - **[observed]**: pictures of the game itself, with this shadow switched on and off.
 - **[game]**: Oblivion's compiled shaders, textures, settings and `Oblivion.esm`.
-- **[decompiled]**: read in Oblivion's executable. Where no oracle confirms it, it is also
-  marked [hypothesis].
+- **[decompiled]**: read in Oblivion's executable, and confirmed by an oracle.
 - **[oracle: spt-canopy-radius]**: the game putting a tree in place, by the
   record's sizes and sixth value and the reference's scale. `radius` is what it
   asks for, as an unsigned number, before the limits of step 2 below. `x87_bits`
@@ -71,8 +71,8 @@ Tags as in [README.md](README.md). In this document:
 
 - The **pattern** is `Textures\Trees\CanopyShadow.dds`, a picture of leaf shade
   of 512 × 512 texels, almost grey. [game] It is the same for every kind of tree.
-  If it can't be loaded a white texture takes its place, which gives no shadow.
-  [decompiled] [hypothesis]
+  If it can't be loaded a white texture of 16 × 16 texels takes its place, which gives
+  no shadow. [oracle: spt-canopy-missing-pattern]
 - The **mask** says how much of the pattern shows at each place, 0 for none and
   255 for all. Each cell of land has one of 64 × 64 texels, 64 units each,
   starting at 0. Column 0, row 0 is at the cell's south-west corner; columns go
@@ -113,8 +113,8 @@ the field Fallout 3 has for it. [game]
 7. A texel outside the cell goes to the neighbouring cell's mask. If that cell
    isn't loaded it is lost. [oracle: spt-canopy-stamps]
 
-The random numbers come from the C library, seeded with the time, so the mask
-differs from one run to the next. [decompiled] [hypothesis]
+The random numbers come from the C library, seeded once with the time in
+seconds, so the mask differs from one run to the next. [oracle: spt-canopy-seeding]
 
 No code was found that takes a mark away. A cell keeps its mask as long as it stays in
 memory, and a tree put in place a second time marks its texels again, which
@@ -126,16 +126,17 @@ makes them all 255. [decompiled] [oracle: spt-canopy-stamps]
   side into one texture of 256 × 256 texels. It covers *S* = 4096 · `uGridsToLoad`
   units each way around the middle of the centre cell. [oracle: spt-canopy-area]
   With the default of 5 a texel is 80 units, larger than those of the cells. North
-  is at *v* = 0. [decompiled] [hypothesis]
+  is at *v* = 0 and west at *u* = 0. [oracle: spt-canopy-drawn-mask]
 - Cells without a mask are 0. When no cell has one there is no canopy shadow at all.
-  [decompiled] [hypothesis]
-- It is drawn again when the loaded square has moved, before the next picture. A tree
-  put in place doesn't cause it. [decompiled] [hypothesis] So **the trees that finish loading after that
+  [oracle: spt-canopy-drawn-mask]
+- It is drawn again when the loaded square has moved [oracle: spt-billboard-hand-over], before
+  the next picture outdoors. [oracle: spt-canopy-redraw] A tree put in place doesn't cause it.
+  [oracle: spt-canopy-placing] So **the trees that finish loading after that
   have no patch on the screen until the next move**. [observed] After a step into a new cell in a dense
   forest, and ten seconds' wait, drawing the mask again by hand added patches in the row of cells that had
   just been loaded, and nowhere nearer.
 - Trees are put in place by the main thread, in the time it spends on finished loading before each
-  picture. [decompiled] [hypothesis] So the 24-bit rounding of the radius is the one in play.
+  picture. Another thread that gets there only queues the work for it. [oracle: spt-canopy-placing] So the 24-bit rounding of the radius is the one in play.
 
 ### Where a surface reads them
 
@@ -157,7 +158,7 @@ left out of the product. For an object with scale 1, *q* is the place in the wor
   [oracle: spt-canopy-coordinates]
 - The pattern repeats and the mask's edge texels go on outside it, except that the
   "sun specular" pass repeats the mask too. [oracle: spt-canopy-samplers]
-  Both are filtered linearly. [decompiled] [hypothesis]
+  Both are filtered linearly, between mipmaps too. [oracle: spt-canopy-filtering]
 
 The offset *o* makes the pattern sway. With *h* the hour of the game's day, from
 0 to 24, and *A* = 15 · 2π · *h*, *o* = (15 · sin *A*, 15 · cos(0.7 · *A*)) units.
@@ -181,13 +182,16 @@ tree-lighting.md. [oracle: spt-branch-pixels]
 Grass: light = ambient + sun · (1 + *k* · mask · (pattern.rgb − 1)) + point light, and the pixel is
 texture · light, before the fog. [oracle: spt-canopy-grass]
 
-- *k* is `fCanopyShadowGrassMult` limited to 0 to 1. [decompiled] [hypothesis]
+- *k* is `fCanopyShadowGrassMult` limited to 0 to 1. [oracle: spt-canopy-grass-strength]
 - The place in both textures is that of the blade's own point after the wind has moved it, with
   the formulas above for scale 1. [oracle: spt-canopy-grass]
 - The shadow doesn't touch the point light. [oracle: spt-canopy-grass]
 - With a point light, packages 2 to 9 limit the light to 1. Without one, and in packages 10 to
   19, nothing does. [oracle: spt-canopy-grass]
-- Grass has the shadow under the same conditions as branches. [decompiled] [hypothesis]
+- Grass has the shadow under the same conditions as branches. [oracle: spt-canopy-grass-chosen]
+
+The canopy shadow is left out with shader package 1, without the pattern or a mask, or when
+`iCanopyShadowScale` cut to an integer is 0. [oracle: spt-canopy-chosen]
 
 **The point light on grass.** Grass has one only with `bGrassPointLighting` (`[Grass]`) on, and the
 game ships with it **off**. [oracle: spt-grass-lamp-choice] [game] With it on, for a lamp at *Q* with
@@ -203,35 +207,34 @@ point light = 0.4 · max(1 − |*Q* − *P*|² / *R*², 0) · the lamp's colour 
 - The part in max() is read from the attenuation texture of tree-lighting.md, at the same two
   places as there: `attenuation_1` in [oracle: spt-canopy-grass] is the texel at the first two
   coordinates of (*Q* − *P*) / *R* · ½ + ½, `attenuation_2` the one at (the third, ½). [game]
-- One lamp counts at most, the first in the game's list. [decompiled] [hypothesis]
-
-It is left out with shader package 1, without the pattern or a mask, or when
-`iCanopyShadowScale` cut to an integer is 0. [oracle: spt-canopy-chosen]
+- One lamp counts at most: the first in the game's list that isn't hidden, isn't another
+  object's shadow light and hasn't been removed from the game's lights. [oracle: spt-first-lamp]
 
 ### Settings
 
 | Setting | Default | Meaning |
 | -- | -- | -- |
-| `bDoCanopyShadowPass` (`[Display]`) | 1 | whether there is a canopy shadow; also in the options menu |
-| `iCanopyShadowScale` (`[SpeedTree]`) | 512 | the pattern's size in the world, in units; 0 turns the shadow off |
-| `fCanopyShadowGrassMult` (`[SpeedTree]`) | 1.0 | the strength on grass, 0 to 1 |
+| `bDoCanopyShadowPass` (`[Display]`) | 1 | whether there is a canopy shadow; also in the options menu [oracle: spt-canopy-setting] |
+| `iCanopyShadowScale` (`[SpeedTree]`) | 512 | the pattern's size in the world, in units; 0 turns the shadow off [oracle: spt-canopy-chosen] |
+| `fCanopyShadowGrassMult` (`[SpeedTree]`) | 1.0 | the strength on grass, 0 to 1 [oracle: spt-canopy-grass-strength] |
 
-[game] [decompiled] [hypothesis] `bDrawShadows` and `bShadowsOnGrass` don't change it.
-[decompiled] [hypothesis]
+The defaults are the game's. [game] `bDrawShadows` and `bShadowsOnGrass` don't change it, neither on
+branches [oracle: spt-canopy-chosen] nor on grass. [oracle: spt-canopy-grass-chosen]
 
 ## Other objects' shadows on a tree
 
 This is the game's general shadow for characters. A tree only receives it.
 
-- Trees **don't cast** one. The game sorts casters into kinds, and trees are of
-  a kind that no setting turns on. [decompiled] [hypothesis]
+- Trees **don't cast** one. The game sorts casters into kinds by their
+  record, and two kinds can be turned on: actors (`bDoActorShadows`), and activators, doors and statics
+  (`bDoStaticAndArchShadows`). [oracle: spt-shadow-casters]
 - **Branches** receive it, in one extra pass for each shadow light that reaches
   the tree, after all others, and only with shader package 3 or higher.
-  [decompiled] [hypothesis] So not on an Intel card, for example, which gets package 2.
-- **Leaves** never do. [decompiled] [hypothesis]
+  [oracle: spt-received-shadow-chosen] So not on an Intel card, for example, which gets package 2.
+- **Leaves** never do. [oracle: spt-received-shadow-chosen]
 - The pass multiplies the picture by its colour (source factor destination colour,
   destination factor zero) and writes no depth. It has no alpha test.
-  [decompiled] [hypothesis]
+  [oracle: spt-received-shadow-states]
 
 For a shadow light at *Q* with radius *R*, colour *C* and strength *k*, the point's
 place (*u*, *v*) in its shadow map, and its depth *z* there as a fraction of *R*:
@@ -262,9 +265,13 @@ for every object and isn't described here.
 | A cell without a worldspace, and one whose worldspace holds nothing but zeros | marked like any other | [oracle: spt-canopy-cells] |
 | Indoors | no mark | [oracle: spt-canopy-cells] |
 | Two trees near each other; one tree put in place twice | 255 where they overlap; 255 everywhere | [oracle: spt-canopy-stamps] |
+| Cells with a mask in each corner of the loaded square | their squares, north at *v* = 0, on black | [oracle: spt-canopy-drawn-mask] |
+| A tree put in place on the main thread and on another | the mask marked at once and not asked for again; only queued | [oracle: spt-canopy-placing] |
+| Records of every kind an object can have, with both shadow settings on and off | trees never cast | [oracle: spt-shadow-casters] |
 | Loaded squares 3, 4, 5, 7 and 11 cells wide | the area as in *The drawn mask*, also for the even width | [oracle: spt-canopy-area] |
 | Four grass shaders with and four without a point light, ten blades each, both package groups | places within 1e-4, colours within 1e-6 | [oracle: spt-canopy-grass] |
 | `bGrassPointLighting` 0 and 1, with and without a lamp | a lamp on grass only with 1 and a lamp | [oracle: spt-grass-lamp-choice] |
+| Lists of hidden, shadow and plain lamps | the first plain one that isn't hidden | [oracle: spt-first-lamp] |
 | Fifteen lamps with other dimmers and fades, on blades on any slope, four shaders | the formula within 10⁻⁵ | [oracle: spt-grass-lamp] |
 | Hours of the day | the offset within 0.02 units of the formula, the game's rounding late in the day | [oracle: spt-canopy-motion] |
 | Turned and scaled trees in wind | texture coordinates within 10⁻⁵ | [oracle: spt-canopy-coordinates] |

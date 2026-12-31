@@ -1052,6 +1052,7 @@ def leaf_cpu_wind(readers: GameReaders, name: str, data: bytes) -> list[list[obj
 
 
 LOD_LEVEL = 0x14  # in the object the tree points to first: 1 near, 0 far
+GEOMETRY_BILLBOARD, BILLBOARD, BILLBOARD_SIZE = 8, 0xF0, 16  # in GetGeometry's request and output
 LEAF_CHOICE_FILES = (
     "fo3/euonymusbush01.spt",
     "fo3/pine01.spt",
@@ -1103,6 +1104,28 @@ def lod_choice(readers: GameReaders, name: str, data: bytes) -> list[list[object
                 row += [lod & 0xFFFF, _bits_of(alpha)] if valid else ["", ""]
             rows.append(row)
     return rows
+
+
+def billboard_choice(readers: GameReaders, name: str, data: bytes) -> list[list[object]]:
+    """The alpha of the billboard as the last LOD at the same LOD levels, or nothing where it isn't drawn."""
+    if name not in LEAF_CHOICE_FILES:
+        return []
+    readers = GameReaders(readers.exe)
+    emu, tree = readers.emu, grow(readers, data)
+    emu.write(BILLBOARD_IS_A_LOD, b"\x01")
+    rows: list[list[object]] = []
+    for step in range(LEAF_CHOICE_LEVELS + 1):
+        level = struct.pack("<f", step / LEAF_CHOICE_LEVELS)
+        emu.write(emu.r32(tree) + LOD_LEVEL, level)
+        out = readers.zeroed(GEOMETRY_OUT_SIZE)
+        emu.call(GET_GEOMETRY, out, GEOMETRY_BILLBOARD, -1, -1, -1, ecx=tree)
+        rows.append([name, level[::-1].hex(), billboard_alpha(emu.read(out + BILLBOARD, BILLBOARD_SIZE))])
+    return rows
+
+
+def billboard_alpha(handed_out: bytes) -> str:
+    drawn, alpha = struct.unpack("<B3x8x4s", handed_out)
+    return alpha[::-1].hex() if drawn else ""
 
 
 ORACLES: dict[str, tuple[list[str], Callable[[GameReaders, str, bytes], list[list[object]]]]] = {
@@ -1185,6 +1208,7 @@ ORACLES: dict[str, tuple[list[str], Callable[[GameReaders, str, bytes], list[lis
         ],
         lod_choice,
     ),
+    "spt-billboard-choice": (["file", "lod_level", "billboard_alpha"], billboard_choice),
     "spt-leaf-cpu-wind": (["file", "lod", "leaves", "centres_sha256"], leaf_cpu_wind),
     "spt-leaf-wind": (["file", "lod", "leaves", "weights_sha256", "matrices_sha256"], leaf_wind),
     "spt-wind-strength": (

@@ -1,0 +1,13 @@
+# libspt oracle cases
+# generator: re/libspt_re/fo3_shadow_conditions.py (grass_strength)
+# exe-sha256: c3f97c2255fa041a851c17cf372d69aaadd8694e2dc4230ba556001bbfbd2f3e
+setting	strength
+-2	0
+-0.00999999978	0
+0	0
+0.25	0.25
+0.5	0.5
+0.99000001	0.99000001
+1	1
+1.00999999	1
+7.5	1

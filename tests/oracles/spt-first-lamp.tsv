@@ -1,0 +1,15 @@
+# libspt oracle cases
+# generator: re/libspt_re/shadow_conditions.py (spt-first-lamp)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+lamps_in_the_list	counted	taken
+plain	1	1
+plain plain	2	1
+hidden plain	2	2
+shadow plain	1	2
+shadow hidden plain plain	3	3
+plain hidden	2	1
+plain shadow	1	1
+removed plain	1	2
+hidden	1	0
+shadow	0	0
+hidden hidden	2	0

@@ -1,0 +1,7 @@
+# libspt oracle cases
+# generator: re/libspt_re/fo3_shadow_conditions.py (seeding)
+# exe-sha256: c3f97c2255fa041a851c17cf372d69aaadd8694e2dc4230ba556001bbfbd2f3e
+milliseconds_since_start	first	second	third	same_as_seeded_with_it
+1	4285570180	1294850450	4001963888	1
+86400000	1364736512	1594597888	1176603136	1
+86400016	4207858616	3286839000	4265268472	1

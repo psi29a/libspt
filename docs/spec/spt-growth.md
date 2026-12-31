@@ -21,6 +21,7 @@ follow in later versions.
 | 3 | Corrected: with fewer quads in 10002 than leaf maps, the maps that have one use it; a 7000 card whose group is too large keeps the texture coordinates of its own map, only its corners come from a later entry. New: more quads than leaf maps, the texture flip setting on leaves |
 | 4 | Which thread chooses the LOD in Fallout 3 |
 | 5 | Corrected: Oblivion's LOD distances in play are 512 and 8192 times the INI's value, not 2048 and 16384. `Oblivion.esm` overrides the executable |
+| 6 | Oracles for the thread that chooses the LOD in Fallout 3 |
 
 ## Arithmetic
 
@@ -94,9 +95,11 @@ rows has no x87 arithmetic [decompiled], and every row of [oracle: spt-fo3-wind-
 thread doesn't matter for them. [observed]
 
 Fallout 3 chooses the LOD while it updates the scene, not while it looks for what
-is visible as Oblivion does. It does that on a helper thread also on a machine with
-one processor. Only a change of cell or worldspace updates the scene on the
-thread that makes the change. [decompiled] [hypothesis]
+is visible as Oblivion does. [decompiled] Each update of a tree chooses it when the tree is in the
+main camera's view, and also out of view when the update's time is 0. [oracle: spt-fo3-tree-update]
+A helper thread does the update in every frame, and the main thread never: with one processor the
+game still counts two threads. [oracle: spt-fo3-scene-update-thread] Besides that, a change of cell or
+worldspace updates the scene on the thread that makes the change. [decompiled]
 
 A queued loading task is only ever run by the loading threads: the main
 thread doesn't run one while it waits. [decompiled]
@@ -309,7 +312,8 @@ Its data files say this: [file]
 Since the `.spt` files are the same, every `spt-fo3-` oracle over the shipped
 files is also New Vegas's file grown by **Fallout 3's** code; all ten grow
 without an error. [oracle: spt-fo3-growth] That New Vegas's code does the
-same is an assumption. [hypothesis] It fits the identical data. Its lead
+same is an assumption that stays one, as its executable isn't studied. [hypothesis] It fits the identical
+data. Its lead
 designer speaks of building it on Bethesda's engine \[docs: PCGamesN, "Making
 Fallout New Vegas was a battle against time and impolite NPCs"\], but no
 source found says anything about its tree code.
@@ -1592,8 +1596,6 @@ A tree is grown with the file's own seed unless stated.
 
 - The x87's precision on each thread follows from the code and from public
   documentation. It wasn't watched in a running game.
-- That Fallout 3 chooses the LOD on a helper thread was read, not watched. It
-  doesn't change the result.
 - New Vegas's own code (*New Vegas*).
 - The exact order of the x87's steps, which growth at 24 bits needs.
 - How often a tree is grown on the main thread in play. Both games have the way to

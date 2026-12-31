@@ -141,5 +141,42 @@ Done in the 2011 edition on 2026-12-29, with the same invisible session.
 
   The films' clock wasn't checked against the game's.
 
+- **Leaves' amplitude.** A made-up mesh in the aspen's place: the leaves are one square of 128
+  units with whole-numbered corners, normals straight up and vertex alpha 1, so it moves up and
+  down as a whole, and its width gives the scale. The square's lower edge was measured in each
+  frame, to parts of a pixel.
+
+  1. Six trees 3,000 units ahead, 55 seconds at 30 frames per second, amplitude and frequency 50:1, 50:1,
+     100:1, 25:1, 50:2, 50:1. With the shader's wave divided out, the strength is odd sines 1, 3,
+     5 and 7 of a round of 66.64 to 66.70 seconds, each 0.248 to 0.255 of the amplitude;
+     sines 2, 4, 6, 8 and 9 at most 0.002. The formula misses the heights by 0.26 to 0.80 units.
+     All six fits chose 18.000 for the rate over 17.996 and 18.004.
+
+  2. Nine trees at different distances, amplitude 100, 45 seconds. One factor for both signs
+     misses by up to 10 units; a factor for each sign misses by 0.4 to 0.8. Settings 3,600 and 4,600,
+     then 3,000 and 4,400; "rule" is the linear one:
+
+     | Distance | Outwards | Rule | Inwards | Outwards, changed | Rule | Inwards |
+     | -- | -- | -- | -- | -- | -- | -- |
+     | 3,418 | 0.998 | 1 | 1.020 | 0.708 | 0.701 | 1.010 |
+     | 3,585 | 1.005 | 1 | 1.003 | 0.588 | 0.582 | 1.005 |
+     | 3,708 | 0.892 | 0.892 | 1.011 | 0.500 | 0.494 | 1.005 |
+     | 3,841 | 0.765 | 0.759 | 1.015 | 0.406 | 0.399 | 1.012 |
+     | 4,033 | 0.574 | 0.567 | 1.005 | 0.266 | 0.262 | 0.996 |
+     | 4,238 | 0.368 | 0.362 | 0.998 | 0.115 | 0.116 | 1.011 |
+     | 4,457 | 0.142 | 0.143 | 1.018 | 0.004 | 0 | 0.994 |
+     | 4,641 | 0.001 | 0 | 0.996 | 0.003 | 0 | 1.012 |
+     | 4,840 | 0.002 | 0 | 0.998 | 0.004 | 0 | 1.012 |
+
+  A film at the usual field of view showed the same half rounds, so the zoom isn't the cause.
+  The strength's round and the shader's wave come out with the same *t* in every fit, to
+  0.03 seconds of the wave's own repeat of 1.11.
+
+- **Block files.** Tamriel's block (12, 0) of level 4 as a loose file, seen from (36,000, 8,192,
+  5,600): as shipped; with the low byte at offset 28 set to 1 for the 59 trees of its largest
+  group (type 10); with that group's type set to 100, past the list of 34. Set byte: the
+  same picture (85 pixels of the land differ by more than 40 of 255, the clouds' shadows and water
+  move). Type 100: that group's trees gone, the others there (4,205 pixels).
+
 - Not measured: whether the frame rate matters, the pine's branches value by value, and
-  the leaves' damping with distance.
+  what sets each tree's own time.

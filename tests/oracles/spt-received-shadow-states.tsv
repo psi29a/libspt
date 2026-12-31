@@ -1,0 +1,12 @@
+# libspt oracle cases
+# generator: re/libspt_re/shadow_conditions.py (spt-received-shadow-states)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+state	value
+blending	1
+source_factor	destination colour
+destination_factor	zero
+alpha_test	0
+depth_test	1
+depth_comparison	less or equal
+depth_written	0
+stencil_test	0

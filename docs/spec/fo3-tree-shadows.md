@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 2 |
+| Specification version | 3 |
 | Games | Fallout 3 |
 
 Which shadows Fallout 3's `.spt` trees cast and receive. In short:
@@ -26,6 +26,7 @@ shadows are part of. Oblivion's shadows are nearly the same, but it has them eve
 | -- | -- |
 | 1 | First version |
 | 2 | The canopy shadow seen on the land in the game |
+| 3 | The textures' filtering is anisotropic where the card can do it, not plain linear; the conditions and settings confirmed by running the game's code |
 
 ## Sources
 
@@ -58,6 +59,16 @@ Tags as in [README.md](README.md). In this document:
   actor's shadow on a branch.
 - **[oracle: spt-fo3-shadow-casters]**: whether a reference gets a projected
   shadow, for one that is an actor and one that isn't.
+- **[oracle: spt-fo3-canopy-missing-texture]**, **[oracle: spt-fo3-canopy-seeding]**,
+  **[oracle: spt-fo3-canopy-redraw]**, **[oracle: spt-fo3-canopy-moves]**, **[oracle: spt-fo3-canopy-setting]**,
+  **[oracle: spt-fo3-canopy-grass-strength]**, **[oracle: spt-fo3-canopy-new-properties]**: the game's code for
+  one condition each, with every value it looks at.
+- **[oracle: spt-fo3-canopy-filtering]**: the filtering a branch's texture gets, on cards that can
+  and can't do anisotropic filtering. **[oracle: spt-fo3-canopy-mask-filtering]**: the same for all 18
+  samplers of the shader that draws the cells' masks into the mask map.
+- **[oracle: spt-fo3-placed-light-casters]**: which kinds of shader a placed light with shadows
+  draws into its shadow map, and which kind a branch has.
+- **[oracle: spt-fo3-actor-shadow-modes]**: actors' shadows on a branch in the first five drawing modes.
 - **[oracle: spt-fo3-highlight-flags]**: a branch with each of its shader flags set
   on its own, with a normal map with (DXT5) and without (DXT1) an alpha channel.
 
@@ -78,7 +89,7 @@ Two textures make it:
 Only outdoors, and only in a worldspace whose WRLD record has a canopy shadow
 path (NNAM) that isn't empty. [oracle: spt-fo3-canopy-cells] What the path says
 doesn't matter: the game always loads the file above. If that fails it uses a 16 × 16
-white texture, which shows no shadow. [decompiled] [hypothesis]
+white texture, which shows no shadow. [oracle: spt-fo3-canopy-missing-texture]
 
 In `Fallout3.esm` 3 of 32 worldspaces have it, all with that same path: [file]
 
@@ -133,8 +144,9 @@ tree's position from that corner: [oracle: spt-fo3-canopy-mask]
 Texels past 63 go to the mask of the next cell north, east or north-east, if that
 cell is loaded, and are lost otherwise.
 
-The random numbers come from a generator the whole game shares, so no two
-visits have the same mask. [decompiled] [hypothesis] A library can use any generator.
+The random numbers come from a generator that is seeded with the time since the computer
+started, in milliseconds [oracle: spt-fo3-canopy-seeding], and that the rest of the game uses
+too, so no two visits have the same mask. A library can use any generator.
 
 ### The mask map
 
@@ -144,11 +156,13 @@ A 256 × 256 texture over all loaded cells: [oracle: spt-fo3-canopy-map]
   loaded cells exactly. With the default `uGridsToLoad` of 5 [game] that is 20,480
   units, 80 per texel, so the masks are drawn a little smaller than they are.
 - It is cleared to 0 and the mask of each cell that has one is drawn on its
-  cell's square, seen from straight above.
+  cell's square, seen from straight above. The mask is read with the same filtering as the
+  textures in *Reading it*: anisotropic where the graphics card can do that, otherwise linear.
+  [oracle: spt-fo3-canopy-mask-filtering]
 - When no loaded cell has a mask, there is no canopy shadow at all.
 
-It is redrawn when the set of loaded cells changes, not each frame, and it doesn't
-depend on the sun. [decompiled] [hypothesis]
+It is redrawn when the square of loaded cells has moved [oracle: spt-fo3-canopy-moves], before the
+next picture outdoors [oracle: spt-fo3-canopy-redraw], and not each frame. The sun has no part in it.
 
 ### Reading it
 
@@ -167,8 +181,9 @@ copy it uses the world position and *s* = 1.
 
 The coordinates have no height in them: the picture is laid straight down,
 wherever the sun is. It darkens a branch as much as the ground
-below it. The canopy texture repeats, the mask map doesn't, and both are read
-with linear filtering. [decompiled] [hypothesis]
+below it. The canopy texture repeats and the mask map doesn't. Both are read with
+anisotropic filtering, magnified and minified, if the graphics card can do that, and otherwise with linear;
+between mipmaps it is always linear. [oracle: spt-fo3-canopy-filtering] Oblivion's are linear on any card.
 
 ### The sway
 
@@ -197,7 +212,8 @@ not point lights (tree-lighting.md, *Formulas*). [oracle: spt-fo3-branch-pixels]
 
 Grass: colour = texture · (ambient + sun · (1 + *k* · mask · (canopy.rgb − 1))),
 with *k* the `fCanopyShadowGrassMult` setting limited to 0 to 1. The coordinates are
-those above with *s* = 1. [oracle: spt-fo3-canopy-grass] That *k* is this setting: [decompiled] [hypothesis]
+those above with *s* = 1. [oracle: spt-fo3-canopy-grass] That *k* is this setting:
+[oracle: spt-fo3-canopy-grass-strength]
 
 A branch gets it when all of these hold: [oracle: spt-fo3-shadow-passes]
 
@@ -205,14 +221,14 @@ A branch gets it when all of these hold: [oracle: spt-fo3-shadow-passes]
 - the shader package isn't 1;
 - `iCanopyShadowScale`, cut to an integer, isn't 0;
 - the object's shader flag "non-projective shadows" is off. The game's code turns it on
-  only for objects made while the player's own body is loaded, so not
-  for trees. [decompiled] [hypothesis]
+  only for objects made while the player's own body is put together, so not
+  for trees. [oracle: spt-fo3-canopy-new-properties]
 
 ### Settings
 
 | Setting | Default | Effect |
 | -- | -- | -- |
-| `bDoCanopyShadowPass` `[Display]` | 1 | 0: the mask map isn't drawn. [decompiled] [hypothesis] |
+| `bDoCanopyShadowPass` `[Display]` | 1 | 0: the mask map isn't drawn. [oracle: spt-fo3-canopy-setting] |
 | `iCanopyShadowScale` `[SpeedTree]` | 512 | units per repetition of the picture. [oracle: spt-fo3-canopy-coordinates] |
 | `fCanopyShadowGrassMult` `[SpeedTree]` | 1 | strength on grass. [oracle: spt-fo3-canopy-grass] |
 
@@ -226,14 +242,15 @@ canopy shadow it casts nothing on the land, on other objects or on itself.
 
 One other way exists in the code. A placed light can be marked as casting shadows, and
 what stands near it is then drawn into its shadow map. Branches are of a kind
-that can be drawn there. [decompiled] [hypothesis] None of the 12,162 placed lights in
+that is drawn there. [oracle: spt-fo3-placed-light-casters] None of the 12,162 placed lights in
 `Fallout3.esm` is marked, so it doesn't come up. [file]
 
 ## Actors' shadows on a tree
 
 Each actor with a shadow has a light of its own, with a shadow map that only the
-actor is in. An object the light reaches is drawn once more for each such light, and that
-pass darkens what is already there. [decompiled] [hypothesis]
+actor is in. A branch the light reaches is drawn once more for each such light
+[oracle: spt-fo3-shadow-passes], and that pass darkens what is already there.
+[oracle: spt-fo3-actor-shadow-states]
 
 **When**: a branch gets one pass for each actor's light that reaches it, when
 `bDrawShadows` (`[Display]`) is on and the shader package is 3 or higher,
@@ -300,11 +317,10 @@ made in neither way, and nothing found in the code sets it on one afterwards.
 
 - On the screen the canopy shadow was only looked for on the land in Oasis. Its shadow on
   branches, the size of the patches and that they don't follow the sun come from the code and data.
-- Which filter is used when the cells' masks are drawn into the smaller mask map.
 - The canopy shadow is also left out in two of the game's drawing modes
   ([oracle: spt-fo3-shadow-passes], `scene_mode` 1 and 3). What they are for isn't known.
-- An actor's shadow is also left out of a branch in some special drawing modes that
-  weren't identified. [decompiled] [hypothesis]
+- An actor's shadow is also left out of a branch in one of the game's first five drawing modes
+  ([oracle: spt-fo3-actor-shadow-modes], number 2). What it is for isn't known either.
 - The strength in an actor's shadow: how the game chooses it, and how
   it places the actor's light. That is general rendering, not tree code.
 - Whether an add-on or a script marks a placed light near a tree as casting shadows.

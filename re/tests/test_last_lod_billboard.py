@@ -17,6 +17,7 @@ QUARTER_TURN_ERROR = 1e-7  # the games' single-precision quarter turn: it shows 
 @pytest.mark.parametrize("name", ["spt-last-lod-turning", "spt-fo3-last-lod-turning"])
 def test_faces_the_cameras_position_about_the_trees_own_up(name):
     _, columns, rows = read_cases(ORACLES / f"{name}.tsv")
+    assert rows, name
     for row in rows:
         case = dict(zip(columns, map(float, row), strict=True))
         camera, tree, normal = ([case[f"{of}_{axis}"] for axis in "xyz"] for of in ("camera", "tree", "normal"))

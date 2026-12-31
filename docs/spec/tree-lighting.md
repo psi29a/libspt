@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 6 |
+| Specification version | 7 |
 | Games | Oblivion, Shivering Isles, Fallout 3; the shaders of New Vegas |
 
 What Oblivion and Fallout 3 compute for each pixel of a grown tree's branches
@@ -21,6 +21,7 @@ grows trees needs none of this; an engine that wants the games' look does.
 | 4 | What the canopy shadow is, with a document on shadows for each game; the flag that also turns highlights on |
 | 5 | Where the sun's light comes from: a room's two angles, and the hour outdoors; the fog's distance isn't the distance from the camera; a room's fog |
 | 6 | Corrected: with high dynamic range, Oblivion's leaves get the sunlight dimmer as well as the tree dimmer, rooms have no sunlight dimmer, and both come from the weather. Lamps close to a tree, measured in both games. An oracle for a room's fog |
+| 7 | The colour of sunlight over the day; the sun's place on the sky confirmed by running both games' code; a room's tree dimmer is that of the weather, and its light's *fade* does nothing |
 
 ## Sources
 
@@ -167,8 +168,10 @@ Without high dynamic range there is neither.
   Its values come from the image space, or from the settings `fSunlightDimmer` (1.5) and
   `fTreeDimmer` (1). [decompiled] [game] In a room its leaves had the sun at 1.00 and 0.99 times the plain strength. [observed]
   Outdoors wasn't measured.
-- In an Oblivion room the tree dimmer was 1.2 also with `fTreeDimmer` at 2. [observed] It looks like the value
-  the last weather left. [hypothesis]
+- **In an Oblivion room the tree dimmer is still the weather's.** The sky goes on having a weather inside, though none is
+  seen. Weathers with 1, 1.2, 1.5 and 2 for trees, forced while standing in one room, made its leaves
+  brighter in even steps. 1 and 2 for sunlight looked the same. [observed] With no change of weather it was 1.2,
+  which most clear weathers have, also with `fTreeDimmer` at 2. [observed]
 
 ## Where the sun's light comes from
 
@@ -210,9 +213,9 @@ so *L* = (−cos *a* · cos *u*, sin *a* · cos *u*, −sin *u*).
   colour is as it is in the record. [decompiled] Oblivion's rooms agree without high dynamic range and
   Fallout 3's with it: a trunk behind 79 % of fog showed a fog colour of 0.92 times the
   background, not 0.4. [observed]
-- XCLL also has a *fade* for this light, at byte 28. No code was found in either game that
-  reads it. [decompiled] [hypothesis] It is 1 in all but 6 of Oblivion's rooms and 2 of
-  Fallout 3's. [game]
+- XCLL also has a *fade* for this light, at byte 28. **It does nothing**: rooms with 0, 0.25, 1 and 4 look the same in
+  both games, [observed] and no code was found that reads it. [decompiled] It is 1 in all but 6 of
+  Oblivion's rooms and 2 of Fallout 3's. [game]
 
 ### Outdoors
 
@@ -247,12 +250,27 @@ With the shipped settings:
   the south. In Fallout 3 it is 45° high at its highest and comes from the north.
 - The light never goes below the horizon. It stands 14° above it at sunrise in Oblivion and 7° in
   Fallout 3.
-- At night the light goes back from west to east. Its colour is then the weather's night
-  colour. [decompiled] [hypothesis]
+- At night the light goes back from west to east.
 
 The sun drawn on the sky is at (−*e* · *X*, *Y*, |*X*| − |*e* · *X*|) in Oblivion and
 (*e* · *X*, *Y*, |*X*| − |*e* · *X*|) in Fallout 3, seen from the camera, so it does touch the
-horizon, and it is never quite where the light comes from. [decompiled] [hypothesis]
+horizon, and it is never quite where the light comes from. [oracle: spt-sun-in-sky]
+[oracle: spt-fo3-sun-in-sky]
+
+**The light's colour** is a mix of four colours of the weather's record (WTHR): its sunlight at sunrise,
+by day, at sunset and at night. Both games mix them the same way. [oracle: spt-sunlight-colour]
+[oracle: spt-fo3-sunlight-colour]
+
+- With *E* = `fDaytimeColorExtension`, in hours, there are two twilights: from *t₀* / 6 − *E* to *t₁* / 6,
+  and from *t₂* / 6 to *t₃* / 6 + *E*.
+- In a twilight the colour is that of sunrise or sunset in the middle and changes evenly to both ends:
+  to night's before sunrise and after sunset, to the day's in between.
+- Between the twilights it is the day's colour, and at night the night's.
+- *E* is 1 in Oblivion, where `Oblivion.esm` changes the executable's 0.5, and 0.5 in Fallout 3. [game]
+
+The mix is the same for red, green and blue. While a new weather arrives, the light is *w* · its mix + (1 − *w*) · the last
+weather's mix, with *w* the part of it that has come, from 0 to 1. [oracle: spt-sunlight-mix]
+[oracle: spt-fo3-sunlight-mix]
 
 ## Branches
 
@@ -526,7 +544,7 @@ With a point light, *k* = clamp(*n* · unit(*Q* − *P*)) and:
   clamp(|*Q* − *P*| / radius)²).
 
 So the sun then shines from the point light's direction, which looks like a
-mistake nobody saw, as nothing uses it. [hypothesis] A viewer should use the
+mistake nobody saw, as nothing uses it. A viewer should use the
 sun's own direction there.
 
 The pixel shaders of packages 2 and up don't fit these vertex shaders. The
@@ -539,7 +557,7 @@ spt-frond-pixels\] [oracle: spt-fo3-frond-pixels]
 
 To draw fronds, for a mod or a viewer, use texture.rgb · light with the light
 of the first formula, plus the point light as on leaves, then the fog. No game
-shows what it should look like, so this is a choice, not a fact. [hypothesis]
+shows what it should look like, so this is a choice, not a fact.
 
 ## Test cases
 
@@ -567,6 +585,7 @@ shows what it should look like, so this is a choice, not a fact. [hypothesis]
 | 36 pairs of a room's angles from 0 to 300, and five more | within 1e-6, in both games | [oracle: spt-room-light] [oracle: spt-fo3-room-light] |
 | A room's *u* of −40, −90 and −1 | the same height of the light | [oracle: spt-room-light] [oracle: spt-fo3-room-light] |
 | 51 hours of the day with three climates and two sun paths | within 1e-3 of the vector in Oblivion, 1e-5 of the unit vector in Fallout 3 | [oracle: spt-sunlight] [oracle: spt-fo3-sunlight] |
+| The same hours and climates: the sun on the sky, and each colour's share with *E* 0.5 and 1 | within 1e-3 units; within 1e-5 | [oracle: spt-sun-in-sky] [oracle: spt-fo3-sun-in-sky] [oracle: spt-sunlight-colour] [oracle: spt-fo3-sunlight-colour] |
 | Shader package for 43 cards and four settings | the same number | [oracle: spt-shader-package] [oracle: spt-fo3-shader-package] |
 
 ## Open questions
