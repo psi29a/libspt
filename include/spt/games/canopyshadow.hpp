@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <functional>
 #include <optional>
+#include <span>
 #include <string_view>
 
 namespace Spt
@@ -81,6 +82,11 @@ namespace Spt
         Vector3 mSunColour;
         std::optional<Vector3> mNearbyColour = std::nullopt; // what is left of it at the blade
     };
+
+    // Oblivion's only. The setting is bGrassPointLighting
+    std::optional<NearbyLight> chooseLampOnGrass(std::span<const NearbyLight> lamps, bool isPointLightingOn = false);
+
+    Vector3 getLampLightOnGrass(const NearbyLight& lamp, const Vector3& bladePoint);
 
     // The strength is fCanopyShadowGrassMult
     Vector3 lightGrass(

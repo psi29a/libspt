@@ -182,14 +182,14 @@ namespace SptViewer
             return std::max(cellsAway(camera.mX), cellsAway(camera.mY)) <= Spt::DistantGridSettings{}.mGridsToLoad / 2;
         }
 
+        template <class PlaceCorner>
         std::vector<Vertex> makeBillboardVertices(
-            const Spt::Billboard& billboard, const Spt::Vector2& horizontalViewDirection, const Spt::Vector3& light)
+            const Spt::Billboard& billboard, const Spt::Vector3& light, PlaceCorner&& placeCorner)
         {
             std::vector<Vertex> vertices(sCornerCount);
             for (std::size_t i = 0; i < sCornerCount; ++i)
             {
-                vertices[i].mPosition
-                    = Spt::placeBillboardCorner(billboard.mCorners.at(i), {}, horizontalViewDirection);
+                vertices[i].mPosition = placeCorner(billboard.mCorners.at(i));
                 vertices[i].mTextureCoordinates = billboard.mTextureCoordinates.at(i);
                 vertices[i].mLight = light;
             }
@@ -414,20 +414,24 @@ namespace SptViewer
         if (!billboard.has_value())
             return {};
         const Spt::Vector2 viewDirection{ .mX = -axes.mBackward.mX, .mY = -axes.mBackward.mY };
-        return makeBillboardVertices(*billboard, viewDirection, lightBillboardOnFlatLand(settings.mLight));
+        return makeBillboardVertices(*billboard, lightBillboardOnFlatLand(settings.mLight),
+            [&](const Spt::Vector2& corner) { return Spt::placeBillboardCorner(corner, {}, viewDirection); });
     }
 
     std::vector<Vertex> TreeScene::makeLastLodBillboard(const FrameSettings& settings, const Spt::Vector3& camera) const
     {
         const Spt::Billboard billboard = Spt::makeLastLodBillboard(settings.mBillboardSize.value_or(getGrownSize()).mY);
+        const Spt::ReferenceRotation& rotation = settings.mRotation;
         const SceneLight& light = settings.mLight;
-        const float distance = std::hypot(camera.mX, camera.mY);
-        const float towardSun = distance > 0
-            ? (camera.mX * light.mUnitVectorToSun.mX + camera.mY * light.mUnitVectorToSun.mY) / distance
-            : 0;
+        const float towardSun
+            = dot(turnFromTreeToWorld(rotation, Spt::sLastLodBillboardNormal), light.mUnitVectorToSun);
         const Spt::SunFactors sun = Spt::getSunFactors({}, Spt::Place::Outdoors, mTree.mGame);
-        return makeBillboardVertices(billboard, { .mX = -camera.mX, .mY = -camera.mY },
-            sum(light.mAmbientColour, scaled(light.mSunColour, sun.mOnBranches * std::max(towardSun, 0.f))));
+        const Spt::Vector3 cameraInTreeSpace = turnFromWorldToTree(rotation, camera);
+        return makeBillboardVertices(billboard,
+            sum(light.mAmbientColour, scaled(light.mSunColour, sun.mOnBranches * std::max(towardSun, 0.f))),
+            [&](const Spt::Vector2& corner) {
+                return turnFromTreeToWorld(rotation, Spt::turnLastLodBillboardCorner(corner, cameraInTreeSpace));
+            });
     }
 
     Spt::LodChoice TreeScene::chooseLods(const LodSetting& setting, const Spt::Vector3& camera) const

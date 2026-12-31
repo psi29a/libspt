@@ -336,7 +336,7 @@ namespace
     TEST(CanopyShadow, OnOblivionsGrass)
     {
         constexpr int firstShaderWithPointLight = 2032;
-        // The oracle's texels are what the point light loses. Where the 0.4 comes from isn't in the specification
+        // The oracle's texels are what the point light loses
         const auto getPointLight = [](const OracleCase& oracle) {
             const float left = 1 - number(oracle, "attenuation_1") - number(oracle, "attenuation_2");
             const float share = 0.4f * std::max(left, 0.f);
@@ -364,6 +364,43 @@ namespace
             expectGrass(oracle,
                 Spt::lightGrass(
                     lights, colour(oracle, "pattern"), number(oracle, "mask"), range, number(oracle, "strength")));
+        }
+    }
+
+    TEST(LampOnGrass, IsThereOnlyWithTheSettingAndALamp)
+    {
+        const std::vector<OracleCase> oracles = readOracle("spt-grass-lamp-choice");
+        EXPECT_FALSE(oracles.empty());
+        for (const OracleCase& oracle : oracles)
+        {
+            const std::vector<Spt::NearbyLight> lamps(static_cast<std::size_t>(std::stoi(oracle.at("lamps"))));
+            EXPECT_EQ(Spt::chooseLampOnGrass(lamps, oracle.at("bGrassPointLighting") == "1").has_value(),
+                oracle.at("lamp_drawn") == "1");
+        }
+        EXPECT_FALSE(Spt::chooseLampOnGrass(std::vector<Spt::NearbyLight>(1)).has_value());
+    }
+
+    TEST(LampOnGrass, FadesAsInTheGame)
+    {
+        const std::vector<OracleCase> oracles = readOracle("spt-grass-lamp");
+        EXPECT_FALSE(oracles.empty());
+        for (const OracleCase& oracle : oracles)
+        {
+            SCOPED_TRACE(oracle.at("vertex_shader") + " with a lamp at " + oracle.at("lamp_x"));
+            const auto place = [&](const std::string& name) {
+                return Vector3{ .mX = number(oracle, name + "_x"),
+                    .mY = number(oracle, name + "_y"),
+                    .mZ = number(oracle, name + "_z") };
+            };
+            const Spt::NearbyLight lamp{
+                .mPosition = place("lamp"), .mRadius = number(oracle, "radius"), .mColour = colour(oracle, "lamp")
+            };
+            const Vector3 light = Spt::getLampLightOnGrass(lamp, place("tip"));
+            const Vector3 expected = colour(oracle, "light");
+            constexpr float tolerance = 1e-5f;
+            EXPECT_NEAR(light.mX, expected.mX, tolerance);
+            EXPECT_NEAR(light.mY, expected.mY, tolerance);
+            EXPECT_NEAR(light.mZ, expected.mZ, tolerance);
         }
     }
 

@@ -103,9 +103,20 @@ Vector3 lightGrass(
 
 - The place on both textures is that of the blade's own point after the wind has moved it, with a scale of 1.
 - `strength` is the INI setting `fCanopyShadowGrassMult`. Outside 0 to 1 it counts as the nearer of the two.
-- `mNearbyColour` is a point light's colour as it arrives at the blade, already faded with distance. The shadow doesn't
-  touch it. How the games fade it on grass isn't known.
+- `mNearbyColour` is a lamp's light as it arrives at the blade, as below. The shadow doesn't touch it.
 - `LightRange` ([lighting.md](lighting.md)) only matters with a point light: `LimitedTo1` keeps the sum at 1 or less.
+
+```cpp
+std::optional<NearbyLight> chooseLampOnGrass(std::span<const NearbyLight> lamps, bool isPointLightingOn = false);
+Vector3 getLampLightOnGrass(const NearbyLight& lamp, const Vector3& bladePoint);
+```
+
+In Oblivion a lamp can light grass, but only with the INI setting `bGrassPointLighting`, and the game ships with it off.
+
+- `chooseLampOnGrass` takes the lamps that reach the grass, in the game's order. Only the first one counts.
+- `getLampLightOnGrass` is the light for `mNearbyColour`. Pass the blade's point after the wind has moved it, in the same
+  space as the lamp. Which way the blade or the ground faces doesn't count.
+- The lamp's colour is its own here. On trees it is multiplied by the lamp's dimmer and fade, on grass it isn't.
 
 `showsCanopyShadow` is false with shader package 1, and when `iCanopyShadowScale`, the pattern's size, is 0 once cut to
 an integer. The games also leave the shadow out while the pattern isn't loaded or no loaded cell has a mask.

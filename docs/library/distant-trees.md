@@ -253,15 +253,23 @@ std::optional<DrawnBillboard> makeBillboard(const Spt::Vector2& treeRecordSize,
 
 ```cpp
 Billboard makeLastLodBillboard(float treeRecordHeight);
+Vector3 turnLastLodBillboardCorner(const Vector2& corner, const Vector3& camera);
+inline constexpr Vector3 sLastLodBillboardNormal;
 ```
 
 In both games a grown tree that is far away, but still in the loaded land, becomes a billboard. `LodChoice::mBillboard`
 says when ([growing.md](growing.md), *Choosing LODs*), and has the alpha test. It has the texture and the shape of the distant
 billboard, with BNAM's second number as its side, but **every tree has one**, small trees too.
 
-- It turns about the vertical to face the camera. `placeBillboardCorner` does that when you give it the horizontal way
-  from the camera to the tree. The reference's rotation doesn't count, its scale does.
-- Light it like a plain object, not with `lightBillboard`.
+- It fades in while the last leaf LOD fades out, and the branches are still drawn then. Draw each with its own alpha test.
+- It turns about the tree's own up axis toward the camera's **position**, not against the way the camera looks, as distant
+  billboards do. Pass `turnLastLodBillboardCorner` the camera's place in the tree's space: camera minus tree, through
+  `turnFromWorldToTree` ([games.md](games.md)). Scale, turn and move the result like the tree's other
+  points. So the billboard leans with a leaning tree, and a turn about the up axis makes no difference.
+- Its picture is mirrored, like a distant billboard's. The texture coordinates already do that.
+- Its normal, `sLastLodBillboardNormal`, points up the tree and not at the camera. Turn it with the tree too.
+- Light it like a plain object, not with `lightBillboard`. With that normal the sun should light it like flat ground, the
+  same from every side. That follows from the normal, but nobody has measured it in the games.
 - It is as large as the record says, not as the grown tree, so the tree can change its size there.
 
 ### The stand-in

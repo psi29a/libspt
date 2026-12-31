@@ -7,6 +7,7 @@
 #include "sptwriter.hpp"
 
 #include <spt/games/distantbillboards.hpp>
+#include <spt/games/referencerotation.hpp>
 #include <spt/games/shading.hpp>
 #include <spt/treefile.hpp>
 
@@ -130,6 +131,56 @@ namespace
             {
                 const Vector3 corner = point(oracle, std::format("corner{}_", i));
                 expectEqual(billboard.mCorners.at(i), { .mX = corner.mX, .mY = corner.mY });
+            }
+        }
+    }
+
+    Spt::ReferenceRotation rotationOf(const OracleCase& oracle)
+    {
+        return { .mRows = { point(oracle, "rotation_x"), point(oracle, "rotation_y"), point(oracle, "rotation_z") } };
+    }
+
+    // The games' quarter turn is slightly off, which shows when the camera is nearly above the tree
+    float getTurningTolerance(const Vector3& camera, float size)
+    {
+        constexpr float quarterTurnError = 4.5e-8f;
+        const float aside = std::hypot(camera.mX, camera.mY);
+        const float steepness = aside > 0 ? std::abs(camera.mZ) / aside : 0;
+        return 1e-3f + quarterTurnError * steepness * size;
+    }
+
+    TEST(LastLodBillboard, TurnsToTheCameraAboutTheTreesOwnAxis)
+    {
+        for (const std::string name : { "spt-last-lod-turning", "spt-fo3-last-lod-turning" })
+        {
+            const std::vector<OracleCase> oracles = SptTest::readOracle(name);
+            EXPECT_FALSE(oracles.empty());
+            for (std::size_t row = 0; row < oracles.size(); ++row)
+            {
+                SCOPED_TRACE(std::format("{}, row {}", name, row));
+                const OracleCase& oracle = oracles[row];
+                const Spt::ReferenceRotation rotation = rotationOf(oracle);
+                const Vector3 tree = point(oracle, "tree_");
+                const Vector3 camera = point(oracle, "camera_");
+                const Vector3 cameraInTreeSpace = Spt::turnFromWorldToTree(
+                    rotation, { .mX = camera.mX - tree.mX, .mY = camera.mY - tree.mY, .mZ = camera.mZ - tree.mZ });
+                const float side = number(oracle, "side");
+                const float scale = number(oracle, "scale");
+                const Spt::Billboard billboard = Spt::makeLastLodBillboard(side);
+                for (std::size_t i = 0; i < billboard.mCorners.size(); ++i)
+                {
+                    const std::string corner = std::format("corner{}_", i);
+                    const Vector3 turned = Spt::turnFromTreeToWorld(
+                        rotation, Spt::turnLastLodBillboardCorner(billboard.mCorners.at(i), cameraInTreeSpace));
+                    expectNear({ .mX = tree.mX + scale * turned.mX,
+                                   .mY = tree.mY + scale * turned.mY,
+                                   .mZ = tree.mZ + scale * turned.mZ },
+                        point(oracle, corner), getTurningTolerance(cameraInTreeSpace, side * scale));
+                    expectEqual(billboard.mTextureCoordinates.at(i),
+                        { .mX = number(oracle, corner + "u"), .mY = number(oracle, corner + "v") });
+                }
+                expectNear(
+                    Spt::turnFromTreeToWorld(rotation, Spt::sLastLodBillboardNormal), point(oracle, "normal_"), 1e-6f);
             }
         }
     }
