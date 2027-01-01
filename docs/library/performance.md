@@ -85,3 +85,5 @@ the commit that added it.
 | `21b4677e5ebc` | `choose-lods-1000x` costs 2% more | #58 corrected the games' LOD distances, so more of the 1000 distances are within a fade. `chooseLods` itself didn't change |
 | `70657a3a4ff4` | `read` takes 11% more time, only at this commit | It repeats, but the instructions are the same and #68 doesn't touch reading. Most likely it's where the compiler put the code |
 | `12f6e4e7d8cf` | `grow` takes 35% less time and 0.5% more heap | #90 keeps the leaves sorted, to look for room only near them |
+| `30ba11d7e27e` | `leaf-meshes` of the made-up trees cost 1.1% more instructions | The library didn't change, and `compare.py` shows no difference with the commit before. The older files were measured with a slightly different build of the benchmark |
+| `1c3a4bcd411a` | `choose-lods-1000x` takes 34% less time and no heap | `chooseLods` computes the fade once, and keeps the leaf LODs in the result itself |
