@@ -38,6 +38,7 @@ add_executable(
     test_inplay.cpp
     test_leafmesh.cpp
     test_lodchoice.cpp
+    test_lodsort.cpp
     test_madeupfile.cpp
     test_obstacles.cpp
     test_randomgenerator.cpp
@@ -53,6 +54,7 @@ add_executable(
     test_treelighting.cpp
     test_trunkcollision.cpp
     test_version.cpp
+    test_wind.cpp
     test_winddriver.cpp
 )
 target_compile_definitions(

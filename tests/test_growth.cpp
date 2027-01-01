@@ -420,6 +420,30 @@ namespace
         EXPECT_THROW(Spt::chooseLods(makeSampleTree(), std::nanf(""), true, Game::Oblivion), GrowthError);
     }
 
+    TEST(LodChoice, WithoutFadingLeavesShowTheNearestLod)
+    {
+        Spt::TreeFile file = makeSampleTree();
+        file.mLod.mChoice = 0;
+        file.mLod.mLeafLodCount = 4;
+        struct NearestLod
+        {
+            float mLevel;
+            std::size_t mLod;
+        };
+        for (const auto& [level, lod] :
+            { NearestLod{ .mLevel = 1, .mLod = 0 }, NearestLod{ .mLevel = 0.875f, .mLod = 0 },
+                NearestLod{ .mLevel = 0.75f, .mLod = 1 }, NearestLod{ .mLevel = 0.625f, .mLod = 2 },
+                NearestLod{ .mLevel = 0.375f, .mLod = 2 }, NearestLod{ .mLevel = 0, .mLod = 3 } })
+        {
+            SCOPED_TRACE(level);
+            const Spt::DrawnLods leaves = Spt::chooseLods(file, level, false, Game::Oblivion).mLeaves;
+            ASSERT_EQ(leaves.size(), 1u);
+            EXPECT_EQ(leaves.front().mLod, lod);
+            EXPECT_EQ(leaves.front().mAlphaTest, 84.f);
+        }
+        EXPECT_TRUE(Spt::chooseLods(file, 0, true, Game::Oblivion).mLeaves.empty());
+    }
+
     TEST(Wind, NegativeStrengthChangesNothing)
     {
         Spt::WindState wind = Spt::makeWindState(makeSampleTree(), Game::Oblivion);
