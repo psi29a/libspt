@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 14 |
+| Specification version | 15 |
 | Games | Oblivion, Shivering Isles, Fallout 3 |
 
 What Oblivion and Fallout 3 do with a `.spt` tree outside the tree's own
@@ -32,6 +32,7 @@ games needs the rest.
 | 12 | At which distances the billboard replaces the shipped trees, and how light falls on it |
 | 13 | The shape that makes trees stop the player: a capsule from the trunk or the body of a NIF, checked in both games, also on scaled and leaning trees |
 | 14 | The two kinds of mesh in the trees' collision NIFs, and their units |
+| 15 | The games move the mesh of a collision NIF by its body's translation |
 
 ## Sources
 
@@ -710,8 +711,22 @@ player walk through the other game's trees: [file]
 The unit follows from the trees: maniatree06's mesh is 10 wide as stored and 70 wide times 7,
 around a trunk 58 thick. What these NIFs draw is no help, it is the same small box-sized
 placeholder in all 17. Each body (`bhkRigidBodyT`) is unrotated and has a translation of 4.878
-upward, 34 game units, and less than 0.4 sideways. [file] Whether the games lift the mesh by it isn't known:
-the walks into the cottonwood below fit neither case well.
+upward, 34 game units, and less than 0.4 sideways. [file]
+
+**The mesh is moved by the body's translation, times 7,** in both kinds; only the vertices of
+the first kind are in game units already. Walking at a cottonwood 400 units away in Oblivion, with
+changed copies of its NIF: [observed]
+
+| The NIF | The player stops at |
+| -- | -- |
+| as shipped | 320.0 |
+| translation 0 | 311.2 |
+| 10 Havok units toward the player | 250.0, so 70 earlier |
+| 30 Havok units higher | walks on under it to 580 |
+| maniatree06's instead | slides past it, 57 to the side |
+
+The last one fits a mesh of radius 35 and a player of radius 23; as stored, without the 7, its radius
+would be 5.
 
 **A leaning reference takes its shape along**, the capsule and the NIF's body alike: they lean
 with the tree and don't stay upright in the world. [observed] The player walks at a tree 400

@@ -272,10 +272,11 @@ Leaning trees were walked into the same way, with the reference's *x* angle at Â
 
 The 17 NIFs were read straight from the two `Meshes` archives: block types from the header, vertices
 found by their counts (the triangles' largest index is the vertex count less one), the body by its
-default limits. The cottonwood's mesh against a player of radius 23.2 and height 128 stops them at 316.9
-upright, 226.9 leaning toward them and 350.8 leaning away without the body's translation, and at 325.5, 234.3 and
-368.3 with it times 7. Measured: 320.0, 225.5 and 366.3. The player's real shape isn't known, so this doesn't
-decide it. A copy of the NIF with a large translation, walked into in the test room, would.
+default limits.
+Changed copies of the cottonwood's NIF, each beside a copy of its `.spt` under a new name, decided that the
+translation counts: only its three floats differ, and the bounding tree's own origin was left alone. The fifth lane
+had maniatree06's NIF on the cottonwood. The player came to rest at *x* 57, *y* 482 after 4 s, and would have been at 0 and 580
+without anything in the way.
 
 ## Branch lighting
 
