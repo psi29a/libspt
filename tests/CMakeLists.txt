@@ -49,6 +49,7 @@ add_executable(
     test_skyrimleafsway.cpp
     test_startingvalues.cpp
     test_sunlight.cpp
+    test_threads.cpp
     test_treelighting.cpp
     test_trunkcollision.cpp
     test_version.cpp
