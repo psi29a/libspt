@@ -20,9 +20,12 @@ their trees.
 - **Examples:** a viewer ([viewer.md](viewer.md)), and how an engine loads, places and draws trees
   (`examples/engine`).
 
+It builds with GCC from 11 and clang from 18, and has no dependencies.
+
 ### Speed
 
-On a Ryzen 7 9800X3D, one thread grows all 149 trees in 0.14 seconds, and no single tree takes more than 6 ms.
+On a Ryzen 7 9800X3D, one thread reads all 149 files in 1.2 ms and grows their trees in 0.14 seconds. No single tree takes
+more than 6 ms. Several threads can do this at once.
 Choosing a tree's LODs takes no memory from the heap. [performance.md](performance.md) has the numbers over time.
 
 ### Coming from an older trunk
