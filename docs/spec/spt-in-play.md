@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 17 |
+| Specification version | 18 |
 | Games | Oblivion, Shivering Isles, Fallout 3 |
 
 What Oblivion and Fallout 3 do with a `.spt` tree outside the tree's own
@@ -52,6 +52,7 @@ library reads both columns.
 | 15 | The games move the mesh of a collision NIF by its body's translation |
 | 16 | Where the 0.85 in the light on a grown tree's billboard comes from, and when it doesn't apply. Corrected: the stand-in billboard gets it too |
 | 17 | Oblivion's `.cmp` files: which worldspaces have distant trees at all, and which cells have other distant objects. Who needs which section |
+| 18 | The flags for trees and distant land in a `.cmp` file, seen in the game |
 
 ## Sources
 
@@ -657,7 +658,7 @@ up to 3 bytes left over are ignored. [oracle: spt-distant-cells-file-sizes] [fil
 | -- | -- | -- |
 | 1 | the worldspace has distant trees | [oracle: spt-distant-cells] |
 | 2 | it has other distant objects | [oracle: spt-distant-cells] |
-| 4 | it has distant land | [decompiled] |
+| 4 | it has distant land; without it the fog also comes much closer | [decompiled] [observed] |
 
 **Without the file** the flags are 7 and every cell counts as listed.
 [oracle: spt-distant-cells]
@@ -665,6 +666,11 @@ up to 3 bytes left over are ignored. [oracle: spt-distant-cells-file-sizes] [fil
 **Trees only follow the flag.** With bit 1 set, billboards show as in *Which
 trees have a billboard*, listed or not; with bit 1 clear, none shows at any
 distance. [oracle: spt-distant-cells] So the list is no guide to where the trees are.
+
+Seen in `MS14World`, with 3 × 3 cells loaded and clear weather: with the flags 4 the hill's far
+edge is bare, with 5 it is full of trees, and nothing else changes. With the shipped 0, the
+fog hides everything that far away. So an engine that draws far trees there should
+look at its fog as well. [observed]
 
 **The list is for everything else** in the `.lod` files, the entries whose record
 isn't a TREE. [oracle: spt-distant-cells-entries]
