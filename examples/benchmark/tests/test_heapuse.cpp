@@ -29,7 +29,7 @@ namespace
     std::map<std::string, HeapUse> getMostAllowed()
     {
         return {
-            { "read", { .mAllocations = 222, .mBytes = 16'216 } },
+            { "read", { .mAllocations = 70, .mBytes = 6'224 } },
             { "grow", { .mAllocations = 120, .mBytes = 97'744 } },
             { "leaf-meshes", { .mAllocations = 20, .mBytes = 18'576 } },
             { "choose-lods-1000x", { .mAllocations = 0, .mBytes = 0 } },

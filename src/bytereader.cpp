@@ -7,13 +7,10 @@
 #include <spt/readtree.hpp>
 #include <spt/treefile.hpp>
 
-#include <algorithm>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
-#include <iterator>
 #include <span>
-#include <string>
 #include <string_view>
 
 namespace Spt
@@ -68,14 +65,12 @@ namespace Spt
         return static_cast<std::size_t>(count);
     }
 
-    std::string ByteReader::readString()
+    std::string_view ByteReader::readText()
     {
         const std::int32_t length = readInt();
         if (length <= 0)
             return {};
-        std::string text;
-        std::ranges::transform(take(static_cast<std::size_t>(length)), std::back_inserter(text),
-            [](std::byte value) { return std::to_integer<char>(value); });
-        return text;
+        const std::span<const std::byte> bytes = take(static_cast<std::size_t>(length));
+        return { reinterpret_cast<const char*>(bytes.data()), bytes.size() };
     }
 }

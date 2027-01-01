@@ -36,7 +36,7 @@ namespace Spt
         {
             expectTag(reader, FileStart);
             const std::size_t versionOffset = reader.getOffset();
-            if (reader.readString() != sVersion02)
+            if (reader.readText() != sVersion02)
                 reader.fail("unsupported file version", versionOffset);
         }
     }
