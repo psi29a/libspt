@@ -12,6 +12,7 @@
 #include "steadywind.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <memory>
@@ -49,7 +50,7 @@ namespace SptViewer
         const Scene* getScene() const { return mScene.get(); }
 
     private:
-        enum class CameraMove
+        enum class CameraMove : std::uint8_t
         {
             Stay,
             Follow, // to a tree of another size
