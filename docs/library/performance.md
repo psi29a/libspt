@@ -47,7 +47,8 @@ uv run examples/benchmark/compare.py --oblivion extracted/oblivion/trees --fallo
 | -- | -- |
 | `read` | `readTree` |
 | `grow` | `growTree`, after the games' setup |
-| `grow-slowest-tree` | the same, only for the tree that takes longest |
+| `grow-most-for-one-tree` | the most time, instructions and heap that `growTree` takes for a single tree. Each number can be from another tree |
+| `grow-slowest-tree` | only in older logs: all costs of the tree that took longest. They jumped when another tree became the slowest |
 | `leaf-meshes` | `makeLeafMesh` for every leaf LOD |
 | `choose-lods-1000x` | `getLodLevel` and `chooseLods`, from 1000 distances for each tree |
 | `trunk-capsule-1000x` | `makeTrunkCapsule` at 1000 scales for each tree |
