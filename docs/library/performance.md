@@ -93,3 +93,4 @@ the commit that added it.
 | `7cd2199010d7` | `grow` takes 25% less time. The heap use of `grow-slowest-tree` is 132% higher | Seeding steps eight at a time, and a grid finds colliding leaves. The pine that was the slowest tree takes 38% less time, so now that row is about an oak with more in it. The oak itself takes 1.7% more bytes |
 | `058f29fc2c76` | `grow` takes 7% less time, and 0.02% more bytes | The sines and cosines of a branch's rings are computed once per level, and kept while the tree grows |
 | `043cf82eda00` | `leaf-meshes` takes 41% less time, 91% fewer heap requests and 66% fewer bytes | The number of leaves gives the size of every array, so each gets its memory once |
+| `cf60a252bde5` | `read` takes 28% less time, 71% fewer heap requests and 68% fewer bytes | The texts of curves are read where they are, instead of copied one character at a time |
