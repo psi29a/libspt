@@ -100,14 +100,14 @@ def find_changed_cpp_files() -> set[str]:
     )
 
 
-def read_includes(files: set[str]) -> dict[str, set[str]]:
+def read_includes(files: set[str], include_folders: set[str]) -> dict[str, set[str]]:
     """Return which of the files each of them includes."""
     includes: dict[str, set[str]] = {}
     for file in files:
         includes[file] = set()
         for name in INCLUDE.findall(Path(file).read_text(encoding="utf-8")):
             beside = os.path.normpath(Path(file).parent / name)
-            includes[file] |= {beside} if beside in files else {other for other in files if other.endswith(f"/{name}")}
+            includes[file] |= {beside} & files or {os.path.join(folder, name) for folder in include_folders} & files
     return includes
 
 
@@ -126,7 +126,10 @@ def find_source_including(header: str, includes: dict[str, set[str]], built: set
 def prepare_clang_tidy(changed: set[str]) -> dict[str, Check]:
     compiled = json.loads((DEV_BUILD / "compile_commands.json").read_text(encoding="utf-8"))
     built = {os.path.relpath(entry["file"]) for entry in compiled}
-    includes = read_includes(list_cpp_files("ls-files", "--cached", "--others", "--exclude-standard"))
+    include_folders = {
+        os.path.relpath(folder) for entry in compiled for folder in re.findall(r"-I(\S+)", entry["command"])
+    }
+    includes = read_includes(list_cpp_files("ls-files", "--cached", "--others", "--exclude-standard"), include_folders)
     sources = set()
     for file in sorted(changed):
         source = file if file in built else find_source_including(file, includes, built)

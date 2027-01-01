@@ -30,6 +30,9 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         "tests/growth.hpp": "#pragma once\n",
         "tests/test_growth.cpp": '#include "../src/growth.hpp"\n',
         "viewer/main.cpp": "int main() {}\n",
+        "viewer/core/scene.hpp": "#pragma once\n",
+        "viewer/renderer/scene.hpp": "#pragma once\n",
+        "viewer/tests/test_scene.cpp": '#include "scene.hpp"\n',
     }
     for name, text in files.items():
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
@@ -80,12 +83,15 @@ def test_finds_changed_cpp_files(repo: Path) -> None:
         ("src/growth.hpp", "src/growth.cpp"),
         ("include/spt/tree.hpp", "src/growth.cpp"),
         ("tests/growth.hpp", None),
+        ("viewer/core/scene.hpp", "viewer/tests/test_scene.cpp"),
+        ("viewer/renderer/scene.hpp", None),
     ],
 )
 def test_finds_a_source_for_a_header(repo: Path, header: str, source: str | None) -> None:
     files = preflight.list_cpp_files("ls-files")
-    built = {"src/growth.cpp", "src/wind.cpp", "tests/test_growth.cpp"}
-    assert preflight.find_source_including(header, preflight.read_includes(files), built) == source
+    built = {"src/growth.cpp", "src/wind.cpp", "tests/test_growth.cpp", "viewer/tests/test_scene.cpp"}
+    includes = preflight.read_includes(files, {"include", "viewer/core"})
+    assert preflight.find_source_including(header, includes, built) == source
 
 
 def test_a_stage_runs_every_check(capsys: pytest.CaptureFixture[str]) -> None:
