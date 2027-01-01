@@ -52,7 +52,7 @@ library reads both columns.
 | 15 | The games move the mesh of a collision NIF by its body's translation |
 | 16 | Where the 0.85 in the light on a grown tree's billboard comes from, and when it doesn't apply. Corrected: the stand-in billboard gets it too |
 | 17 | Oblivion's `.cmp` files: which worldspaces have distant trees at all, and which cells have other distant objects. Who needs which section |
-| 18 | The flags for trees and distant land in a `.cmp` file, seen in the game |
+| 18 | The flags for trees and distant land in a `.cmp` file, seen in the game; where the fog ends without distant land |
 
 ## Sources
 
@@ -132,6 +132,10 @@ Tags as in [README.md](README.md). In this document:
 
 - **[oracle: spt-distant-cells-entries]**: which entries of a made-up `.lod` file
   each kind of request takes.
+
+- **[oracle: spt-fog-without-distant-land]**: Oblivion setting the fog outdoors at noon from a
+  made-up weather, with and without distant land and with three sets of view distance settings.
+  `view_share` is `fNoLODFarDistancePct`.
 
 - **[oracle: spt-record-values]**, **[oracle: spt-texture-paths]**,
   **[oracle: spt-tree-sharing]**, and the same names with `spt-fo3-`: each
@@ -658,7 +662,7 @@ up to 3 bytes left over are ignored. [oracle: spt-distant-cells-file-sizes] [fil
 | -- | -- | -- |
 | 1 | the worldspace has distant trees | [oracle: spt-distant-cells] |
 | 2 | it has other distant objects | [oracle: spt-distant-cells] |
-| 4 | it has distant land; without it the fog also comes much closer | [decompiled] [observed] |
+| 4 | it has distant land; without it the fog ends at a fixed distance, see below | [decompiled] [observed] |
 
 **Without the file** the flags are 7 and every cell counts as listed.
 [oracle: spt-distant-cells]
@@ -669,8 +673,16 @@ distance. [oracle: spt-distant-cells] So the list is no guide to where the trees
 
 Seen in `MS14World`, with 3 × 3 cells loaded and clear weather: with the flags 4 the hill's far
 edge is bare, with 5 it is full of trees, and nothing else changes. With the shipped 0, the
-fog hides everything that far away. So an engine that draws far trees there should
-look at its fog as well. [observed]
+fog hides everything that far away. [observed]
+
+**Without distant land the fog ends at the view distance**, *v* = `fNoLODFarDistanceMin` +
+`fNoLODFarDistancePct` · (`fNoLODFarDistanceMax` − `fNoLODFarDistanceMin`), all from `[Display]`:
+10,240 with the defaults 1700, 1 and 10240. The number of loaded cells doesn't matter. With *n* =
+`fNearDistance` (10), a weather's fog from *s* to *e* becomes one from
+*n* + (*s* − *n*) · (*v* − *n*) / (*e* − *n*) to *v*. This isn't a limit: fog that ends closer
+than *v* moves out to it. With distant land the weather's fog stays as it is.
+[oracle: spt-fog-without-distant-land] An engine that draws far trees in such a worldspace
+has to decide on its fog as well.
 
 **The list is for everything else** in the `.lod` files, the entries whose record
 isn't a TREE. [oracle: spt-distant-cells-entries]
@@ -1012,6 +1024,7 @@ sway. [decompiled] [game]
 | A `.lod` file with trees, a static model and a plant | a request for trees takes the trees only, one for other objects the rest | [oracle: spt-distant-cells-entries] |
 | The first 0 to 15 bytes of one file | no end below 4 bytes; leftover bytes ignored | [oracle: spt-distant-cells-file-sizes] |
 | A worldspace without bit 1 whose parent has it | no distant trees | [oracle: spt-distant-cells-parent] |
+| Fog outdoors without distant land, from 20 weathers and three view distances | ends at the view distance, also when the weather's fog ends closer; the start moves in proportion | [oracle: spt-fog-without-distant-land] |
 | City count 0; city count 1 with city range 4 | no billboards; four cells of them | [oracle: spt-billboard-city] |
 | Billboard texture alpha 0.44 and 0.46 | dropped, kept | [oracle: spt-billboard-light] |
 | A view whose horizontal part is 1, 0.5, 10⁻³, 10⁻⁶ and 10⁻¹² long | the same corner for one heading | [oracle: spt-billboard-view] |

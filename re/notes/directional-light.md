@@ -43,8 +43,12 @@ settings of the leaves' wind and `fSunAlphaTransTime`; in Fallout 3 the sun's th
 
 Oblivion's `0x00541dd0` sets the sky's fog: start +0xc8, end +0xcc. In a room (sky mode +0xdc = 1) it reads the
 cell's lighting through `0x004c9a20` (+0xc) and `0x004c9a40` (+0x10). The 0.17 is the double at `0x00a56ea0`, the limit
-`0x00a3f4f0`. Fallout 3: `0x006c6230`, `0x007447f0`, `0x007447c0`, +0xd4 and +0xd8. Afterwards both shorten the
-fog to the loaded cells when `0x004e9f40` / `0x010fd82c` says there is no distant land. The oracle runs with it on.
+`0x00a3f4f0`. Fallout 3: `0x006c6230`, `0x007447f0`, `0x007447c0`, +0xd4 and +0xd8. Afterwards both move the
+fog's end to the view distance when `0x004e9f40` / `0x010fd82c` says there is no distant land. The room oracles run with
+it on. In Oblivion the distance comes from `0x00410ee0` on the scene graph (`0x00b333cc`): `fNoLODFarDistanceMin`
+`0x00b0311c`, `-Max` `0x00b03124`, `-Pct` `0x00b0312c`; `fNearDistance` is `0x00b03134`. `0x00411160` also takes the
+camera's far plane from it. `spt-fog-without-distant-land` runs it outdoors, where the sky reads the climate's four hours only
+with the flags 0xf00 set. Fallout 3 gets the distance from a virtual function, not followed.
 
 ## The colour over the day
 

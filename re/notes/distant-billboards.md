@@ -59,7 +59,8 @@ Oracles: `re/libspt_re/distant_cells.py`.
   (setting `bDisplayLODLand`, `0x00b02d70`), and in `0x005bdcd0`.
 - Seen in the game with `work/real-games/rig/ms14.py`: MS14World from (4000, −4000, 9000)
   and (4000, −4000, 5000), heading 315°, uGridsToLoad 3, weather `0x00038eee`, and a
-  loose `.cmp` of 4 bytes: 4, then 5. The shipped file (0) gave only fog from above.
+  loose `.cmp` of 4 bytes: 4, then 5. The shipped file (0) gave only fog from above;
+  directional-light.md, *A room's fog*, says where it ends.
 - `0x00b09db0` is `bExternalLODDataFiles`; when 0 the game collects distant objects
   from the plugins itself instead of reading `.lod` files. Not followed.
 
