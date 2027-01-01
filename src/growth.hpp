@@ -9,6 +9,7 @@
 #include "curvetable.hpp"
 #include "leafmaps.hpp"
 #include "levelvalues.hpp"
+#include "obstacles.hpp"
 #include "randomgenerator.hpp"
 
 #include <spt/growtree.hpp>
@@ -18,6 +19,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory_resource>
+#include <utility>
 #include <vector>
 
 namespace Spt
@@ -36,7 +38,7 @@ namespace Spt
         RandomGenerator& getRandom() { return mRandom; }
         const std::vector<Branch>& getBranches() const { return mBranches; }
         const std::vector<Guide>& getGuides() const { return mGuides; }
-        const std::vector<GrownLeaf>& getLeaves() const { return mLeaves; }
+        std::vector<GrownLeaf> takeLeaves() { return std::move(mLeaves); }
         const LeafMaps<Real>& getLeafMaps() const { return mLeafMaps; }
         const BranchLevel<Real>& getLevel(const Branch& branch) const { return mLevels[branch.mStart.mLevel]; }
 
@@ -87,7 +89,7 @@ namespace Spt
         std::vector<Branch> mBranches;
         std::vector<Guide> mGuides;
         std::vector<GrownLeaf> mLeaves;
-        std::vector<Vector3> mObstaclesByX;
+        Obstacles<Real> mObstacles;
     };
 
     extern template class Growth<float>;

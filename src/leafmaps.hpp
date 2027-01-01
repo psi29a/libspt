@@ -31,6 +31,7 @@ namespace Spt
         const Vector2& getSize(std::int32_t entry) const;
         float getLargerSize(std::int32_t entry) const;
 
+        float getLongestReach(float collisionReach) const;
         float getMergeReach(float collisionReach) const;
         float getBoundsReach(std::int32_t entry) const;
         Quad getCorners(std::int32_t entry, float sizeFactor) const;

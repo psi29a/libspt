@@ -73,6 +73,15 @@ namespace Spt
     }
 
     template <class Real>
+    float LeafMaps<Real>::getLongestReach(float collisionReach) const
+    {
+        float longest = 0;
+        for (const Vector2& size : mSizes)
+            longest = std::max(longest, collisionReach * std::max(size.mX, size.mY));
+        return longest;
+    }
+
+    template <class Real>
     float LeafMaps<Real>::getMergeReach(float collisionReach) const
     {
         float reach = -1;

@@ -85,6 +85,7 @@ add_library(
     src/lodchoice.cpp
     src/lods.cpp
     src/lodsort.cpp
+    src/obstacles.cpp
     src/randomgenerator.cpp
     src/readtree.cpp
     src/seed.cpp

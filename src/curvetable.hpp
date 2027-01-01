@@ -15,7 +15,6 @@
 #include <memory>
 #include <optional>
 #include <span>
-#include <tuple>
 #include <vector>
 
 namespace Spt
@@ -29,7 +28,17 @@ namespace Spt
     // A curve with one point has a table of values that aren't numbers
     void requireUsablePoints(const std::optional<Curve>& curve, std::int32_t tag);
 
-    using CurveEntries = std::array<Vector2, 500>;
+    // The entries between the first and the last have evenly spaced x
+    struct CurveEntries
+    {
+        static constexpr std::size_t sSize = 500;
+
+        Vector2 at(std::size_t index) const;
+
+        std::array<float, sSize> mY{};
+        float mFirstX = 0;
+        float mLastX = 0;
+    };
 
     // Many curves of a tree are equal, and sampling them is slow. The curves have to stay where they are
     template <class Real>
@@ -52,7 +61,7 @@ namespace Spt
     class CurveTable
     {
     public:
-        static constexpr std::size_t sSize = std::tuple_size_v<CurveEntries>;
+        static constexpr std::size_t sSize = CurveEntries::sSize;
 
         CurveTable(const std::optional<Curve>& curve, std::int32_t tag, MissingCurve missingCurve,
             SharedCurves<Real>& sharedCurves);

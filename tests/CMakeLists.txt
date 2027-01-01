@@ -39,6 +39,7 @@ add_executable(
     test_leafmesh.cpp
     test_lodchoice.cpp
     test_madeupfile.cpp
+    test_obstacles.cpp
     test_randomgenerator.cpp
     test_readblocks.cpp
     test_readcurve.cpp

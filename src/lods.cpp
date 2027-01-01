@@ -304,8 +304,8 @@ namespace Spt
         std::vector<std::vector<GrownLeaf>> lods(count);
         if (lods.empty())
             return lods;
-        lods.front() = growth.getLeaves();
-        if (growth.getLeaves().empty())
+        lods.front() = growth.takeLeaves();
+        if (lods.front().empty())
             return lods;
 
         const float reach = growth.getLeafMaps().getMergeReach(file.mLeaves.mCollisionReach);
