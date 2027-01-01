@@ -47,6 +47,7 @@ Spt::Tree growAsInFile(std::span<const std::byte> bytes)
 | [distant-trees.md](distant-trees.md) | Fallout 3's and Skyrim's files, and Oblivion's `.lod` files and billboards |
 | [performance.md](performance.md) | how fast libspt is over time, and how to check that a change doesn't make it slower |
 | [viewer.md](viewer.md) | the example viewer, `sptviewer`, and its mesh format |
+| [changes.md](changes.md) | what is new in each release, and what code that uses libspt has to change for it |
 | [research-todo.md](research-todo.md) | What the specification still has to answer |
 
 ## Linking
@@ -59,14 +60,14 @@ which is there in both ways to use libspt:
 - installed, with `cmake --install <build folder>`:
 
 ```cmake
-find_package(libspt 0.4 CONFIG REQUIRED)
+find_package(libspt 0.5 CONFIG REQUIRED)
 target_link_libraries(engine PRIVATE libspt::spt)
 ```
 
 While the version starts with 0, a change of its second number can break code
 that uses libspt, so `find_package` only accepts the same one. A shared
 libspt (`-DBUILD_SHARED_LIBS=ON`) carries both numbers in its soname, such as
-`libspt.so.0.4`. A change to a public struct raises the second number.
+`libspt.so.0.5`. A change to a public struct raises the second number.
 
 ## A tree on the screen, as in the games
 
