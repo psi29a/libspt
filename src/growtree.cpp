@@ -74,11 +74,13 @@ namespace Spt
             std::vector<std::vector<GrownLeaf>> leafLods = makeLeafLods(file, settings, growth);
             const KeptItems guides = chooseGuides(file, growth);
             tree.mFronds = makeFronds(file, settings, guides, growth);
+            tree.mLeafGroupWindPhases.reserve(static_cast<std::size_t>(settings.mLeafGroupCount));
             for (std::int32_t i = 0; i < settings.mLeafGroupCount; ++i)
                 tree.mLeafGroupWindPhases.push_back(growth.getRandom().drawBetween(0, 10000));
 
             tree.mLeafTextureCoordinatesByMapEntry
                 = growth.getLeafMaps().getTextureCoordinates(file, settings.mFlipTextures);
+            tree.mLeafLods.reserve(leafLods.size());
             for (std::size_t i = 0; i < leafLods.size(); ++i)
             {
                 if (tree.mLeavesAreStaticallyLit)

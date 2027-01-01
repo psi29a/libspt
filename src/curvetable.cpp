@@ -172,6 +172,9 @@ namespace Spt
             = std::ranges::find_if(mSampled, [&](const Sampled& sampled) { return areSame(sampled.mPoints, points); });
         if (known != mSampled.end())
             return known->mEntries;
+        constexpr std::size_t usualCount = 8;
+        if (mSampled.empty())
+            mSampled.reserve(usualCount);
         mSampled.push_back(
             { .mPoints = points, .mEntries = std::make_shared<const CurveEntries>(makeEntries<Real>(points)) });
         return mSampled.back().mEntries;
