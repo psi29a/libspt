@@ -5,7 +5,7 @@ version = 1
 path = [
     "**/*.md",
     "CMakePresets.json",
-    "provenance/sessions.tsv",
+    "provenance/sessions/**",
     "re/uv.lock",
     "tests/oracles/**",
 ]

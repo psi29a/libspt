@@ -29,7 +29,7 @@ If anything got worse: what, by how much and what for. Explain jumps, improvemen
 
 ## Sessions
 
-<!-- One row per agent session, as in provenance/sessions.tsv. Say if one person ran both sides. -->
+<!-- One row per agent session, as in provenance/sessions/. Say if one person ran both sides. -->
 
 | Role | Agent | Model | Log SHA-256 |
 | -- | -- | -- | -- |

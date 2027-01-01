@@ -92,7 +92,8 @@ implementation session. Don't copy memory across.
 
 ## Records
 
-Each session is listed in `provenance/sessions.tsv`. A row records:
+Each session has a file of its own in `provenance/sessions/`, so that parallel
+pull requests don't conflict. It records:
 
 - the date;
 - the role;
@@ -101,13 +102,14 @@ Each session is listed in `provenance/sessions.tsv`. A row records:
 - the SHA-256 of the session's exported log;
 - the commits it produced.
 
-`tools/record_session.py` adds the row.
+`tools/record_session.py` writes the file.
 
 - **Research logs** contain decompiled output, so they are never published.
-  The person who ran the session keeps them, and the hash in the table shows
+  The person who ran the session keeps them, and the hash in the file shows
   later that a log wasn't changed.
 - **Implementation logs** contain nothing from the original. They may be
   attached to the pull request.
+- **Maintenance logs** may be attached too, unless the session read `re/`.
 - **Commits** carry a `Role:` trailer: `research`, `implementation` or
   `maintenance` (the framework itself: build, CI, these documents).
   `tools/role_guard.py` checks in CI that a commit touches only its side's
