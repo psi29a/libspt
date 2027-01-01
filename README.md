@@ -93,7 +93,7 @@ Enforced in CI, with versions pinned in `.pre-commit-config.yaml`:
 | CMake | gersemi |
 | Shell | shfmt |
 | Markdown | mdformat, GitHub flavour, wrapping left as written |
-| YAML | yamlfmt |
+| YAML | yamlfmt; actionlint for the workflows |
 | JSON | pretty-format-json |
 | TOML (except `pyproject.toml`) | taplo |
 | Everything | trailing whitespace, final newline, LF line endings; SPDX licence and copyright ([REUSE](https://reuse.software)) |
