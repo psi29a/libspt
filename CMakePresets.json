@@ -24,6 +24,34 @@
                 "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-omit-frame-pointer",
                 "LIBSPT_WERROR": "ON"
             }
+        },
+        {
+            "name": "gcc-11",
+            "displayName": "GCC 11, Release, only the library, warnings as errors",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/gcc-11",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "CMAKE_CXX_COMPILER": "g++-11",
+                "LIBSPT_BENCHMARK": "OFF",
+                "LIBSPT_ENGINE_EXAMPLE": "OFF",
+                "LIBSPT_BUILD_TESTS": "OFF",
+                "LIBSPT_WERROR": "ON"
+            }
+        },
+        {
+            "name": "threads",
+            "displayName": "Clang, ThreadSanitizer, only the tests on several threads",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/threads",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+                "CMAKE_CXX_COMPILER": "clang++",
+                "CMAKE_CXX_FLAGS": "-fsanitize=thread",
+                "LIBSPT_BENCHMARK": "OFF",
+                "LIBSPT_ENGINE_EXAMPLE": "OFF",
+                "LIBSPT_WERROR": "ON"
+            }
         }
     ],
     "buildPresets": [
@@ -34,6 +62,14 @@
         {
             "name": "gcc",
             "configurePreset": "gcc"
+        },
+        {
+            "name": "gcc-11",
+            "configurePreset": "gcc-11"
+        },
+        {
+            "name": "threads",
+            "configurePreset": "threads"
         }
     ],
     "testPresets": [
@@ -49,6 +85,21 @@
             "configurePreset": "gcc",
             "output": {
                 "outputOnFailure": true
+            }
+        },
+        {
+            "name": "threads",
+            "configurePreset": "threads",
+            "output": {
+                "outputOnFailure": true
+            },
+            "filter": {
+                "include": {
+                    "name": "^Threads\\."
+                }
+            },
+            "execution": {
+                "noTestsAction": "error"
             }
         }
     ]

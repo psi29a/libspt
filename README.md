@@ -69,6 +69,8 @@ clang-tidy, or GCC.
 ```sh
 cmake --preset dev && cmake --build --preset dev && ctest --preset dev   # Clang + clang-tidy
 cmake --preset gcc && cmake --build --preset gcc && ctest --preset gcc   # GCC + ASan/UBSan
+cmake --preset threads && cmake --build --preset threads && ctest --preset threads   # data races, with Clang
+cmake --preset gcc-11 && cmake --build --preset gcc-11                   # only the library
 ```
 
 Python tools use [uv](https://docs.astral.sh/uv/):

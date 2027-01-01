@@ -91,3 +91,17 @@ jobs:
       - run: cmake --preset ${{ matrix.preset }}
       - run: cmake --build --preset ${{ matrix.preset }}
       - run: ctest --preset ${{ matrix.preset }}
+      # Steps and not jobs of their own, which would wait in the queue for hours
+      - name: Growing on several threads has no data races
+        if: matrix.preset == 'dev'
+        run: |
+          sudo apt-get install -y --no-install-recommends libclang-rt-dev
+          cmake --preset threads
+          cmake --build --preset threads
+          ctest --preset threads
+      - name: GCC 11 builds the library
+        if: matrix.preset == 'gcc'
+        run: |
+          sudo apt-get install -y --no-install-recommends g++-11
+          cmake --preset gcc-11
+          cmake --build --preset gcc-11
