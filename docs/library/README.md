@@ -52,6 +52,9 @@ Spt::Tree growAsInFile(std::span<const std::byte> bytes)
 
 ## Linking
 
+libspt needs C++20 and has no dependencies. GCC from 11 and clang from 18 can build it, and give the same trees. Its tests and
+examples need `<format>` as well, so GCC from 13.
+
 Link to the CMake target `libspt::spt`,
 which is there in both ways to use libspt:
 

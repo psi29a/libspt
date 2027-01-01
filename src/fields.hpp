@@ -12,7 +12,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <format>
 #include <optional>
 #include <string>
 
@@ -32,7 +31,7 @@ namespace Spt
             if (tag == endTag)
                 return;
             if (!readEntry(tag))
-                reader.fail(std::format("unknown tag {}", tag), tagOffset);
+                reader.fail("unknown tag " + std::to_string(tag), tagOffset);
         }
     }
 
