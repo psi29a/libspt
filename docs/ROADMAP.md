@@ -36,7 +36,7 @@ executables of Skyrim and New Vegas can't be studied (CLEANROOM.md).
 - [x] A writer for synthetic `.spt` test files, since game files can't be test data
 - [x] Tree growth: geometry out (positions, normals, texture coordinates, indices, leaf cards), no renderer dependency
 - [x] Readers for the distant-tree files, the same way: never trust counts or sizes from the file
-- [ ] Tests against every oracle file (132 of 160)
+- [x] Tests against every oracle file that libspt has a function for (171 of 207 files; 36 describe what an engine does)
 
 ## 4. A/B checks
 

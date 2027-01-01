@@ -14,8 +14,8 @@ matches bit for bit.
 | Part | Progress | Still open |
 | -- | -- | -- |
 | Research | 10 of 11 roadmap items (91%) | how Fallout 4 draws its distant trees |
-| Implementation | 4 of 5 roadmap items (80%) | the last oracles |
-| Checked against the games | 132 of 160 oracle files (83%) | which trees cast shadows, the direction of the light, and the games' drawing passes |
+| Implementation | 5 of 5 roadmap items (100%) | nothing for now; macOS and Windows builds come later |
+| Checked against the games | 171 of 207 oracle files (83%) | nothing for now; the other files describe what an engine does, such as its drawing passes and when it redraws shadows |
 | A/B checks | 0 of 3 roadmap items | the original game under Wine, OpenMW, ByroRedux |
 
 The shares count items in the [roadmap](docs/ROADMAP.md), not effort. Questions
