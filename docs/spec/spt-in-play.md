@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 13 |
+| Specification version | 14 |
 | Games | Oblivion, Shivering Isles, Fallout 3 |
 
 What Oblivion and Fallout 3 do with a `.spt` tree outside the tree's own
@@ -31,6 +31,7 @@ games needs the rest.
 | 11 | The billboard a grown tree becomes: when it is drawn next to the last leaves, how it turns, which way its picture and its normal face. Oracles for that in both games |
 | 12 | At which distances the billboard replaces the shipped trees, and how light falls on it |
 | 13 | The shape that makes trees stop the player: a capsule from the trunk or the body of a NIF, checked in both games, also on scaled and leaning trees |
+| 14 | The two kinds of mesh in the trees' collision NIFs, and their units |
 
 ## Sources
 
@@ -697,6 +698,20 @@ has no shape; a higher tree at another scale gets the capsule even if it has
 the file. [decompiled] [observed] Oblivion's archives hold 7 such files and
 the Shivering Isles' 10; Fallout 3's hold none. [game] All 17 are for trees
 with a height of 64 or less. [oracle: spt-trunk-measures]
+
+**The shipped NIFs hold their mesh in two ways,** and an engine that reads one of them lets the
+player walk through the other game's trees: [file]
+
+| Files | Shape inside the `bhkMoppBvTreeShape` | Vertices in |
+| -- | -- | -- |
+| Oblivion's 7 | `bhkNiTriStripsShape`, with the mesh in a `NiTriStripsData` | game units |
+| the Shivering Isles' 10 | `bhkPackedNiTriStripsShape`, with the mesh in a `hkPackedNiTriStripsData` | Havok units, 7 game units each |
+
+The unit follows from the trees: maniatree06's mesh is 10 wide as stored and 70 wide times 7,
+around a trunk 58 thick. What these NIFs draw is no help, it is the same small box-sized
+placeholder in all 17. Each body (`bhkRigidBodyT`) is unrotated and has a translation of 4.878
+upward, 34 game units, and less than 0.4 sideways. [file] Whether the games lift the mesh by it isn't known:
+the walks into the cottonwood below fit neither case well.
 
 **A leaning reference takes its shape along**, the capsule and the NIF's body alike: they lean
 with the tree and don't stay upright in the world. [observed] The player walks at a tree 400
