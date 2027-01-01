@@ -148,12 +148,12 @@ namespace
         EXPECT_FALSE(without.mHasAlphaChannel);
         EXPECT_EQ(texelOf(without.mLevels.front(), 1, 0), (Texel{ 6, 5, 4, 255 }));
 
-        const DdsTexture small = readDds(
+        const DdsTexture smallTexture = readDds(
             startDds({ .mWidth = 1, .mHeight = 1, .mBits = 16, .mMasks = { 0x7c00u, 0x3e0u, 0x1fu, 0x8000u } })
                 .byte(0x1f)
                 .byte(0x80)
                 .data());
-        EXPECT_EQ(texelOf(small.mLevels.front(), 0, 0), (Texel{ 0, 0, 255, 255 }));
+        EXPECT_EQ(texelOf(smallTexture.mLevels.front(), 0, 0), (Texel{ 0, 0, 255, 255 }));
     }
 
     TEST(DdsReader, KeepsTheFilesLevelsAndMakesTheRest)

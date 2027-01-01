@@ -125,16 +125,16 @@ namespace
     TEST(EngineTree, DrawsLessFartherAway)
     {
         const TreeModel tree = loadMadeUpTree();
-        const std::vector<DrawCall> near = drawnFrom(tree, 0);
-        ASSERT_TRUE(draws(near, Part::Branches));
-        EXPECT_TRUE(draws(near, Part::Leaves));
-        EXPECT_FALSE(draws(near, Part::Billboard));
-        EXPECT_FALSE(near.front().mAlphaTest.has_value());
+        const std::vector<DrawCall> upClose = drawnFrom(tree, 0);
+        ASSERT_TRUE(draws(upClose, Part::Branches));
+        EXPECT_TRUE(draws(upClose, Part::Leaves));
+        EXPECT_FALSE(draws(upClose, Part::Billboard));
+        EXPECT_FALSE(upClose.front().mAlphaTest.has_value());
 
-        const std::vector<DrawCall> far = drawnFrom(tree, tree.mFile.mProperties.mFarLodDistance);
-        EXPECT_FALSE(draws(far, Part::Branches));
-        EXPECT_FALSE(draws(far, Part::Leaves));
-        EXPECT_TRUE(draws(far, Part::Billboard));
+        const std::vector<DrawCall> farAway = drawnFrom(tree, tree.mFile.mProperties.mFarLodDistance);
+        EXPECT_FALSE(draws(farAway, Part::Branches));
+        EXPECT_FALSE(draws(farAway, Part::Leaves));
+        EXPECT_TRUE(draws(farAway, Part::Billboard));
     }
 
     TEST(EngineTree, PutsTheCapsuleWhereTheReferenceStands)
