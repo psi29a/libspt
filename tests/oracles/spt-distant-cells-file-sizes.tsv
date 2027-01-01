@@ -1,0 +1,20 @@
+# libspt oracle cases
+# generator: re/libspt_re/distant_cells.py (spt-distant-cells-file-sizes)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+size	bytes	ends	flags	listed_cells
+0		0		
+1	fe	0		
+2	fe ff	0		
+3	fe ff 03	0		
+4	fe ff 03 00	1	262142	
+5	fe ff 03 00 06	1	262142	
+6	fe ff 03 00 06 00	1	262142	
+7	fe ff 03 00 06 00 fc	1	262142	
+8	fe ff 03 00 06 00 fc ff	1	4294705158	3,-2
+9	fe ff 03 00 06 00 fc ff 05	1	4294705158	3,-2
+10	fe ff 03 00 06 00 fc ff 05 00	1	4294705158	3,-2
+11	fe ff 03 00 06 00 fc ff 05 00 00	1	4294705158	3,-2
+12	fe ff 03 00 06 00 fc ff 05 00 00 00	1	5	-4,6 3,-2
+13	fe ff 03 00 06 00 fc ff 05 00 00 00 ee	1	5	-4,6 3,-2
+14	fe ff 03 00 06 00 fc ff 05 00 00 00 ee ee	1	5	-4,6 3,-2
+15	fe ff 03 00 06 00 fc ff 05 00 00 00 ee ee ee	1	5	-4,6 3,-2

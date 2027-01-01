@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 5 |
+| Specification version | 6 |
 | Games | Skyrim, Skyrim Special Edition |
 
 Skyrim has no `.spt` files. Its grown trees are NIF meshes, but the trees
@@ -10,6 +10,8 @@ beyond the loaded cells still come from a small format of their own: a list
 of tree types per worldspace, blocks of placed trees and one texture atlas.
 It is [Fallout 3's](fo3-distant-trees.md) with other file names and two
 fields used differently.
+
+All of this is for the engine. A library that grows `.spt` trees needs none of it.
 
 ## Versions
 
@@ -19,6 +21,7 @@ fields used differently.
 | 2 | The card's shape, size and place; the Special Edition's shaders and its alpha test; where block corners come from; oracles for the 2011 shaders |
 | 3 | Seen in the 2011 edition: its alpha test, which way round the picture is, that trees don't turn, and which blocks are drawn |
 | 4 | Seen in the 2011 edition: a distant tree makes way tree by tree, all at once; the viewer's height doesn't count at 41,000 units either |
+| 6 | Says that the document is for engines. No fact changed |
 
 ## Sources
 

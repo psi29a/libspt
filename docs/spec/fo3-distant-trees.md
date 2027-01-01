@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 6 |
+| Specification version | 7 |
 | Games | Fallout 3 |
 
 Fallout 3 draws trees beyond the loaded cells from its own files, not from
@@ -16,6 +16,8 @@ name, 27,466 are of static models (STAT records), one is of a weapon and two
 are not in `Fallout3.esm`. None is of a TREE record, so Fallout 3's `.spt` trees
 have no distant form. [file]
 
+All of this is for the engine. A library that grows `.spt` trees needs none of it.
+
 ## Versions
 
 | Version | Change |
@@ -26,6 +28,7 @@ have no distant form. [file]
 | 4 | Hiding a tree whose reference is loaded, with which form ID and when it goes wrong; the silhouette shader is for water reflections; the trees are static models, not `.spt` trees; oracles for the atlas and the switches |
 | 5 | The light: which way the sun's direction points, and where it's limited; the fog's distance |
 | 6 | The other two switches for looking for trees |
+| 7 | Says that the document is for engines. No fact changed |
 
 ## Sources
 

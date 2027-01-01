@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 16 |
+| Specification version | 17 |
 | Games | Oblivion, Shivering Isles, Fallout 3 |
 
 What Oblivion and Fallout 3 do with a `.spt` tree outside the tree's own
@@ -10,9 +10,26 @@ growth: which tree a placed reference shows, what the game's tree record
 changes before growth, how leaves and branches are drawn, and how the engine
 animates wind. [spt-growth.md](spt-growth.md) covers growth itself and
 *What the games set before growth* there covers size and LOD distances; this
-document carries on from there. A library that only grows trees needs the
-first two sections; an engine that wants trees to look and move as in the
-games needs the rest.
+document carries on from there.
+
+## Who needs what
+
+Most of this document is work for the engine: it needs the game's plugins, the
+placed references, the camera or a renderer, which a library that grows trees
+doesn't have. The table says which part is whose. An engine that uses the
+library reads both columns.
+
+| Section | The library | The engine |
+| -- | -- | -- |
+| What the games ask of the library | grows only the parts asked for | sets it up once, asks for branches and leaves only |
+| One grown tree per tree record |  | shares a grown tree between its references |
+| The tree record's values | takes them as input before growth | reads them from the plugins and the INI |
+| Textures | gives the names in the file | finds the files |
+| Drawing branches, Drawing leaves | gives positions, normals, colours and leaf cards | draws them |
+| LOD in play | gives each LOD's geometry, and which LODs show at a distance (spt-growth.md, *Choosing LODs*) | sets the distances, draws the LODs and the last billboard |
+| Distant billboards, with the `.lod` and `.cmp` files | nothing: no `.spt` file is read | all of it |
+| Collision and physics | gives the file's collision objects, and can work out the trunk's capsule from the grown tree | reads the collision NIF, gives the shapes to its physics |
+| Wind in the engine | gives each vertex its wind values, and can work out the phases and angles from the wind and the time | passes in its wind and time, moves the vertices |
 
 ## Versions
 
@@ -34,6 +51,7 @@ games needs the rest.
 | 14 | The two kinds of mesh in the trees' collision NIFs, and their units |
 | 15 | The games move the mesh of a collision NIF by its body's translation |
 | 16 | Where the 0.85 in the light on a grown tree's billboard comes from, and when it doesn't apply. Corrected: the stand-in billboard gets it too |
+| 17 | Oblivion's `.cmp` files: which worldspaces have distant trees at all, and which cells have other distant objects. Who needs which section |
 
 ## Sources
 
@@ -100,6 +118,19 @@ Tags as in [README.md](README.md). In this document:
 
 - **[oracle: spt-billboard-city]**: the distant grid in worldspaces with and
   without a parent, with both sets of settings.
+
+- **[oracle: spt-distant-cells]**, **[oracle: spt-distant-cells-parent]**: Oblivion
+  reading made-up `.cmp` files (or none), then its distant grid choosing what to load
+  for each cell, also in a worldspace with a parent. The loaded square is 5 cells
+  wide, the grid reaches 8 cells from the centre and the trees 5; `asked_when_trees_reach_it`
+  is what it asks for next when the trees' range grows to the whole grid.
+
+- **[oracle: spt-distant-cells-file-sizes]**: the same reader given the first bytes of
+  one file, or a few too many. `ends` is 0 where it still read after a million
+  instructions.
+
+- **[oracle: spt-distant-cells-entries]**: which entries of a made-up `.lod` file
+  each kind of request takes.
 
 - **[oracle: spt-record-values]**, **[oracle: spt-texture-paths]**,
   **[oracle: spt-tree-sharing]**, and the same names with `spt-fo3-`: each
@@ -577,7 +608,8 @@ Billboards come and go by whole cells, never tree by tree.
   when *g* < *n* ≤ *g* + `uGridDistantTreeRange`. That is 3 to 17 cells with the
   defaults 5 and 15. [oracle: spt-billboard-cells] Nor is there one beyond
   *g* + `uGridDistantCount`, the size of the whole grid.
-  [oracle: spt-billboard-city]
+  [oracle: spt-billboard-city] A worldspace whose `.cmp` file says so has none at
+  all (*The .cmp files*).
 
 - **Cities.** A worldspace with a parent worldspace (WNAM), as the walled cities
   have in `Oblivion.esm`, uses `uGridDistantTreeRangeCity` (4) instead of the
@@ -609,6 +641,60 @@ Billboards come and go by whole cells, never tree by tree.
   centre cell, the last cells end at 17.5 · 4096 = 71,680 units along an axis,
   and only the far corners of the square, up to 101,372 units away, pass the
   fade's start at 100,352. A longer range or fog brings it out.
+
+### The .cmp files
+
+Next to the `.lod` files is at most one `DistantLOD\<worldspace>.cmp` per worldspace. It
+says whether the worldspace has distant trees at all. A reader of `.lod` files
+needs it; nothing in it is about `.spt` files.
+
+It is a list of cells and a flags value, little-endian, without a count: the
+file's size gives it, as ⌊size / 4⌋ − 1 cells. Each cell is two signed 16-bit
+numbers, *y* first, then *x*. The 4 bytes after the last cell are the flags, an int;
+up to 3 bytes left over are ignored. [oracle: spt-distant-cells-file-sizes] [file]
+
+| Bit | Meaning when set | Source |
+| -- | -- | -- |
+| 1 | the worldspace has distant trees | [oracle: spt-distant-cells] |
+| 2 | it has other distant objects | [oracle: spt-distant-cells] |
+| 4 | it has distant land | [decompiled] |
+
+**Without the file** the flags are 7 and every cell counts as listed.
+[oracle: spt-distant-cells]
+
+**Trees only follow the flag.** With bit 1 set, billboards show as in *Which
+trees have a billboard*, listed or not; with bit 1 clear, none shows at any
+distance. [oracle: spt-distant-cells] So the list is no guide to where the trees are.
+
+**The list is for everything else** in the `.lod` files, the entries whose record
+isn't a TREE. [oracle: spt-distant-cells-entries]
+
+- With both bits set, a cell that isn't listed gets its other objects only when
+  the trees' range reaches it, together with its trees. A listed one gets them
+  as soon as it is in the grid, and its trees later.
+- With only bit 2 set, a cell that isn't listed gets nothing.
+
+[oracle: spt-distant-cells]
+
+**With a parent worldspace**, the flags are the worldspace's own; the parent's are
+not looked at. A cell gets its other objects without its trees only if both files
+list it, where a missing file again lists every cell. [oracle: spt-distant-cells-parent]
+The `.lod` files are the parent's. [decompiled]
+
+Shipped files: 55 in the base game and 1 in the Shivering Isles. 43 have the flags 7,
+4 have 6 and 9 have 0. Their lists are exactly the cells whose
+`.lod` file has an entry other than a tree, 246 in all. Knights of the Nine has
+none. All 13 worldspaces without bit 1 have `.lod` files with trees all the same, 395
+in all. No distant tree shows while the player is in one of them: [file]
+
+| Flags | Worldspaces |
+| -- | -- |
+| 6 | `ICArboretumDistrict`, `ICArenaDistrict`, `ICElvenGardensDistrict`, `ICTalosPlazaDistrict` |
+| 0 | `AnvilCastleCourtyardWorld`, `ICTempleDistrict`, `ICTempleDistrictMQ16`, `ICTheArcaneUniversity`, `KvatchEast`, `KvatchEntrance`, `KvatchPlaza`, `MS14World`, `SkingradWorld` |
+
+**A file shorter than 4 bytes hangs the game**: the count becomes −1, and it reads
+on for some four thousand million cells. [oracle: spt-distant-cells-file-sizes] A tool that writes these files must always write
+the flags; a reader should treat such a file as missing.
 
 ### Mipmap bias
 
@@ -916,6 +1002,10 @@ sway. [decompiled] [game]
 | The loaded square moves onto nine cells with a tree each | the billboards go, then the land of nine cells is asked for, then nine trees are queued | [oracle: spt-billboard-hand-over] |
 | A savegame with and without the "visible when distant" flag, for a reference with and without it | the reference's own flag stays | [oracle: spt-saved-reference-flags] |
 | A worldspace with a parent, tree range 3 and city range 2 or 4 | the city range counts | [oracle: spt-billboard-city] |
+| No `.cmp` file, and one with each of the flags 0 to 7 that lists half the cells | trees exactly where the range says when there is no file or bit 1 is set, listed or not; otherwise none | [oracle: spt-distant-cells] |
+| A `.lod` file with trees, a static model and a plant | a request for trees takes the trees only, one for other objects the rest | [oracle: spt-distant-cells-entries] |
+| The first 0 to 15 bytes of one file | no end below 4 bytes; leftover bytes ignored | [oracle: spt-distant-cells-file-sizes] |
+| A worldspace without bit 1 whose parent has it | no distant trees | [oracle: spt-distant-cells-parent] |
 | City count 0; city count 1 with city range 4 | no billboards; four cells of them | [oracle: spt-billboard-city] |
 | Billboard texture alpha 0.44 and 0.46 | dropped, kept | [oracle: spt-billboard-light] |
 | A view whose horizontal part is 1, 0.5, 10⁻³, 10⁻⁶ and 10⁻¹² long | the same corner for one heading | [oracle: spt-billboard-view] |

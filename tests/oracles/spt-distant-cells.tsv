@@ -1,0 +1,400 @@
+# libspt oracle cases
+# generator: re/libspt_re/distant_cells.py (spt-distant-cells)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+cmp_flags	show_trees	show_others	cells_from_centre	cell_listed	asked_first	asked_when_trees_reach_it
+no file	1	1	0	0	others	nothing
+no file	1	1	2	0	others	nothing
+no file	1	1	2	1	others	nothing
+no file	1	1	3	0	trees and others	nothing
+no file	1	1	3	1	trees and others	nothing
+no file	1	1	5	0	trees and others	nothing
+no file	1	1	5	1	trees and others	nothing
+no file	1	1	6	0	others	trees
+no file	1	1	6	1	others	trees
+no file	1	1	8	0	others	trees
+no file	1	1	8	1	others	trees
+no file	1	0	0	0	nothing	nothing
+no file	1	0	2	0	nothing	nothing
+no file	1	0	2	1	nothing	nothing
+no file	1	0	3	0	trees	nothing
+no file	1	0	3	1	trees	nothing
+no file	1	0	5	0	trees	nothing
+no file	1	0	5	1	trees	nothing
+no file	1	0	6	0	nothing	trees
+no file	1	0	6	1	nothing	trees
+no file	1	0	8	0	nothing	trees
+no file	1	0	8	1	nothing	trees
+no file	0	1	0	0	others	nothing
+no file	0	1	2	0	others	nothing
+no file	0	1	2	1	others	nothing
+no file	0	1	3	0	others	nothing
+no file	0	1	3	1	others	nothing
+no file	0	1	5	0	others	nothing
+no file	0	1	5	1	others	nothing
+no file	0	1	6	0	others	nothing
+no file	0	1	6	1	others	nothing
+no file	0	1	8	0	others	nothing
+no file	0	1	8	1	others	nothing
+no file	0	0	0	0	nothing	nothing
+no file	0	0	2	0	nothing	nothing
+no file	0	0	2	1	nothing	nothing
+no file	0	0	3	0	nothing	nothing
+no file	0	0	3	1	nothing	nothing
+no file	0	0	5	0	nothing	nothing
+no file	0	0	5	1	nothing	nothing
+no file	0	0	6	0	nothing	nothing
+no file	0	0	6	1	nothing	nothing
+no file	0	0	8	0	nothing	nothing
+no file	0	0	8	1	nothing	nothing
+0	1	1	0	0	nothing	nothing
+0	1	1	2	0	nothing	nothing
+0	1	1	2	1	nothing	nothing
+0	1	1	3	0	nothing	nothing
+0	1	1	3	1	nothing	nothing
+0	1	1	5	0	nothing	nothing
+0	1	1	5	1	nothing	nothing
+0	1	1	6	0	nothing	nothing
+0	1	1	6	1	nothing	nothing
+0	1	1	8	0	nothing	nothing
+0	1	1	8	1	nothing	nothing
+0	1	0	0	0	nothing	nothing
+0	1	0	2	0	nothing	nothing
+0	1	0	2	1	nothing	nothing
+0	1	0	3	0	nothing	nothing
+0	1	0	3	1	nothing	nothing
+0	1	0	5	0	nothing	nothing
+0	1	0	5	1	nothing	nothing
+0	1	0	6	0	nothing	nothing
+0	1	0	6	1	nothing	nothing
+0	1	0	8	0	nothing	nothing
+0	1	0	8	1	nothing	nothing
+0	0	1	0	0	nothing	nothing
+0	0	1	2	0	nothing	nothing
+0	0	1	2	1	nothing	nothing
+0	0	1	3	0	nothing	nothing
+0	0	1	3	1	nothing	nothing
+0	0	1	5	0	nothing	nothing
+0	0	1	5	1	nothing	nothing
+0	0	1	6	0	nothing	nothing
+0	0	1	6	1	nothing	nothing
+0	0	1	8	0	nothing	nothing
+0	0	1	8	1	nothing	nothing
+0	0	0	0	0	nothing	nothing
+0	0	0	2	0	nothing	nothing
+0	0	0	2	1	nothing	nothing
+0	0	0	3	0	nothing	nothing
+0	0	0	3	1	nothing	nothing
+0	0	0	5	0	nothing	nothing
+0	0	0	5	1	nothing	nothing
+0	0	0	6	0	nothing	nothing
+0	0	0	6	1	nothing	nothing
+0	0	0	8	0	nothing	nothing
+0	0	0	8	1	nothing	nothing
+1	1	1	0	0	nothing	nothing
+1	1	1	2	0	nothing	nothing
+1	1	1	2	1	nothing	nothing
+1	1	1	3	0	trees	nothing
+1	1	1	3	1	trees	nothing
+1	1	1	5	0	trees	nothing
+1	1	1	5	1	trees	nothing
+1	1	1	6	0	nothing	trees
+1	1	1	6	1	nothing	trees
+1	1	1	8	0	nothing	trees
+1	1	1	8	1	nothing	trees
+1	1	0	0	0	nothing	nothing
+1	1	0	2	0	nothing	nothing
+1	1	0	2	1	nothing	nothing
+1	1	0	3	0	trees	nothing
+1	1	0	3	1	trees	nothing
+1	1	0	5	0	trees	nothing
+1	1	0	5	1	trees	nothing
+1	1	0	6	0	nothing	trees
+1	1	0	6	1	nothing	trees
+1	1	0	8	0	nothing	trees
+1	1	0	8	1	nothing	trees
+1	0	1	0	0	nothing	nothing
+1	0	1	2	0	nothing	nothing
+1	0	1	2	1	nothing	nothing
+1	0	1	3	0	nothing	nothing
+1	0	1	3	1	nothing	nothing
+1	0	1	5	0	nothing	nothing
+1	0	1	5	1	nothing	nothing
+1	0	1	6	0	nothing	nothing
+1	0	1	6	1	nothing	nothing
+1	0	1	8	0	nothing	nothing
+1	0	1	8	1	nothing	nothing
+1	0	0	0	0	nothing	nothing
+1	0	0	2	0	nothing	nothing
+1	0	0	2	1	nothing	nothing
+1	0	0	3	0	nothing	nothing
+1	0	0	3	1	nothing	nothing
+1	0	0	5	0	nothing	nothing
+1	0	0	5	1	nothing	nothing
+1	0	0	6	0	nothing	nothing
+1	0	0	6	1	nothing	nothing
+1	0	0	8	0	nothing	nothing
+1	0	0	8	1	nothing	nothing
+2	1	1	0	0	nothing	nothing
+2	1	1	2	0	nothing	nothing
+2	1	1	2	1	others	nothing
+2	1	1	3	0	nothing	nothing
+2	1	1	3	1	others	nothing
+2	1	1	5	0	nothing	nothing
+2	1	1	5	1	others	nothing
+2	1	1	6	0	nothing	nothing
+2	1	1	6	1	others	nothing
+2	1	1	8	0	nothing	nothing
+2	1	1	8	1	others	nothing
+2	1	0	0	0	nothing	nothing
+2	1	0	2	0	nothing	nothing
+2	1	0	2	1	nothing	nothing
+2	1	0	3	0	nothing	nothing
+2	1	0	3	1	nothing	nothing
+2	1	0	5	0	nothing	nothing
+2	1	0	5	1	nothing	nothing
+2	1	0	6	0	nothing	nothing
+2	1	0	6	1	nothing	nothing
+2	1	0	8	0	nothing	nothing
+2	1	0	8	1	nothing	nothing
+2	0	1	0	0	nothing	nothing
+2	0	1	2	0	nothing	nothing
+2	0	1	2	1	others	nothing
+2	0	1	3	0	nothing	nothing
+2	0	1	3	1	others	nothing
+2	0	1	5	0	nothing	nothing
+2	0	1	5	1	others	nothing
+2	0	1	6	0	nothing	nothing
+2	0	1	6	1	others	nothing
+2	0	1	8	0	nothing	nothing
+2	0	1	8	1	others	nothing
+2	0	0	0	0	nothing	nothing
+2	0	0	2	0	nothing	nothing
+2	0	0	2	1	nothing	nothing
+2	0	0	3	0	nothing	nothing
+2	0	0	3	1	nothing	nothing
+2	0	0	5	0	nothing	nothing
+2	0	0	5	1	nothing	nothing
+2	0	0	6	0	nothing	nothing
+2	0	0	6	1	nothing	nothing
+2	0	0	8	0	nothing	nothing
+2	0	0	8	1	nothing	nothing
+3	1	1	0	0	nothing	nothing
+3	1	1	2	0	nothing	nothing
+3	1	1	2	1	others	nothing
+3	1	1	3	0	trees and others	nothing
+3	1	1	3	1	trees and others	nothing
+3	1	1	5	0	trees and others	nothing
+3	1	1	5	1	trees and others	nothing
+3	1	1	6	0	nothing	trees and others
+3	1	1	6	1	others	trees
+3	1	1	8	0	nothing	trees and others
+3	1	1	8	1	others	trees
+3	1	0	0	0	nothing	nothing
+3	1	0	2	0	nothing	nothing
+3	1	0	2	1	nothing	nothing
+3	1	0	3	0	trees	nothing
+3	1	0	3	1	trees	nothing
+3	1	0	5	0	trees	nothing
+3	1	0	5	1	trees	nothing
+3	1	0	6	0	nothing	trees
+3	1	0	6	1	nothing	trees
+3	1	0	8	0	nothing	trees
+3	1	0	8	1	nothing	trees
+3	0	1	0	0	nothing	nothing
+3	0	1	2	0	nothing	nothing
+3	0	1	2	1	others	nothing
+3	0	1	3	0	nothing	nothing
+3	0	1	3	1	others	nothing
+3	0	1	5	0	nothing	nothing
+3	0	1	5	1	others	nothing
+3	0	1	6	0	nothing	nothing
+3	0	1	6	1	others	nothing
+3	0	1	8	0	nothing	nothing
+3	0	1	8	1	others	nothing
+3	0	0	0	0	nothing	nothing
+3	0	0	2	0	nothing	nothing
+3	0	0	2	1	nothing	nothing
+3	0	0	3	0	nothing	nothing
+3	0	0	3	1	nothing	nothing
+3	0	0	5	0	nothing	nothing
+3	0	0	5	1	nothing	nothing
+3	0	0	6	0	nothing	nothing
+3	0	0	6	1	nothing	nothing
+3	0	0	8	0	nothing	nothing
+3	0	0	8	1	nothing	nothing
+4	1	1	0	0	nothing	nothing
+4	1	1	2	0	nothing	nothing
+4	1	1	2	1	nothing	nothing
+4	1	1	3	0	nothing	nothing
+4	1	1	3	1	nothing	nothing
+4	1	1	5	0	nothing	nothing
+4	1	1	5	1	nothing	nothing
+4	1	1	6	0	nothing	nothing
+4	1	1	6	1	nothing	nothing
+4	1	1	8	0	nothing	nothing
+4	1	1	8	1	nothing	nothing
+4	1	0	0	0	nothing	nothing
+4	1	0	2	0	nothing	nothing
+4	1	0	2	1	nothing	nothing
+4	1	0	3	0	nothing	nothing
+4	1	0	3	1	nothing	nothing
+4	1	0	5	0	nothing	nothing
+4	1	0	5	1	nothing	nothing
+4	1	0	6	0	nothing	nothing
+4	1	0	6	1	nothing	nothing
+4	1	0	8	0	nothing	nothing
+4	1	0	8	1	nothing	nothing
+4	0	1	0	0	nothing	nothing
+4	0	1	2	0	nothing	nothing
+4	0	1	2	1	nothing	nothing
+4	0	1	3	0	nothing	nothing
+4	0	1	3	1	nothing	nothing
+4	0	1	5	0	nothing	nothing
+4	0	1	5	1	nothing	nothing
+4	0	1	6	0	nothing	nothing
+4	0	1	6	1	nothing	nothing
+4	0	1	8	0	nothing	nothing
+4	0	1	8	1	nothing	nothing
+4	0	0	0	0	nothing	nothing
+4	0	0	2	0	nothing	nothing
+4	0	0	2	1	nothing	nothing
+4	0	0	3	0	nothing	nothing
+4	0	0	3	1	nothing	nothing
+4	0	0	5	0	nothing	nothing
+4	0	0	5	1	nothing	nothing
+4	0	0	6	0	nothing	nothing
+4	0	0	6	1	nothing	nothing
+4	0	0	8	0	nothing	nothing
+4	0	0	8	1	nothing	nothing
+5	1	1	0	0	nothing	nothing
+5	1	1	2	0	nothing	nothing
+5	1	1	2	1	nothing	nothing
+5	1	1	3	0	trees	nothing
+5	1	1	3	1	trees	nothing
+5	1	1	5	0	trees	nothing
+5	1	1	5	1	trees	nothing
+5	1	1	6	0	nothing	trees
+5	1	1	6	1	nothing	trees
+5	1	1	8	0	nothing	trees
+5	1	1	8	1	nothing	trees
+5	1	0	0	0	nothing	nothing
+5	1	0	2	0	nothing	nothing
+5	1	0	2	1	nothing	nothing
+5	1	0	3	0	trees	nothing
+5	1	0	3	1	trees	nothing
+5	1	0	5	0	trees	nothing
+5	1	0	5	1	trees	nothing
+5	1	0	6	0	nothing	trees
+5	1	0	6	1	nothing	trees
+5	1	0	8	0	nothing	trees
+5	1	0	8	1	nothing	trees
+5	0	1	0	0	nothing	nothing
+5	0	1	2	0	nothing	nothing
+5	0	1	2	1	nothing	nothing
+5	0	1	3	0	nothing	nothing
+5	0	1	3	1	nothing	nothing
+5	0	1	5	0	nothing	nothing
+5	0	1	5	1	nothing	nothing
+5	0	1	6	0	nothing	nothing
+5	0	1	6	1	nothing	nothing
+5	0	1	8	0	nothing	nothing
+5	0	1	8	1	nothing	nothing
+5	0	0	0	0	nothing	nothing
+5	0	0	2	0	nothing	nothing
+5	0	0	2	1	nothing	nothing
+5	0	0	3	0	nothing	nothing
+5	0	0	3	1	nothing	nothing
+5	0	0	5	0	nothing	nothing
+5	0	0	5	1	nothing	nothing
+5	0	0	6	0	nothing	nothing
+5	0	0	6	1	nothing	nothing
+5	0	0	8	0	nothing	nothing
+5	0	0	8	1	nothing	nothing
+6	1	1	0	0	nothing	nothing
+6	1	1	2	0	nothing	nothing
+6	1	1	2	1	others	nothing
+6	1	1	3	0	nothing	nothing
+6	1	1	3	1	others	nothing
+6	1	1	5	0	nothing	nothing
+6	1	1	5	1	others	nothing
+6	1	1	6	0	nothing	nothing
+6	1	1	6	1	others	nothing
+6	1	1	8	0	nothing	nothing
+6	1	1	8	1	others	nothing
+6	1	0	0	0	nothing	nothing
+6	1	0	2	0	nothing	nothing
+6	1	0	2	1	nothing	nothing
+6	1	0	3	0	nothing	nothing
+6	1	0	3	1	nothing	nothing
+6	1	0	5	0	nothing	nothing
+6	1	0	5	1	nothing	nothing
+6	1	0	6	0	nothing	nothing
+6	1	0	6	1	nothing	nothing
+6	1	0	8	0	nothing	nothing
+6	1	0	8	1	nothing	nothing
+6	0	1	0	0	nothing	nothing
+6	0	1	2	0	nothing	nothing
+6	0	1	2	1	others	nothing
+6	0	1	3	0	nothing	nothing
+6	0	1	3	1	others	nothing
+6	0	1	5	0	nothing	nothing
+6	0	1	5	1	others	nothing
+6	0	1	6	0	nothing	nothing
+6	0	1	6	1	others	nothing
+6	0	1	8	0	nothing	nothing
+6	0	1	8	1	others	nothing
+6	0	0	0	0	nothing	nothing
+6	0	0	2	0	nothing	nothing
+6	0	0	2	1	nothing	nothing
+6	0	0	3	0	nothing	nothing
+6	0	0	3	1	nothing	nothing
+6	0	0	5	0	nothing	nothing
+6	0	0	5	1	nothing	nothing
+6	0	0	6	0	nothing	nothing
+6	0	0	6	1	nothing	nothing
+6	0	0	8	0	nothing	nothing
+6	0	0	8	1	nothing	nothing
+7	1	1	0	0	nothing	nothing
+7	1	1	2	0	nothing	nothing
+7	1	1	2	1	others	nothing
+7	1	1	3	0	trees and others	nothing
+7	1	1	3	1	trees and others	nothing
+7	1	1	5	0	trees and others	nothing
+7	1	1	5	1	trees and others	nothing
+7	1	1	6	0	nothing	trees and others
+7	1	1	6	1	others	trees
+7	1	1	8	0	nothing	trees and others
+7	1	1	8	1	others	trees
+7	1	0	0	0	nothing	nothing
+7	1	0	2	0	nothing	nothing
+7	1	0	2	1	nothing	nothing
+7	1	0	3	0	trees	nothing
+7	1	0	3	1	trees	nothing
+7	1	0	5	0	trees	nothing
+7	1	0	5	1	trees	nothing
+7	1	0	6	0	nothing	trees
+7	1	0	6	1	nothing	trees
+7	1	0	8	0	nothing	trees
+7	1	0	8	1	nothing	trees
+7	0	1	0	0	nothing	nothing
+7	0	1	2	0	nothing	nothing
+7	0	1	2	1	others	nothing
+7	0	1	3	0	nothing	nothing
+7	0	1	3	1	others	nothing
+7	0	1	5	0	nothing	nothing
+7	0	1	5	1	others	nothing
+7	0	1	6	0	nothing	nothing
+7	0	1	6	1	others	nothing
+7	0	1	8	0	nothing	nothing
+7	0	1	8	1	others	nothing
+7	0	0	0	0	nothing	nothing
+7	0	0	2	0	nothing	nothing
+7	0	0	2	1	nothing	nothing
+7	0	0	3	0	nothing	nothing
+7	0	0	3	1	nothing	nothing
+7	0	0	5	0	nothing	nothing
+7	0	0	5	1	nothing	nothing
+7	0	0	6	0	nothing	nothing
+7	0	0	6	1	nothing	nothing
+7	0	0	8	0	nothing	nothing
+7	0	0	8	1	nothing	nothing
