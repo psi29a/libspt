@@ -13,6 +13,10 @@ code, and you never will in this session. Read
 
 - There must be no `re/` directory in this checkout. If there is, stop: the
   person makes a clean worktree with `tools/clean_worktree.sh`.
+- Git still has `re/` in its history and on other branches. End every
+  `git grep`, `show`, `log -p` or `diff` that reads another commit or branch
+  with `-- ':!/re'`, which leaves it out. If you see some of it anyway, follow
+  CLEANROOM.md, "Sessions".
 - Don't read anything outside this checkout: no other libspt checkout, no
   other SpeedTree implementation, no Ghidra project, no session logs.
 - Don't search the web for the original's code or for decompiled SpeedTree

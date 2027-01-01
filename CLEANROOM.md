@@ -90,6 +90,14 @@ An agent's memory belongs to the directory it runs in. The clean worktree is a
 different directory, so a research session's memory never reaches an
 implementation session. Don't copy memory across.
 
+**When a session sees something from the other side by accident,** it stops
+reading, doesn't use it, and tells the person in general terms what it saw.
+The pull request that records the session says what happened and whether it
+touches the work, without repeating the facts. If it does touch the work, a
+fresh session that hasn't seen it does that work. The log of an
+implementation or maintenance session that saw something from `re/` stays
+private, like a research log.
+
 ## Records
 
 Each session has a file of its own in `provenance/sessions/`, so that parallel
