@@ -77,6 +77,19 @@ repos:
       - id: reuse
   - repo: local
     hooks:
+      - id: windows-and-macos
+        name: C++ that breaks on Windows or macOS
+        # Outside comments, strings and the lines of a --help text. near, far, small and interface are macros in windows.h
+        entry: |-
+          (?x)
+          ^\s*\#\s*include\s*<(unistd\.h|sys/|dirent\.h|getopt\.h)
+          |^(?!\s*--\w)(?:[^"/]|"(?:[^"\\]|\\.)*"|/(?!/))*?
+          (?:\b(?:near|far|small|interface|ssize_t|__attribute__)\b
+          |\bM_(?:E|PI|LN|LOG|SQRT|[12]_)\w*
+          |\b__builtin_\w+)
+        language: pygrep
+        types: [c++]
+        exclude: ^examples/benchmark/instructioncounter\.cpp$ # guarded with __linux__
       - id: forbid-binary
         name: no binary files (text only, see CLEANROOM.md)
         entry: binary files are forbidden in this repository

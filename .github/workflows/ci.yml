@@ -88,10 +88,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        if: matrix.preset == 'dev' # for clang-tidy, which CMakeLists.txt pins
       - name: Install the toolchain
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends cmake ninja-build clang clang-tidy g++ libgtest-dev
+          sudo apt-get install -y --no-install-recommends cmake ninja-build clang g++ libgtest-dev
       - run: cmake --preset ${{ matrix.preset }}
       - run: cmake --build --preset ${{ matrix.preset }}
       - run: ctest --preset ${{ matrix.preset }}

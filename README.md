@@ -63,8 +63,8 @@ the specification still has to answer are in
 
 ## Build
 
-Linux for now: Ubuntu 26.04 or newer, CMake 3.25+, Ninja, Clang with
-clang-tidy, or GCC.
+Linux for now: Ubuntu 26.04 or newer, CMake 3.25+, Ninja, and Clang
+or GCC. The `dev` preset gets its clang-tidy through uv (below).
 
 ```sh
 cmake --preset dev && cmake --build --preset dev && ctest --preset dev   # Clang + clang-tidy
@@ -76,7 +76,7 @@ cmake --preset gcc-11 && cmake --build --preset gcc-11                   # only 
 Python tools use [uv](https://docs.astral.sh/uv/):
 
 ```sh
-uv run tools/role_guard.py               # are the commits on the right side?
+uv run tools/preflight.py                # all checks, before a push (AGENTS.md)
 uvx pre-commit install                   # format on every commit (CI enforces it)
 uv run --project re pytest               # research tooling tests
 ```

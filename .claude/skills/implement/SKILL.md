@@ -63,8 +63,7 @@ asks maintenance for changes to the build, CI or the tools.
 
 ## 5. Finish
 
-- `cmake --preset dev && cmake --build --preset dev && ctest --preset dev`
-  must pass, clang-tidy included.
+- `uv run tools/preflight.py` must pass once everything is committed.
 - Commit with `Role: implementation`. Touch only `include/`, `src/`,
   `examples/`, `tests/` (not `tests/oracles/`), `docs/library/`, and the CMake
   files for those.
