@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Run both games' code that turns the sun's light (by a room's two angles, or by the hour) and sets a room's fog.
+"""Run both games' code that turns the sun's light (by a room's two angles, or by the hour) and sets the fog.
 
     uv run --project re spt-directional-light-oracles
 
@@ -104,7 +104,10 @@ FALLOUT3 = SunCode(
 )
 FO3_CELL_TEMPLATE, FO3_CELL_FROM_TEMPLATE, FO3_ROTATION_FROM_TEMPLATE = 0xD8, 0xDC, 0x20
 FO3_TEMPLATE_LIGHTING = 0x18
-HAS_DISTANT_LAND, FO3_HAS_DISTANT_LAND = 0x004E9F40, 0x010FD82C  # without it the fog ends at the loaded cells
+HAS_DISTANT_LAND, FO3_HAS_DISTANT_LAND = 0x004E9F40, 0x010FD82C  # without it the fog ends at the view distance
+VIEW_DISTANCE_SETTINGS = (0x00B0311C, 0x00B03124, 0x00B0312C)  # fNoLODFarDistanceMin, -Max and -Pct
+SCENE = 0x00B333CC
+WEATHER_DAY_FOG = 0x58  # start, end
 
 
 @dataclass
@@ -122,10 +125,10 @@ class Sun:
         self.emu.w32(self.sun + SUN_LIGHT, self.light)
 
     @classmethod
-    def oblivion(cls, exe: GameExe) -> Sun:
+    def oblivion(cls, exe: GameExe, *, distant_land: bool = True) -> Sun:
         machine = Machine.from_exe(exe)
         machine.emu.fpu_control = X87_CONTROL[MAIN_THREAD_BITS]
-        machine.emu.replace_function(HAS_DISTANT_LAND, lambda _e: (1, 0))
+        machine.emu.replace_function(HAS_DISTANT_LAND, lambda _e: (int(distant_land), 0))
         return cls(OBLIVION, machine.emu, machine.zeroed)
 
     @classmethod
@@ -154,6 +157,23 @@ class Sun:
         self.emu.w32(self.sky + self.code.sky_mode, INDOORS)
         self.emu.call(self.code.set_fog, ecx=self.sky)
         return [self.emu.rf32(self.sky + offset) for offset in self.code.sky_fog]
+
+    def fog_at_noon(self, view: tuple[float, float, float], start: float, end: float) -> list[Value]:
+        emu, climate, weather = self.emu, self.zeroed(OBJECT_SIZE), self.zeroed(OBJECT_SIZE)
+        for setting, value in zip(VIEW_DISTANCE_SETTINGS, view, strict=True):
+            emu.wf32(setting, value)
+        emu.w32(SCENE, self.zeroed(OBJECT_SIZE))
+        emu.w32(self.code.world, 0)
+        for i, distance in enumerate((start, end)):
+            emu.wf32(weather + WEATHER_DAY_FOG + 4 * i, distance)
+        emu.write(climate + CLIMATE_TIMES, bytes(CLIMATES[0]))
+        emu.w32(self.sky + SKY_CLIMATE, climate)
+        emu.w32(self.sky + SKY_WEATHER, weather)
+        emu.w32(self.sky + self.code.sky_mode, OUTDOORS)
+        emu.w32(self.sky + self.code.sky_flags, ALL_TIMES_CHANGED)
+        emu.wf32(self.sky + self.code.sky_hour, 12.0)
+        emu.call(self.code.set_fog, ecx=self.sky)
+        return [emu.rf32(self.sky + offset) for offset in self.code.sky_fog]
 
     def _enter_room(self, lighting: int) -> int:
         world, cell = self.zeroed(OBJECT_SIZE), self.zeroed(OBJECT_SIZE)
@@ -237,6 +257,18 @@ FOG_DISTANCES = tuple(
     itertools.product((-100.0, -0.0, 0.0, 1.0, 500.0, 4000.0), (-1.0, 0.0, 1.0, 500.0, 3999.0, 163840.0, 163841.0, 1e6))
 )
 FOG_COLUMNS = ["record_start", "record_end", "start", "end"]
+VIEW_DISTANCES = ((1700.0, 10240.0, 1.0), (1700.0, 10240.0, 0.25), (3000.0, 8000.0, 0.0))
+WEATHER_FOGS = tuple(itertools.product((-5000.0, 0.0, 10.0, 1000.0, 6000.0), (7000.0, 10240.0, 30000.0, 163840.0)))
+VIEW_FOG_COLUMNS = [
+    "distant_land",
+    "view_min",
+    "view_max",
+    "view_share",
+    "weather_start",
+    "weather_end",
+    "start",
+    "end",
+]
 TEMPLATE_COLUMNS = ["template_around", "template_up", "taken_from_template", *ROOM_COLUMNS]
 CLIMATES = ((36, 60, 96, 120), (30, 48, 108, 132), (48, 50, 90, 91))  # ten minutes each
 HOURS = (*(i / 2 for i in range(48)), 6.01, 9.99, 23.99)
@@ -276,6 +308,13 @@ def rooms(sun: Sun) -> Rows:
 
 def room_fogs(sun: Sun) -> Rows:
     return [[*distances, *sun.fog_in_room(*distances)] for distances in FOG_DISTANCES]
+
+
+def fogs_at_noon(suns: dict[bool, Sun]) -> Rows:
+    return [
+        [int(distant_land), *view, *fog, *sun.fog_at_noon(view, *fog)]
+        for (distant_land, sun), view, fog in itertools.product(suns.items(), VIEW_DISTANCES, WEATHER_FOGS)
+    ]
 
 
 def templates(sun: Sun) -> Rows:
@@ -327,10 +366,15 @@ def main() -> None:
         ("spt-sunlight-mix", oblivion, Sun.oblivion, MIX_COLUMNS, mixed_colours),
         ("spt-fo3-sunlight-mix", fallout3, Sun.fallout3, MIX_COLUMNS, mixed_colours),
     ):
-        rows = make(make_sun(exe))
-        generator = f"re/libspt_re/directional_light.py ({name})"
-        written = write_cases(name, generator=generator, exe_sha256=exe.sha256, columns=columns, rows=rows)
-        print(f"{written}: {len(rows)} cases")
+        _write(name, exe, columns, make(make_sun(exe)))
+    suns = {land: Sun.oblivion(oblivion, distant_land=land) for land in (True, False)}
+    _write("spt-fog-without-distant-land", oblivion, VIEW_FOG_COLUMNS, fogs_at_noon(suns))
+
+
+def _write(name: str, exe: GameExe, columns: list[str], rows: Rows) -> None:
+    generator = f"re/libspt_re/directional_light.py ({name})"
+    written = write_cases(name, generator=generator, exe_sha256=exe.sha256, columns=columns, rows=rows)
+    print(f"{written}: {len(rows)} cases")
 
 
 if __name__ == "__main__":

@@ -94,6 +94,21 @@ def test_room_fog(name: str) -> None:
         assert [rounded(float(case["start"])), rounded(float(case["end"]))] == expected
 
 
+NEAR_DISTANCE = 10.0
+
+
+def test_fog_without_distant_land_is_scaled_to_the_view_distance() -> None:
+    for case in _cases("spt-fog-without-distant-land"):
+        nearest, farthest, share, start, end = (
+            float(case[name]) for name in ("view_min", "view_max", "view_share", "weather_start", "weather_end")
+        )
+        if not int(case["distant_land"]):
+            view_distance = nearest + share * (farthest - nearest)
+            scale = (view_distance - NEAR_DISTANCE) / (end - NEAR_DISTANCE)
+            start, end = NEAR_DISTANCE + scale * (start - NEAR_DISTANCE), view_distance
+        assert [float(case["start"]), float(case["end"])] == pytest.approx([start, end], rel=1e-5, abs=0.01)
+
+
 @pytest.mark.parametrize("name", ["spt-sun-in-sky", "spt-fo3-sun-in-sky"])
 def test_sun_in_sky(name: str) -> None:
     for case, light in zip(_cases(name), _cases(name.replace("sun-in-sky", "sunlight")), strict=True):
