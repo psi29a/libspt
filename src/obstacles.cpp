@@ -18,7 +18,6 @@ namespace Spt
     namespace
     {
         constexpr std::uint32_t sNone = 0xffffffff;
-        constexpr double sReachesPerCell = 4; // With 2 it is a little faster, for more memory
 
         bool isFinite(const Vector3& vector)
         {
@@ -35,7 +34,6 @@ namespace Spt
     template <class Real>
     Obstacles<Real>::Obstacles(float longestReach)
         : mLongestReach(longestReach)
-        , mCellsPerLength(1 / (sReachesPerCell * static_cast<double>(longestReach)))
     {
         mFirstBySlot.fill(sNone);
     }
