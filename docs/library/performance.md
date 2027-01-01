@@ -89,3 +89,4 @@ the commit that added it.
 | `1c3a4bcd411a` | `choose-lods-1000x` takes 34% less time and no heap | `chooseLods` computes the fade once, and keeps the leaf LODs in the result itself |
 | `b058a22bd9d1` | `grow` takes 15% less time and 8% less heap. For the made-up trees it is 82% less time | Most curves of a tree are equal and now share a table, and the tables are made faster. In small trees they were most of the work |
 | `26e994ab01ef` | `grow` asks the heap 94% less often and for 55% fewer bytes | Cross-sections share a pool, vertices are made when their number is known, and branch strips are joined in place |
+| `7cd2199010d7` | `grow` takes 25% less time. The heap use of `grow-slowest-tree` is 132% higher | Seeding steps eight at a time, and a grid finds colliding leaves. The pine that was the slowest tree takes 38% less time, so now that row is about an oak with more in it. The oak itself takes 1.7% more bytes |
