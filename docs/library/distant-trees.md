@@ -270,8 +270,9 @@ billboard, with BNAM's second number as its side, but **every tree has one**, sm
 - Its picture is mirrored, like a distant billboard's. The texture coordinates already do that.
 - Its normal, `sLastLodBillboardNormal`, points up the tree and not at the camera. Turn it with the tree too.
 - Light it with `lightLastLodBillboard`, not with `lightBillboard`. The sun lights it like flat ground, the same from every
-  side, at 0.85 of its strength. That number was measured on upright trees in rooms of both games without high dynamic
-  range. For a leaning tree and with high dynamic range it is an assumption. Multiply the texture by the result.
+  side, at 0.85 of its strength. Multiply the texture by the result. Without high dynamic range, limit it to 1 first.
+- The games drop the 0.85 when a nearby lamp reaches the billboard: it then gets the whole sun and the lamp's light, like
+  any object. That is rare so far away, so an engine can always use 0.85.
 - With the shipped trees the oracles have, it starts to appear at 4500 to 7700 units in Oblivion and at 5050 to 6300 in
   Fallout 3.
 - It is as large as the record says, not as the grown tree, so the tree can change its size there.
@@ -279,8 +280,9 @@ billboard, with BNAM's second number as its side, but **every tree has one**, sm
 ### The stand-in
 
 While a tree that is visible when distant still loads, Oblivion shows its
-billboard in its place, lit like an ordinary object. It has the reference's rotation
-and doesn't turn with the camera. Its alpha test is another
+billboard in its place. It has the reference's rotation
+and doesn't turn with the camera. Light it with `lightLastLodBillboard` too, but with the normal (0, 1, 0), turned with
+the tree: the card faces sideways. Its alpha test is another
 one: keep alpha, of 255, greater than `sStandInBillboardKeepsAlphaAbove`
 (84), and blend nothing. Its mipmap bias is `sStandInBillboardMipmapBias` (−0.25), and only while no
 nearby lamp lights it: with one or more the game draws it in other passes, which have no bias.

@@ -203,6 +203,32 @@ namespace
         expectNear(lightFrom({ .mX = across, .mY = 0, .mZ = 1 }), { .mX = 0.1f, .mY = 0.2f, .mZ = 0.3f }, tolerance);
     }
 
+    TEST(LastLodBillboard, WithoutALampHasTheGamesLight)
+    {
+        for (const std::string name : { "spt-last-lod-light", "spt-fo3-last-lod-light" })
+        {
+            SCOPED_TRACE(name);
+            std::size_t checkedCount = 0;
+            for (const OracleCase& oracle : SptTest::readOracle(name))
+            {
+                if (oracle.at("what") != "billboard" || oracle.at("black_lamps") != "0")
+                    continue;
+                ++checkedCount;
+                SCOPED_TRACE(std::format(
+                    "height {}, ambient {}, sun {}", oracle.at("height"), oracle.at("ambient"), oracle.at("sun")));
+                const float height = number(oracle, "height") * std::numbers::pi_v<float> / 180;
+                const float ambient = number(oracle, "ambient");
+                const float sun = number(oracle, "sun");
+                const Vector3 light = Spt::lightLastLodBillboard(Spt::sLastLodBillboardNormal,
+                    { .mTravelDirection = { .mX = -std::cos(height), .mY = 0, .mZ = -std::sin(height) },
+                        .mColour = { .mX = sun, .mY = sun, .mZ = sun },
+                        .mAmbientColour = { .mX = ambient, .mY = ambient, .mZ = ambient } });
+                EXPECT_NEAR(light.mX, number(oracle, "light_high_range"), 0.005f);
+            }
+            EXPECT_EQ(checkedCount, 32u);
+        }
+    }
+
     TEST(Billboard, HasTheGamesSize)
     {
         const std::vector<OracleCase> oracles = SptTest::readOracle("spt-billboard-size");

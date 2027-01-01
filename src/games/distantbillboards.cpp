@@ -94,10 +94,9 @@ namespace Spt
 
     Vector3 lightLastLodBillboard(const Vector3& unitNormalInWorld, const SunLight& sun)
     {
-        // Measured in the running games
-        constexpr float measuredShare = 0.85f;
+        constexpr float shareOfSun = 0.85f;
         const float towardSun = -dot<double>(unitNormalInWorld, normalised<double>(sun.mTravelDirection));
-        return sun.mAmbientColour + sun.mColour * (measuredShare * std::max(towardSun, 0.f));
+        return sun.mAmbientColour + sun.mColour * (shareOfSun * std::max(towardSun, 0.f));
     }
 
     Vector3 placeBillboardCorner(
