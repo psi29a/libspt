@@ -87,3 +87,4 @@ the commit that added it.
 | `12f6e4e7d8cf` | `grow` takes 35% less time and 0.5% more heap | #90 keeps the leaves sorted, to look for room only near them |
 | `30ba11d7e27e` | `leaf-meshes` of the made-up trees cost 1.1% more instructions | The library didn't change, and `compare.py` shows no difference with the commit before. The older files were measured with a slightly different build of the benchmark |
 | `1c3a4bcd411a` | `choose-lods-1000x` takes 34% less time and no heap | `chooseLods` computes the fade once, and keeps the leaf LODs in the result itself |
+| `b058a22bd9d1` | `grow` takes 15% less time and 8% less heap. For the made-up trees it is 82% less time | Most curves of a tree are equal and now share a table, and the tables are made faster. In small trees they were most of the work |
