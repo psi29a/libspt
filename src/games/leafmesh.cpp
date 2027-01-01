@@ -45,6 +45,12 @@ namespace Spt
             throw GrowthError("the tree has no such leaf LOD");
         const LeafLod& lod = tree.mLeafLods[leafLod];
         LeafMesh mesh;
+        const std::size_t vertexCount = sCornerCount * lod.mLeaves.size();
+        mesh.mPositions.reserve(vertexCount);
+        mesh.mNormals.reserve(vertexCount);
+        mesh.mTextureCoordinates.reserve(vertexCount);
+        mesh.mWindAndCorners.reserve(vertexCount);
+        mesh.mTriangles.reserve(sTrianglesOfCard.size() * lod.mLeaves.size());
         for (const Leaf& leaf : lod.mLeaves)
         {
             const Quad& coordinates
