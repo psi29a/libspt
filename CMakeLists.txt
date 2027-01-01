@@ -23,14 +23,16 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 if(LIBSPT_CLANG_TIDY)
-    find_program(LIBSPT_CLANG_TIDY_EXE NAMES clang-tidy REQUIRED)
+    # Pinned here and nowhere else, since versions disagree. In the cache for tools/preflight.py
+    set(LIBSPT_CLANG_TIDY_COMMAND uvx --from clang-tidy==22.1.8 clang-tidy CACHE INTERNAL "")
+    execute_process(COMMAND ${LIBSPT_CLANG_TIDY_COMMAND} --version OUTPUT_QUIET COMMAND_ERROR_IS_FATAL ANY)
 endif()
 
 # clang-tidy runs on libspt's own targets only, not on fetched dependencies
 function(libspt_target_checks target)
     target_link_libraries(${target} PRIVATE $<BUILD_INTERFACE:libspt_warnings>)
     if(LIBSPT_CLANG_TIDY)
-        set_target_properties(${target} PROPERTIES CXX_CLANG_TIDY ${LIBSPT_CLANG_TIDY_EXE})
+        set_target_properties(${target} PROPERTIES CXX_CLANG_TIDY "${LIBSPT_CLANG_TIDY_COMMAND}")
     endif()
 endfunction()
 

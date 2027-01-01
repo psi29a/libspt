@@ -63,8 +63,8 @@ the specification still has to answer are in
 
 ## Build
 
-Linux for now: Ubuntu 26.04 or newer, CMake 3.25+, Ninja, Clang with
-clang-tidy, or GCC.
+Linux for now: Ubuntu 26.04 or newer, CMake 3.25+, Ninja, and Clang
+or GCC. The `dev` preset gets its clang-tidy through uv (below).
 
 ```sh
 cmake --preset dev && cmake --build --preset dev && ctest --preset dev   # Clang + clang-tidy
