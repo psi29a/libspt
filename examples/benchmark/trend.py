@@ -81,6 +81,10 @@ def change(before: int, after: int) -> float:
 def find_odd(log: dict[Series, list[Point]]) -> list[str]:
     jumps: list[tuple[str, str]] = []
     creeps: list[str] = []
+    newest: dict[tuple[str, str, str], Point] = {}
+    for series, points in log.items():
+        setup = series.processor, series.compiler, series.trees
+        newest[setup] = max(newest.get(setup, points[-1]), points[-1], key=lambda point: point.committed)
     for series, points in log.items():
         name = f"{series.trees} trees, {series.step}, {series.metric}"
         tolerance = TOLERANCE[series.metric]
@@ -91,7 +95,8 @@ def find_odd(log: dict[Series, list[Point]]) -> list[str]:
                 jumps.append((after.committed, f"{kind} {after.commit} {share:+.1%}: {name}"))
         best = min(points, key=lambda point: point.cost)
         share = change(best.cost, points[-1].cost)
-        if share > tolerance:
+        # A step that the benchmark no longer has stops at an older commit
+        if points[-1].commit == newest[series.processor, series.compiler, series.trees].commit and share > tolerance:
             creeps.append(f"{share:+.1%} since {best.commit}: {name}")
     lines = ["Jumps from one logged commit to the next", *(f"  {text}" for _, text in sorted(jumps))]
     return [
@@ -121,7 +126,7 @@ def describe(log: dict[Series, list[Point]], metric: str) -> list[str]:
             costs = [point.cost for point in points]
             total = change(costs[0], costs[-1])
             lines.append(
-                f"  {series.trees:>7} {series.step:<20} {draw(costs)}  {costs[0]:,} -> {costs[-1]:,} ({total:+.1%})"
+                f"  {series.trees:>7} {series.step:<22} {draw(costs)}  {costs[0]:,} -> {costs[-1]:,} ({total:+.1%})"
             )
     return lines
 

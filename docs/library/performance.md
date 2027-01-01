@@ -47,7 +47,8 @@ uv run examples/benchmark/compare.py --oblivion extracted/oblivion/trees --fallo
 | -- | -- |
 | `read` | `readTree` |
 | `grow` | `growTree`, after the games' setup |
-| `grow-slowest-tree` | the same, only for the tree that takes longest |
+| `grow-most-for-one-tree` | the most time, instructions and heap that `growTree` takes for a single tree. Each number can be from another tree |
+| `grow-slowest-tree` | only in older logs: all costs of the tree that took longest. They jumped when another tree became the slowest |
 | `leaf-meshes` | `makeLeafMesh` for every leaf LOD |
 | `choose-lods-1000x` | `getLodLevel` and `chooseLods`, from 1000 distances for each tree |
 | `trunk-capsule-1000x` | `makeTrunkCapsule` at 1000 scales for each tree |
@@ -90,3 +91,4 @@ the commit that added it.
 | `b058a22bd9d1` | `grow` takes 15% less time and 8% less heap. For the made-up trees it is 82% less time | Most curves of a tree are equal and now share a table, and the tables are made faster. In small trees they were most of the work |
 | `26e994ab01ef` | `grow` asks the heap 94% less often and for 55% fewer bytes | Cross-sections share a pool, vertices are made when their number is known, and branch strips are joined in place |
 | `7cd2199010d7` | `grow` takes 25% less time. The heap use of `grow-slowest-tree` is 132% higher | Seeding steps eight at a time, and a grid finds colliding leaves. The pine that was the slowest tree takes 38% less time, so now that row is about an oak with more in it. The oak itself takes 1.7% more bytes |
+| `058f29fc2c76` | `grow` takes 7% less time, and 0.02% more bytes | The sines and cosines of a branch's rings are computed once per level, and kept while the tree grows |

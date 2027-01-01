@@ -57,6 +57,19 @@ namespace SptBenchmark
             total.mAllocatedBytes += cost.mAllocatedBytes;
         }
 
+        // Each number on its own, so the tree can differ. The costs of one chosen tree would jump when
+        // another one gets chosen
+        Cost mostOfBoth(const Cost& left, const Cost& right)
+        {
+            Cost most{ .mNanoseconds = std::max(left.mNanoseconds, right.mNanoseconds),
+                .mInstructions = std::nullopt,
+                .mAllocations = std::max(left.mAllocations, right.mAllocations),
+                .mAllocatedBytes = std::max(left.mAllocatedBytes, right.mAllocatedBytes) };
+            if (left.mInstructions.has_value() && right.mInstructions.has_value())
+                most.mInstructions = std::max(*left.mInstructions, *right.mInstructions);
+            return most;
+        }
+
         template <class Work>
         Cost measureOnce(const InstructionCounter& counter, const Work& work)
         {
@@ -127,7 +140,7 @@ namespace SptBenchmark
         const Cost nothing{ .mInstructions = 0 };
         Cost reading = nothing;
         Cost growing = nothing;
-        Cost slowestGrowth = nothing;
+        Cost mostForOneTree = nothing;
         Cost leafMeshes = nothing;
         Cost lodChoices = nothing;
         Cost collision = nothing;
@@ -143,8 +156,7 @@ namespace SptBenchmark
             const Cost growth = measureBest(
                 counter, repetitions, [&] { use(Spt::growTree(file, settings).mBranches.mPositions.size()); });
             add(growing, growth);
-            if (growth.mNanoseconds > slowestGrowth.mNanoseconds)
-                slowestGrowth = growth;
+            mostForOneTree = mostOfBoth(mostForOneTree, growth);
 
             const Spt::Tree grown = Spt::growTree(file, settings);
             const bool turnTextureOver = Spt::turnsLeafTextureOver(file);
@@ -162,7 +174,7 @@ namespace SptBenchmark
         return {
             { .mName = "read", .mCost = reading },
             { .mName = "grow", .mCost = growing },
-            { .mName = "grow-slowest-tree", .mCost = slowestGrowth },
+            { .mName = "grow-most-for-one-tree", .mCost = mostForOneTree },
             { .mName = "leaf-meshes", .mCost = leafMeshes },
             { .mName = "choose-lods-1000x", .mCost = lodChoices },
             { .mName = "trunk-capsule-1000x", .mCost = collision },
