@@ -7,7 +7,6 @@
 
 #include "branch.hpp"
 #include "curvetable.hpp"
-#include "flareshape.hpp"
 #include "leafmaps.hpp"
 #include "levelvalues.hpp"
 #include "randomgenerator.hpp"
@@ -18,6 +17,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory_resource>
 #include <vector>
 
 namespace Spt
@@ -29,6 +29,7 @@ namespace Spt
         Growth(const TreeFile& file, const GrowthSettings& settings);
 
         void grow();
+        Geometry makeBranchGeometry() const;
 
         std::int32_t getSeed() const { return mSeed; }
         float getSize() const { return mSize; }
@@ -37,7 +38,6 @@ namespace Spt
         const std::vector<Guide>& getGuides() const { return mGuides; }
         const std::vector<GrownLeaf>& getLeaves() const { return mLeaves; }
         const LeafMaps<Real>& getLeafMaps() const { return mLeafMaps; }
-        Geometry& getGeometry() { return mGeometry; }
         const BranchLevel<Real>& getLevel(const Branch& branch) const { return mLevels[branch.mStart.mLevel]; }
 
     private:
@@ -78,16 +78,16 @@ namespace Spt
         LeafLevel<Real> mLeafLevel;
         LeafMaps<Real> mLeafMaps;
         RandomGenerator mRandom;
-        FlareRandom mFlareRandom;
+        std::size_t mVertexCount = 0;
         std::size_t mFrondSectionCount = 0;
         std::size_t mTriedLeafCount = 0;
         std::int32_t mNextWindMatrixInput;
 
+        std::pmr::monotonic_buffer_resource mSectionMemory;
         std::vector<Branch> mBranches;
         std::vector<Guide> mGuides;
         std::vector<GrownLeaf> mLeaves;
         std::vector<Vector3> mObstaclesByX;
-        Geometry mGeometry;
     };
 
     extern template class Growth<float>;

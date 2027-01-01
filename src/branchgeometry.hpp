@@ -11,6 +11,9 @@
 
 #include <spt/tree.hpp>
 
+#include <cstddef>
+#include <cstdint>
+
 namespace Spt
 {
     struct BranchSurface
@@ -24,7 +27,8 @@ namespace Spt
     void addBranchVertices(const Branch& branch, const BranchLevel<Real>& level, const FlareShape<Real>& flares,
         const BranchSurface& surface, Geometry& geometry);
 
-    TriangleStrip makeBranchStrip(const Branch& branch, std::uint32_t segmentsAround);
+    std::size_t getBranchStripSize(const Branch& branch, std::uint32_t segmentsAround);
+    void joinBranchStrip(TriangleStrip& joined, const Branch& branch, std::uint32_t segmentsAround);
 }
 
 #endif

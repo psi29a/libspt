@@ -131,21 +131,29 @@ namespace Spt
         addNormals<Real>(firstVertex, branch.mSections.size(), segments, geometry);
     }
 
-    TriangleStrip makeBranchStrip(const Branch& branch, std::uint32_t segmentsAround)
+    std::size_t getBranchStripSize(const Branch& branch, std::uint32_t segmentsAround)
     {
         constexpr std::uint32_t fewestSegments = 2;
-        TriangleStrip strip;
-        if (segmentsAround < fewestSegments)
-            return strip;
+        if (segmentsAround < fewestSegments || branch.mSections.empty())
+            return 0;
+        const std::size_t ringSize = static_cast<std::size_t>(segmentsAround) + 1;
+        return (branch.mSections.size() - 1) * (2 * ringSize + 2);
+    }
+
+    void joinBranchStrip(TriangleStrip& joined, const Branch& branch, std::uint32_t segmentsAround)
+    {
+        if (getBranchStripSize(branch, segmentsAround) == 0)
+            return;
         const std::uint32_t ringSize = segmentsAround + 1;
+        if (!joined.empty())
+            joined.insert(joined.end(), { joined.back(), branch.mFirstVertex + ringSize });
         for (std::uint32_t ring = 0; ring + 1 < branch.mSections.size(); ++ring)
         {
             const std::uint32_t first = branch.mFirstVertex + ring * ringSize;
             for (std::uint32_t vertex = first; vertex < first + ringSize; ++vertex)
-                strip.insert(strip.end(), { vertex + ringSize, vertex });
-            strip.insert(strip.end(), { first + ringSize, first + ringSize });
+                joined.insert(joined.end(), { vertex + ringSize, vertex });
+            joined.insert(joined.end(), { first + ringSize, first + ringSize });
         }
-        return strip;
     }
 
     template void addBranchVertices(
