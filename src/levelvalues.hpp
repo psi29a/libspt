@@ -18,7 +18,7 @@ namespace Spt
     template <class Real>
     struct BranchLevel
     {
-        BranchLevel(const TreeFile& file, std::size_t index);
+        BranchLevel(const TreeFile& file, std::size_t index, SharedCurves<Real>& sharedCurves);
 
         CurveTable<Real> mDisturbance;
         CurveTable<Real> mGravity;
@@ -45,7 +45,7 @@ namespace Spt
     template <class Real>
     struct LeafLevel
     {
-        explicit LeafLevel(const Level& level);
+        LeafLevel(const Level& level, SharedCurves<Real>& sharedCurves);
 
         CurveTable<Real> mDistance;
         std::int32_t mSegmentsAlong;

@@ -20,6 +20,7 @@
 
 #include <array>
 #include <bit>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -111,6 +112,33 @@ namespace
             Spt::ByteReader reader(data.subspan(std::stoul(oracle.at("offset"))));
             compareWithOracle(Spt::readCurve(reader), oracle);
         }
+    }
+
+    TEST(SharedCurves, GiveOneTableToEqualPointsOnly)
+    {
+        const auto makeCurve = [](float firstY) {
+            return Curve{ .mMinimum = 0,
+                .mMaximum = 1,
+                .mVariance = 0,
+                .mPoints = { { .mPosition = { .mX = 0, .mY = firstY }, .mDirection = { .mX = 1, .mY = 0 } },
+                    { .mPosition = { .mX = 1, .mY = 1 }, .mDirection = { .mX = 1, .mY = 0 } } } };
+        };
+        const Curve curve = makeCurve(0);
+        Curve equalPoints = makeCurve(0);
+        equalPoints.mMaximum = 5;
+        const Curve negativeZero = makeCurve(-0.f);
+
+        Spt::SharedCurves<double> shared;
+        const auto entries = shared.getEntries(curve.mPoints);
+        EXPECT_EQ(shared.getEntries(equalPoints.mPoints), entries);
+        const auto others = shared.getEntries(negativeZero.mPoints);
+        EXPECT_NE(others, entries);
+        EXPECT_TRUE(std::signbit(others->front().mY));
+        EXPECT_FALSE(std::signbit(entries->front().mY));
+
+        RandomGenerator random(Spt::Game::Oblivion);
+        EXPECT_EQ(CurveTable<double>(equalPoints, sTag, MissingCurve::IsAnError, shared).read(1, random), 5.f);
+        EXPECT_EQ(CurveTable<double>(curve, sTag, MissingCurve::IsAnError, shared).read(1, random), 1.f);
     }
 
     TEST(CurveTable, CantBeReadWithoutPointsOrOutside0To1)

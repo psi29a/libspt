@@ -12,22 +12,25 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <memory>
 #include <optional>
 #include <span>
-#include <vector>
+#include <tuple>
 
 namespace Spt
 {
     namespace
     {
-        template <class Real>
+        // The control points of a Bézier curve
         struct Segment
         {
-            std::array<Vector2, 4> mControlPoints;
+            std::array<float, 4> mX;
+            std::array<float, 4> mY;
         };
 
         template <class Real>
@@ -42,62 +45,80 @@ namespace Spt
         }
 
         template <class Real>
-        Vector2 between(const Vector2& from, const Vector2& upTo, float fraction)
+        Segment makeSegment(const CurvePoint& from, const CurvePoint& upTo)
         {
-            const auto component
-                = [&](float one, float two) { return rounded(Real(one) + Real(fraction) * (Real(two) - Real(one))); };
-            return { .mX = component(from.mX, upTo.mX), .mY = component(from.mY, upTo.mY) };
+            const Vector2 leave = unitDirection<Real>(from.mDirection);
+            const Vector2 arrive = unitDirection<Real>(upTo.mDirection);
+            return {
+                .mX = { from.mPosition.mX, from.mPosition.mX + leave.mX * from.mDirectionLength,
+                    upTo.mPosition.mX - arrive.mX * upTo.mDirectionLength, upTo.mPosition.mX },
+                .mY = { from.mPosition.mY, from.mPosition.mY + leave.mY * from.mDirectionLength,
+                    upTo.mPosition.mY - arrive.mY * upTo.mDirectionLength, upTo.mPosition.mY },
+            };
         }
 
         template <class Real>
-        std::vector<Segment<Real>> makeSegments(std::span<const CurvePoint> points)
+        float evaluate(const std::array<float, 4>& points, float fraction)
         {
-            std::vector<Segment<Real>> segments;
-            segments.reserve(points.size() - 1);
-            for (std::size_t i = 0; i + 1 < points.size(); ++i)
+            const auto between = [fraction](float from, float upTo) {
+                return rounded(Real(from) + Real(fraction) * (Real(upTo) - Real(from)));
+            };
+            const float first = between(points[0], points[1]);
+            const float second = between(points[1], points[2]);
+            const float third = between(points[2], points[3]);
+            return between(between(first, second), between(second, third));
+        }
+
+        float xOf(std::size_t entry)
+        {
+            return static_cast<float>(entry) / static_cast<float>(std::tuple_size_v<CurveEntries>);
+        }
+
+        template <class Real>
+        CurveEntries sample(std::span<const CurvePoint> points)
+        {
+            constexpr std::size_t size = std::tuple_size_v<CurveEntries>;
+            CurveEntries samples;
+            const std::size_t segmentCount = points.size() - 1;
+            if (segmentCount == 0)
             {
-                const CurvePoint& from = points[i];
-                const CurvePoint& upTo = points[i + 1];
-                const Vector2 leave = unitDirection<Real>(from.mDirection);
-                const Vector2 arrive = unitDirection<Real>(upTo.mDirection);
-                segments.push_back({ { from.mPosition,
-                    { .mX = from.mPosition.mX + leave.mX * from.mDirectionLength,
-                        .mY = from.mPosition.mY + leave.mY * from.mDirectionLength },
-                    { .mX = upTo.mPosition.mX - arrive.mX * upTo.mDirectionLength,
-                        .mY = upTo.mPosition.mY - arrive.mY * upTo.mDirectionLength },
-                    upTo.mPosition } });
+                samples.fill({ .mX = sNotANumber, .mY = sNotANumber });
+                return samples;
             }
-            return segments;
+            std::array<float, size> positions;
+            for (std::size_t i = 0; i < size; ++i)
+                positions[i] = rounded(static_cast<Real>(segmentCount) * Real(xOf(i)));
+
+            samples.fill(points.back().mPosition);
+            std::array<float, size> samplesX;
+            std::array<float, size> samplesY;
+            const auto segmentOf = [&](std::size_t entry) { return static_cast<std::size_t>(positions[entry]); };
+            for (std::size_t first = 0; first < size && segmentOf(first) < segmentCount;)
+            {
+                const std::size_t index = segmentOf(first);
+                const auto start = static_cast<float>(index);
+                std::size_t last = first + 1;
+                while (last < size && segmentOf(last) == index)
+                    ++last;
+                const Segment segment = makeSegment<Real>(points[index], points[index + 1]);
+                // Loops this plain let the compiler do several at once
+                for (std::size_t i = first; i < last; ++i)
+                    samplesX[i] = evaluate<Real>(segment.mX, positions[i] - start);
+                for (std::size_t i = first; i < last; ++i)
+                    samplesY[i] = evaluate<Real>(segment.mY, positions[i] - start);
+                for (std::size_t i = first; i < last; ++i)
+                    samples[i] = { .mX = samplesX[i], .mY = samplesY[i] };
+                first = last;
+            }
+            return samples;
         }
 
         template <class Real>
-        Vector2 evaluate(const std::vector<Segment<Real>>& segments, const Vector2& lastPoint, float t)
+        CurveEntries makeEntries(std::span<const CurvePoint> points)
         {
-            const float position = rounded(static_cast<Real>(segments.size()) * Real(std::clamp(t, 0.f, 1.f)));
-            const auto index = static_cast<std::size_t>(position);
-            if (index >= segments.size())
-                return lastPoint;
-            const float fraction = position - static_cast<float>(index);
-            std::array<Vector2, 4> points = segments[index].mControlPoints;
-            for (std::size_t count = points.size() - 1; count > 0; --count)
-                for (std::size_t i = 0; i < count; ++i)
-                    points[i] = between<Real>(points[i], points[i + 1], fraction);
-            return points.front();
-        }
-
-        template <class Real>
-        std::vector<Vector2> makeEntries(std::span<const CurvePoint> points)
-        {
-            constexpr std::size_t size = CurveTable<Real>::sSize;
-            const std::vector<Segment<Real>> segments = makeSegments<Real>(points);
-            const Vector2 lastPoint = points.back().mPosition;
-            const auto xOf = [](std::size_t entry) { return static_cast<float>(entry) / static_cast<float>(size); };
-
-            std::vector<Vector2> samples(size, { .mX = sNotANumber, .mY = sNotANumber });
-            for (std::size_t i = 0; i < size && !segments.empty(); ++i)
-                samples[i] = evaluate(segments, lastPoint, xOf(i));
-
-            std::vector<Vector2> entries(size);
+            constexpr std::size_t size = std::tuple_size_v<CurveEntries>;
+            const CurveEntries samples = sample<Real>(points);
+            CurveEntries entries{};
             entries.front() = points.front().mPosition;
             std::size_t found = 0;
             for (std::size_t i = 1; i + 1 < size; ++i)
@@ -117,8 +138,16 @@ namespace Spt
                 entries[i]
                     = { .mX = x, .mY = rounded(Real(before.mY) + Real(fraction) * (Real(after.mY) - Real(before.mY))) };
             }
-            entries.back() = lastPoint;
+            entries.back() = points.back().mPosition;
             return entries;
+        }
+
+        // By their bits: 0 and -0 give different tables
+        bool areSame(std::span<const CurvePoint> left, std::span<const CurvePoint> right)
+        {
+            using Bits = std::array<std::uint32_t, sizeof(CurvePoint) / sizeof(std::uint32_t)>;
+            return std::ranges::equal(
+                left, right, {}, std::bit_cast<Bits, CurvePoint>, std::bit_cast<Bits, CurvePoint>);
         }
     }
 
@@ -129,7 +158,20 @@ namespace Spt
     }
 
     template <class Real>
-    CurveTable<Real>::CurveTable(const std::optional<Curve>& curve, std::int32_t tag, MissingCurve missingCurve)
+    std::shared_ptr<const CurveEntries> SharedCurves<Real>::getEntries(std::span<const CurvePoint> points)
+    {
+        const auto known
+            = std::ranges::find_if(mSampled, [&](const Sampled& sampled) { return areSame(sampled.mPoints, points); });
+        if (known != mSampled.end())
+            return known->mEntries;
+        mSampled.push_back(
+            { .mPoints = points, .mEntries = std::make_shared<const CurveEntries>(makeEntries<Real>(points)) });
+        return mSampled.back().mEntries;
+    }
+
+    template <class Real>
+    CurveTable<Real>::CurveTable(const std::optional<Curve>& curve, std::int32_t tag, MissingCurve missingCurve,
+        SharedCurves<Real>& sharedCurves)
         : mTag(tag)
         , mMissingCurve(missingCurve)
     {
@@ -138,13 +180,22 @@ namespace Spt
         mMinimum = curve->mMinimum;
         mMaximum = curve->mMaximum;
         mVariance = curve->mVariance;
-        mEntries = makeEntries<Real>(curve->mPoints);
+        mEntries = sharedCurves.getEntries(curve->mPoints);
+    }
+
+    template <class Real>
+    CurveTable<Real>::CurveTable(const std::optional<Curve>& curve, std::int32_t tag, MissingCurve missingCurve)
+        : mTag(tag)
+        , mMissingCurve(missingCurve)
+    {
+        SharedCurves<Real> notShared;
+        *this = CurveTable(curve, tag, missingCurve, notShared);
     }
 
     template <class Real>
     std::size_t CurveTable<Real>::checkedIndex(double index) const
     {
-        if (mEntries.empty())
+        if (mEntries == nullptr)
             throw GrowthError(std::format("the curve {} is missing or has no points", mTag));
         // Reading at something that isn't a number gives something that isn't either, whatever the entry
         if (std::isnan(index))
@@ -157,18 +208,18 @@ namespace Spt
     template <class Real>
     float CurveTable<Real>::read(float x, RandomGenerator& random) const
     {
-        if (mEntries.empty() && mMissingCurve == MissingCurve::ReadsAsZero)
+        if (mEntries == nullptr && mMissingCurve == MissingCurve::ReadsAsZero)
             return 0;
         if (DrawObserver* const observer = random.getObserver())
             observer->onCurveReading(this, x);
         constexpr float spacing = 0.0020040080416947603f;
         const std::size_t index = checkedIndex(Real(x) * Real(499));
-        float y = mEntries.back().mY;
+        float y = mEntries->back().mY;
         if (index + 1 < sSize)
         {
             const float fraction = rounded((Real(x) - static_cast<Real>(index) * Real(spacing)) / Real(spacing));
-            const float before = mEntries[index].mY;
-            y = rounded(Real(before) + Real(fraction) * (Real(mEntries[index + 1].mY) - Real(before)));
+            const float before = (*mEntries)[index].mY;
+            y = rounded(Real(before) + Real(fraction) * (Real((*mEntries)[index + 1].mY) - Real(before)));
         }
         const float value = rounded((Real(mMaximum) - Real(mMinimum)) * Real(y) + Real(mMinimum));
         if constexpr (sIsFallout3<Real>)
@@ -182,10 +233,13 @@ namespace Spt
     {
         if (DrawObserver* const observer = random.getObserver())
             observer->onCurveSpread(this, x);
-        const float y = mEntries[checkedIndex(Real(x) * Real(499) + Real(0.5))].mY;
+        const std::size_t index = checkedIndex(Real(x) * Real(499) + Real(0.5));
+        const float y = (*mEntries)[index].mY;
         return random.drawBetween(-mVariance * y, y * mVariance);
     }
 
+    template class SharedCurves<float>;
+    template class SharedCurves<double>;
     template class CurveTable<float>;
     template class CurveTable<double>;
 }

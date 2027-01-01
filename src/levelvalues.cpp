@@ -29,17 +29,20 @@ namespace Spt
     }
 
     template <class Real>
-    BranchLevel<Real>::BranchLevel(const TreeFile& file, std::size_t index)
-        : mDisturbance(getLevel(file, index).mDisturbanceCurve, DisturbanceCurve, MissingCurve::IsAnError)
-        , mGravity(getLevel(file, index).mGravityCurve, GravityCurve, MissingCurve::ReadsAsZero)
-        , mFlexibility(getLevel(file, index).mFlexibilityCurve, FlexibilityCurve, MissingCurve::ReadsAsZero)
-        , mFlexibilityProfile(
-              getLevel(file, index).mFlexibilityProfileCurve, FlexibilityProfileCurve, MissingCurve::IsAnError)
-        , mLength(getLevel(file, index).mLengthCurve, LengthCurve, MissingCurve::ReadsAsZero)
-        , mRadius(getLevel(file, index).mRadiusCurve, RadiusCurve, MissingCurve::ReadsAsZero)
-        , mRadiusProfile(getLevel(file, index).mRadiusProfileCurve, RadiusProfileCurve, MissingCurve::ReadsAsZero)
-        , mStartAngle(getLevel(file, index).mStartAngleCurve, StartAngleCurve, MissingCurve::ReadsAsZero)
-        , mGravityProfile(getLevel(file, index).mGravityProfileCurve, GravityProfileCurve, MissingCurve::IsAnError)
+    BranchLevel<Real>::BranchLevel(const TreeFile& file, std::size_t index, SharedCurves<Real>& sharedCurves)
+        : mDisturbance(getLevel(file, index).mDisturbanceCurve, DisturbanceCurve, MissingCurve::IsAnError, sharedCurves)
+        , mGravity(getLevel(file, index).mGravityCurve, GravityCurve, MissingCurve::ReadsAsZero, sharedCurves)
+        , mFlexibility(
+              getLevel(file, index).mFlexibilityCurve, FlexibilityCurve, MissingCurve::ReadsAsZero, sharedCurves)
+        , mFlexibilityProfile(getLevel(file, index).mFlexibilityProfileCurve, FlexibilityProfileCurve,
+              MissingCurve::IsAnError, sharedCurves)
+        , mLength(getLevel(file, index).mLengthCurve, LengthCurve, MissingCurve::ReadsAsZero, sharedCurves)
+        , mRadius(getLevel(file, index).mRadiusCurve, RadiusCurve, MissingCurve::ReadsAsZero, sharedCurves)
+        , mRadiusProfile(
+              getLevel(file, index).mRadiusProfileCurve, RadiusProfileCurve, MissingCurve::ReadsAsZero, sharedCurves)
+        , mStartAngle(getLevel(file, index).mStartAngleCurve, StartAngleCurve, MissingCurve::ReadsAsZero, sharedCurves)
+        , mGravityProfile(
+              getLevel(file, index).mGravityProfileCurve, GravityProfileCurve, MissingCurve::IsAnError, sharedCurves)
         , mSegmentsAround(getLevel(file, index).mSegmentsAround)
         , mSegmentsAlong(getLevel(file, index).mSegmentsAlong)
         , mFirstChildPosition(getLevel(file, index).mFirstChildPosition)
@@ -55,8 +58,8 @@ namespace Spt
     }
 
     template <class Real>
-    LeafLevel<Real>::LeafLevel(const Level& level)
-        : mDistance(level.mLengthCurve, LengthCurve, MissingCurve::ReadsAsZero)
+    LeafLevel<Real>::LeafLevel(const Level& level, SharedCurves<Real>& sharedCurves)
+        : mDistance(level.mLengthCurve, LengthCurve, MissingCurve::ReadsAsZero, sharedCurves)
         , mSegmentsAlong(level.mSegmentsAlong)
     {
     }

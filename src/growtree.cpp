@@ -21,7 +21,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <utility>
 #include <vector>
 
 namespace Spt
@@ -40,6 +39,7 @@ namespace Spt
                 Leaf& finished = lod.mLeaves.emplace_back(leaf.mLeaf);
                 finished.mWindWeight = 1.f - finished.mWindWeight;
             }
+            lod.mCornersByMapEntry.reserve(leafMaps.getEntryCount());
             for (std::size_t entry = 0; entry < leafMaps.getEntryCount(); ++entry)
                 lod.mCornersByMapEntry.push_back(leafMaps.getCorners(static_cast<std::int32_t>(entry), sizeFactor));
             return lod;
@@ -69,7 +69,7 @@ namespace Spt
             tree.mTrunk = measureTrunk<Real>(file, growth.getBranches().front());
 
             // The order matters: each of these takes draws
-            tree.mBranches = std::move(growth.getGeometry());
+            tree.mBranches = growth.makeBranchGeometry();
             tree.mBranches.mLodStrips = makeBranchLodStrips(file, growth);
             std::vector<std::vector<GrownLeaf>> leafLods = makeLeafLods(file, settings, growth);
             const KeptItems guides = chooseGuides(file, growth);

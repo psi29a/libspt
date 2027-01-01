@@ -17,6 +17,7 @@
 
 #include <spt/growtherror.hpp>
 #include <spt/growtree.hpp>
+#include <spt/tree.hpp>
 #include <spt/treefile.hpp>
 
 #include <algorithm>
@@ -61,13 +62,13 @@ namespace Spt
         }
 
         template <class Real>
-        std::vector<BranchLevel<Real>> makeBranchLevels(const TreeFile& file)
+        std::vector<BranchLevel<Real>> makeBranchLevels(const TreeFile& file, SharedCurves<Real>& sharedCurves)
         {
             const std::size_t count = getLevels(file).size() - 1;
             std::vector<BranchLevel<Real>> levels;
             levels.reserve(count);
             for (std::size_t i = 0; i < count; ++i)
-                levels.emplace_back(file, i);
+                levels.emplace_back(file, i, sharedCurves);
             return levels;
         }
 
@@ -108,14 +109,19 @@ namespace Spt
 
     template <class Real>
     Growth<Real>::Growth(const TreeFile& file, const GrowthSettings& settings)
+        : Growth(file, settings, SharedCurves<Real>())
+    {
+    }
+
+    template <class Real>
+    Growth<Real>::Growth(const TreeFile& file, const GrowthSettings& settings, SharedCurves<Real> sharedCurves)
         : mFile(file)
         , mSettings(settings)
         , mSeed(chooseSeed(file, settings))
-        , mLevels(makeBranchLevels<Real>(file))
-        , mLeafLevel(getLevels(file).back())
+        , mLevels(makeBranchLevels<Real>(file, sharedCurves))
+        , mLeafLevel(getLevels(file).back(), sharedCurves)
         , mLeafMaps(file)
         , mRandom(settings.mGame)
-        , mFlareRandom(file.mFlareSeed)
         , mNextWindMatrixInput(mSeed)
     {
     }
@@ -163,7 +169,7 @@ namespace Spt
         const std::size_t ringSize = static_cast<std::size_t>(level.mSegmentsAround) + 1;
         const std::size_t sectionCount
             = level.mSegmentsAlong > 0 ? static_cast<std::size_t>(level.mSegmentsAlong) + 1 : 0;
-        const std::size_t free = mSettings.mLimits.mVertices - mGeometry.mPositions.size();
+        const std::size_t free = mSettings.mLimits.mVertices - mVertexCount;
         if (sectionCount > free / ringSize || mBranches.size() >= mSettings.mLimits.mVertices)
             throw GrowthError("the tree has more vertices than the limit");
         const bool isFrond = isFrondLevel(start.mLevel);
@@ -176,8 +182,7 @@ namespace Spt
 
         const std::size_t index = mBranches.size();
         {
-            Branch branch;
-            branch.mStart = start;
+            Branch branch{ .mStart = start, .mSections = std::pmr::vector<CrossSection>(&mSectionMemory) };
             branch.mIsFrond = isFrond;
             branch.mWindMatrixInput = start.mWindMatrixInput;
             if (std::cmp_equal(start.mLevel, mFile.mWindLevel))
@@ -185,18 +190,11 @@ namespace Spt
                 branch.mWindMatrixInput = mNextWindMatrixInput;
                 mNextWindMatrixInput = wrappingSum(mNextWindMatrixInput, 1);
             }
-            std::optional<FlareShape<Real>> flares;
-            if (!branch.mIsFrond)
-                flares.emplace(level.mFlares, mFlareRandom);
             growSections(branch);
-            if (flares.has_value())
+            if (!isFrond)
             {
-                branch.mFirstVertex = static_cast<std::uint32_t>(mGeometry.mPositions.size());
-                const bool isAboveWindLevel = std::cmp_greater(start.mLevel, mFile.mWindLevel);
-                const BranchSurface surface{ .mTreeSize = mSize,
-                    .mDimming = mSettings.mBranchDimming,
-                    .mUsesWindWeightOfStart = isAboveWindLevel && !mFile.mBranchesAboveWindLevelSway };
-                addBranchVertices(branch, level, *flares, surface, mGeometry);
+                branch.mFirstVertex = static_cast<std::uint32_t>(mVertexCount);
+                mVertexCount += branch.mSections.size() * ringSize;
             }
             mBranches.push_back(std::move(branch));
         }
@@ -210,6 +208,34 @@ namespace Spt
             growChildBranches(index, childCount);
         else if (!mFile.mLeafLods.has_value())
             growLeaves(index, childCount);
+    }
+
+    template <class Real>
+    Geometry Growth<Real>::makeBranchGeometry() const
+    {
+        Geometry geometry;
+        geometry.mPositions.reserve(mVertexCount);
+        geometry.mNormals.reserve(mVertexCount);
+        geometry.mTangents.reserve(mVertexCount);
+        geometry.mBinormals.reserve(mVertexCount);
+        geometry.mTextureCoordinates.reserve(mVertexCount);
+        geometry.mColours.reserve(mVertexCount);
+        geometry.mWindWeights.reserve(mVertexCount);
+        geometry.mWindMatrixInputs.reserve(mVertexCount);
+        FlareRandom flareRandom(mFile.mFlareSeed);
+        for (const Branch& branch : mBranches)
+        {
+            if (branch.mIsFrond)
+                continue;
+            const BranchLevel<Real>& level = getLevel(branch);
+            const FlareShape<Real> flares(level.mFlares, flareRandom);
+            const bool isAboveWindLevel = std::cmp_greater(branch.mStart.mLevel, mFile.mWindLevel);
+            const BranchSurface surface{ .mTreeSize = mSize,
+                .mDimming = mSettings.mBranchDimming,
+                .mUsesWindWeightOfStart = isAboveWindLevel && !mFile.mBranchesAboveWindLevelSway };
+            addBranchVertices(branch, level, flares, surface, geometry);
+        }
+        return geometry;
     }
 
     template <class Real>
@@ -242,6 +268,7 @@ namespace Spt
         if (level.mSegmentsAlong <= 0)
             return;
         const auto segments = static_cast<std::size_t>(level.mSegmentsAlong);
+        branch.mSections.reserve(segments + 1);
         for (std::size_t i = 0; i <= segments; ++i)
         {
             CrossSection section;

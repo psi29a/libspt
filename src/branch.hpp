@@ -12,6 +12,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory_resource>
 #include <optional>
 #include <vector>
 
@@ -54,7 +55,7 @@ namespace Spt
         std::int32_t mWindMatrixInput = 0;
         bool mIsFrond = false;
         std::uint32_t mFirstVertex = 0;
-        std::vector<CrossSection> mSections;
+        std::pmr::vector<CrossSection> mSections;
     };
 
     struct Guide

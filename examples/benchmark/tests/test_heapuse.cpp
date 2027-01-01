@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "heapcount.hpp"
 #include "madeupfile.hpp"
 #include "measure.hpp"
 
@@ -11,6 +12,7 @@
 
 #include <cstdint>
 #include <map>
+#include <memory_resource>
 #include <string>
 #include <vector>
 
@@ -28,7 +30,7 @@ namespace
     {
         return {
             { "read", { .mAllocations = 222, .mBytes = 16'216 } },
-            { "grow", { .mAllocations = 660, .mBytes = 462'328 } },
+            { "grow", { .mAllocations = 136, .mBytes = 109'448 } },
             { "leaf-meshes", { .mAllocations = 132, .mBytes = 54'832 } },
             { "choose-lods-1000x", { .mAllocations = 0, .mBytes = 0 } },
             { "trunk-capsule-1000x", { .mAllocations = 0, .mBytes = 0 } },
@@ -52,5 +54,15 @@ namespace
             EXPECT_LE(costs[step].mAllocatedBytes, most.mBytes) << step;
         }
         EXPECT_GT(costs["grow"].mAllocations, 0) << "nothing is counted";
+    }
+
+    TEST(HeapCount, SeesWhatMemoryPoolsAskFor)
+    {
+        const SptBenchmark::HeapCount before = SptBenchmark::getHeapCount();
+        std::pmr::monotonic_buffer_resource pool(1000, std::pmr::new_delete_resource());
+        const std::pmr::vector<int> numbers(100, &pool);
+        const SptBenchmark::HeapCount after = SptBenchmark::getHeapCount();
+        EXPECT_EQ(after.mAllocations - before.mAllocations, 1);
+        EXPECT_GE(after.mBytes - before.mBytes, 1000);
     }
 }

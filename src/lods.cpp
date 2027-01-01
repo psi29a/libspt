@@ -22,6 +22,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <vector>
 
 namespace Spt
@@ -65,7 +66,9 @@ namespace Spt
         std::vector<std::size_t> orderByWeight(const WeightedItems& items, IsBig&& isBig, MakeKey&& makeKey)
         {
             std::vector<std::size_t> order;
+            order.reserve(items.mWeights.size());
             std::vector<KeyedItem> others;
+            others.reserve(items.mWeights.size());
             for (std::size_t i = 0; i < items.mWeights.size(); ++i)
             {
                 if (isBig(items.mWeights[i]))
@@ -116,7 +119,9 @@ namespace Spt
         const std::size_t count = checkedLodCount(lod.mBranchLodCount, 1);
 
         std::vector<const Branch*> branches;
+        branches.reserve(growth.getBranches().size());
         WeightedItems items;
+        items.mWeights.reserve(growth.getBranches().size());
         for (const Branch& branch : growth.getBranches())
         {
             if (branch.mIsFrond)
@@ -138,16 +143,22 @@ namespace Spt
         {
             const float share = count < 2 ? 1.f : shareOfLod(i, count, firstShare, lastShare, Real());
             const float target = share * items.mTotal;
+            const auto segmentsAround = [&](const Branch& branch) {
+                return static_cast<std::uint32_t>(growth.getLevel(branch).mSegmentsAround);
+            };
+            constexpr std::size_t joint = 2;
             float taken = 0;
-            for (const std::size_t item : order)
+            std::size_t keptCount = 0;
+            std::size_t size = 0;
+            while (keptCount < order.size() && target > taken)
             {
-                if (!(target > taken))
-                    break;
-                const Branch& branch = *branches[item];
-                joinStrip(strips[i],
-                    makeBranchStrip(branch, static_cast<std::uint32_t>(growth.getLevel(branch).mSegmentsAround)));
+                const std::size_t item = order[keptCount++];
+                size += getBranchStripSize(*branches[item], segmentsAround(*branches[item])) + joint;
                 taken += items.mWeights[item];
             }
+            strips[i].reserve(size);
+            for (const std::size_t item : std::span(order).first(keptCount))
+                joinBranchStrip(strips[i], *branches[item], segmentsAround(*branches[item]));
         }
         return strips;
     }
@@ -164,6 +175,7 @@ namespace Spt
         const std::size_t count = checkedLodCount(fronds.mLodCount, 1);
 
         WeightedItems items;
+        items.mWeights.reserve(growth.getGuides().size());
         for (const Guide& guide : growth.getGuides())
             items.add(guide.mWeight);
         const float heaviestSquared = items.mHeaviest * items.mHeaviest;
@@ -210,6 +222,7 @@ namespace Spt
         std::vector<LeafPair> findPairs(const std::vector<GrownLeaf>& leaves, float reach)
         {
             std::vector<LeafPair> pairs;
+            pairs.reserve(leaves.size());
             std::vector<bool> isTaken(leaves.size(), false);
             for (std::size_t i = 0; i < leaves.size(); ++i)
             {
@@ -300,7 +313,9 @@ namespace Spt
         {
             const float threshold = lod.mLeafMergeThreshold;
             const float sizeFactor = getLeafSizeFactor<Real>(lod, i);
-            for (const auto& [first, second] : findPairs<Real>(lods[i - 1], reach))
+            const std::vector<LeafPair> pairs = findPairs<Real>(lods[i - 1], reach);
+            lods[i].reserve(pairs.size());
+            for (const auto& [first, second] : pairs)
                 if (growth.getRandom().drawBetween(0, 1) > threshold)
                     lods[i].push_back(
                         mergeLeaves(lods[i - 1][first], lods[i - 1][second], sizeFactor, growth.getLeafMaps()));
