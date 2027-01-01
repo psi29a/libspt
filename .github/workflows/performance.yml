@@ -7,7 +7,8 @@ name: Performance
 # Apart from ci.yml, so that editing a description doesn't build everything again
 on:
   pull_request:
-    types: [opened, edited, reopened, synchronize]
+    # closed only cancels the pull request's older runs
+    types: [opened, edited, reopened, synchronize, closed]
 
 permissions:
   contents: read
@@ -19,7 +20,7 @@ concurrency:
 jobs:
   description:
     name: Performance in the description
-    # A merged pull request can be edited too
+    # Also skips the edits of a merged pull request
     if: github.event.pull_request.state == 'open'
     runs-on: ubuntu-26.04
     steps:

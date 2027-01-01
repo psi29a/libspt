@@ -8,6 +8,8 @@ on:
   push:
     branches: [trunk]
   pull_request:
+    # closed only cancels the pull request's older runs: every job skips it
+    types: [opened, synchronize, reopened, closed]
 
 permissions:
   contents: read
@@ -16,9 +18,11 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# On trunk a newer push cancels the older one's jobs, except roles: it only checks the commits of its own push
 jobs:
   roles:
     name: Clean-room roles
+    if: github.event.action != 'closed'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
@@ -34,6 +38,10 @@ jobs:
 
   format:
     name: Formatting
+    if: github.event.action != 'closed'
+    concurrency:
+      group: ci-format-${{ github.event_name == 'push' && 'trunk' || github.run_id }}
+      cancel-in-progress: true
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
@@ -48,6 +56,10 @@ jobs:
 
   python:
     name: Python (research tools)
+    if: github.event.action != 'closed'
+    concurrency:
+      group: ci-python-${{ github.event_name == 'push' && 'trunk' || github.run_id }}
+      cancel-in-progress: true
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
@@ -59,6 +71,10 @@ jobs:
 
   cpp:
     name: C++ (${{ matrix.preset }})
+    if: github.event.action != 'closed'
+    concurrency:
+      group: ci-cpp-${{ matrix.preset }}-${{ github.event_name == 'push' && 'trunk' || github.run_id }}
+      cancel-in-progress: true
     runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
