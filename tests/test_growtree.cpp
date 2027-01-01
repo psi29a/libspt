@@ -311,7 +311,7 @@ namespace
         return std::format("{} {:08x}", drawn->mLod, std::bit_cast<std::uint32_t>(drawn->mAlphaTest));
     }
 
-    std::string describeLeaf(const std::vector<Spt::DrawnLod>& leaves, std::size_t index)
+    std::string describeLeaf(const Spt::DrawnLods& leaves, std::size_t index)
     {
         return index < leaves.size() ? describe(leaves[index]) : " ";
     }

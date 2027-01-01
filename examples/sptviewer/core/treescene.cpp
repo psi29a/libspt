@@ -467,7 +467,7 @@ namespace SptViewer
                 .mLeaves = {},
                 .mBillboard = std::nullopt };
             if (const std::optional<Spt::DrawnLod> leaves = choose(mLeafLods.size()))
-                choice.mLeaves.push_back(*leaves);
+                choice.mLeaves = Spt::DrawnLods(*leaves);
             return choice;
         }
         const auto* const chosen = std::get_if<LodLevel>(&setting);

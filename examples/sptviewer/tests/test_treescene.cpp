@@ -187,8 +187,8 @@ namespace
         const std::vector<std::size_t> leaves = visiblePartsOf(frame, scene, SptViewer::Shading::PerVertex);
         ASSERT_EQ(leaves.size(), 2u);
         const Spt::LodChoice expected = Spt::chooseLods(scene.getTree().mFile, 0.74f, true, Spt::Game::Oblivion);
-        EXPECT_EQ(frame.mParts[leaves[0]].mAlphaTest, expected.mLeaves.at(0).mAlphaTest);
-        EXPECT_EQ(frame.mParts[leaves[1]].mAlphaTest, expected.mLeaves.at(1).mAlphaTest);
+        EXPECT_EQ(frame.mParts[leaves[0]].mAlphaTest, expected.mLeaves[0].mAlphaTest);
+        EXPECT_EQ(frame.mParts[leaves[1]].mAlphaTest, expected.mLeaves[1].mAlphaTest);
     }
 
     SptViewer::FrameSettings farAway()
