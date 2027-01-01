@@ -30,7 +30,7 @@ namespace
             { "read", { .mAllocations = 222, .mBytes = 16'216 } },
             { "grow", { .mAllocations = 660, .mBytes = 462'328 } },
             { "leaf-meshes", { .mAllocations = 132, .mBytes = 54'832 } },
-            { "choose-lods-1000x", { .mAllocations = 4000, .mBytes = 91'232 } },
+            { "choose-lods-1000x", { .mAllocations = 0, .mBytes = 0 } },
             { "trunk-capsule-1000x", { .mAllocations = 0, .mBytes = 0 } },
             { "wind-10000-frames", { .mAllocations = 0, .mBytes = 0 } },
         };

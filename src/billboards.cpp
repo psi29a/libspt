@@ -19,7 +19,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <vector>
 
 namespace Spt
 {
@@ -100,7 +99,7 @@ namespace Spt
             fade.mWidth = rounded(Real(0.5) / static_cast<Real>(count));
             const float level = viewLevel<Real>(oppositeOfView, fade.mWidth);
             std::array<View, 2> views{ View{}, View{ .mNumber = 0, .mAlphaTest = sHighestAlphaTest } };
-            const std::vector<DrawnLod> lods = fadeBetweenLods<Real>(fade, level, count);
+            const DrawnLods lods = fadeBetweenLods<Real>(fade, level, count);
             for (std::size_t i = 0; i < std::min(lods.size(), views.size()); ++i)
                 views.at(i) = { .mNumber = static_cast<std::size_t>(count) - 1 - lods[i].mLod,
                     .mAlphaTest = lods[i].mAlphaTest };
@@ -113,8 +112,7 @@ namespace Spt
         {
             const LodFade fade = makeLodFade(file);
             const std::size_t leafLods = checkedLodCount(file.mLod.mLeafLodCount, 0);
-            const std::vector<DrawnLod> lods
-                = fadeBetweenLods<Real>(fade, lodLevel, static_cast<std::int32_t>(leafLods) + 1);
+            const DrawnLods lods = fadeBetweenLods<Real>(fade, lodLevel, static_cast<std::int32_t>(leafLods) + 1);
             const auto drawn = std::ranges::find(lods, leafLods, &DrawnLod::mLod);
             BillboardChoice choice;
             if (drawn == lods.end())

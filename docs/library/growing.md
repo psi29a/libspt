@@ -119,7 +119,8 @@ A `Leaf` is a card that faces the camera, placed at `mCentre`.
   the near distance, 0 from the far distance. It is the same for both games. When the
   two distances are equal, the level is NaN exactly at that distance.
 - `chooseLods` says what to draw at a level. A part without a value isn't
-  drawn. `mLeaves` has two entries while one LOD fades into the next.
+  drawn. `mLeaves` has two entries while one LOD fades into the next, and never more.
+  `chooseLods` takes no memory from the heap, so it can run for every tree in each frame.
   `countsBillboard` adds a billboard after the last leaf LOD, as both games do. `mBillboard` then has its alpha test:
   first while the last leaf LOD fades out, and further away with nothing else drawn. Both games draw a picture of
   their own there ([distant-trees.md](distant-trees.md), *The billboard a grown tree becomes*).

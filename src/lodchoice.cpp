@@ -18,7 +18,6 @@
 #include <cstdint>
 #include <optional>
 #include <utility>
-#include <vector>
 
 namespace Spt
 {
@@ -38,6 +37,14 @@ namespace Spt
             return DrawnLod{ .mLod = static_cast<std::size_t>(lod), .mAlphaTest = alphaTest };
         }
 
+        // The billboard is the LOD after the last leaf LOD, so it can only be the last one drawn
+        DrawnLods withoutBillboard(const DrawnLods& drawn, std::int32_t leafLods)
+        {
+            if (std::cmp_less(drawn.back().mLod, leafLods))
+                return drawn;
+            return std::cmp_less(drawn.front().mLod, leafLods) ? DrawnLods(drawn.front()) : DrawnLods();
+        }
+
         template <class Real>
         LodChoice choose(const TreeFile& file, float lodLevel, bool countsBillboard)
         {
@@ -47,34 +54,33 @@ namespace Spt
             const auto leafLods = static_cast<std::int32_t>(checkedLodCount(lod.mLeafLodCount, 0));
             const std::int32_t count = leafLods + (countsBillboard ? 1 : 0);
 
+            const bool leavesFade = choice == sFadeBetweenTwo || choice == sFadeWithHalfOffset;
+            const DrawnLods fading = count > 0 && (leavesFade || countsBillboard)
+                ? fadeBetweenLods<Real>(fade, lodLevel, count)
+                : DrawnLods();
+
             LodChoice result;
             if (count > 0)
             {
                 if (choice == sAlwaysHighest)
-                {
-                    result.mLeaves = { { .mLod = 0, .mAlphaTest = sAlphaTest } };
-                }
-                else if (choice == sFadeBetweenTwo || choice == sFadeWithHalfOffset)
-                {
-                    result.mLeaves = fadeBetweenLods<Real>(fade, lodLevel, count);
-                }
+                    result.mLeaves = DrawnLods({ .mLod = 0, .mAlphaTest = sAlphaTest });
+                else if (leavesFade)
+                    result.mLeaves = fading;
                 else
                 {
                     const Real position = awayFromHighest<Real>(lodLevel) * static_cast<Real>(count);
                     const std::int32_t nearest = std::min(truncated(std::nearbyint(position)), count - 1);
-                    result.mLeaves = { { .mLod = static_cast<std::size_t>(nearest), .mAlphaTest = sAlphaTest } };
+                    result.mLeaves = DrawnLods({ .mLod = static_cast<std::size_t>(nearest), .mAlphaTest = sAlphaTest });
                 }
-                std::erase_if(result.mLeaves,
-                    [&](const DrawnLod& drawn) { return std::cmp_greater_equal(drawn.mLod, leafLods); });
+                result.mLeaves = withoutBillboard(result.mLeaves, leafLods);
             }
 
             float alphaTest = sAlphaTest;
             if (countsBillboard)
             {
-                const std::vector<DrawnLod> drawn = fadeBetweenLods<Real>(fade, lodLevel, leafLods + 1);
-                if (std::cmp_equal(drawn.back().mLod, leafLods))
-                    result.mBillboard = drawn.back();
-                const DrawnLod& first = drawn.front();
+                if (std::cmp_equal(fading.back().mLod, leafLods))
+                    result.mBillboard = fading.back();
+                const DrawnLod& first = fading.front();
                 if (std::cmp_equal(first.mLod, leafLods))
                     return result;
                 if (std::cmp_equal(first.mLod + 1, leafLods))

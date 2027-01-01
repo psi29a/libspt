@@ -14,7 +14,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <vector>
 
 namespace Spt
 {
@@ -54,7 +53,7 @@ namespace Spt
     }
 
     template <class Real>
-    std::vector<DrawnLod> fadeBetweenLods(const LodFade& fade, float lodLevel, std::int32_t count)
+    DrawnLods fadeBetweenLods(const LodFade& fade, float lodLevel, std::int32_t count)
     {
         const auto lodCount = static_cast<Real>(count);
         const Real away = awayFromHighest<Real>(lodLevel);
@@ -69,7 +68,7 @@ namespace Spt
         if (nearest == 0 || nearest == count || width < std::abs(distance))
         {
             const std::int32_t only = std::min(truncated(away * lodCount), count - 1);
-            return { { .mLod = static_cast<std::size_t>(only), .mAlphaTest = sAlphaTest } };
+            return DrawnLods({ .mLod = static_cast<std::size_t>(only), .mAlphaTest = sAlphaTest });
         }
         const float progress = rounded(Real(1) - (Real(width) - Real(distance)) / (Real(2) * Real(width)));
         const Real visible = Real(1) - Real(fade.mOffset);

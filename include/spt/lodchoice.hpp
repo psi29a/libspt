@@ -8,9 +8,9 @@
 #include <spt/game.hpp>
 #include <spt/treefile.hpp>
 
+#include <array>
 #include <cstddef>
 #include <optional>
-#include <vector>
 
 namespace Spt
 {
@@ -22,11 +22,40 @@ namespace Spt
 
     bool isVisible(const DrawnLod& lod);
 
+    // None, one, or two while one LOD fades into the next
+    class DrawnLods
+    {
+    public:
+        DrawnLods() = default;
+        explicit DrawnLods(const DrawnLod& only)
+            : mLods{ only }
+            , mCount(1)
+        {
+        }
+        DrawnLods(const DrawnLod& first, const DrawnLod& second)
+            : mLods{ first, second }
+            , mCount(2)
+        {
+        }
+
+        std::size_t size() const { return mCount; }
+        bool empty() const { return mCount == 0; }
+        const DrawnLod* begin() const { return mLods.data(); }
+        const DrawnLod* end() const { return mLods.data() + mCount; }
+        const DrawnLod& operator[](std::size_t index) const { return mLods[index]; }
+        const DrawnLod& front() const { return mLods[0]; }
+        const DrawnLod& back() const { return mLods[mCount - 1]; }
+
+    private:
+        std::array<DrawnLod, 2> mLods{};
+        std::size_t mCount = 0;
+    };
+
     struct LodChoice
     {
         std::optional<DrawnLod> mBranches;
         std::optional<DrawnLod> mFronds;
-        std::vector<DrawnLod> mLeaves;
+        DrawnLods mLeaves;
         std::optional<DrawnLod> mBillboard; // counted as the LOD after the last leaf LOD
     };
 

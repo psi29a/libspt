@@ -17,7 +17,7 @@ or improves them.
 
 3. **`--log` adds a file to `docs/library/performance/`.** Commit the change first, as the log names its commit, and the
    new file after it. Research and maintenance commits may not touch `docs/library/`, so those pull requests leave
-   out `--log`.
+   out `--log`. One that only records a session has nothing new to log.
 
 4. **It also prints what looks odd** in the log. Look into a jump that the change doesn't explain, also when
    it is for the better: work may have gone missing.
