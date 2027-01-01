@@ -76,7 +76,7 @@ cmake --preset gcc-11 && cmake --build --preset gcc-11                   # only 
 Python tools use [uv](https://docs.astral.sh/uv/):
 
 ```sh
-uv run tools/role_guard.py               # are the commits on the right side?
+uv run tools/preflight.py                # all checks, before a push (AGENTS.md)
 uvx pre-commit install                   # format on every commit (CI enforces it)
 uv run --project re pytest               # research tooling tests
 ```

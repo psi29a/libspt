@@ -35,18 +35,22 @@ what it found (CLEANROOM.md, "Asks on pull requests").
 - **Never bend a check.** Don't change a test or an oracle file to make a
   difference go away.
 - **Commits carry a `Role:` trailer** (`research`, `implementation` or
-  `maintenance`). Run `uv run tools/role_guard.py` before you push.
+  `maintenance`). `tools/role_guard.py` checks them.
 - **The person is the author.** They answer for every line in review. Show
   them each change before it leaves their machine.
 
 ## 3. Build and checks
 
 ```sh
-cmake --preset dev && cmake --build --preset dev && ctest --preset dev
-uvx pre-commit run --all-files           # every formatter and linter, pinned
+uv run tools/preflight.py                # all checks, before every push
+uv run tools/preflight.py --quick        # without the builds and their tests
 uv run --project re pytest               # research checkouts only
-uv run tools/role_guard.py
 ```
+
+Preflight runs the cheapest checks first and stops at the first stage that
+fails: the formatters and linters, the role guard, the commit messages and the
+tools' tests; then clang-tidy on the changed C++ files; then the `dev` and
+`gcc` presets with their tests. Commit first, as the role guard only sees commits.
 
 The `dev` preset builds with clang-tidy, and its warnings are errors.
 C++20, formatted with `.clang-format`. Formatting isn't a matter of taste here: every file

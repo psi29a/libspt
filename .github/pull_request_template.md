@@ -37,8 +37,7 @@ If anything got worse: what, by how much and what for. Explain jumps, improvemen
 
 ## Checklist
 
-- [ ] `uv run tools/role_guard.py` passes
-- [ ] `cmake --preset dev && cmake --build --preset dev && ctest --preset dev` passes (implementation, maintenance)
+- [ ] `uv run tools/preflight.py` passes (research: `--quick` is enough)
 - [ ] The Performance section has the comparison's table, and anything that got worse is explained
 - [ ] No game files, decompiled output or addresses outside `re/` (research)
 - [ ] A person other than the research session reviewed the spec change for expression of the original (research)
