@@ -183,7 +183,7 @@ namespace Spt
 
         const std::size_t index = mBranches.size();
         {
-            Branch branch{ .mStart = start, .mSections = std::pmr::vector<CrossSection>(&mSectionMemory) };
+            Branch branch{ .mStart = start, .mSections = std::pmr::vector<CrossSection>(&mMemory) };
             branch.mIsFrond = isFrond;
             branch.mWindMatrixInput = start.mWindMatrixInput;
             if (std::cmp_equal(start.mLevel, mFile.mWindLevel))
@@ -212,7 +212,7 @@ namespace Spt
     }
 
     template <class Real>
-    Geometry Growth<Real>::makeBranchGeometry() const
+    Geometry Growth<Real>::makeBranchGeometry()
     {
         Geometry geometry;
         geometry.mPositions.reserve(mVertexCount);
@@ -223,6 +223,7 @@ namespace Spt
         geometry.mColours.reserve(mVertexCount);
         geometry.mWindWeights.reserve(mVertexCount);
         geometry.mWindMatrixInputs.reserve(mVertexCount);
+        std::pmr::vector<std::pmr::vector<RingVertex>> ringsByLevel(mLevels.size(), &mMemory);
         FlareRandom flareRandom(mFile.mFlareSeed);
         for (const Branch& branch : mBranches)
         {
@@ -234,7 +235,12 @@ namespace Spt
             const BranchSurface surface{ .mTreeSize = mSize,
                 .mDimming = mSettings.mBranchDimming,
                 .mUsesWindWeightOfStart = isAboveWindLevel && !mFile.mBranchesAboveWindLevelSway };
-            addBranchVertices(branch, level, flares, surface, geometry);
+            if (branch.mSections.empty())
+                continue;
+            std::pmr::vector<RingVertex>& ring = ringsByLevel[branch.mStart.mLevel];
+            if (ring.empty())
+                makeRing(static_cast<std::size_t>(level.mSegmentsAround), ring);
+            addBranchVertices<Real>(branch, level, ring, flares, surface, geometry);
         }
         return geometry;
     }

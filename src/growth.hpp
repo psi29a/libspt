@@ -31,7 +31,7 @@ namespace Spt
         Growth(const TreeFile& file, const GrowthSettings& settings);
 
         void grow();
-        Geometry makeBranchGeometry() const;
+        Geometry makeBranchGeometry();
 
         std::int32_t getSeed() const { return mSeed; }
         float getSize() const { return mSize; }
@@ -85,7 +85,7 @@ namespace Spt
         std::size_t mTriedLeafCount = 0;
         std::int32_t mNextWindMatrixInput;
 
-        std::pmr::monotonic_buffer_resource mSectionMemory;
+        std::pmr::monotonic_buffer_resource mMemory;
         std::vector<Branch> mBranches;
         std::vector<Guide> mGuides;
         std::vector<GrownLeaf> mLeaves;

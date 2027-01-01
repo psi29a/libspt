@@ -5,6 +5,7 @@
 #ifndef LIBSPT_BRANCHGEOMETRY_HPP
 #define LIBSPT_BRANCHGEOMETRY_HPP
 
+#include "arithmetic.hpp"
 #include "branch.hpp"
 #include "flareshape.hpp"
 #include "levelvalues.hpp"
@@ -13,6 +14,9 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory_resource>
+#include <span>
+#include <vector>
 
 namespace Spt
 {
@@ -23,9 +27,20 @@ namespace Spt
         bool mUsesWindWeightOfStart = false;
     };
 
+    struct RingVertex
+    {
+        float mTurn;
+        float mAngle;
+        SineCosine mOutward;
+        SineCosine mTangent;
+    };
+
+    // All rings of a level have the same angles
+    void makeRing(std::size_t segments, std::pmr::vector<RingVertex>& ring);
+
     template <class Real>
-    void addBranchVertices(const Branch& branch, const BranchLevel<Real>& level, const FlareShape<Real>& flares,
-        const BranchSurface& surface, Geometry& geometry);
+    void addBranchVertices(const Branch& branch, const BranchLevel<Real>& level, std::span<const RingVertex> ring,
+        const FlareShape<Real>& flares, const BranchSurface& surface, Geometry& geometry);
 
     std::size_t getBranchStripSize(const Branch& branch, std::uint32_t segmentsAround);
     void joinBranchStrip(TriangleStrip& joined, const Branch& branch, std::uint32_t segmentsAround);

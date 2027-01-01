@@ -16,6 +16,8 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <span>
+#include <vector>
 
 namespace Spt
 {
@@ -37,9 +39,8 @@ namespace Spt
         }
 
         template <class Real>
-        Vector3 around(const Matrix3& frame, float angle)
+        Vector3 around(const Matrix3& frame, const SineCosine& turned)
         {
-            const SineCosine turned(angle);
             const auto component = [&](std::size_t index) {
                 return rounded(
                     Real(turned.mSine) * Real(frame[6 + index]) + Real(turned.mCosine) * Real(frame[3 + index]));
@@ -81,9 +82,26 @@ namespace Spt
         }
     }
 
+    void makeRing(std::size_t segments, std::pmr::vector<RingVertex>& ring)
+    {
+        ring.clear();
+        ring.reserve(segments + 1);
+        const float step = 1.f / static_cast<float>(segments);
+        float turn = 0;
+        for (std::size_t vertex = 0; vertex <= segments; ++vertex)
+        {
+            const float angle = turn * sTwoPi;
+            ring.push_back({ .mTurn = turn,
+                .mAngle = angle,
+                .mOutward = SineCosine(angle),
+                .mTangent = SineCosine(angle + sHalfPi) });
+            turn += step;
+        }
+    }
+
     template <class Real>
-    void addBranchVertices(const Branch& branch, const BranchLevel<Real>& level, const FlareShape<Real>& flares,
-        const BranchSurface& surface, Geometry& geometry)
+    void addBranchVertices(const Branch& branch, const BranchLevel<Real>& level, std::span<const RingVertex> ring,
+        const FlareShape<Real>& flares, const BranchSurface& surface, Geometry& geometry)
     {
         const float tilingAround = level.mTilingAroundIsAbsolute
             ? level.mTilingAround
@@ -98,8 +116,6 @@ namespace Spt
             : 0.f;
 
         const std::size_t firstVertex = geometry.mPositions.size();
-        const auto segments = static_cast<std::size_t>(level.mSegmentsAround);
-        const float step = 1.f / static_cast<float>(segments);
         for (const CrossSection& section : branch.mSections)
         {
             const bool isFirst = &section == &branch.mSections.front();
@@ -109,26 +125,23 @@ namespace Spt
             const float windWeight
                 = 1.f - (surface.mUsesWindWeightOfStart ? branch.mStart.mWindWeight : section.mWindWeight);
 
-            float turn = 0;
-            for (std::size_t vertex = 0; vertex <= segments; ++vertex)
+            for (const RingVertex& vertex : ring)
             {
-                const float angle = turn * sTwoPi;
-                const Vector3 outward = around<Real>(section.mFrame, angle);
-                const Vector3 tangent = around<Real>(section.mFrame, angle + sHalfPi);
+                const Vector3 outward = around<Real>(section.mFrame, vertex.mOutward);
+                const Vector3 tangent = around<Real>(section.mFrame, vertex.mTangent);
                 geometry.mPositions.push_back(
-                    surfacePosition<Real>(section, outward, flares.getScale(angle, section.mX)));
+                    surfacePosition<Real>(section, outward, flares.getScale(vertex.mAngle, section.mX)));
                 geometry.mTangents.push_back(tangent);
                 geometry.mBinormals.push_back(cross<Real>(tangent, outward));
                 geometry.mTextureCoordinates.push_back(
-                    { .mX = rounded(Real(section.mX) * Real(twist) + Real(turn * tilingAround)),
+                    { .mX = rounded(Real(section.mX) * Real(twist) + Real(vertex.mTurn * tilingAround)),
                         .mY = rounded(Real(tilingAlong) * (Real(section.mX) + Real(offset))) });
                 geometry.mColours.push_back(colour);
                 geometry.mWindWeights.push_back(windWeight);
                 geometry.mWindMatrixInputs.push_back(branch.mWindMatrixInput);
-                turn += step;
             }
         }
-        addNormals<Real>(firstVertex, branch.mSections.size(), segments, geometry);
+        addNormals<Real>(firstVertex, branch.mSections.size(), ring.size() - 1, geometry);
     }
 
     std::size_t getBranchStripSize(const Branch& branch, std::uint32_t segmentsAround)
@@ -156,8 +169,8 @@ namespace Spt
         }
     }
 
-    template void addBranchVertices(
-        const Branch&, const BranchLevel<float>&, const FlareShape<float>&, const BranchSurface&, Geometry&);
-    template void addBranchVertices(
-        const Branch&, const BranchLevel<double>&, const FlareShape<double>&, const BranchSurface&, Geometry&);
+    template void addBranchVertices(const Branch&, const BranchLevel<float>&, std::span<const RingVertex>,
+        const FlareShape<float>&, const BranchSurface&, Geometry&);
+    template void addBranchVertices(const Branch&, const BranchLevel<double>&, std::span<const RingVertex>,
+        const FlareShape<double>&, const BranchSurface&, Geometry&);
 }
