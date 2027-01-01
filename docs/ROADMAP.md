@@ -51,5 +51,5 @@ geometry and screenshots (CLEANROOM.md, "A/B checks"):
 
 - [ ] macOS and Windows builds and CI
 - [x] Install rules and a CMake package config
-- [ ] Releases with a version scheme
+- [x] Releases with a version scheme ([changes](library/changes.md))
 - [ ] Other games' `.spt` versions (SpeedTree 4.1/4.2 blocks)
