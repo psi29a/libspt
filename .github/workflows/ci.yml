@@ -70,7 +70,7 @@ jobs:
       - run: uv run --no-project --with pytest pytest -q tools
 
   cpp:
-    name: C++ (${{ matrix.preset }})
+    name: C++ (${{ matrix.compiler }})
     if: github.event.action != 'closed'
     concurrency:
       group: ci-cpp-${{ matrix.preset }}-${{ github.event_name == 'push' && 'trunk' || github.run_id }}
@@ -79,7 +79,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        preset: [dev, gcc]
+        include:
+          - compiler: clang
+            preset: dev
+          - compiler: gcc
+            preset: gcc
     steps:
       - uses: actions/checkout@v7
         with:
