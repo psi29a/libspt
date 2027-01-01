@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 The libspt contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+commit	committed	processor	compiler	trees	step	nanoseconds	instructions	allocations	allocated-bytes
+baae069083ae	2027-01-01T20:44:01Z	AMD Ryzen 7 9800X3D 8-Core Processor	GNU 15.3.0	made-up	read	9920	298368	70	6224
+baae069083ae	2027-01-01T20:44:01Z	AMD Ryzen 7 9800X3D 8-Core Processor	GNU 15.3.0	made-up	grow	49660	987893	120	97744
+baae069083ae	2027-01-01T20:44:01Z	AMD Ryzen 7 9800X3D 8-Core Processor	GNU 15.3.0	made-up	grow-most-for-one-tree	27380	536502	60	48872
+baae069083ae	2027-01-01T20:44:01Z	AMD Ryzen 7 9800X3D 8-Core Processor	GNU 15.3.0	made-up	leaf-meshes	1140	36547	20	18576
+baae069083ae	2027-01-01T20:44:01Z	AMD Ryzen 7 9800X3D 8-Core Processor	GNU 15.3.0	made-up	choose-lods-1000x	63320	848199	0	0
+baae069083ae	2027-01-01T20:44:01Z	AMD Ryzen 7 9800X3D 8-Core Processor	GNU 15.3.0	made-up	trunk-capsule-1000x	2860	89492	0	0
+baae069083ae	2027-01-01T20:44:01Z	AMD Ryzen 7 9800X3D 8-Core Processor	GNU 15.3.0	made-up	wind-10000-frames	1868542	35787370	0	0
+baae069083ae	2027-01-01T20:44:01Z	AMD Ryzen 7 9800X3D 8-Core Processor	GNU 15.3.0	149	read	1231609	33858075	7282	643260
+baae069083ae	2027-01-01T20:44:01Z	AMD Ryzen 7 9800X3D 8-Core Processor	GNU 15.3.0	149	grow	145059067	1976861672	12924	130475938
+baae069083ae	2027-01-01T20:44:01Z	AMD Ryzen 7 9800X3D 8-Core Processor	GNU 15.3.0	149	grow-most-for-one-tree	5521706	75530527	111	6678400
+baae069083ae	2027-01-01T20:44:01Z	AMD Ryzen 7 9800X3D 8-Core Processor	GNU 15.3.0	149	leaf-meshes	876653	27642599	1505	16355088
+baae069083ae	2027-01-01T20:44:01Z	AMD Ryzen 7 9800X3D 8-Core Processor	GNU 15.3.0	149	choose-lods-1000x	4535426	58453697	0	0
+baae069083ae	2027-01-01T20:44:01Z	AMD Ryzen 7 9800X3D 8-Core Processor	GNU 15.3.0	149	trunk-capsule-1000x	278621	7301654	0	0
+baae069083ae	2027-01-01T20:44:01Z	AMD Ryzen 7 9800X3D 8-Core Processor	GNU 15.3.0	149	wind-10000-frames	1885052	35787371	0	0
