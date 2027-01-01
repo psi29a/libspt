@@ -903,7 +903,7 @@ sway. [decompiled] [game]
 | Record BNAM 0 × 0 | a billboard of side 1400 | [oracle: spt-billboard-size] |
 | The billboard of the last LOD, for 72 pairs of width and height | a square of side *H*, or 1400 when *H* ≤ 0; no size is left out | [oracle: spt-last-lod-billboard] |
 | That billboard for eight camera positions, five rotations of the tree and two sizes | the corners within 0.001 units of the rule; 0.6 units for a camera 9000 above and 0.5 aside, from the rounding of the games' quarter turn | [oracle: spt-last-lod-turning] [oracle: spt-fo3-last-lod-turning] |
-| The light on that billboard and on a plain object, for eight heights of the sun and four strengths, without a lamp and with a black one | ambient + 0.85 · sin(*height*) · sun for the billboard without a lamp, and with 1 for 0.85 otherwise, within 0.005 | [oracle: spt-last-lod-light] [oracle: spt-fo3-last-lod-light] |
+| The light on that billboard and on a plain object, for eight heights of the sun and four strengths, without a lamp and with a black one | ambient + 0.85 · max(sin(*height*), 0) · sun for the billboard without a lamp, and with 1 for 0.85 otherwise, within 0.005; `light_clamped` is that limited to 1 | [oracle: spt-last-lod-light] [oracle: spt-fo3-last-lod-light] |
 | A width of 200 or a height of 350, and the next floats up (200.00002, 350.00003) | no billboard; a billboard when neither size is small | [oracle: spt-billboard-size] |
 | 200 billboards: placement, light, fog, fade and alpha | within single-precision rounding of the formulas | [oracle: spt-billboard-light] |
 | Fade with 8 settings, each without fog and with 5 fogs | start and length exactly as the formula | [oracle: spt-billboard-fade] |
