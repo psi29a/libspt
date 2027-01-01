@@ -217,8 +217,22 @@ evenly with it. Ambient 20 and a sun of 200, read off that ruler (of 255):
 | 90° | 169 | 170 | 170 |
 
 From four sides at 30° the mean differs by 0.5 of 255 at most. In Oblivion suns of 50, 100 and 200 from above give 43, 84 and
-169\. The 0.85 isn't the normal map: the one the game makes for textures without `_n.dds` is flat
-(128, 128, 255; `0x007b8990`, kept in `0x00b430dc`).
+169\. The normal map isn't the cause: the one the game makes for textures without `_n.dds` is flat
+(128, 128, 255; `0x007b8990`, kept in `0x00b430dc`). It is the shader (notes/distant-billboards.md, *The tree billboard's own pass*).
+
+2027-01-01, Oblivion again, the same dogwood and ruler, ambient 20. "Without the sun" is a room with the lamp only.
+
+| Lamp: place, radius, colour | Sun | Light over the ambient | Without the sun |
+| -- | -- | -- | -- |
+| none | 200 from above | 170 |  |
+| 1, 2 or 3 near, 4000, black | 200 from above | 170 |  |
+| 1500 below, 4000, white (200) | 200 from above | 170 | 0 |
+| none | 200 at 30° | 85 |  |
+| 900 up, 3000, white | 200 at 30° | 85 | 0 |
+| 2500 up, 8000, white | 200 at 30° | **115** | 15 |
+
+115 − 15 is 100, the whole 200 · sin 30°. The lamp itself is weaker than its radius says, so it is faded by distance.
+From 4000 units away the lamps of 3000 and 8000 both light the grown tree.
 
 ## A room's *fade* and tree dimmer
 

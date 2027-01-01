@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 15 |
+| Specification version | 16 |
 | Games | Oblivion, Shivering Isles, Fallout 3 |
 
 What Oblivion and Fallout 3 do with a `.spt` tree outside the tree's own
@@ -33,6 +33,7 @@ games needs the rest.
 | 13 | The shape that makes trees stop the player: a capsule from the trunk or the body of a NIF, checked in both games, also on scaled and leaning trees |
 | 14 | The two kinds of mesh in the trees' collision NIFs, and their units |
 | 15 | The games move the mesh of a collision NIF by its body's translation |
+| 16 | Where the 0.85 in the light on a grown tree's billboard comes from, and when it doesn't apply. Corrected: the stand-in billboard gets it too |
 
 ## Sources
 
@@ -65,6 +66,11 @@ Tags as in [README.md](README.md). In this document:
   that billboard and turning it to a camera, for trees that stand upright, turned and leaning.
   `rotation_ab` is the tree's axis *b* along the world's axis *a*. Corners, texture coordinates
   and normal are as drawn, in the world.
+
+- **[oracle: spt-last-lod-light]**, **[oracle: spt-fo3-last-lod-light]**: each game choosing how to
+  draw that billboard and a plain object, without a lamp and with a black one, and the shader it chooses run
+  on a white texture. `height` is the sun's, in degrees above the plane the normal stands on; `light_clamped` is from packages 2 to 9,
+  `light_high_range` from 10 to 19.
 
 - **[oracle: spt-physics-shapes]**, **[oracle: spt-fo3-physics-shapes]**: each
   game building its physics shape for a shipped tree with an added block
@@ -419,8 +425,17 @@ alpha-test value. [decompiled] Seen in Fallout 3. [observed]
 - **It is lit like flat ground**: ambient + 0.85 · sin(*height*) · sun, times the texture, with *height* the light's angle
   above the horizon and nothing from a light below it. The side the light comes from doesn't matter.
   Measured in rooms of both games without high dynamic range, at nine heights from −30° to 90° and
-  from four sides, within 0.01 of the sun's light. The 0.85 (0.846 in Oblivion, 0.85 in Fallout 3) was measured with
-  a light of 200 of 255; in Oblivion it is the same for 50 and 100. Where it comes from isn't known. [observed]
+  from four sides, within 0.01 of the sun's light, with a light of 200 of 255 and in Oblivion also with 50 and 100. [observed]
+- **The 0.85 is a number in a shader of its own.** Both games mark this billboard as a tree's, and draw what is
+  marked so with a shader that is the one for plain objects, but for the sun's light times 0.85. The ambient light stays whole.
+  Shader packages 2 to 9 limit the sum to 1, 10 to 19 don't, and the 0.85 is the same in all. There is no setting for it.
+  [oracle: spt-last-lod-light] [oracle: spt-fo3-last-lod-light]
+- **With a lamp that reaches the billboard the 0.85 is gone.** It is then drawn like any plain object, with the whole sun,
+  plus what the lamp adds. [oracle: spt-last-lod-light] [oracle: spt-fo3-last-lod-light] Seen in Oblivion with a sun of 200
+  at 30°: 85 without the lamp, and 115 with one that alone gives 15. [observed]
+- That is rare in play. Oblivion leaves out lamps that are small for their distance: with the tree 9500 units away, lamps with a
+  radius of 3000 and 4000 next to it changed nothing, one of 8000 did. With the tree 4000 away the one of 3000 lit its leaves.
+  [observed] The rule for that wasn't looked for. An engine can always use 0.85.
 - The grown tree needn't be as large as *H*. Fallout 3's WhiteOak01 is about 1115 units high with
   the seed used, its billboard 755 of 768, so it shrinks by a third at the change. [observed]
 
@@ -637,7 +652,9 @@ the tree's place, of the same size and texture as the distant one.
   normal, (0, 1, 0) in the tree's space, and a normal map found by the rule in
   *Textures*. No shipped billboard has a normal map, so it is flat. None of the
   formulas for distant billboards above applies, nor their fade.
-  [decompiled] [game]
+  [decompiled] [game] It is marked as a tree's billboard like the one a grown tree
+  becomes, so without a lamp near it the sun counts 0.85 here too.
+  [oracle: spt-last-lod-light]
 - Its alpha test keeps alpha **greater than 84** (of 255), without blending.
   [oracle: spt-billboard-alpha-test]
 
@@ -886,6 +903,7 @@ sway. [decompiled] [game]
 | Record BNAM 0 × 0 | a billboard of side 1400 | [oracle: spt-billboard-size] |
 | The billboard of the last LOD, for 72 pairs of width and height | a square of side *H*, or 1400 when *H* ≤ 0; no size is left out | [oracle: spt-last-lod-billboard] |
 | That billboard for eight camera positions, five rotations of the tree and two sizes | the corners within 0.001 units of the rule; 0.6 units for a camera 9000 above and 0.5 aside, from the rounding of the games' quarter turn | [oracle: spt-last-lod-turning] [oracle: spt-fo3-last-lod-turning] |
+| The light on that billboard and on a plain object, for eight heights of the sun and four strengths, without a lamp and with a black one | ambient + 0.85 · max(sin(*height*), 0) · sun for the billboard without a lamp, and with 1 for 0.85 otherwise, within 0.005; `light_clamped` is that limited to 1 | [oracle: spt-last-lod-light] [oracle: spt-fo3-last-lod-light] |
 | A width of 200 or a height of 350, and the next floats up (200.00002, 350.00003) | no billboard; a billboard when neither size is small | [oracle: spt-billboard-size] |
 | 200 billboards: placement, light, fog, fade and alpha | within single-precision rounding of the formulas | [oracle: spt-billboard-light] |
 | Fade with 8 settings, each without fog and with 5 fogs | start and length exactly as the formula | [oracle: spt-billboard-fade] |

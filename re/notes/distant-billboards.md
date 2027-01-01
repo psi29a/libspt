@@ -82,6 +82,28 @@ Oracles: `re/libspt_re/billboard_states.py`.
 - `Oblivion - Textures - Compressed.bsa` has 118 billboards and the Shivering
   Isles archive 26, none with `_n`.
 
+## The tree billboard's own pass
+
+Oracles: `re/libspt_re/last_lod_light.py`.
+
+- Both games set property flags 0x402000 on the last LOD's quad (`0x00562e20`, F3 `0x006cc790`);
+  Oblivion also on the stand-in's. 0x400000 alone changes the pass, and only without point lights.
+
+|  | Oblivion | Fallout 3 |
+| -- | -- | -- |
+| Passes chosen in | `0x0085ae20` | `0x00bffd90` |
+| Table of passes | `0x00b455a0` | `0x0131edf8` |
+| Table of pixel shaders, 2000 first | `0x00b45144` | `0x0131e908` |
+| Plain object, no lamp | 0x76, SLS2000 | 0xfb, SLS2000 |
+| With flag 0x400000, no lamp | 0x17b, **SLS2006** | 0x235, **SLS2008** |
+| One lamp, with or without the flag | 0x92, SLS2009 | 0x116, SLS2011 |
+
+- The set-up code loads a pass and then gives it its shaders (Oblivion `0x0082118a` then `0x0082151a`, F3
+  `0x00c18fdd` then `0x00c19176`). Read the other way round every pass gets its neighbour's.
+- 0.85 stands in the pixel shader's own constants (Oblivion c0.y, F3 c2.y), in every package that has the shader.
+  Of each game's shaders only this one has the number, besides F3's ISTV.
+- With two or three lamps the passes are others again, the same with and without the flag.
+
 ## Which tree blocks load (Fallout 3)
 
 - `0x005c99d0`, on a square of the distant land: level 8 compares the
