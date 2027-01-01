@@ -10,6 +10,7 @@
                 "CMAKE_BUILD_TYPE": "Debug",
                 "CMAKE_CXX_COMPILER": "clang++",
                 "LIBSPT_CLANG_TIDY": "ON",
+                "LIBSPT_VIEWER_CORE": "ON",
                 "LIBSPT_WERROR": "ON"
             }
         },
@@ -22,6 +23,7 @@
                 "CMAKE_BUILD_TYPE": "Debug",
                 "CMAKE_CXX_COMPILER": "g++",
                 "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-omit-frame-pointer",
+                "LIBSPT_VIEWER_CORE": "ON",
                 "LIBSPT_WERROR": "ON"
             }
         },
@@ -78,6 +80,9 @@
             "configurePreset": "dev",
             "output": {
                 "outputOnFailure": true
+            },
+            "execution": {
+                "jobs": 4
             }
         },
         {
@@ -85,6 +90,9 @@
             "configurePreset": "gcc",
             "output": {
                 "outputOnFailure": true
+            },
+            "execution": {
+                "jobs": 4
             }
         },
         {

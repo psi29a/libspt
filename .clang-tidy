@@ -17,7 +17,7 @@ Checks: >
   readability-identifier-length,
   readability-identifier-naming
 WarningsAsErrors: '*'
-HeaderFilterRegex: '(include|src|tests)/'
+HeaderFilterRegex: '(include|src|tests|examples)/'
 ExcludeHeaderFilterRegex: '_deps/'
 CheckOptions:
   readability-identifier-length.MinimumVariableNameLength: 3
