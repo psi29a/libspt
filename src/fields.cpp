@@ -12,7 +12,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <format>
 #include <string>
 
 namespace Spt
@@ -28,7 +27,7 @@ namespace Spt
         const std::size_t tagOffset = reader.getOffset();
         const std::int32_t tag = reader.readInt();
         if (tag != expected)
-            reader.fail(std::format("expected tag {}, found {}", expected, tag), tagOffset);
+            reader.fail("expected tag " + std::to_string(expected) + ", found " + std::to_string(tag), tagOffset);
     }
 
     std::size_t readListEntryCount(ByteReader& reader, NegativeCount negativeCount)
@@ -38,10 +37,10 @@ namespace Spt
         if (count < 0 && negativeCount == NegativeCount::IsNone)
             return 0;
         if (count < 0)
-            reader.fail(std::format("negative count {}", count), countOffset);
+            reader.fail("negative count " + std::to_string(count), countOffset);
         const auto entries = static_cast<std::size_t>(count);
         if (entries > reader.getRemaining() / sSmallestListEntrySize)
-            reader.fail(std::format("{} entries don't fit in the rest of the data", count), countOffset);
+            reader.fail(std::to_string(count) + " entries don't fit in the rest of the data", countOffset);
         return entries;
     }
 

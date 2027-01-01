@@ -13,7 +13,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <format>
 #include <optional>
 #include <span>
 #include <stdexcept>
@@ -29,9 +28,8 @@ namespace Spt
         std::string describeError(
             std::string_view problem, std::size_t offset, const std::optional<std::int32_t>& blockTag)
         {
-            if (blockTag.has_value())
-                return std::format("Can't read tree data: {} (byte {}, block {})", problem, offset, *blockTag);
-            return std::format("Can't read tree data: {} (byte {})", problem, offset);
+            const std::string block = blockTag.has_value() ? ", block " + std::to_string(*blockTag) : "";
+            return "Can't read tree data: " + std::string(problem) + " (byte " + std::to_string(offset) + block + ")";
         }
 
         void readVersion(ByteReader& reader)

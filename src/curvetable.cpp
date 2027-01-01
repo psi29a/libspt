@@ -16,10 +16,10 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <format>
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
 
 namespace Spt
 {
@@ -156,7 +156,7 @@ namespace Spt
     void requireUsablePoints(const std::optional<Curve>& curve, std::int32_t tag)
     {
         if (curve.has_value() && curve->mPoints.size() == 1)
-            throw GrowthError(std::format("the curve {} has a single point", tag));
+            throw GrowthError("the curve " + std::to_string(tag) + " has a single point");
     }
 
     Vector2 CurveEntries::at(std::size_t index) const
@@ -207,12 +207,12 @@ namespace Spt
     std::size_t CurveTable<Real>::checkedIndex(double index) const
     {
         if (mEntries == nullptr)
-            throw GrowthError(std::format("the curve {} is missing or has no points", mTag));
+            throw GrowthError("the curve " + std::to_string(mTag) + " is missing or has no points");
         // Reading at something that isn't a number gives something that isn't either, whatever the entry
         if (std::isnan(index))
             return 0;
         if (!(index > -1 && index < static_cast<double>(sSize)))
-            throw GrowthError(std::format("the curve {} is read outside of 0 to 1", mTag));
+            throw GrowthError("the curve " + std::to_string(mTag) + " is read outside of 0 to 1");
         return static_cast<std::size_t>(index);
     }
 

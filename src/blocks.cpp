@@ -14,7 +14,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <format>
 #include <string>
 #include <utility>
 #include <vector>
@@ -46,7 +45,7 @@ namespace Spt
                 return true;
             const auto quadCount = static_cast<std::size_t>(count);
             if (quadCount > reader.getRemaining() / sQuadSize)
-                reader.fail(std::format("{} quads don't fit in the rest of the data", count), countOffset);
+                reader.fail(std::to_string(count) + " quads don't fit in the rest of the data", countOffset);
             quads.reserve(quadCount);
             for (std::size_t i = 0; i < quadCount; ++i)
                 quads.push_back(readQuad(reader));
