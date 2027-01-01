@@ -123,6 +123,7 @@ namespace Spt
         , mLeafMaps(file)
         , mRandom(settings.mGame)
         , mNextWindMatrixInput(mSeed)
+        , mObstacles(mLeafMaps.getLongestReach(file.mLeaves.mCollisionReach))
     {
     }
 
@@ -400,7 +401,7 @@ namespace Spt
             throw GrowthError("the tree tries more leaves than the limit");
         mTriedLeafCount += static_cast<std::size_t>(count);
         if (mFile.mLeaves.mCollisionTest == sAgainstSameBranch)
-            mObstaclesByX.clear();
+            mObstacles.clear();
         for (std::int32_t i = 0; i < count; ++i)
             growLeaf(branchIndex);
     }
@@ -454,26 +455,14 @@ namespace Spt
     {
         const std::int32_t test = mFile.mLeaves.mCollisionTest;
         const bool isTested = test == sAgainstSameBranch || test == sAgainstAll;
-        if (!isTested || std::isnan(centre.mX))
-            return;
-        mObstaclesByX.insert(std::ranges::upper_bound(mObstaclesByX, centre.mX, {}, &Vector3::mX), centre);
+        if (isTested)
+            mObstacles.add(centre);
     }
 
     template <class Real>
     bool Growth<Real>::collides(const Vector3& centre, std::int32_t mapEntry) const
     {
-        if (mObstaclesByX.empty())
-            return false;
-        const float reach = mFile.mLeaves.mCollisionReach * mLeafMaps.getLargerSize(mapEntry);
-        const auto startsBefore = [&](float other, float own) { return Real(other) - Real(reach) < Real(own); };
-        const auto endsAfter = [&](float other, float own) { return Real(own) < Real(other) + Real(reach); };
-        const auto isNear = [&](float other, float own) { return startsBefore(other, own) && endsAfter(other, own); };
-        const auto firstNear = std::ranges::partition_point(
-            mObstaclesByX, [&](const Vector3& other) { return !endsAfter(other.mX, centre.mX); });
-        for (auto other = firstNear; other != mObstaclesByX.end() && startsBefore(other->mX, centre.mX); ++other)
-            if (isNear(other->mY, centre.mY) && isNear(other->mZ, centre.mZ))
-                return true;
-        return false;
+        return mObstacles.hasOneNear(centre, mFile.mLeaves.mCollisionReach * mLeafMaps.getLargerSize(mapEntry));
     }
 
     template <class Real>

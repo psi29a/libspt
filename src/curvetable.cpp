@@ -20,7 +20,6 @@
 #include <memory>
 #include <optional>
 #include <span>
-#include <tuple>
 
 namespace Spt
 {
@@ -69,16 +68,18 @@ namespace Spt
             return between(between(first, second), between(second, third));
         }
 
+        using Samples = std::array<Vector2, CurveEntries::sSize>;
+
         float xOf(std::size_t entry)
         {
-            return static_cast<float>(entry) / static_cast<float>(std::tuple_size_v<CurveEntries>);
+            return static_cast<float>(entry) / static_cast<float>(CurveEntries::sSize);
         }
 
         template <class Real>
-        CurveEntries sample(std::span<const CurvePoint> points)
+        Samples sample(std::span<const CurvePoint> points)
         {
-            constexpr std::size_t size = std::tuple_size_v<CurveEntries>;
-            CurveEntries samples;
+            constexpr std::size_t size = CurveEntries::sSize;
+            Samples samples;
             const std::size_t segmentCount = points.size() - 1;
             if (segmentCount == 0)
             {
@@ -116,10 +117,12 @@ namespace Spt
         template <class Real>
         CurveEntries makeEntries(std::span<const CurvePoint> points)
         {
-            constexpr std::size_t size = std::tuple_size_v<CurveEntries>;
-            const CurveEntries samples = sample<Real>(points);
-            CurveEntries entries{};
-            entries.front() = points.front().mPosition;
+            constexpr std::size_t size = CurveEntries::sSize;
+            const Samples samples = sample<Real>(points);
+            CurveEntries entries;
+            entries.mFirstX = points.front().mPosition.mX;
+            entries.mLastX = points.back().mPosition.mX;
+            entries.mY.front() = points.front().mPosition.mY;
             std::size_t found = 0;
             for (std::size_t i = 1; i + 1 < size; ++i)
             {
@@ -135,10 +138,9 @@ namespace Spt
                 const Vector2& before = samples[found];
                 const Vector2& after = samples[found + 1];
                 const float fraction = rounded((Real(x) - Real(before.mX)) / (Real(after.mX) - Real(before.mX)));
-                entries[i]
-                    = { .mX = x, .mY = rounded(Real(before.mY) + Real(fraction) * (Real(after.mY) - Real(before.mY))) };
+                entries.mY[i] = rounded(Real(before.mY) + Real(fraction) * (Real(after.mY) - Real(before.mY)));
             }
-            entries.back() = points.back().mPosition;
+            entries.mY.back() = points.back().mPosition.mY;
             return entries;
         }
 
@@ -155,6 +157,12 @@ namespace Spt
     {
         if (curve.has_value() && curve->mPoints.size() == 1)
             throw GrowthError(std::format("the curve {} has a single point", tag));
+    }
+
+    Vector2 CurveEntries::at(std::size_t index) const
+    {
+        const float x = index == 0 ? mFirstX : index + 1 == sSize ? mLastX : xOf(index);
+        return { .mX = x, .mY = mY.at(index) };
     }
 
     template <class Real>
@@ -214,12 +222,12 @@ namespace Spt
             observer->onCurveReading(this, x);
         constexpr float spacing = 0.0020040080416947603f;
         const std::size_t index = checkedIndex(Real(x) * Real(499));
-        float y = mEntries->back().mY;
+        float y = mEntries->mY.back();
         if (index + 1 < sSize)
         {
             const float fraction = rounded((Real(x) - static_cast<Real>(index) * Real(spacing)) / Real(spacing));
-            const float before = (*mEntries)[index].mY;
-            y = rounded(Real(before) + Real(fraction) * (Real((*mEntries)[index + 1].mY) - Real(before)));
+            const float before = mEntries->mY[index];
+            y = rounded(Real(before) + Real(fraction) * (Real(mEntries->mY[index + 1]) - Real(before)));
         }
         const float value = rounded((Real(mMaximum) - Real(mMinimum)) * Real(y) + Real(mMinimum));
         if constexpr (sIsFallout3<Real>)
@@ -234,7 +242,7 @@ namespace Spt
         if (DrawObserver* const observer = random.getObserver())
             observer->onCurveSpread(this, x);
         const std::size_t index = checkedIndex(Real(x) * Real(499) + Real(0.5));
-        const float y = (*mEntries)[index].mY;
+        const float y = mEntries->mY[index];
         return random.drawBetween(-mVariance * y, y * mVariance);
     }
 

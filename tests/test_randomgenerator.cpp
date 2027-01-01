@@ -10,10 +10,13 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <array>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <limits>
 #include <string>
 #include <string_view>
 
@@ -78,6 +81,37 @@ namespace
             RandomGenerator expected(Game::Oblivion);
             expected.seed(1);
             EXPECT_EQ(random.draw(), expected.draw());
+        }
+    }
+
+    TEST(RandomGenerator, SeedingStepsLikeTheMinimalStandardGenerator)
+    {
+        constexpr std::int32_t largest = std::numeric_limits<std::int32_t>::max();
+        for (const std::int32_t seed : { std::numeric_limits<std::int32_t>::min(), -1, 0, 1, 2, 127773, 127774, 1234567,
+                 largest - 2, largest - 1, largest })
+        {
+            SCOPED_TRACE(seed);
+            std::int64_t state = std::max(seed, 1);
+            const auto step = [&] {
+                state = state * 16807 % largest;
+                if (state == 0)
+                    state = largest;
+                return static_cast<float>(state) * 0x1p-31f;
+            };
+            std::array<float, 128> table{};
+            for (float& entry : table)
+                entry = step();
+
+            RandomGenerator random(Spt::Game::Oblivion);
+            random.seed(seed);
+            for (int draw = 0; draw < 1000; ++draw)
+            {
+                const auto index = static_cast<std::size_t>(step() * 128.f);
+                if (index >= table.size())
+                    break;
+                ASSERT_EQ(random.draw(), table.at(index)) << draw;
+                table.at(index) = step();
+            }
         }
     }
 }

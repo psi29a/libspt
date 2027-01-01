@@ -78,8 +78,11 @@ namespace
     {
         const CurveTable<double> table(curve, sTag, MissingCurve::IsAnError);
         SptTest::Digest digest;
-        for (const Spt::Vector2& entry : table.getEntries())
+        for (std::size_t i = 0; i < CurveTable<double>::sSize; ++i)
+        {
+            const Spt::Vector2 entry = table.getEntries().at(i);
             digest.add(entry.mX).add(entry.mY);
+        }
         EXPECT_EQ(digest.get(), oracle.at("table_sha256"));
         EXPECT_EQ(joined(10, [&](std::size_t index) { return table.getEntries().at(50 * index).mY; }),
             withoutNanForms(oracle.at("every_50th_y")));
@@ -134,8 +137,8 @@ namespace
         EXPECT_EQ(shared.getEntries(equalPoints->mPoints), entries);
         const auto others = shared.getEntries(negativeZero.mPoints);
         EXPECT_NE(others, entries);
-        EXPECT_TRUE(std::signbit(others->front().mY));
-        EXPECT_FALSE(std::signbit(entries->front().mY));
+        EXPECT_TRUE(std::signbit(others->mY.front()));
+        EXPECT_FALSE(std::signbit(entries->mY.front()));
 
         static_assert(!std::is_constructible_v<CurveTable<double>, const Curve&, std::int32_t, MissingCurve,
             Spt::SharedCurves<double>&>);
