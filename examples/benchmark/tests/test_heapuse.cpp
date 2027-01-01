@@ -28,7 +28,7 @@ namespace
     {
         return {
             { "read", { .mAllocations = 222, .mBytes = 16'216 } },
-            { "grow", { .mAllocations = 660, .mBytes = 462'328 } },
+            { "grow", { .mAllocations = 554, .mBytes = 173'080 } },
             { "leaf-meshes", { .mAllocations = 132, .mBytes = 54'832 } },
             { "choose-lods-1000x", { .mAllocations = 0, .mBytes = 0 } },
             { "trunk-capsule-1000x", { .mAllocations = 0, .mBytes = 0 } },

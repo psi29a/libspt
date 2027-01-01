@@ -6,6 +6,7 @@
 #define LIBSPT_GROWTH_HPP
 
 #include "branch.hpp"
+#include "curvetable.hpp"
 #include "flareshape.hpp"
 #include "leafmaps.hpp"
 #include "levelvalues.hpp"
@@ -40,6 +41,8 @@ namespace Spt
         const BranchLevel<Real>& getLevel(const Branch& branch) const { return mLevels[branch.mStart.mLevel]; }
 
     private:
+        Growth(const TreeFile& file, const GrowthSettings& settings, SharedCurves<Real> sharedCurves);
+
         struct PlaceOnBranch
         {
             Vector3 mPosition;

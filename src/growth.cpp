@@ -61,13 +61,13 @@ namespace Spt
         }
 
         template <class Real>
-        std::vector<BranchLevel<Real>> makeBranchLevels(const TreeFile& file)
+        std::vector<BranchLevel<Real>> makeBranchLevels(const TreeFile& file, SharedCurves<Real>& sharedCurves)
         {
             const std::size_t count = getLevels(file).size() - 1;
             std::vector<BranchLevel<Real>> levels;
             levels.reserve(count);
             for (std::size_t i = 0; i < count; ++i)
-                levels.emplace_back(file, i);
+                levels.emplace_back(file, i, sharedCurves);
             return levels;
         }
 
@@ -108,11 +108,17 @@ namespace Spt
 
     template <class Real>
     Growth<Real>::Growth(const TreeFile& file, const GrowthSettings& settings)
+        : Growth(file, settings, SharedCurves<Real>())
+    {
+    }
+
+    template <class Real>
+    Growth<Real>::Growth(const TreeFile& file, const GrowthSettings& settings, SharedCurves<Real> sharedCurves)
         : mFile(file)
         , mSettings(settings)
         , mSeed(chooseSeed(file, settings))
-        , mLevels(makeBranchLevels<Real>(file))
-        , mLeafLevel(getLevels(file).back())
+        , mLevels(makeBranchLevels<Real>(file, sharedCurves))
+        , mLeafLevel(getLevels(file).back(), sharedCurves)
         , mLeafMaps(file)
         , mRandom(settings.mGame)
         , mFlareRandom(file.mFlareSeed)
