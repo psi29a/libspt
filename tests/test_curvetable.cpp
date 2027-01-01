@@ -27,6 +27,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <type_traits>
 
 namespace
 {
@@ -123,19 +124,21 @@ namespace
                 .mPoints = { { .mPosition = { .mX = 0, .mY = firstY }, .mDirection = { .mX = 1, .mY = 0 } },
                     { .mPosition = { .mX = 1, .mY = 1 }, .mDirection = { .mX = 1, .mY = 0 } } } };
         };
-        const Curve curve = makeCurve(0);
-        Curve equalPoints = makeCurve(0);
-        equalPoints.mMaximum = 5;
+        const std::optional<Curve> curve = makeCurve(0);
+        std::optional<Curve> equalPoints = makeCurve(0);
+        equalPoints->mMaximum = 5;
         const Curve negativeZero = makeCurve(-0.f);
 
         Spt::SharedCurves<double> shared;
-        const auto entries = shared.getEntries(curve.mPoints);
-        EXPECT_EQ(shared.getEntries(equalPoints.mPoints), entries);
+        const auto entries = shared.getEntries(curve->mPoints);
+        EXPECT_EQ(shared.getEntries(equalPoints->mPoints), entries);
         const auto others = shared.getEntries(negativeZero.mPoints);
         EXPECT_NE(others, entries);
         EXPECT_TRUE(std::signbit(others->front().mY));
         EXPECT_FALSE(std::signbit(entries->front().mY));
 
+        static_assert(!std::is_constructible_v<CurveTable<double>, const Curve&, std::int32_t, MissingCurve,
+            Spt::SharedCurves<double>&>);
         RandomGenerator random(Spt::Game::Oblivion);
         EXPECT_EQ(CurveTable<double>(equalPoints, sTag, MissingCurve::IsAnError, shared).read(1, random), 5.f);
         EXPECT_EQ(CurveTable<double>(curve, sTag, MissingCurve::IsAnError, shared).read(1, random), 1.f);

@@ -56,6 +56,8 @@ namespace Spt
 
         CurveTable(const std::optional<Curve>& curve, std::int32_t tag, MissingCurve missingCurve,
             SharedCurves<Real>& sharedCurves);
+        CurveTable(const std::optional<Curve>&& temporary, std::int32_t tag, MissingCurve missingCurve,
+            SharedCurves<Real>& sharedCurves) = delete;
         CurveTable(const std::optional<Curve>& curve, std::int32_t tag, MissingCurve missingCurve);
 
         float read(float x, RandomGenerator& random) const;
