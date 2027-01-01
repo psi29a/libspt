@@ -237,3 +237,14 @@ play. `referenceScale` is only the reference's own scale, without `fTreeSizeConv
 - When the reference leans, the capsule leans along, and so does the NIF's body.
 - `referenceScale` is already in the capsule, so don't scale it again.
 - The last argument is as for `makePhysicsShapes`.
+
+An engine reads the collision NIF itself. The mesh is inside the `bhkMoppBvTreeShape` of the root's body, a
+`bhkRigidBodyT`, and there are two kinds:
+
+| NIFs | Shape | Its vertices are in |
+| -- | -- | -- |
+| Oblivion's 7 | `bhkNiTriStripsShape` | game units |
+| the Shivering Isles' 10 | `bhkPackedNiTriStripsShape` | Havok units, 7 game units each |
+
+The body's translation moves the mesh, and is in Havok units for both kinds. In all 17 files it is 34 game units up, so
+without it the mesh stands too low. The bodies aren't rotated.
