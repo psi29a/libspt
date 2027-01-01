@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026 The libspt contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Git for Windows would turn LF into CRLF, and the oracles are compared byte for byte
+* -text
