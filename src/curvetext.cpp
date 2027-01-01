@@ -13,7 +13,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
-#include <string>
 #include <string_view>
 #include <system_error>
 #include <type_traits>
@@ -132,7 +131,7 @@ namespace Spt
 
     Curve readCurve(ByteReader& reader)
     {
-        const std::string text = reader.readString();
+        const std::string_view text = reader.readText();
         CurveTextReader textReader(reader, reader.getOffset() - text.size(), text);
 
         if (textReader.readToken() != "BezierSpline")

@@ -32,7 +32,9 @@ namespace Spt
         std::uint8_t readByte();
         bool readFlag() { return readByte() != 0; }
         Vector3 readVector();
-        std::string readString();
+        // Lives as long as the data
+        std::string_view readText();
+        std::string readString() { return std::string(readText()); }
         std::size_t readCount(std::size_t smallestEntrySize);
         void skip(std::size_t size) { take(size); }
 
