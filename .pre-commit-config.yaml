@@ -75,7 +75,8 @@ repos:
     rev: v1.7.12.25
     hooks:
       - id: actionlint
-        additional_dependencies: [shellcheck-py==0.12.0.1] # or only computers that have shellcheck would use it
+        args: [-pyflakes=] # only computers that have pyflakes would use it
+        additional_dependencies: [shellcheck-py==0.12.0.1] # the same for shellcheck, so everyone gets it
 
   - repo: https://github.com/fsfe/reuse-tool
     rev: v6.3.0

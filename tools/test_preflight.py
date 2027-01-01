@@ -94,6 +94,11 @@ def test_finds_a_source_for_a_header(repo: Path, header: str, source: str | None
     assert preflight.find_source_including(header, includes, built) == source
 
 
+def test_finds_include_folders_with_spaces(repo: Path) -> None:
+    command = f'clang++ -I{repo}/include -I"{repo}/my viewer/core" -g -o a.o -c {repo}/src/growth.cpp'
+    assert preflight.find_include_folders(command) == {"include", "my viewer/core"}
+
+
 def test_a_stage_runs_every_check(capsys: pytest.CaptureFixture[str]) -> None:
     passes = preflight.commands([sys.executable, "-c", ""])
     fails = preflight.commands([sys.executable, "-c", "print('[%d/2] Building' % 1); print('the reason'); exit(3)"])

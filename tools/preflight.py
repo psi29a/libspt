@@ -23,6 +23,7 @@ import argparse
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -123,12 +124,18 @@ def find_source_including(header: str, includes: dict[str, set[str]], built: set
     return None
 
 
+def find_include_folders(compile_command: str) -> set[str]:
+    return {
+        os.path.relpath(argument.removeprefix("-I"))
+        for argument in shlex.split(compile_command)
+        if argument.startswith("-I")
+    }
+
+
 def prepare_clang_tidy(changed: set[str]) -> dict[str, Check]:
     compiled = json.loads((DEV_BUILD / "compile_commands.json").read_text(encoding="utf-8"))
     built = {os.path.relpath(entry["file"]) for entry in compiled}
-    include_folders = {
-        os.path.relpath(folder) for entry in compiled for folder in re.findall(r"-I(\S+)", entry["command"])
-    }
+    include_folders = {folder for entry in compiled for folder in find_include_folders(entry["command"])}
     includes = read_includes(list_cpp_files("ls-files", "--cached", "--others", "--exclude-standard"), include_folders)
     sources = set()
     for file in sorted(changed):
