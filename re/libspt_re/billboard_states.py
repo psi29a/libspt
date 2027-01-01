@@ -236,43 +236,48 @@ def mipmap_biases(exe: GameExe) -> list[list[object]]:
 BIAS_COLUMNS = ["what", "lod_tree_bias", "local_tree_bias", "sampler", "bias_while_drawn", "bias_after"]
 
 
-def passes(exe: GameExe) -> list[list[object]]:
-    machine = Machine.from_exe(exe)
-    emu, zeroed = machine.emu, machine.zeroed
-    machine.answer({**CHOOSE_CALLEES, ADD_TO_LIST: 1})
-    lights, light = [0, 0], zeroed(0x200)
-    added: list[int] = []
+class ChosenPasses:
+    """The passes Oblivion chooses for an object, by the number of lamps that reach it."""
 
-    def add_pass(e: Emu) -> tuple[int, int]:
-        added.append(e.stack_arg(2) & 0xFFFF)
-        return e.stack_arg(0), 0
+    def __init__(self, exe: GameExe) -> None:
+        machine = Machine.from_exe(exe)
+        emu, self.zeroed = machine.emu, machine.zeroed
+        self.emu = emu
+        machine.answer({**CHOOSE_CALLEES, ADD_TO_LIST: 1})
+        self.lamps = self.lamps_to_come = 0
+        self.added: list[int] = []
+        light = self.zeroed(0x200)
 
-    def first_light(_e: Emu) -> tuple[int, int]:
-        lights[1] = lights[0] - 1
-        return light * bool(lights[0]), 0
+        def add_pass(e: Emu) -> tuple[int, int]:
+            self.added.append(e.stack_arg(2) & 0xFFFF)
+            return e.stack_arg(0), 0
 
-    def next_light(_e: Emu) -> tuple[int, int]:
-        lights[1] -= 1
-        return light * (lights[1] >= 0), 0
+        def first_light(_e: Emu) -> tuple[int, int]:
+            self.lamps_to_come = self.lamps - 1
+            return light * bool(self.lamps), 0
 
-    def no_state(e: Emu) -> tuple[int, int]:
-        e.w32(e.stack_arg(0), 0)
-        return e.stack_arg(0), 1
+        def next_light(_e: Emu) -> tuple[int, int]:
+            self.lamps_to_come -= 1
+            return light * (self.lamps_to_come >= 0), 0
 
-    emu.replace_function(ADD_PASS, add_pass)
-    emu.replace_function(LIGHT_COUNT, lambda _e: (lights[0], 0))
-    emu.replace_function(FIRST_LIGHT, first_light)
-    emu.replace_function(NEXT_LIGHT, next_light)
-    for function in (GET_PROPERTY_STATE, OTHER_STATE):
-        emu.replace_function(function, no_state)
-    scene = zeroed(0x200)
-    emu.w32(scene + SCENE_SUN, zeroed(0x200))
-    emu.replace_function(SCENE, lambda _e: (scene, 0))
-    emu.w32(SHADER_MODEL, 5)
-    rows: list[list[object]] = []
-    for what, extra_lights in itertools.product(("plain object", "stand-in billboard", "tree branch"), range(4)):
-        lights[0] = extra_lights
-        added.clear()
+        def no_state(e: Emu) -> tuple[int, int]:
+            e.w32(e.stack_arg(0), 0)
+            return e.stack_arg(0), 1
+
+        emu.replace_function(ADD_PASS, add_pass)
+        emu.replace_function(LIGHT_COUNT, lambda _e: (self.lamps, 0))
+        emu.replace_function(FIRST_LIGHT, first_light)
+        emu.replace_function(NEXT_LIGHT, next_light)
+        for function in (GET_PROPERTY_STATE, OTHER_STATE):
+            emu.replace_function(function, no_state)
+        scene = self.zeroed(0x200)
+        emu.w32(scene + SCENE_SUN, self.zeroed(0x200))
+        emu.replace_function(SCENE, lambda _e: (scene, 0))
+        emu.w32(SHADER_MODEL, 5)
+
+    def of(self, what: str, lamps: int) -> list[int]:
+        emu, zeroed = self.emu, self.zeroed
+        self.lamps, self.added = lamps, []
         lit = zeroed(LIT_PROPERTY_SIZE)
         emu.call(MAKE_LIT_PROPERTY, ecx=lit)
         if what == "tree branch":
@@ -284,6 +289,14 @@ def passes(exe: GameExe) -> list[list[object]]:
         geometry = zeroed(0x200)
         emu.w32(geometry + 0xB4, zeroed(0x100))
         emu.call(CHOOSE_PASSES, geometry, EVERYTHING_LIT, zeroed(0x40), 1, ecx=lit)
+        return self.added
+
+
+def passes(exe: GameExe) -> list[list[object]]:
+    chosen = ChosenPasses(exe)
+    rows: list[list[object]] = []
+    for what, extra_lights in itertools.product(("plain object", "stand-in billboard", "tree branch"), range(4)):
+        added = chosen.of(what, extra_lights)
         biased = sum(number in {0x76, 0x17B} for number in added)
         rows.append([what, extra_lights, len(added), biased])
     return rows
