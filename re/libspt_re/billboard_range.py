@@ -59,7 +59,7 @@ class DistantGrid:
     fog: int
 
     @classmethod
-    def from_exe(cls, exe: GameExe) -> DistantGrid:
+    def from_exe(cls, exe: GameExe, *, every_worldspace_has_everything: bool = True) -> DistantGrid:
         readers = GameReaders(exe)
         emu = readers.emu
         for function, arguments in (
@@ -67,7 +67,8 @@ class DistantGrid:
             *((UPDATE_NODE, 2), (UPDATE_NODE_EFFECTS, 0), (NODE_PROPERTY, 1)),
         ):
             emu.replace_function(function, lambda _e, pops=arguments: (0, pops))
-        emu.replace_function(WORLDSPACE_HAS_DISTANT, lambda _e: (1, 1))
+        if every_worldspace_has_everything:
+            emu.replace_function(WORLDSPACE_HAS_DISTANT, lambda _e: (1, 1))
         for switch in (DISTANT_LAND_ON, DISTANT_OBJECTS_ON, DISTANT_TREES_ON):
             emu.write(switch, b"\1")
         world = readers.zeroed(0x100)

@@ -41,6 +41,25 @@ Oracles: `re/libspt_re/billboard_range.py`.
   Grid and fade still use the normal count. `0x004bd430` takes the parent's
   distant data.
 
+## The .cmp files (Oblivion)
+
+Oracles: `re/libspt_re/distant_cells.py`.
+
+- `0x004f28b0` reads `Data\DistantLOD\%s.cmp` into the worldspace, at the end of the
+  worldspace's own set-up `0x004f2c10`: cells as keys (*x* \<< 16 | *y*) into a
+  map at +0xc8, "has a file" at +0xd8, flags at +0xdc. Its count isn't checked for −1.
+  The constructor `0x004f2a10` sets the flags to 7.
+- `0x004f0da0` is "is the cell listed", true without a file. `0x004ef2d0` tests a flag.
+- The grid update `0x00483d60` asks both, for the worldspace entered. `0x004bd430`, which
+  makes the request, first changes to the parent (+0x7c), then asks for the list again
+  when the request is for objects only (2), then names the `.lod` file.
+- `0x004d16d0` reads a `.lod` file and compares each entry's record type with TREE
+  (0x1e): 1 takes trees, 2 takes the rest, 4 takes all.
+- Flag 4 is asked for in `0x004ea160`, which shows or removes the distant land
+  (setting `bDisplayLODLand`, `0x00b02d70`), and in `0x005bdcd0`. Read, not run.
+- `0x00b09db0` is `bExternalLODDataFiles`; when 0 the game collects distant objects
+  from the plugins itself instead of reading `.lod` files. Not followed.
+
 ## Light directions in the .lod files
 
 Recounted over all 10,810 `.lod` files with `work/lodnorm.py`: 105,399 entries,

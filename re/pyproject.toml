@@ -27,6 +27,7 @@ dependencies = [
 scripts.spt-billboard-oracles = "libspt_re.billboards:main"
 scripts.spt-billboard-range-oracles = "libspt_re.billboard_range:main"
 scripts.spt-directional-light-oracles = "libspt_re.directional_light:main"
+scripts.spt-distant-cells-oracles = "libspt_re.distant_cells:main"
 scripts.spt-distant-direction-oracles = "libspt_re.distant_directions:main"
 scripts.spt-exe = "libspt_re.exe:main"
 scripts.spt-fo3-highlight-oracles = "libspt_re.fo3_highlights:main"
