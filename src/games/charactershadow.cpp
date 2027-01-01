@@ -48,10 +48,10 @@ namespace Spt
 
     float getShadowBias(std::int32_t shaderPackage, Game game)
     {
-        constexpr float small = 0.0001953125f;
-        constexpr float large = 0.001171875f;
+        constexpr float smallBias = 0.0001953125f;
+        constexpr float largeBias = 0.001171875f;
         const bool isLarge = (shaderPackage >= 6 && shaderPackage <= 7) || shaderPackage >= 14;
-        return game == Game::Fallout3 && isLarge ? large : small;
+        return game == Game::Fallout3 && isLarge ? largeBias : smallBias;
     }
 
     Vector3 getCharacterShadow(const ShadowedPoint& point, const ShadowLight& light, float bias)

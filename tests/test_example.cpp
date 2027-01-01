@@ -103,15 +103,15 @@ namespace
         const LoadedTree tree = growForPlay(SptTest::makeSampleTree(), 12, setup);
         EXPECT_EQ(tree.mTree.mSeed, 12);
 
-        const Spt::LodChoice near = chooseForCamera(tree, {}, { .mX = 100, .mY = 0, .mZ = 0 });
-        ASSERT_TRUE(near.mBranches.has_value());
-        EXPECT_EQ(SptTest::require(near.mBranches).mLod, 0u);
-        ASSERT_FALSE(near.mLeaves.empty());
-        EXPECT_FALSE(tree.mTree.mLeafLods.at(near.mLeaves.front().mLod).mLeaves.empty());
+        const Spt::LodChoice upClose = chooseForCamera(tree, {}, { .mX = 100, .mY = 0, .mZ = 0 });
+        ASSERT_TRUE(upClose.mBranches.has_value());
+        EXPECT_EQ(SptTest::require(upClose.mBranches).mLod, 0u);
+        ASSERT_FALSE(upClose.mLeaves.empty());
+        EXPECT_FALSE(tree.mTree.mLeafLods.at(upClose.mLeaves.front().mLod).mLeaves.empty());
 
-        const Spt::LodChoice far = chooseForCamera(tree, {}, { .mX = 100000, .mY = 0, .mZ = 0 });
-        EXPECT_FALSE(far.mBranches.has_value());
-        EXPECT_TRUE(far.mLeaves.empty());
+        const Spt::LodChoice farAway = chooseForCamera(tree, {}, { .mX = 100000, .mY = 0, .mZ = 0 });
+        EXPECT_FALSE(farAway.mBranches.has_value());
+        EXPECT_TRUE(farAway.mLeaves.empty());
     }
 
     TEST(EngineExample, RefusesATreeWithoutWhatGrowthNeeds)
@@ -193,10 +193,10 @@ namespace
         const auto shadeSeenFrom = [&](float distance) {
             return shadeLeafCorner(leaf, { .mX = 0, .mY = 2 }, {}, 0.5f, texel, lights, 1.2f, distance, fog);
         };
-        const Spt::ColourWithAlpha near = shadeSeenFrom(10);
-        EXPECT_NEAR(near.mColour.mX, 0.5f * 1.45f * 0.99f, 1e-6f);
-        EXPECT_EQ(near.mColour.mZ, 0.f);
-        EXPECT_EQ(near.mAlpha, 0.75f);
+        const Spt::ColourWithAlpha upClose = shadeSeenFrom(10);
+        EXPECT_NEAR(upClose.mColour.mX, 0.5f * 1.45f * 0.99f, 1e-6f);
+        EXPECT_EQ(upClose.mColour.mZ, 0.f);
+        EXPECT_EQ(upClose.mAlpha, 0.75f);
         EXPECT_EQ(shadeSeenFrom(3000).mColour.mZ, 1.f);
     }
 

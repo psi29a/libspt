@@ -237,16 +237,16 @@ namespace
 
     TEST(TreeScene, OnlyLeavesSmallTreesOutOfOblivionsDistantLand)
     {
-        SptViewer::FrameSettings small = farAway();
-        small.mBillboardSize = { .mX = 200, .mY = 350 };
+        SptViewer::FrameSettings smallBillboard = farAway();
+        smallBillboard.mBillboardSize = { .mX = 200, .mY = 350 };
         for (const Spt::Game game : { Spt::Game::Oblivion, Spt::Game::Fallout3 })
         {
             const TreeScene scene = makeSampleScene(game);
             SptViewer::OrbitCamera camera;
             camera.setDistance(3000);
-            expectCard(onlyVisiblePartOf(scene.makeFrame(camera, {}, small)), camera, 350);
+            expectCard(onlyVisiblePartOf(scene.makeFrame(camera, {}, smallBillboard)), camera, 350);
         }
-        const Frame distant = makeSampleScene().makeFrame(inDistantLand(), {}, small);
+        const Frame distant = makeSampleScene().makeFrame(inDistantLand(), {}, smallBillboard);
         EXPECT_TRUE(std::ranges::none_of(distant.mParts, &DrawnPart::mIsVisible));
     }
 
@@ -639,8 +639,8 @@ namespace
         ASSERT_NE(parts.front().mMaterial.mNormal, nullptr);
         EXPECT_EQ(parts.front().mMaterial.mCanopyPattern->front().mWidth, 4u);
         EXPECT_EQ(parts.back().mMaterial.mColour->front().mWidth, 4u);
-        const Frame far = scene.makeFrame(fitTo(scene), {}, farAway());
-        const std::vector<std::size_t> billboard = visiblePartsOf(far, scene, SptViewer::Shading::PerVertex);
+        const Frame distant = scene.makeFrame(fitTo(scene), {}, farAway());
+        const std::vector<std::size_t> billboard = visiblePartsOf(distant, scene, SptViewer::Shading::PerVertex);
         EXPECT_EQ(parts.at(billboard.at(0)).mMaterial.mColour->front().mWidth, 4u);
         EXPECT_TRUE(scene.getTextureProblems().empty());
         EXPECT_TRUE(scene.makeFrame(fitTo(scene), {}, {}).mLighting.mHasHighlights);
