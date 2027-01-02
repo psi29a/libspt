@@ -18,6 +18,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -153,6 +154,23 @@ namespace
             EXPECT_TRUE(position.mZ >= bounds.mMinimum.mZ && position.mZ <= bounds.mMaximum.mZ);
         }
         EXPECT_GT(bounds.mRadius, 0.f);
+    }
+
+    TEST_P(Growth, NansAreNegativeAsInTheGames)
+    {
+        constexpr float infinity = std::numeric_limits<float>::infinity();
+        constexpr std::uint32_t gamesNan = 0xffc00000;
+        TreeFile file = makeSampleTree();
+        file.mProperties.mSize = infinity;
+        file.mLod.mLeafGrowthPerLod = infinity;
+        file.mWind.mStrength = infinity;
+        file.mWind.mSettings = {};
+        const Tree tree = grow(file);
+        EXPECT_EQ(std::bit_cast<std::uint32_t>(tree.mSize), gamesNan);
+        ASSERT_FALSE(tree.mLeafLods.empty());
+        EXPECT_EQ(std::bit_cast<std::uint32_t>(tree.mLeafLods.front().mSizeFactor), gamesNan);
+        EXPECT_EQ(std::bit_cast<std::uint32_t>(tree.mWind.mRates.mX), gamesNan);
+        EXPECT_EQ(std::bit_cast<std::uint32_t>(tree.mWind.mRates.mY), gamesNan);
     }
 
     TEST_P(Growth, WithoutACollisionTestMoreLeavesStay)
