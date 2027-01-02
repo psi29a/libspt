@@ -804,7 +804,8 @@ the 9000 block's 9005 values: [decompiled] [oracle: spt-branch-lods]
    second.
 
 The geometry the games hand out for a branch LOD is that joined strip, with
-all the tree's vertices. [oracle: spt-branch-lods]
+all the tree's vertices. [oracle: spt-branch-lods] Oblivion counts both in 16 bits, and a tree that's too large for that
+breaks the game ([tree-bridge.md](tree-bridge.md), *Trees that are too large*). A library has no reason to do the same. [oracle: spt-too-large]
 
 The draws continue the generator where growth left it. Before them the games
 seed the generator from the clock, but only the first time in the process:

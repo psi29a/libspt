@@ -99,6 +99,25 @@ namespace
         std::fclose(file);
     }
 
+    class Stopwatch
+    {
+    public:
+        Stopwatch() { QueryPerformanceCounter(&mStart); }
+
+        double milliseconds() const
+        {
+            LARGE_INTEGER now{};
+            LARGE_INTEGER perSecond{};
+            QueryPerformanceCounter(&now);
+            QueryPerformanceFrequency(&perSecond);
+            return 1000.0 * static_cast<double>(now.QuadPart - mStart.QuadPart)
+                / static_cast<double>(perSecond.QuadPart);
+        }
+
+    private:
+        LARGE_INTEGER mStart{};
+    };
+
     template <class T>
     T& at(void* base, std::size_t offset)
     {
@@ -284,7 +303,7 @@ namespace
                     ours.leafLods[lod].leafCount);
     }
 
-    void exchange(void* tree, const std::vector<std::uint8_t>& file)
+    void exchange(void* tree, const std::vector<std::uint8_t>& file, double gameTook)
     {
         const KeepX87ControlWord keep;
         void* const engine = at<void*>(tree, 0);
@@ -300,9 +319,9 @@ namespace
 
         SptBridgeTree ours{};
         ours.structSize = sizeof(ours);
-        const DWORD start = GetTickCount();
+        const Stopwatch stopwatch;
         const std::int32_t grown = bridge.grow(&request, &ours);
-        const DWORD taken = GetTickCount() - start;
+        const double bridgeTook = stopwatch.milliseconds();
         const std::string name = "file of " + std::to_string(file.size()) + " bytes, seed " + std::to_string(seed);
         if (grown != 0)
         {
@@ -322,8 +341,8 @@ namespace
             replacer.array("bounds", at<float*>(tree, treeBounds), ours.bounds, 7);
             if (settings.replace && settings.twiceAsWide)
                 widen(tree, ours);
-            log("%s: %s, %s, %lu ms", name.c_str(), settings.replace ? "replaced" : "compared",
-                replacer.report().c_str(), taken);
+            log("%s: %s, %s, %.1f ms (the game: %.1f ms)", name.c_str(), settings.replace ? "replaced" : "compared",
+                replacer.report().c_str(), bridgeTook, gameTook);
         }
         bridge.free(&ours);
     }
@@ -340,13 +359,15 @@ namespace
 
     bool __fastcall growTreeWithBoth(void* tree, void*, const float* transform, std::uint32_t seed, bool composite)
     {
+        const Stopwatch stopwatch;
         const bool grown = reinterpret_cast<GrowTree>(growTree)(tree, transform, seed, composite);
+        const double gameTook = stopwatch.milliseconds();
         const Lock lock;
         const auto file = files.find(tree);
         if (file == files.end())
             return grown;
         if (grown)
-            exchange(tree, file->second);
+            exchange(tree, file->second, gameTook);
         files.erase(file);
         return grown;
     }
