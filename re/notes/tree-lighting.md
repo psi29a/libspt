@@ -96,6 +96,24 @@ Oracle code for all of this: `re/libspt_re/tree_parts.py`.
   the loops `0x00561d20` and `0x006ccff6` without a test. They can't be NaN where
   the normal is: they come from the section's frame, not from other vertices.
 
+## Which lamps
+
+Oracle code: `re/libspt_re/lamps.py`.
+
+- A lamp in the scene is its own object around the light: Oblivion light at +0x100, fade +0xd4, parts on screen +0x118
+  (0xff = skip it), objects it lights +0xe8; F3 +0xf8, +0xd0, +0x110, +0xe0. The light's radius is +0xf8 / F3 +0xe0.
+- Fade and view test each frame: `0x007d6390`, called for the scene's lamps in `0x007c78d0` / F3 `0x00bc6490`. Distances
+  `0x00b4307c` and `0x00b43080`, copied from the settings (values at `0x00b06eac`, `0x00b06eb4`) in `0x00498340` / F3
+  `0x0131a3f0` and `0x0131a3f4`, written at `0x006bad9b` from `0x01104c70` and `0x01104c7c`. Next to them the same for shadows.
+- Reach: `0x007d2ea0` / F3 `0x00bc70d0`. Oblivion walks the scene with it from `0x007d59e0`, so every parent is tested too.
+- An object's list is in its shader property, +0x6c / F3 +0x60. Oblivion finds a new lamp's place in
+  `0x007ecc60` (from `0x007ee330`) and sorts again in `0x007ecec0`. F3 scores in `0x00bc77e0` and sorts in `0x00b7d200`, or
+  with the C library's qsort when it makes the list afresh (`0x00b6c5c0`).
+- Walking the list, skipping lamps: `0x007ed2a0` (first) and `0x007ed4b0` (next); counting `0x007ed5d0`, `0x007ed600`.
+- There's a second order, of the scene's lamps by their light at the camera (`0x007c71b0`, score `0x007d2ff0` / F3
+  `0x00bc7330`). It uses brightness. It isn't the one objects use.
+- Oblivion leaves an object without lamps when flag 0x1000 of its property is set, unless it's of type 4. Not traced for trees.
+
 ## Leaves
 
 - `0x007f0bc0` / F3 `0x00bac9a0`. STLEAF000 to 003.vso: +1 fog, +2 point light;
