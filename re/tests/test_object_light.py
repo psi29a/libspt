@@ -82,3 +82,12 @@ def test_only_an_object_with_a_shader_gets_a_lamp():
         has_shader, has_property = (bool(int(case[of])) for of in ("has_shader", "has_shader_property"))
         fits = int(case["property_type"]) in kinds_with_lamps
         assert bool(int(case["gets_lamp"])) == (has_shader and has_property and fits), case
+
+
+def test_the_card_uses_the_first_eight_lights_of_the_list():
+    most_lights, brightness = 8, 0.25
+    for case in cases("object-light-fixed-lights"):
+        names = case["list"].split()
+        expected = [name for name in names if name in {"sun", "lamp"}][:most_lights]
+        assert case["used_by_the_card"] == (" ".join(expected) or "nothing")
+        assert int(case["ambient"]) == int(min(brightness * names.count("ambient"), 1) * 255)
