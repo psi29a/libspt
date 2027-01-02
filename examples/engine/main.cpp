@@ -22,7 +22,7 @@ namespace
 {
     std::vector<std::byte> readFile(const std::filesystem::path& path)
     {
-        std::vector<std::byte> bytes(std::filesystem::file_size(path));
+        std::vector<std::byte> bytes(static_cast<std::size_t>(std::filesystem::file_size(path)));
         std::ifstream file(path, std::ios::binary);
         file.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
         if (!file)

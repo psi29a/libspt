@@ -2,6 +2,11 @@
 
 What is new in each release, and what code that uses libspt has to change for it.
 
+## Not released yet
+
+- It builds for Windows, with MSVC and with MinGW-w64, and grows the same trees there
+  ([README.md](README.md), *Linking*).
+
 ## 0.5.0
 
 The first release. libspt reads all 149 `.spt` files of Oblivion, Shivering Isles and Fallout 3, and grows

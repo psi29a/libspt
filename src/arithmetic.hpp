@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cfloat>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -22,6 +23,9 @@
 // The order of operations matters: results are compared with the games' bit for bit.
 namespace Spt
 {
+    static_assert(
+        FLT_EVAL_METHOD == 0, "floats and doubles need their own precision; on 32-bit x86 use -msse2 -mfpmath=sse");
+
     template <class Real>
     inline constexpr bool sIsFallout3 = std::is_same_v<Real, float>;
 

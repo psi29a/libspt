@@ -85,7 +85,8 @@ namespace Spt
         std::size_t mTriedLeafCount = 0;
         std::int32_t mNextWindMatrixInput;
 
-        std::pmr::monotonic_buffer_resource mMemory;
+        // The default size of its first block differs between platforms
+        std::pmr::monotonic_buffer_resource mMemory{ 1024 };
         std::vector<Branch> mBranches;
         std::vector<Guide> mGuides;
         std::vector<GrownLeaf> mLeaves;

@@ -63,14 +63,17 @@ the specification still has to answer are in
 
 ## Build
 
-Linux for now: Ubuntu 26.04 or newer, CMake 3.25+, Ninja, and Clang
-or GCC. The `dev` preset gets its clang-tidy through uv (below).
+Ubuntu 26.04 or newer, CMake 3.25+, Ninja, and Clang or GCC. The `dev` preset
+gets its clang-tidy through uv (below). On Windows, MSVC and Ninja.
 
 ```sh
 cmake --preset dev && cmake --build --preset dev && ctest --preset dev   # Clang + clang-tidy
 cmake --preset gcc && cmake --build --preset gcc && ctest --preset gcc   # GCC + ASan/UBSan
 cmake --preset threads && cmake --build --preset threads && ctest --preset threads   # data races, with Clang
 cmake --preset gcc-11 && cmake --build --preset gcc-11                   # only the library
+cmake --preset msvc && cmake --build --preset msvc && ctest --preset msvc   # on Windows, in a Visual Studio prompt
+cmake --preset mingw && cmake --build --preset mingw && ctest --preset mingw   # Windows from Linux: MinGW-w64, Wine
+cmake --preset mingw32 && cmake --build --preset mingw32 && ctest --preset mingw32   # the same for 32-bit
 ```
 
 Python tools use [uv](https://docs.astral.sh/uv/):

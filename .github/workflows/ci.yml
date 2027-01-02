@@ -111,3 +111,25 @@ jobs:
           sudo apt-get install -y --no-install-recommends g++-11
           cmake --preset gcc-11
           cmake --build --preset gcc-11
+
+  windows:
+    name: C++ (msvc)
+    if: github.event.action != 'closed'
+    concurrency:
+      group: ci-cpp-msvc-${{ github.event_name == 'push' && 'trunk' || github.run_id }}
+      cancel-in-progress: true
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # One step, as the compiler's environment ends with it
+      - name: Configure, build and test
+        shell: cmd
+        run: |
+          set "PATH=%PATH%;%ProgramFiles(x86)%\Microsoft Visual Studio\Installer"
+          for /f "delims=" %%i in ('vswhere -latest -products * -property installationPath') do set "STUDIO=%%i"
+          call "%STUDIO%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          cmake --preset msvc || exit /b 1
+          cmake --build --preset msvc -- -k 0 || exit /b 1
+          ctest --preset msvc

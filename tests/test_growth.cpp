@@ -370,8 +370,8 @@ namespace
         const Spt::TreeProperties fallout3 = setUp(Spt::Game::Fallout3, {});
         EXPECT_EQ(fallout3.mNearLodDistance, 1024.f);
         EXPECT_EQ(fallout3.mFarLodDistance, 8192.f);
-        const Spt::TreeProperties chosen
-            = setUp(Spt::Game::Fallout3, { .mLodMultiplier = 2, .mNearDistanceBase = 100, .mFarDistanceBase = 300 });
+        const Spt::TreeProperties chosen = setUp(
+            Spt::Game::Fallout3, { .mLodMultiplier = 2.f, .mNearDistanceBase = 100.f, .mFarDistanceBase = 300.f });
         EXPECT_EQ(chosen.mNearLodDistance, 200.f);
         EXPECT_EQ(chosen.mFarLodDistance, 600.f);
     }

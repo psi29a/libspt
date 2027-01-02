@@ -24,13 +24,20 @@ namespace
         std::int64_t mBytes = 0;
     };
 
+#ifdef _MSC_VER
+    // Its vectors grow in smaller steps than those of GCC's library
+    constexpr std::int64_t sMostGrowAllocations = 124;
+#else
+    constexpr std::int64_t sMostGrowAllocations = 120;
+#endif
+
     // Lower a number when the library gets better. Raise one only for a reason that the pull request gives
     // (docs/library/performance.md)
     std::map<std::string, HeapUse> getMostAllowed()
     {
         return {
             { "read", { .mAllocations = 70, .mBytes = 6'224 } },
-            { "grow", { .mAllocations = 120, .mBytes = 97'744 } },
+            { "grow", { .mAllocations = sMostGrowAllocations, .mBytes = 97'744 } },
             { "leaf-meshes", { .mAllocations = 20, .mBytes = 18'576 } },
             { "choose-lods-1000x", { .mAllocations = 0, .mBytes = 0 } },
             { "trunk-capsule-1000x", { .mAllocations = 0, .mBytes = 0 } },
@@ -58,11 +65,15 @@ namespace
 
     TEST(HeapCount, SeesWhatMemoryPoolsAskFor)
     {
+#ifdef _MSC_VER
+        GTEST_SKIP() << "MSVC's pools call the operator new of their own DLL, which a program can't replace";
+#else
         const SptBenchmark::HeapCount before = SptBenchmark::getHeapCount();
         std::pmr::monotonic_buffer_resource pool(1000, std::pmr::new_delete_resource());
         const std::pmr::vector<int> numbers(100, &pool);
         const SptBenchmark::HeapCount after = SptBenchmark::getHeapCount();
         EXPECT_EQ(after.mAllocations - before.mAllocations, 1);
         EXPECT_GE(after.mBytes - before.mBytes, 1000);
+#endif
     }
 }
