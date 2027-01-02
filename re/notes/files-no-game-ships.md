@@ -46,7 +46,9 @@ at the tree's +0x6d and +0x6c.
 Seen in Oblivion: the tree of record `0002dbc7`, placed as `0012f737` outside Kvatch, with a
 made-up `TreeKvatchBurnt.dds` and `TreeKvatchBurnt_n.dds`. Loose textures win over the archive
 only when `ArchiveInvalidation.txt` lists them. From four sides the tree is the one with seed
-978690, and libspt's before the change differs from it only in the bark's direction.
+978690, and libspt's before the change differs from it only in the bark's direction. In Fallout
+3 it was record `0003c356` with `WhiteOakBark01.dds`, placed from the console, and
+`bInvalidateOlderFiles=1`.
 
 ## Fallout 3's section for a child past the end
 

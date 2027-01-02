@@ -54,7 +54,7 @@ library reads both columns.
 | 17 | Oblivion's `.cmp` files: which worldspaces have distant trees at all, and which cells have other distant objects. Who needs which section |
 | 18 | The flags for trees and distant land in a `.cmp` file, seen in the game; where the fog ends without distant land |
 | 19 | What the texture flip setting does, and that it reaches the branches |
-| 20 | The flipped bark seen in Oblivion, and that only *v* changes; the precision of both games' threads and trees, watched in the games |
+| 20 | The flipped bark seen in both games, and that only *v* changes; the precision of both games' threads and trees, watched in the games |
 
 ## Sources
 
@@ -175,7 +175,8 @@ Tags as in [README.md](README.md). In this document:
   point to the top of the picture point up the trunk and toward the branches' tips.
   With every texel of the normal map leaning to green above 0.5, the trunk is dark under
   the noon sun, and below 0.5 it's bright: the binormal points down the trunk, as the
-  grown one does. So only *v* is negated and the binormal stays as it is. [observed]
+  grown one does. So only *v* is negated and the binormal stays as it is. In Fallout 3 the
+  arrows point up as well; the normal map wasn't tried there. [observed]
 
 - Per tree, branch geometry (each branch LOD) and leaf geometry (each leaf
   LOD) only. Neither game asks for frond geometry or for the library's own
