@@ -97,6 +97,7 @@ add_library(
     src/growth.cpp
     src/growtree.cpp
     src/header.cpp
+    src/largeangle.cpp
     src/leaflighting.cpp
     src/leafmaps.cpp
     src/levelvalues.cpp

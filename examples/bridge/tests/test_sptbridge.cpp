@@ -15,6 +15,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
+#include <map>
 #include <optional>
 #include <span>
 #include <string>
@@ -131,6 +132,33 @@ namespace
         }
         expectRefusal(makeRequest(std::span(whole).first(whole.size() / 2)));
         expectRefusal(makeRequest(std::vector<std::byte>(1000, std::byte{ 0x55 })));
+    }
+
+    bool isTooLargeForTheGame(const SptTest::OracleCase& oracle)
+    {
+        constexpr std::size_t most = 65535;
+        const auto isTooLarge = [&](const std::string& count) { return !count.empty() && std::stoul(count) > most; };
+        return isTooLarge(oracle.at("grown")) || isTooLarge(oracle.at("indices_grown"));
+    }
+
+    TEST(SptBridge, RefusesATreeThatTheGameCannotCount)
+    {
+        std::map<std::string, bool> isRefusedByEdits;
+        for (const SptTest::OracleCase& oracle : SptTest::readOracle("spt-too-large"))
+        {
+            bool& isRefused = isRefusedByEdits[oracle.at("edits")];
+            isRefused = isRefused || isTooLargeForTheGame(oracle);
+        }
+        EXPECT_GT(isRefusedByEdits.size(), 8u);
+        for (const auto& [edits, isRefused] : isRefusedByEdits)
+        {
+            SCOPED_TRACE(edits);
+            const std::vector<std::byte> file = SptTest::madeUpFileWith(edits);
+            if (isRefused)
+                expectRefusal(makeRequest(file));
+            else
+                expectSameAsLibrary(makeRequest(file));
+        }
     }
 
     TEST(SptBridge, RefusesBadRequests)

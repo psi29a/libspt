@@ -47,12 +47,14 @@ where it can, and when the tree passes the limits. Every shipped file grows. The
 - no branch LODs, or no frond LODs with fronds on. No leaf LODs is fine;
 - a frond type other than 0 and 1, a negative number of blades or points, and an extrusion
   with fewer than 1 row or 0 columns;
+- −1 frond columns (14008), which the games never finish;
+- a child branch whose place is drawn with one of the generator's 62 rare numbers, which are far outside 0 to 1;
 - a leaf card of a 7000 block that names a leaf map the file doesn't have, itself or by
   a group that is too large.
 
-Two of these are libspt's own choice. A curve with a single point is refused, as the games
-then grow a tree whose vertices aren't numbers. So are −1 frond columns (14008), which Oblivion
-takes and Fallout 3 never finishes.
+libspt also refuses a curve with a single point, as the games then grow a tree whose vertices aren't numbers. It does
+grow some trees that Oblivion can't: fronds with an extrusion and 13006 = 1, and a tree that is too large for the 16 bits
+that the game counts in ([tree-bridge.md](../spec/tree-bridge.md), *Trees that are too large*).
 
 These grow a tree, but not a whole one: a branch level without segments along it has no
 branches; one with fewer than 2 segments around has vertices but no triangles; without leaf

@@ -21,6 +21,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -211,6 +212,83 @@ namespace
             compareWhatTheOracleGives(describeBranches(tree), oracle);
             if (oracle.at("leaves") != "crash")
                 compareWhatTheOracleGives(describeLeaves(tree), oracle);
+        }
+    }
+
+    bool hasOnlyNumbers(const Tree& tree)
+    {
+        const auto isNumber = [](const Spt::Vector3& position) {
+            return std::isfinite(position.mX) && std::isfinite(position.mY) && std::isfinite(position.mZ);
+        };
+        return std::ranges::all_of(tree.mBranches.mPositions, isNumber)
+            && std::ranges::all_of(tree.mLeafLods,
+                [&](const Spt::LeafLod& lod) { return std::ranges::all_of(lod.mLeaves, isNumber, &Leaf::mCentre); });
+    }
+
+    // What a library can't copy, or has no need to (docs/spec/spt-growth.md, "Drawing a number")
+    bool isLeftToTheGame(const std::string& column, const OracleCase& oracle, const Tree& tree)
+    {
+        static const std::set<std::string> sameWithAnInfiniteAngle{ "vertices", "colours_sha256", "texcoords_sha256",
+            "wind_weights_sha256" };
+        if (!hasOnlyNumbers(tree))
+            return !sameWithAnInfiniteAngle.contains(column);
+        // The draws for a leaf's group. The game takes the leaf's corners from unrelated memory then
+        static const std::set<std::string> groups{ "33 2147483646", "39 2147483646", "40 2147483640", "41 2147483646",
+            "52 2147483640", "53 2147483646" };
+        return (column == "leaf_cards_sha256" || column == "leaf_corners_sha256")
+            && oracle.at("grows") == "second child" && groups.contains(oracle.at("draw") + " " + oracle.at("state"));
+    }
+
+    TEST(MadeUpFile, WithADrawPastTheGeneratorsTable)
+    {
+        for (const OracleCase& oracle : readOracle("spt-rare-draws"))
+        {
+            SCOPED_TRACE(oracle.at("grows") + ", draw " + oracle.at("draw") + ", state " + oracle.at("state"));
+            Spt::TreeFile file = Spt::readTree(madeUpFileWith(""));
+            file.mProperties.mSeed = std::stoi(oracle.at("seed"));
+            if (oracle.at("growth") != "ok")
+            {
+                EXPECT_THROW(Spt::growTree(file), Spt::GrowthError);
+                continue;
+            }
+            const Tree tree = Spt::growTree(file);
+            OracleCase found = describeBranches(tree);
+            found.merge(describeLeaves(tree));
+            std::erase_if(found, [&](const auto& value) { return isLeftToTheGame(value.first, oracle, tree); });
+            compareWhatTheOracleGives(found, oracle);
+            for (const Spt::LeafLod& lod : tree.mLeafLods)
+                for (const Leaf& leaf : lod.mLeaves)
+                    EXPECT_TRUE(leaf.mGroup >= 0 && leaf.mGroup < tree.mLeafGroupCount) << leaf.mGroup;
+        }
+    }
+
+    TEST(MadeUpFile, TooLargeForTheGame)
+    {
+        for (const OracleCase& oracle : readOracle("spt-too-large"))
+        {
+            SCOPED_TRACE(oracle.at("case") + ", " + oracle.at("part") + " " + oracle.at("lod"));
+            const Tree tree = Spt::growTree(Spt::readTree(madeUpFileWith(oracle.at("edits"))));
+            const std::size_t lod = std::stoul(oracle.at("lod"));
+            if (oracle.at("part") == "leaves")
+            {
+                EXPECT_EQ(std::to_string(tree.mLeafLods.at(lod).mLeaves.size()), oracle.at("grown"));
+                continue;
+            }
+            EXPECT_EQ(std::to_string(tree.mBranches.mPositions.size()), oracle.at("grown"));
+            const Spt::TriangleStrip& strip = tree.mBranches.mLodStrips.at(lod);
+            // The game has no strip for a tree whose vertices it counts as 0
+            if (oracle.at("handed_out") != "0")
+            {
+                EXPECT_EQ(std::to_string(strip.size()), oracle.at("indices_grown"));
+            }
+            if (oracle.at("handed_out") == oracle.at("grown")
+                && oracle.at("indices_handed_out") == oracle.at("indices_grown"))
+            {
+                Digest indices;
+                for (const std::uint32_t index : strip)
+                    indices.add(static_cast<std::uint16_t>(index));
+                EXPECT_EQ(indices.get(), oracle.at("indices_sha256"));
+            }
         }
     }
 

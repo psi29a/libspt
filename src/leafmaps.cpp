@@ -46,7 +46,7 @@ namespace Spt
         if (entries.empty())
             return std::nullopt;
         const std::int32_t number = truncated(random.drawBetween(0, isBlossom ? 100000.f : 1000000.f));
-        // Only a draw past the generator's table is negative; the games then read outside of the list
+        // Only a draw past the generator's table doesn't fit, which picks the first entry
         return entries[static_cast<std::size_t>(std::max(number, 0)) % entries.size()];
     }
 

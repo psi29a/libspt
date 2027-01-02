@@ -5,6 +5,9 @@
 [tree-bridge.md](../spec/tree-bridge.md) describes: the functions, the structures and who frees what. An engine that uses
 libspt itself doesn't need it. Its code is in `examples/bridge`, and uses only the library's public headers.
 
+In the running game all 368 combinations of tree and seed have the same bits as the game's own trees, and libspt is
+about four times as fast ([tree-bridge.md](../spec/tree-bridge.md), *In the running game*).
+
 ## Building it
 
 On Linux with MinGW-w64, and Wine for the tests:
@@ -43,7 +46,7 @@ LIBSPT_TEST_DATA=/folder/with/trees wine build/mingw32/examples/bridge/sptbridge
 | 1 | a structure that is too small, a null pointer, a seed of 0 or an unknown game |
 | 2 | not a tree, or one that can't be grown ([growing.md](growing.md), *Errors*) |
 | 3 | not enough memory |
-| 4 | too large for the interface, whose indices and strip lengths have 16 bits. No shipped tree is |
+| 4 | too large for the interface, whose indices and strip lengths have 16 bits. The game can't draw such a tree of its own either. No shipped tree is that large |
 
 After any number but 0 the *Tree* is empty, and freeing it does nothing. Only when its structure size is too small does the
 bridge leave it as it was.
