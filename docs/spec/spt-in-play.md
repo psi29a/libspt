@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 18 |
+| Specification version | 19 |
 | Games | Oblivion, Shivering Isles, Fallout 3 |
 
 What Oblivion and Fallout 3 do with a `.spt` tree outside the tree's own
@@ -53,6 +53,7 @@ library reads both columns.
 | 16 | Where the 0.85 in the light on a grown tree's billboard comes from, and when it doesn't apply. Corrected: the stand-in billboard gets it too |
 | 17 | Oblivion's `.cmp` files: which worldspaces have distant trees at all, and which cells have other distant objects. Who needs which section |
 | 18 | The flags for trees and distant land in a `.cmp` file, seen in the game; where the fog ends without distant land |
+| 19 | What the texture flip setting does, and that it reaches the branches |
 
 ## Sources
 
@@ -164,7 +165,10 @@ Tags as in [README.md](README.md). In this document:
 
 - At start, once for all trees: four wind matrices; the billboard counted
   as an extra LOD (spt-growth.md, *Choosing LODs*); the texture flip setting
-  on (spt-format.md, 10003). [decompiled]
+  on. [decompiled] It negates *v* on every branch vertex and on leaves with a quad in
+  10002 (spt-growth.md, *Vertices* and *Texture coordinates*), and in 10003
+  (spt-format.md). The library does this, and an engine doesn't negate them again; for
+  leaves it may still turn the texture over (*Textures*).
 - Per tree, branch geometry (each branch LOD) and leaf geometry (each leaf
   LOD) only. Neither game asks for frond geometry or for the library's own
   billboard geometry, so fronds (which no shipped tree grows anyway) and
@@ -290,7 +294,9 @@ and `Fallout3.esm` has a branch dimming of 0.2, 0.3 or 0.5. [file]
 ## Drawing branches
 
 The engines copy the branch geometry for each branch LOD, replacing any NaN
-normal (spt-growth.md, *Vertices*) with (0, 0, 1). [decompiled] Each branch
+normal (spt-growth.md, *Vertices*) with (0, 0, 1). [decompiled] They leave out the
+vertices that the LOD's strips don't use. [oracle: spt-branch-texture-flip]
+[oracle: spt-fo3-branch-texture-flip] Each branch
 vertex is moved by wind on the GPU: with *P* the position, *w* the wind
 weight and *M* the vertex's wind matrix (spt-growth.md, *Branch wind data*):
 *P* + (*M* · *P* − *P*) · *w*. [game]

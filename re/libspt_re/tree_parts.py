@@ -7,7 +7,8 @@
     uv run --project re spt-tree-part-oracles
 
 Which parts get an alpha test, which normal maps bring highlights, what becomes of a NaN in a branch's
-vertices, and what Oblivion does with a stand-in billboard when the grown tree arrives.
+vertices, whether the texture flip setting reaches their texture coordinates, and what Oblivion does with a
+stand-in billboard when the grown tree arrives.
 notes/tree-lighting.md says what each address is.
 """
 
@@ -34,6 +35,7 @@ from libspt_re.emu import Emu, StoppedAtError
 from libspt_re.exe import GameExe
 from libspt_re.fo3_oracles import Fallout3
 from libspt_re.made_up import made_up_file
+from libspt_re.made_up_extras import FLIP
 from libspt_re.oracle import write_cases
 from libspt_re.spt_oracles import GameReaders
 
@@ -53,9 +55,10 @@ MODEL_KIND, MODEL_TREE = 0x08, 0x0C
 WITHOUT_LIGHTING_SET_UP = 2  # the model's kind for which the parts' shaders are left for later
 BRANCH_SHAPES, LEAF_SHAPES = 0x14, 0x18
 
-NORMALS, BINORMALS, TANGENTS = 6, 7, 8  # words of the library's geometry record
+NORMALS, BINORMALS, TANGENTS, TEXTURE_COORDINATES = 6, 7, 8, 10  # words of the library's geometry record
 GEOMETRY_RECORD = 0x200
-VECTOR = 12
+VECTOR, PAIR = 12, 8
+SURE_MATCH = 20  # vertices whose coordinates together are in the drawn mesh only once
 SPOILT_VERTEX = 5
 NOT_A_NUMBER = struct.pack("<I", 0xFFC00000)
 
@@ -87,6 +90,7 @@ class PartCode:
     property_other_maps: tuple[int, ...]
     make_mesh: int  # thiscall on the tree model
     mesh_made: int
+    flip: int
 
 
 OBLIVION = PartCode(
@@ -113,6 +117,7 @@ OBLIVION = PartCode(
     property_other_maps=(0xBC,),
     make_mesh=0x005616F0,
     mesh_made=0x00719CB0,
+    flip=FLIP["oblivion"],
 )
 FALLOUT3 = PartCode(
     allocate=(0x00C81250, 0x00C81110),
@@ -138,6 +143,7 @@ FALLOUT3 = PartCode(
     property_other_maps=(),
     make_mesh=0x006CCA30,
     mesh_made=0x00CA7400,
+    flip=FLIP["fallout3"],
 )
 FO3_SHARED_NAME = 0x01318E00
 
@@ -322,6 +328,53 @@ def highlight_formats(game: Game) -> list[list[object]]:
 HIGHLIGHT_COLUMNS = ["normal_map_format", "highlights"]
 
 
+def _drawn_mesh(game: Game, tree: int) -> bytes:
+    """What the game's branch mesh maker allocated and filled, until it stops at `mesh_made`."""
+    emu = game.emu
+    model = game.zeroed(OBJECT_SIZE)
+    emu.w32(model + MODEL_TREE, tree)
+    start = emu.alloc(16)
+    try:
+        emu.call(game.code.make_mesh, ecx=model)
+    except StoppedAtError:
+        return emu.read(start, emu.alloc(16) - start)
+    raise ValueError("the game made no mesh")
+
+
+def _vertices_in_strips(emu: Emu, record: int) -> set[int]:
+    strips, lengths, indices = emu.r32(record + 4) & 0xFFFF, emu.r32(record + 8), emu.r32(record + 12)
+    vertices: set[int] = set()
+    for strip in range(strips):
+        (length,) = struct.unpack("<H", emu.read(lengths + 2 * strip, 2))
+        vertices.update(struct.unpack(f"<{length}H", emu.read(emu.r32(indices + 4 * strip), 2 * length)))
+    return vertices
+
+
+def branch_coordinates(make: Callable[[], Game]) -> list[list[object]]:
+    """The drawn vertices' texture coordinates as grown and as drawn, without and with the texture flip setting."""
+    rows: list[list[object]] = []
+    for flip in (0, 1):
+        game = make()
+        emu = game.emu
+        emu.write(game.code.flip, bytes([flip]))
+        tree = game.grow(made_up_file().data)
+        record = game.zeroed(GEOMETRY_RECORD)
+        emu.call(game.get_geometry, record, spt_oracles.GEOMETRY_BRANCHES, 0, -1, -1, ecx=tree)
+        vertices = sorted(_vertices_in_strips(emu, record))
+        coordinates = emu.r32(record + 4 * TEXTURE_COORDINATES)
+        grown = [emu.read(coordinates + PAIR * vertex, PAIR) for vertex in vertices]
+        emu.stop_at(game.code.mesh_made, "made")
+        mesh = _drawn_mesh(game, tree)
+        start = mesh.index(b"".join(grown[1:SURE_MATCH])) - PAIR
+        drawn = [mesh[start + PAIR * i :][:PAIR] for i in range(len(grown))]
+        for vertex, *pairs in zip(vertices, grown, drawn, strict=True):
+            rows.append([flip, vertex, *(number for pair in pairs for number in struct.unpack("<2f", pair))])
+    return rows
+
+
+COORDINATE_COLUMNS = ["flip", "vertex", "grown_u", "grown_v", "drawn_u", "drawn_v"]
+
+
 def spoilt_vertices(game: Game) -> list[list[object]]:
     """One vertex of a grown branch mesh, with a component of one of its vectors made NaN, as the game draws it."""
     emu, code = game.emu, game.code
@@ -331,25 +384,14 @@ def spoilt_vertices(game: Game) -> list[list[object]]:
     vectors = {"normal": NORMALS, "tangent": TANGENTS, "binormal": BINORMALS}
     arrays = {name: emu.r32(record + 4 * word) for name, word in vectors.items()}
     emu.stop_at(code.mesh_made, "made")
-
-    def drawn() -> bytes:
-        model = game.zeroed(OBJECT_SIZE)
-        emu.w32(model + MODEL_TREE, tree)
-        start = emu.alloc(16)
-        try:
-            emu.call(code.make_mesh, ecx=model)
-        except StoppedAtError:
-            return emu.read(start, emu.alloc(16) - start)
-        raise ValueError("the game made no mesh")
-
-    clean = drawn()
+    clean = _drawn_mesh(game, tree)
     places = {name: clean.index(emu.read(address, VECTOR * (SPOILT_VERTEX + 1))) for name, address in arrays.items()}
     rows: list[list[object]] = []
     for name, component in itertools.product(vectors, range(3)):
         address = arrays[name] + VECTOR * SPOILT_VERTEX
         before = emu.read(address, VECTOR)
         emu.write(address + 4 * component, NOT_A_NUMBER)
-        made = drawn()
+        made = _drawn_mesh(game, tree)
         emu.write(address, before)
         row: list[object] = [name, "xyz"[component]]
         for place in places.values():
@@ -412,6 +454,8 @@ def main() -> None:
             ("spoilt-branch-vertices", SPOILT_COLUMNS, spoilt_vertices),
         ):
             _write(f"{prefix}-{name}", exe, columns, run(make(exe)))
+        coordinates = branch_coordinates(lambda exe=exe, make=make: make(exe))
+        _write(f"{prefix}-branch-texture-flip", exe, COORDINATE_COLUMNS, coordinates)
     _write("spt-stand-in-replaced", oblivion, ARRIVAL_COLUMNS, arriving_trees(oblivion))
 
 

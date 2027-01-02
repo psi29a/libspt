@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 4 (in progress) |
+| Specification version | 7 (in progress) |
 | Applies to | trees read from `__IdvSpt_02_` files ([spt-format.md](spt-format.md)) |
 | Games | Oblivion, Shivering Isles, Fallout 3, Fallout: New Vegas |
 
@@ -22,6 +22,7 @@ follow in later versions.
 | 4 | Which thread chooses the LOD in Fallout 3 |
 | 5 | Corrected: Oblivion's LOD distances in play are 512 and 8192 times the INI's value, not 2048 and 16384. `Oblivion.esm` overrides the executable |
 | 6 | Oracles for the thread that chooses the LOD in Fallout 3 |
+| 7 | The texture flip setting on branches: in play their *v* is negated |
 
 ## Arithmetic
 
@@ -655,7 +656,19 @@ and growing by rounded(1 / *N*) (rounded each time), for each vertex:
 6. Binormal: tangent × normal, each component rounded once:
    (*t₁n₂* − *t₂n₁*, *t₂n₀* − *t₀n₂*, *t₀n₁* − *t₁n₀*).
 7. Texture coordinates: (rounded(*xₖ* · *τ* + rounded(*u* · *a*)),
-   rounded(*b* · (*xₖ* + *o*))), with *xₖ* + *o* in double.
+   rounded(*b* · (*xₖ* + *o*))), with *xₖ* + *o* in double. **With the games'
+   texture flip setting on, as both have it in play** (spt-in-play.md), the
+   *v* of every branch vertex is negated, a 0 to −0. Nothing else of the
+   vertex changes. [decompiled] [oracle: spt-branch-texture-flip]
+   [oracle: spt-fo3-branch-texture-flip]
+
+The engines draw that *v* as it is. [oracle: spt-branch-texture-flip]
+[oracle: spt-fo3-branch-texture-flip] So without the negation the bark's picture is
+upside down. Its normal map is wrong as well: the binormal points the way the
+negated *v* grows, in all triangles of the 13 trees looked at. [observed]
+
+[oracle: spt-branches] and [oracle: spt-fo3-growth] ran with the setting off, so their
+texture coordinates are the ones before the negation.
 
 The branch's texture values, fixed when it starts: [decompiled]
 [oracle: spt-branches]
@@ -1379,6 +1392,12 @@ A tree is grown with the file's own seed unless stated.
   **[oracle: spt-fo3-wind]**: the same count
   and first matrix.
 
+- **[oracle: spt-branch-texture-flip]**, **[oracle: spt-fo3-branch-texture-flip]**:
+  the branch vertices of LOD 0 of the file of [oracle: spt-made-up-file], with the
+  setting (`flip`) off and on. `vertex` counts the grown vertices; those that no strip uses
+  aren't drawn and aren't listed. `grown_` is what the library hands out, `drawn_` what the
+  engine's branch mesh has.
+
 - **[oracle: spt-main-thread-growth]**, **[oracle: spt-fo3-main-thread-growth]**:
   the file's own seed, the x87 at 24 bits (control word 0x007F). The hashes
   are over the branch positions and the leaf centres of the most detailed
@@ -1534,6 +1553,7 @@ A tree is grown with the file's own seed unless stated.
 | Direction exactly along gravity | cross product 0: normalising divides by 0; decide whether to match | [decompiled] |
 | Dot product just outside −1…1 from rounding | clamped before arccos | [decompiled] |
 | Branch vertex positions, normals, tangents, binormals and texture coordinates of every shipped tree | bit-exact | [oracle: spt-branches] |
+| The texture flip setting off and on, for the 190 drawn vertices of a made-up tree, some with *v* = 0 | *v* as grown, negated, 0 to −0; drawn the same | [oracle: spt-branch-texture-flip] [oracle: spt-fo3-branch-texture-flip] |
 | Ring of radius 0 | NaN normals (bits ffc00000) where a difference has length 0 | [oracle: spt-branches] |
 | Level with 16002 = 0 | section 0 at 0, all others at 1 | [oracle: spt-branches] |
 | Level with 16003 = 0 | no flares, no `rand` draws | [decompiled] |

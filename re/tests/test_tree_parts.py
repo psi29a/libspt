@@ -63,3 +63,18 @@ def test_a_stand_in_without_its_flag_keeps_the_grown_tree_away() -> None:
         stays = case["stand_in"] == "1" and case["visible_when_distant"] == "0"
         assert case["attached"] == ("stand-in" if stays else "grown tree")
         assert case["asked_for_again"] == str(int(stays))
+
+
+@pytest.mark.parametrize("game", GAMES)
+def test_the_flip_setting_negates_v_of_drawn_branches(game: str) -> None:
+    cases = _cases(f"{game}-branch-texture-flip")
+    without, flipped = ([case for case in cases if case["flip"] == flip] for flip in "01")
+    assert len(without) == len(flipped) == 190
+    assert any(float(case["grown_v"]) == 0 for case in without)
+    for before, after in zip(without, flipped, strict=True):
+        assert after["grown_u"] == before["grown_u"]
+        v, negated = float(before["grown_v"]), float(after["grown_v"])
+        assert negated == -v
+        assert math.copysign(1, negated) == -math.copysign(1, v)
+        for case in (before, after):
+            assert (case["drawn_u"], case["drawn_v"]) == (case["grown_u"], case["grown_v"])
