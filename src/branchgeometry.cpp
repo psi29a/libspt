@@ -124,6 +124,8 @@ namespace Spt
             const Colour colour = packColour({ .mX = grey, .mY = grey, .mZ = grey });
             const float windWeight
                 = 1.f - (surface.mUsesWindWeightOfStart ? branch.mStart.mWindWeight : section.mWindWeight);
+            const float grownV = rounded(Real(tilingAlong) * (Real(section.mX) + Real(offset)));
+            const float textureV = surface.mFlipsTexture ? -grownV : grownV;
 
             for (const RingVertex& vertex : ring)
             {
@@ -135,7 +137,7 @@ namespace Spt
                 geometry.mBinormals.push_back(cross<Real>(tangent, outward));
                 geometry.mTextureCoordinates.push_back(
                     { .mX = rounded(Real(section.mX) * Real(twist) + Real(vertex.mTurn * tilingAround)),
-                        .mY = rounded(Real(tilingAlong) * (Real(section.mX) + Real(offset))) });
+                        .mY = textureV });
                 geometry.mColours.push_back(colour);
                 geometry.mWindWeights.push_back(windWeight);
                 geometry.mWindMatrixInputs.push_back(branch.mWindMatrixInput);

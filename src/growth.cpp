@@ -234,7 +234,8 @@ namespace Spt
             const bool isAboveWindLevel = std::cmp_greater(branch.mStart.mLevel, mFile.mWindLevel);
             const BranchSurface surface{ .mTreeSize = mSize,
                 .mDimming = mSettings.mBranchDimming,
-                .mUsesWindWeightOfStart = isAboveWindLevel && !mFile.mBranchesAboveWindLevelSway };
+                .mUsesWindWeightOfStart = isAboveWindLevel && !mFile.mBranchesAboveWindLevelSway,
+                .mFlipsTexture = mSettings.mFlipTextures };
             if (branch.mSections.empty())
                 continue;
             std::pmr::vector<RingVertex>& ring = ringsByLevel[branch.mStart.mLevel];

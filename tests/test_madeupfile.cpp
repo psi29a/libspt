@@ -22,6 +22,7 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -409,6 +410,23 @@ namespace
             for (const Spt::Vector2& corner : lod.mCornersByMapEntry.at(static_cast<std::size_t>(leaf.mMapEntry)))
                 corners.insert(corners.end(), { 0, corner.mX, corner.mY, 0 });
             EXPECT_EQ(corners, numbersIn(oracle.at("corners")));
+        }
+    }
+
+    TEST_P(MadeUpFile, BranchTextureFlip)
+    {
+        const Spt::TreeFile file = Spt::readTree(madeUpFileWith(""));
+        const std::map<std::string, Tree> trees{ { "0", grow(file, false) }, { "1", grow(file, true) } };
+        const std::vector<OracleCase> oracles = oracleCases("branch-texture-flip");
+        EXPECT_EQ(oracles.size(), 380u);
+        for (const OracleCase& oracle : oracles)
+        {
+            SCOPED_TRACE("flip " + oracle.at("flip") + ", vertex " + oracle.at("vertex"));
+            const Spt::Vector2& coordinates
+                = trees.at(oracle.at("flip")).mBranches.mTextureCoordinates.at(std::stoul(oracle.at("vertex")));
+            EXPECT_EQ(coordinates.mX, std::stof(oracle.at("drawn_u")));
+            EXPECT_EQ(coordinates.mY, std::stof(oracle.at("drawn_v")));
+            EXPECT_EQ(std::signbit(coordinates.mY), std::signbit(std::stof(oracle.at("drawn_v"))));
         }
     }
 

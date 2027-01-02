@@ -25,6 +25,7 @@ namespace Spt
         float mTreeSize = 0;
         float mDimming = 0;
         bool mUsesWindWeightOfStart = false;
+        bool mFlipsTexture = false;
     };
 
     struct RingVertex

@@ -17,7 +17,7 @@ is described in [spt-growth.md](../spec/spt-growth.md).
 | `mSeed` | `sFileSeed` | a seed, `sFileSeed` (1) for the file's own, or `sPickSeed` (0) for one from the clock |
 | `mLeafGroupCount` | 3 | how many groups leaves are spread over |
 | `mBranchDimming` | 0 | 0 to 1: how much darker branches get toward their base |
-| `mFlipTextures` | false | negates the second texture coordinate of the fronds, of leaf maps with a quad in `CompositeMap::mLeafQuads`, and of the self-shadow map. The games turn it on |
+| `mFlipTextures` | false | negates the second texture coordinate of the branches and the fronds, of leaf maps with a quad in `CompositeMap::mLeafQuads`, and of the self-shadow map. The games turn it on |
 | `mStaticLights` | none | the lights for static leaf lighting; the games don't use it |
 | `mLimits` | below | growth stops with an error past these |
 
