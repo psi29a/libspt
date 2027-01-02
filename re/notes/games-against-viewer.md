@@ -216,6 +216,18 @@ The leaves read 3 to 10 % low, but only the product fits all five.
   is set and `0x00b43074` isn't. The latter is set on entering a room (`0x00445604`) and cleared outside (`0x00445a37`).
   The leaf shader's c10 is the second, without a look at the room flag.
 
+## Where the billboard takes over
+
+2027-01-02. A cell with nine or five copies of one tree in a fan around the camera, 5000 to 7500 away, ambient light only. The tree
+is a copy of a shipped `.spt` under a new name, so that its billboard texture can be plain magenta; then count magenta pixels per tree.
+
+- The camera the LOD uses, read from `/proc/<pid>/mem` of the running game: three floats at `0x00b429ac`, F3 `0x01324ee8`. Setting the player to
+  *z* 200 gives 318.8 and 318.0, and 3.7 behind in *y*.
+- Fallout 3 closes the console by itself after `coc`, Oblivion doesn't. Without reading the camera I had it up to 100 units wrong.
+- First I turned *λ* into a distance with the exact root. That is 260 to 350 units too far at 5600 (√̃ of 5571² is 5837) and right only at
+  4096 and 8192, where √̃ is exact. Version 12's table in the specification had the same mistake.
+- Skyrim: the meshes' copies without a skin at half size, a flat world, `fTreesMidLODSwitchDist` 3,600; filmed while walking with `tcl`.
+
 ## Light on the last LOD's billboard
 
 2026-12-31. Rooms with the dogwood 9500 units away in Oblivion (`fLODMultTrees` 1.2) and whiteoak01 7600 away in Fallout 3,
