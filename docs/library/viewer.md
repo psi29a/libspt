@@ -151,8 +151,9 @@ sptviewer --nif oak.nif --lod 0 --yaw 45 --leaf-texture Oak.dds oak.spt
 - **Put it in** `Data\Meshes`, and place it with no rotation and a scale of 1. `--rotation` is already in it.
 - **Textures:** it names the game's own, `textures\trees\branches\` and `textures\trees\leaves\`. Give the leaf texture
   with `--leaf-texture`, or the viewer takes the one it finds with `--textures`, or else the name of the tree.
-- **Leaves need a flat normal map**, every texel (128, 128, 255), or lamps don't light them. It has the leaf texture's name
-  with `_n` before the extension. The viewer doesn't make it.
+- **Leaves need a flat normal map**, every texel (128, 128, 255), or lamps don't light them. Its name is the leaf
+  texture's without the extension, cut at the last underscore if there is one, then `_n` and the extension. So both
+  `Oak.dds` and `Oak_Leaf.dds` need `Oak_n.dds`. The viewer doesn't make it.
 - **Shade** of branches and leaves is in the vertex colours.
 - **Large trees** are split into parts of at most 65,535 vertices.
 - Only with Oblivion's rules. Fallout 3 has another version of the format.
