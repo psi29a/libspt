@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 4 |
+| Specification version | 5 |
 | Games | Skyrim, Skyrim Special Edition |
 
 Skyrim's near trees are NIF meshes, read by a NIF reader and not by this
@@ -72,7 +72,8 @@ and none of values 2 to 8 changed anything on screen (see "How branches sway").
 
 - A tree uses its skinned copy up to `fTreesMidLODSwitchDist` from the eye, height
   included. With 3,600, one at about 3,590 did and one at 3,620 didn't, coming and
-  going. Whether the change is faded wasn't filmed.
+  going. Each tree changes by itself, at once and **without a fade**: in a film at 60 frames per
+  second, three pines walked up to and away from changed five times, each time in a single frame and one tree at a time.
 - Of those, only the nearest `uiMaxSkinnedTreesToRender` do. But every tree within about
   half of `fTreesMidLODSwitchDist` does, however many there are: with 3,600 and a limit
   of 1, every tree up to 1,725 away did (six at once in one place), and from 1,912 on only
@@ -173,6 +174,7 @@ Effects: [docs: Step]. Values: [game]. None of them changes the distant trees.
 | Time 0 at the origin | no movement | [oracle: skyrim-leaf-sway] |
 | Leaf frequency 2 | 3.6 waves a second, at wind speed 0, 100 and 200 | [observed] |
 | `fTreesMidLODSwitchDist` 3,600, limit 2, the nearest tree | skinned at 3,590, not at 3,620 | [observed] |
+| The same distance, limit 20, nine pines from 3,300 to 3,900 away | those up to about 3,585 skinned, those from about 3,602 on not; the same after going away and back | [observed] |
 | The same, limit 1, ten trees in a row, the nearest two 1,912 away | one skinned | [observed] |
 | Leaf amplitude 100, 4,033 away, dampening 3,600 to 4,600 | *A* up to 41.7 outwards and 73.5 inwards; measured within 2% | [observed] |
 | The same, dampening 3,000 to 4,400 | up to 19.3 outwards and 73.5 inwards; the same | [observed] |

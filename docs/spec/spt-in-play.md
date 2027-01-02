@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 20 |
+| Specification version | 21 |
 | Games | Oblivion, Shivering Isles, Fallout 3 |
 
 What Oblivion and Fallout 3 do with a `.spt` tree outside the tree's own
@@ -55,6 +55,7 @@ library reads both columns.
 | 18 | The flags for trees and distant land in a `.cmp` file, seen in the game; where the fog ends without distant land |
 | 19 | What the texture flip setting does, and that it reaches the branches |
 | 20 | The flipped bark seen in both games, and that only *v* changes; the precision of both games' threads and trees, watched in the games |
+| 21 | Corrected: the distances at which the billboard replaces the grown tree, now for every shipped tree and with the games' approximate square root. Seen in both games, tree by tree and the same both ways. One distance per tree for an engine without the fade |
 
 ## Sources
 
@@ -494,13 +495,36 @@ alpha-test value. [decompiled] Seen in Fallout 3. [observed]
 
 Both games come this far with the settings they ship, in the land around the player that is
 fully loaded. That is five cells of 4096 units each way (`uGridsToLoad`), so at least 8192 units
-along each axis. Counted at each game's own distances, from the billboard's own alpha-test value ([oracle: spt-billboard-choice],
-[oracle: spt-fo3-billboard-choice]) and the branches' ([oracle: spt-lod-choice], [oracle: spt-fo3-lod-choice]):
+along each axis.
+
+**At which distance.** The billboard shows with the last leaves and the branches from (1 − *λ*) = *n* / (*n* + 1) − 9003
+to *n* / (*n* + 1) + 9003, with *n* = 9011, and alone after that (spt-growth.md, *Choosing LODs*).
+*λ* comes from √̃, the games' approximate square root, which is up to 6 % above the real one. **So the real
+distance is smaller than the formula seems to say**: near + (far − near) · (1 − *λ*) has to be put back through √̃. Done that way
+for every shipped tree, with the settings the games ship: [file] [oracle: spt-lod-choice] [oracle: spt-fo3-lod-choice]
+[oracle: spt-lod-level] [oracle: spt-fo3-lod-level]
 
 | Game | Trees | The billboard starts to appear at | It is alone from |
 | -- | -- | -- | -- |
-| Oblivion | 13 | 4500 to 7700 units | 5750 to 9000 |
-| Fallout 3 | 4 | 5050 to 6300 | 6250 to 7300 |
+| Oblivion | 113 | 5571 to 7497 units | 7153 to 8880 |
+| Shivering Isles | 26 | 4552 to 7293 | 5594 to 8621 |
+| Fallout 3 | 10 | 4989 to 5950 | 6015 to 7200 |
+
+Seen in both games, with copies of a tree at many distances and a billboard of one plain colour. The camera's position was read
+from the running game. [observed]
+
+- The edges are where the table under *Test cases* says, within the 6 to 20 units between two pictures.
+- Each placed tree changes by itself, by its own distance to the camera, also among copies of one record next to each other.
+- Going away and coming back give the same picture at the same place. Nothing is remembered.
+
+An engine that wants one distance without a fade can take the middle, where (1 − *λ*) = *n* / (*n* + 1):
+
+| Leaf LODs in the file (9011) | Oblivion, Shivering Isles | Fallout 3 |
+| -- | -- | -- |
+| 1 | 5099 units | no such tree |
+| 2 | 6605 | 5546 |
+| 3 | 7497 | 6144 |
+| 4 | 7985 | 6605 |
 
 So in Oblivion a few trees near the border of the loaded land go before their grown form has
 faded out.
@@ -1054,6 +1078,9 @@ sway. [decompiled] [game]
 | The leaf meshes of nine trees, every LOD | every array bit-exact | [oracle: spt-leaf-drawing] [oracle: spt-fo3-leaf-drawing] |
 | Wind speed 0 | matrices identity (*A* = 0), amounts 0; *s* = 1 (sin 0 = 0, cos 0 = 1) | [decompiled] |
 | Alpha-test value 84, leaf texture alpha 84 and 85 | dropped, kept | [oracle: spt-lod-alpha-test] [oracle: spt-fo3-lod-alpha-test] |
+| `treedogwoodsu.spt` in Oblivion, near 614.4, far 9830.4 | the billboard from 5571 units; seen between 5565 and 5583 | [observed] |
+| `treescotchpineforest.spt`, the same | the billboard from 5771, alone from 7361; seen between 5753 and 5773, and 7350 and 7369 | [observed] |
+| `whiteoak01.spt` in Fallout 3, near 1024, far 8192 | the billboard from 5616, alone from 6780; seen between 5613 and 5619, and 6778 and 6789 | [observed] |
 | Alpha-test value 255 | the part is hidden | [oracle: spt-lod-alpha-test] [oracle: spt-fo3-lod-alpha-test] |
 
 ## Open questions
