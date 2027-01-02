@@ -9,6 +9,7 @@ project(libspt VERSION 0.5.0 DESCRIPTION "Read SpeedTree 4 .spt files and grow t
 option(LIBSPT_BUILD_TESTS "Build libspt's tests" ${PROJECT_IS_TOP_LEVEL})
 option(LIBSPT_INSTALL "Add libspt to the install target" ${PROJECT_IS_TOP_LEVEL})
 option(LIBSPT_ENGINE_EXAMPLE "Build the example of how an engine uses libspt" ${PROJECT_IS_TOP_LEVEL})
+option(LIBSPT_BRIDGE "Build the bridge for a plugin that puts libspt's trees into Oblivion" ${PROJECT_IS_TOP_LEVEL})
 option(LIBSPT_BENCHMARK "Build the benchmark" ${PROJECT_IS_TOP_LEVEL})
 option(LIBSPT_BUILD_FUZZER "Build the fuzzers (Clang only)" OFF)
 option(LIBSPT_VIEWER_CORE "Build the example viewer's shared code and its tests, without a renderer" OFF)
@@ -158,6 +159,10 @@ endif()
 
 if(LIBSPT_ENGINE_EXAMPLE)
     add_subdirectory(examples/engine)
+endif()
+
+if(LIBSPT_BRIDGE)
+    add_subdirectory(examples/bridge)
 endif()
 
 if(LIBSPT_BENCHMARK)

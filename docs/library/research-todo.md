@@ -36,3 +36,21 @@ description of the format may be used, so an implementation session can't write 
 
 Please also make one small file by hand or with a public tool, from made-up data, and check that the game shows it. Its
 bytes can then be the oracle, as nothing in it comes from the game.
+
+### libspt's trees in the running Oblivion
+
+For [#139](https://github.com/psi29a/libspt/issues/139). `spt-bridge.dll` is there now ([bridge.md](bridge.md) says how to
+build it), and passes the test cases of [tree-bridge.md](../spec/tree-bridge.md) under Wine. It hasn't been in the game yet.
+
+- Does the plugin get the same bits as the game's own trees from this DLL as it did from the stand-in, for all 368
+  combinations of tree and seed, and is the picture the same?
+- Does it stay that way when the game grows a tree on its main thread, with the x87 at 24 bits?
+- How long does the game wait for a tree, next to its own growth?
+
+### A tree that is too large for the bridge
+
+[tree-bridge.md](../spec/tree-bridge.md) has 16-bit indices and strip lengths, and doesn't say what to do with a tree that has more
+than 65,535 vertices or a longer strip. The bridge refuses it. No shipped tree is that large, but a mod's might be.
+
+- What does the game do with such a tree of its own?
+- May the bridge split a long strip in several, as the structure has a strip count, and does the plugin draw them all?
