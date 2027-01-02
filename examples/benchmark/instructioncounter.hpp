@@ -22,7 +22,9 @@ namespace SptBenchmark
         std::optional<std::int64_t> read() const;
 
     private:
+#ifdef __linux__
         int mFile = -1;
+#endif
     };
 }
 
