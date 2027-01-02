@@ -23,6 +23,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -225,12 +226,25 @@ namespace
                 [&](const Spt::LeafLod& lod) { return std::ranges::all_of(lod.mLeaves, isNumber, &Leaf::mCentre); });
     }
 
-    // What a library can't copy, or has no need to (docs/spec/spt-growth.md, "Drawing a number")
+    // The number that the generator gives for this state, as an angle (docs/spec/spt-growth.md, "Drawing a number")
+    bool givesAnInfiniteAngle(const OracleCase& oracle)
+    {
+        constexpr float fullTurn = 360;
+        const auto state = std::bit_cast<std::uint64_t>(std::stod(oracle.at("state")));
+        return std::isinf(std::bit_cast<float>(static_cast<std::uint32_t>(state)) * fullTurn);
+    }
+
+    bool hasAnInfiniteAngle(const OracleCase& oracle, const Tree& tree)
+    {
+        return givesAnInfiniteAngle(oracle) && !hasOnlyNumbers(tree);
+    }
+
+    // What a library can't copy, or has no need to
     bool isLeftToTheGame(const std::string& column, const OracleCase& oracle, const Tree& tree)
     {
         static const std::set<std::string> sameWithAnInfiniteAngle{ "vertices", "colours_sha256", "texcoords_sha256",
             "wind_weights_sha256" };
-        if (!hasOnlyNumbers(tree))
+        if (hasAnInfiniteAngle(oracle, tree))
             return !sameWithAnInfiniteAngle.contains(column);
         // The draws for a leaf's group. The game takes the leaf's corners from unrelated memory then
         static const std::set<std::string> groups{ "33 2147483646", "39 2147483646", "40 2147483640", "41 2147483646",
@@ -241,6 +255,7 @@ namespace
 
     TEST(MadeUpFile, WithADrawPastTheGeneratorsTable)
     {
+        std::size_t treesWithAnInfiniteAngle = 0;
         for (const OracleCase& oracle : readOracle("spt-rare-draws"))
         {
             SCOPED_TRACE(oracle.at("grows") + ", draw " + oracle.at("draw") + ", state " + oracle.at("state"));
@@ -252,6 +267,8 @@ namespace
                 continue;
             }
             const Tree tree = Spt::growTree(file);
+            if (hasAnInfiniteAngle(oracle, tree))
+                ++treesWithAnInfiniteAngle;
             OracleCase found = describeBranches(tree);
             found.merge(describeLeaves(tree));
             std::erase_if(found, [&](const auto& value) { return isLeftToTheGame(value.first, oracle, tree); });
@@ -260,6 +277,7 @@ namespace
                 for (const Leaf& leaf : lod.mLeaves)
                     EXPECT_TRUE(leaf.mGroup >= 0 && leaf.mGroup < tree.mLeafGroupCount) << leaf.mGroup;
         }
+        EXPECT_EQ(treesWithAnInfiniteAngle, 32u);
     }
 
     TEST(MadeUpFile, TooLargeForTheGame)
