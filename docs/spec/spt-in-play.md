@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 19 |
+| Specification version | 20 |
 | Games | Oblivion, Shivering Isles, Fallout 3 |
 
 What Oblivion and Fallout 3 do with a `.spt` tree outside the tree's own
@@ -54,6 +54,7 @@ library reads both columns.
 | 17 | Oblivion's `.cmp` files: which worldspaces have distant trees at all, and which cells have other distant objects. Who needs which section |
 | 18 | The flags for trees and distant land in a `.cmp` file, seen in the game; where the fog ends without distant land |
 | 19 | What the texture flip setting does, and that it reaches the branches |
+| 20 | The flipped bark seen in both games, and that only *v* changes; the precision of both games' threads and trees, watched in the games |
 
 ## Sources
 
@@ -169,10 +170,19 @@ Tags as in [README.md](README.md). In this document:
   10002 (spt-growth.md, *Vertices* and *Texture coordinates*), and in 10003
   (spt-format.md). The library does this, and an engine doesn't negate them again; for
   leaves it may still turn the texture over (*Textures*).
+
+  In Oblivion it looks like this: on a shipped tree with a made-up bark, arrows that
+  point to the top of the picture point up the trunk and toward the branches' tips.
+  With every texel of the normal map leaning to green above 0.5, the trunk is dark under
+  the noon sun, and below 0.5 it's bright: the binormal points down the trunk, as the
+  grown one does. So only *v* is negated and the binormal stays as it is. In Fallout 3 the
+  arrows point up as well; the normal map wasn't tried there. [observed]
+
 - Per tree, branch geometry (each branch LOD) and leaf geometry (each leaf
   LOD) only. Neither game asks for frond geometry or for the library's own
   billboard geometry, so fronds (which no shipped tree grows anyway) and
   field 10003 never show in play. [decompiled]
+
 - The collision objects (block 12000) and the user data string (19002), for
   the games' physics (below). [decompiled]
 
@@ -195,8 +205,9 @@ Tags as in [README.md](README.md). In this document:
   Oblivion 24 bits give 28 of the 149 files another number of vertices or
   leaves. So one record can look slightly different from one visit
   to the next. Which thread does what is read from the code, and the precisions
-  partly from public documentation; none of it was watched in a running game.
-  [decompiled] [docs]
+  partly from public documentation. [decompiled] [docs] In the running games the
+  precisions are these, and every tree seen was grown at 53 bits (spt-growth.md).
+  [observed]
 - The wind of both games runs on the main thread, and in Oblivion so do the
   choice of LODs and the leaf cards. So for Oblivion the 24-bit rows of
   [oracle: spt-wind-driver] and [oracle: spt-lod-level] are the ones that apply

@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 7 (in progress) |
+| Specification version | 8 (in progress) |
 | Applies to | trees read from `__IdvSpt_02_` files ([spt-format.md](spt-format.md)) |
 | Games | Oblivion, Shivering Isles, Fallout 3, Fallout: New Vegas |
 
@@ -23,6 +23,7 @@ follow in later versions.
 | 5 | Corrected: Oblivion's LOD distances in play are 512 and 8192 times the INI's value, not 2048 and 16384. `Oblivion.esm` overrides the executable |
 | 6 | Oracles for the thread that chooses the LOD in Fallout 3 |
 | 7 | The texture flip setting on branches: in play their *v* is negated |
+| 8 | Both games' threads and grown trees watched in the running games: the precisions are as described, and every tree seen was grown at 53 bits |
 
 ## Arithmetic
 
@@ -81,7 +82,16 @@ What sets it, in both games:
 
 So the main thread runs at 24 bits and every other thread at 53. No tree is
 grown or moved at 64 bits. The start of a thread and the effect of Direct3D
-are taken from this documentation; neither was watched in a running game.
+are taken from this documentation. In both running games, under Proton with DXVK, the main
+thread has the control word 0x007F, 24 bits, and the game's other threads have 0x027F,
+53 bits. [observed]
+
+**The trees in the running games.** Each of the 142 tree records of `Oblivion.esm` and the 9 of
+`Fallout3.esm` was placed once in its running game, and its tree looked up in the game's
+memory. Every one is the tree this document describes for its seed at 53 bits, with the same
+bits in *x* and *y* of all its leaf centres and of every branch vertex that a strip uses. The two
+records without a seed list got seeds of their own between 2 and 1000000, as *The tree's
+seed* says. [observed]
 
 | Task | Thread | Precision | What depends on it |
 | -- | -- | -- | -- |
@@ -1614,13 +1624,12 @@ A tree is grown with the file's own seed unless stated.
 
 ## Open questions
 
-- The x87's precision on each thread follows from the code and from public
-  documentation. It wasn't watched in a running game.
 - New Vegas's own code (*New Vegas*).
 - The exact order of the x87's steps, which growth at 24 bits needs.
 - How often a tree is grown on the main thread in play. Both games have the way to
   do it, but how often it's used depends on what is loaded when, which the code
-  can't tell.
+  can't tell. No such tree turned up in either game: not when jumping to a place, flying
+  through the world, loading a savegame or placing a tree from the console. [observed]
 - A tree without 22000 gets the flag of the tree read before it, so the
   game's result depends on load order. A library should take it as off, as
   in a fresh process.

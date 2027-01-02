@@ -124,6 +124,26 @@ What took Fallout 3 from "same counts" to bit-exact:
   two runs that differ in one setting: what only one run reads is the
   setting's code path.
 
+## Look into the running game
+
+What a game really grew can be read from its memory, without a plugin and without
+changing anything in it. Start the game from a script that first makes itself a child
+subreaper (`prctl(36, 1)`): the game then stays its descendant and Linux lets it read
+`/proc/<pid>/mem`.
+
+- Grow the trees in the emulator first, with every seed and at 24 and 53 bits, and search the
+  game's writable memory for the same 8 bytes of x and y. One hit says little, all points of
+  a tree together say which tree, seed and precision it is. It takes two seconds for 520 MiB.
+- Leave out vertices that no strip uses: the game doesn't keep them.
+- Oblivion's tree objects start with `0x00a8c894` and have their seed at +0x48, so they can
+  be listed too.
+- `PTRACE_GETREGSET` gives a thread's x87 control word.
+- The console command `player.placeatme <record>` grows any record's tree. The trees of the
+  Shivering Isles need its archives in `SArchiveList`.
+- A few idle threads of the graphics driver are at 24 bits as well, as the main thread
+  started them. They aren't the game's.
+- Everything read stays on the machine, like the game's files.
+
 ## Turn a finding into an oracle
 
 - One function in `spt_oracles.py` per oracle, registered in `ORACLES`
