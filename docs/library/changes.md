@@ -14,6 +14,8 @@ What is new in each release, and what code that uses libspt has to change for it
 - With `GrowthSettings::mFlipTextures`, which `applyGameSetup` turns on, the branches' second texture coordinate is
   negated as well, as in the games. Until now the bark was upside down, and its normal map was lit wrong. If your engine
   turned the bark around itself, stop doing that.
+- When one of the generator's 62 rare numbers becomes an angle, about once in 35 million draws, the branch or leaf turns
+  the same way as in Oblivion.
 - On ARM, a NaN in a grown tree has the sign that the games give it. The wrong sign also moved vertices and left
   out leaves in trees from damaged files.
 

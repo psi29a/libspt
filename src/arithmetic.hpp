@@ -5,6 +5,8 @@
 #ifndef LIBSPT_ARITHMETIC_HPP
 #define LIBSPT_ARITHMETIC_HPP
 
+#include "largeangle.hpp"
+
 #include <spt/treefile.hpp>
 
 #include <algorithm>
@@ -116,7 +118,10 @@ namespace Spt
 
     inline SineCosine sineCosineOfDegrees(float degrees)
     {
-        return SineCosine(rounded(static_cast<double>(degrees) / static_cast<double>(sDegreesPerRadian)));
+        const float radians = rounded(static_cast<double>(degrees) / static_cast<double>(sDegreesPerRadian));
+        if (std::abs(radians) >= sFirstLargeAngle) [[unlikely]]
+            return SineCosine(reduceLargeAngle(radians));
+        return SineCosine(radians);
     }
 
     template <class Operation>
