@@ -53,6 +53,67 @@ namespace Spt
             return { .mBareHeight = rounded(Real(firstBranches) * Real(trunk.mLength)), .mThickness = 2 * radius };
         }
 
+        Vector2 withTheGamesNans(const Vector2& vector)
+        {
+            return { .mX = withTheGamesNan(vector.mX), .mY = withTheGamesNan(vector.mY) };
+        }
+
+        Vector3 withTheGamesNans(const Vector3& vector)
+        {
+            return {
+                .mX = withTheGamesNan(vector.mX), .mY = withTheGamesNan(vector.mY), .mZ = withTheGamesNan(vector.mZ)
+            };
+        }
+
+        template <class Vector>
+        void giveTheGamesNans(std::vector<Vector>& vectors)
+        {
+            for (Vector& vector : vectors)
+                vector = withTheGamesNans(vector);
+        }
+
+        void giveTheGamesNans(Geometry& geometry)
+        {
+            giveTheGamesNans(geometry.mPositions);
+            giveTheGamesNans(geometry.mNormals);
+            giveTheGamesNans(geometry.mBinormals);
+            giveTheGamesNans(geometry.mTangents);
+            giveTheGamesNans(geometry.mTextureCoordinates);
+            giveTheGamesNans(geometry.mSelfShadowCoordinates);
+            for (float& weight : geometry.mWindWeights)
+                weight = withTheGamesNan(weight);
+        }
+
+        void giveTheGamesNans(LeafLod& lod)
+        {
+            for (Leaf& leaf : lod.mLeaves)
+            {
+                leaf.mCentre = withTheGamesNans(leaf.mCentre);
+                leaf.mNormal = withTheGamesNans(leaf.mNormal);
+                leaf.mWindWeight = withTheGamesNan(leaf.mWindWeight);
+            }
+            for (Quad& corners : lod.mCornersByMapEntry)
+                for (Vector2& corner : corners)
+                    corner = withTheGamesNans(corner);
+        }
+
+        void giveTheGamesNans(Tree& tree)
+        {
+            if (sHasTheGamesNans)
+                return;
+            giveTheGamesNans(tree.mBranches);
+            giveTheGamesNans(tree.mFronds);
+            for (LeafLod& lod : tree.mLeafLods)
+                giveTheGamesNans(lod);
+            for (float& phase : tree.mLeafGroupWindPhases)
+                phase = withTheGamesNan(phase);
+            tree.mBounds.mMinimum = withTheGamesNans(tree.mBounds.mMinimum);
+            tree.mBounds.mMaximum = withTheGamesNans(tree.mBounds.mMaximum);
+            tree.mBounds.mRadius = withTheGamesNan(tree.mBounds.mRadius);
+            tree.mTrunk.mBareHeight = withTheGamesNan(tree.mTrunk.mBareHeight);
+            tree.mTrunk.mThickness = withTheGamesNan(tree.mTrunk.mThickness);
+        }
+
         template <class Real>
         Tree growWith(const TreeFile& file, const GrowthSettings& settings)
         {
@@ -98,6 +159,7 @@ namespace Spt
                 addSelfShadowCoordinates<Real>(map, tree.mBounds, tree.mBranches);
                 addSelfShadowCoordinates<Real>(map, tree.mBounds, tree.mFronds);
             }
+            giveTheGamesNans(tree);
             return tree;
         }
     }

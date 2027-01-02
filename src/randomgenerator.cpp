@@ -4,6 +4,8 @@
 
 #include "randomgenerator.hpp"
 
+#include "arithmetic.hpp"
+
 #include <spt/game.hpp>
 
 #include <algorithm>
@@ -98,7 +100,7 @@ namespace Spt
         const auto result = std::bit_cast<float>(static_cast<std::uint32_t>(std::bit_cast<std::uint64_t>(mState)));
         const std::uint64_t refill = std::bit_cast<std::uint32_t>(step());
         mState = std::bit_cast<double>((std::bit_cast<std::uint64_t>(mState) & 0xffffffff00000000u) | refill);
-        return result;
+        return withThisProcessorsNan(result);
     }
 
     float RandomGenerator::draw()

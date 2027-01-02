@@ -36,8 +36,30 @@ namespace Spt
     inline constexpr float sTwoPi = 2 * sPi;
     inline constexpr float sHalfPi = sPi / 2;
 
-    // The one the x87 gives for an invalid operation
+    // The one x86 gives for an invalid operation, and so the games. Other processors give a positive one.
     inline constexpr float sNotANumber = -std::numeric_limits<float>::quiet_NaN();
+
+#if defined(__x86_64__) || defined(__i386__) || defined(_M_X64) || defined(_M_IX86)
+    inline constexpr bool sHasTheGamesNans = true;
+#else
+    inline constexpr bool sHasTheGamesNans = false;
+#endif
+
+    // Growth keeps this processor's NaNs, whose signs are then all the other way around than in the games.
+    // That only matters where the bits are used, and in the finished tree.
+    inline float withTheGamesNan(float value)
+    {
+        if constexpr (sHasTheGamesNans)
+            return value;
+        else
+            return std::isnan(value) ? -value : value;
+    }
+
+    // For a NaN that growth gets from somewhere else
+    inline float withThisProcessorsNan(float gamesValue)
+    {
+        return withTheGamesNan(gamesValue);
+    }
 
     using Matrix3 = std::array<float, 9>;
 
@@ -72,7 +94,7 @@ namespace Spt
     inline float approximateSquareRoot(float value)
     {
         constexpr std::int32_t halfExponentBias = 532676608;
-        return std::bit_cast<float>((std::bit_cast<std::int32_t>(value) >> 1) + halfExponentBias);
+        return std::bit_cast<float>((std::bit_cast<std::int32_t>(withTheGamesNan(value)) >> 1) + halfExponentBias);
     }
 
     inline float power(float base, float exponent)
