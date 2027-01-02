@@ -26,9 +26,12 @@ namespace
 
 #ifdef _MSC_VER
     // Its vectors grow in smaller steps than those of GCC's library
-    constexpr std::int64_t sMostGrowAllocations = 124;
+    constexpr HeapUse sMostForGrow{ .mAllocations = 124, .mBytes = 97'744 };
+#elif defined(_LIBCPP_VERSION)
+    // Its memory pools double their blocks, where those of GCC's library take half more
+    constexpr HeapUse sMostForGrow{ .mAllocations = 118, .mBytes = 100'032 };
 #else
-    constexpr std::int64_t sMostGrowAllocations = 120;
+    constexpr HeapUse sMostForGrow{ .mAllocations = 120, .mBytes = 97'744 };
 #endif
 
     // Lower a number when the library gets better. Raise one only for a reason that the pull request gives
@@ -37,7 +40,7 @@ namespace
     {
         return {
             { "read", { .mAllocations = 70, .mBytes = 6'224 } },
-            { "grow", { .mAllocations = sMostGrowAllocations, .mBytes = 97'744 } },
+            { "grow", sMostForGrow },
             { "leaf-meshes", { .mAllocations = 20, .mBytes = 18'576 } },
             { "choose-lods-1000x", { .mAllocations = 0, .mBytes = 0 } },
             { "trunk-capsule-1000x", { .mAllocations = 0, .mBytes = 0 } },

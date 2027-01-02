@@ -6,6 +6,9 @@ What is new in each release, and what code that uses libspt has to change for it
 
 - It builds for Windows, with MSVC and with MinGW-w64, and grows the same trees there
   ([README.md](README.md), *Linking*).
+- It builds for macOS 26 and newer, with Apple Clang.
+- On ARM, a NaN in a grown tree has the sign that the games give it. The wrong sign also moved vertices and left
+  out leaves in trees from damaged files.
 
 ## 0.5.0
 

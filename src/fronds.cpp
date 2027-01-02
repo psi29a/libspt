@@ -72,7 +72,10 @@ namespace Spt
             }
             // The oracles' NaNs are positive; the sign of a computed one depends on the compiler
             if (halfPoints == 1)
-                profile.mPoints.front() = { .mX = 0, .mY = -sNotANumber, .mZ = -sNotANumber };
+            {
+                const float notANumber = withThisProcessorsNan(-sNotANumber);
+                profile.mPoints.front() = { .mX = 0, .mY = notANumber, .mZ = notANumber };
+            }
             for (std::size_t i = halfPoints - 1; i-- > 0;)
             {
                 Vector3 point = profile.mPoints[i];

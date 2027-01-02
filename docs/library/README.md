@@ -59,6 +59,13 @@ For Windows it builds with MSVC (tried with Visual Studio 2026) and with MinGW-w
 64-bit and 32-bit programs. MinGW-w64's trees are the same as on Linux, to the bit, for all 149 shipped files. MSVC's
 are checked with the made-up files only, since those are the ones CI has.
 
+For macOS it builds with Apple Clang, from macOS 26: older ones can't read a decimal number with `std::from_chars`. CI
+has an Apple silicon Mac, and checks it with the made-up files only.
+
+On 64-bit ARM the trees are the same as on x86 too, to the bit, for all 149 shipped files. That was tried on Linux, with
+zig's clang and an emulator. An invalid operation gives a NaN with the other sign on ARM, so libspt puts the games' sign
+back. It doesn't do that for a NaN in the file itself, which no shipped file has.
+
 GCC and clang have to use SSE2 in 32-bit programs for x86, as the x87 rounds differently. libspt's CMake files see to
 that; a build without them has to pass `-msse2 -mfpmath=sse` itself, or it stops with an error.
 
