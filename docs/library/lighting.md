@@ -55,6 +55,38 @@ The ambient light and lamps have no such factor.
   weather changes. In Fallout 3 it comes from the image space. A value left at 0 becomes the game's setting, `fSunlightDimmer` or
   `fTreeDimmer`. Outdoors nobody measured Fallout 3's.
 
+## Which lamps light a tree
+
+```cpp
+#include <spt/games/lamps.hpp>
+
+std::vector<NearbyLight> chooseLamps(
+    std::span<const NearbyLight> lamps, const BoundingSphere& object, const LampView& view);
+```
+
+This gives what goes into `TreeLights::mNearby`. Both games have the same rules. The branches and the leaves of a tree
+each choose their own lamps, so call it for each, with the sphere around that part.
+
+1. A lamp has to reach the object: `isReachedByLamp`.
+2. The closest one comes first, by its distance to the object as a share of the lamp's radius: `orderLamps`. So a lamp
+   with a large radius wins from a closer one with a small radius. **How bright a lamp is doesn't count.** Equal lamps
+   stay in the order you give them.
+3. A lamp that is completely outside the camera's view is skipped: `isLampInView`.
+4. A lamp fades with the camera's distance to the edge of its light, not to the tree, and is skipped once it's gone:
+   `getLampFade`. `chooseLamps` multiplies the colour by the fade.
+
+Branches are lit by all of these lamps, leaves only by the first. So with two lamps next to a tree, the order decides which
+one lights the crown.
+
+- **Space.** All positions have to be in one space, and the radii in the same units. The world's is the easiest. Turn the chosen
+  lamps into the tree's space afterwards ([games.md](games.md)), and divide their radius by the reference's scale.
+- **The view.** The normals of `LampView::mPlanes` point into the view. Without planes no lamp is skipped for being
+  outside it.
+- **The fade's distances** are 1000 and 1500 without other settings. In Oblivion they are `fLightLOD1` and `fLightLOD2`.
+  In Fallout 3 the start is `fLightLODStartFade`, and the end is that plus `fLightLODRange`. With an end of 0 no lamp fades.
+- **For lamps of your own** `orderLamps` gives numbers in your list, also of lamps that don't reach the object.
+- How often the games sort their list again while a lamp moves isn't known. Here the order is always that of a new list.
+
 ## Where the sun's light comes from
 
 ```cpp
@@ -159,8 +191,8 @@ by the record's corner bend (`chooseRecordValues`, [games.md](games.md)), so tha
 lit like a curved one. `cardCorner` is from `LeafLod::mCornersByMapEntry`.
 
 `LeafPoint` has the corner's place, that normal and the shade: the leaf's green / 255, with 0.99
-for 255. **Only the first nearby light counts**, as in the games, so put the one that
-matters most first. The shade doesn't darken it.
+for 255. **Only the first nearby light counts**, as in the games, so keep
+the order of `chooseLamps`. The shade doesn't darken it.
 
 This example shades one corner of a leaf. `tests/test_example.cpp` builds and runs it.
 
