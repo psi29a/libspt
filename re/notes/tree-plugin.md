@@ -16,4 +16,6 @@
 - **Pictures**: the cell with the 368 trees that have a seed, 1280 × 960, no wind, the camera still, a fresh start of the game each time; four with the plugin and
   four without. Of the 16 pairs with and without, 6 are the same in every pixel; the most is 27 of 1,228,800. Two starts without the plugin
   differ by 0 to 22 pixels themselves, always among the same few. With `TwiceAsWide` 546,127 pixels differ.
-- Loaded with `load_without_obse.cpp`. Through OBSE itself it wasn't tried yet.
+- These were loaded with `load_without_obse.cpp`.
+- **Through xOBSE 22.15**, started with `obse_loader.exe` under Proton 9: loaded by OBSE, and the same 368 trees with the same bits. Then three
+  places in Tamriel, (10, −10), (−20, 10) and (30, 20), walking five seconds at each: 48 trees, all the same bits, no crash.

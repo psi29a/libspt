@@ -7,7 +7,8 @@ it shows that libspt grows them right. The plugin also writes down whether every
 
 You need Oblivion 1.2.0.416 (the Steam version is one) and [xOBSE](https://github.com/llde/xOBSE).
 
-1. Install xOBSE as its own instructions say, and check that the game starts with it.
+1. Install xOBSE as its own instructions say, and check that the game starts with it. On Linux with Proton the game has to be started
+   through `obse_loader.exe`.
 
 2. Unpack the plugin's zip in Oblivion's `Data` folder. You then have:
 
