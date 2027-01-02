@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 7 |
+| Specification version | 8 |
 | Games | Oblivion, Shivering Isles, Fallout 3; the shaders of New Vegas |
 
 What Oblivion and Fallout 3 compute for each pixel of a grown tree's branches
@@ -22,6 +22,7 @@ grows trees needs none of this; an engine that wants the games' look does.
 | 5 | Where the sun's light comes from: a room's two angles, and the hour outdoors; the fog's distance isn't the distance from the camera; a room's fog |
 | 6 | Corrected: with high dynamic range, Oblivion's leaves get the sunlight dimmer as well as the tree dimmer, rooms have no sunlight dimmer, and both come from the weather. Lamps close to a tree, measured in both games. An oracle for a room's fog |
 | 7 | The colour of sunlight over the day; the sun's place on the sky confirmed by running both games' code; a room's tree dimmer is that of the weather, and its light's *fade* does nothing |
+| 8 | Which lamps light a tree, in which order, and how they fade with distance |
 
 ## Sources
 
@@ -60,6 +61,13 @@ Tags as in [README.md](README.md). In this document:
   graphics card.
 - **[oracle: spt-branch-nans]**: how many vertices of each shipped tree have a
   NaN in each of the three.
+- **[oracle: spt-lamp-fade]**, **[oracle: spt-fo3-lamp-fade]**: whether each game still uses a
+  lamp, and its fade, by the camera's place, the lamp's sphere and the two distances.
+- **[oracle: spt-lamp-view]**, **[oracle: spt-fo3-lamp-view]**: whether a lamp is used when its
+  sphere lies across or outside one side of the camera's view. *x* times the plane's normal less
+  `plane_distance` is the distance inside.
+- **[oracle: spt-lamp-order]**, **[oracle: spt-fo3-lamp-order]**: the place each of 2 to 6 lamps gets
+  in an object's list, whether it `reaches` the object, and the order they were `added` in.
 - **[oracle: spt-shader-package]**, **[oracle: spt-fo3-shader-package]**: the
   package each game's code chooses.
 - **[oracle: spt-room-fog]**, **[oracle: spt-fo3-room-fog]**: the games setting a room's
@@ -272,6 +280,36 @@ The mix is the same for red, green and blue. While a new weather arrives, the li
 weather's mix, with *w* the part of it that has come, from 0 to 1. [oracle: spt-sunlight-mix]
 [oracle: spt-fo3-sunlight-mix]
 
+## Which lamps light a tree
+
+This is for an engine that places lamps; a library that only grows trees needs none of it. Both
+games do the same, and not only for trees. [decompiled] An *object* here is one drawn part, so a
+tree's branches and its leaves each have a list of their own. Distances are between centres,
+and every lamp is a sphere with its radius.
+
+1. **Reach.** A lamp gets on an object's list when the distance from the lamp to the centre of the
+   object's bounding sphere, less that sphere's radius, is below the lamp's radius.
+   [oracle: spt-lamp-order] [oracle: spt-fo3-lamp-order] The nodes above the object have to pass the same test.
+   [decompiled]
+2. **Order.** The list is sorted by *that distance less the object's radius, divided by the
+   lamp's radius*, smallest first. Equal lamps stay in the order they were added. **Brightness and
+   colour don't count**, so a dim lamp can come before a bright one. [oracle: spt-lamp-order]
+   [oracle: spt-fo3-lamp-order]
+3. **Left out.** A lamp is skipped while its sphere is completely outside the camera's view.
+   [oracle: spt-lamp-view] [oracle: spt-fo3-lamp-view]
+4. **Fade.** *d* = the distance from the camera to the lamp, less the lamp's radius. The fade is 1 if
+   *d* < start or end = 0, and 1 − (*d* − start) / (end − start) up to the end. Beyond it the
+   lamp is skipped. [oracle: spt-lamp-fade] [oracle: spt-fo3-lamp-fade] So it goes by the distance to
+   the edge of the lamp's light, not to the tree.
+   - Oblivion: start = `fLightLOD1` and end = `fLightLOD2` (`[Display]`), 1000 and 1500 in the INI
+     it ships. [decompiled] [file]
+   - Fallout 3: start = `fLightLODStartFade` and end = start + `fLightLODRange` (`[Display]`). The
+     INI files it ships give 500 for the range, and 1000 for `fLightLODDefaultStartFade`. [decompiled] [file] *d* is
+     multiplied by the camera's level-of-detail factor of *Highlights fade with distance*. [decompiled]
+
+Leaves take the first lamp of their list that isn't skipped (*Leaves*), branches take all of them (*Passes*).
+[decompiled] So near two lamps it's the order of step 2 that decides which one the leaves get.
+
 ## Branches
 
 ### Inputs
@@ -283,7 +321,7 @@ weather's mix, with *w* the part of it that has come, from 0 to 1. [oracle: spt-
 | shade | the branch vertex colour's green byte / 255 |
 | ambient | the ambient light's colour · the light's dimmer |
 | sun | the sun's colour · its dimmer; with HDR outdoors also times the sunlight dimmer (*The sun's dimmers*) |
-| each point light | its colour · its dimmer · its fade; position and radius |
+| each point light | its colour · its dimmer · its fade (*Which lamps light a tree*); position and radius |
 | gloss | 4, the glossiness of the engine's own default material |
 | fade | the material's alpha, 1 for a tree that isn't fading |
 
@@ -515,7 +553,7 @@ spt-leaf-pixels\] [oracle: spt-fo3-leaf-pixels]
 There is no normal map, no specular and no shadow on leaves. [game] The dimmer
 is the tree dimmer of *The sun's dimmers*.
 
-Only the first point light counts, however many reach the tree. Fog is
+Only the first point light counts, however many reach the tree (*Which lamps light a tree*). Fog is
 computed only if the tree's bounding sphere reaches past the fog's start.
 [decompiled]
 
@@ -586,10 +624,15 @@ shows what it should look like, so this is a choice, not a fact.
 | A room's *u* of −40, −90 and −1 | the same height of the light | [oracle: spt-room-light] [oracle: spt-fo3-room-light] |
 | 51 hours of the day with three climates and two sun paths | within 1e-3 of the vector in Oblivion, 1e-5 of the unit vector in Fallout 3 | [oracle: spt-sunlight] [oracle: spt-fo3-sunlight] |
 | The same hours and climates: the sun on the sky, and each colour's share with *E* 0.5 and 1 | within 1e-3 units; within 1e-5 | [oracle: spt-sun-in-sky] [oracle: spt-fo3-sun-in-sky] [oracle: spt-sunlight-colour] [oracle: spt-fo3-sunlight-colour] |
+| 73 lamps near and far, also with both distances 0 | the same lamps used; fade within 2e-6 | [oracle: spt-lamp-fade] [oracle: spt-fo3-lamp-fade] |
+| A lamp's sphere that just touches the edge of the view from outside | skipped | [oracle: spt-lamp-view] [oracle: spt-fo3-lamp-view] |
+| 40 objects with 2 to 6 lamps each, five with two equal ones | the same order and reach, in both games | [oracle: spt-lamp-order] [oracle: spt-fo3-lamp-order] |
 | Shader package for 43 cards and four settings | the same number | [oracle: spt-shader-package] [oracle: spt-fo3-shader-package] |
 
 ## Open questions
 
+- How often the games put a lamp that moves back in its place in the list; the order above is
+  what a new list gets.
 - Package 1, for shader model 1 cards.
 - Which package New Vegas chooses. Its shaders are Fallout 3's, but its
   executable is encrypted and wasn't read.
