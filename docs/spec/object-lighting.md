@@ -33,6 +33,8 @@ Tags as in [README.md](README.md). In this document:
   a mesh. The two emissive factors are settings, and were set to 2 and 3 to tell them apart.
 - **[oracle: object-light-lamps]**: whether an object is given a lamp, with and without a shader and its property, for 13
   numbers of the property's type. The game's shader properties that take lamps are numbers 1 to 10.
+- **[oracle: object-light-fixed-lights]**: which lights the graphics card is told to use for a list of lights, and the ambient
+  colour it gets, out of 255. Each light is 0.25 bright.
 - **[oracle: object-light-room-highlight]**: the sun's two colours from the colours in a room's record.
 
 ## Which objects get a shader
@@ -168,11 +170,12 @@ and the pixel is light · texture.
   A placed lamp is only given to an object that has a shader, and the shader's property with it. An object without either
   is never given any. [oracle: object-light-lamps] So it isn't about the distance, the number of lamps or the vertex colours.
 
-  The fixed-function lighting could use lamps, up to eight lights for each object, but takes its lights from another
-  list. [decompiled] The game puts only lights of its own there, for the world, its water and the menus, and no placed
+  The fixed-function lighting takes its lights from another list, which an object has for that. It uses the first eight in it that
+  aren't ambient, and would use a lamp like any other. [oracle: object-light-fixed-lights] The game puts only lights of its own there, for the world, its water and the menus, and no placed
   lamp. [hypothesis] That was only read in the code, but the plates agree.
 
-- The ambient lights are added up, limited to 1 and given to the card as its ambient colour. [decompiled]
+- The ambient lights in that list are added up, limited to 1 and given to the card as its ambient colour, rounded down to a
+  whole number out of 255. [oracle: object-light-fixed-lights]
 
 - The material's alpha blends as usual. With apply mode 0 (replace) the texture is drawn without any light. [observed]
 

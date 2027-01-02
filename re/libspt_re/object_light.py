@@ -71,6 +71,15 @@ GAME_SHADER_CLASS, NAME_GAME_SHADER_CLASS = 0x00B4257C, 0x00A109F0
 OBJECT_STATE, OBJECT_SHADER, STATE_PROPERTY = 0xAC, 0xBC, 0x18
 GET_CLASS, GET_TYPE = 0x4, 0x54
 
+USE_LIGHTS, NUMBER_OF_NEW_LIGHT = 0x007763A0, 0x00775FA0
+REMEMBER_CARD_LIGHT, REMEMBER_LIGHT_IN_USE = 0x00452570, 0x006AA320
+LIGHTS_ON, CARD, CARD_STATES = 0x31, 0x20, 0x24
+SET_LIGHT, ENABLE_LIGHT, SET_STATE = 0xCC, 0xD4, 0x64
+FIRST_OF_LIST, IS_ON, GET_KIND, DIMMER = 0xC, 0xAC, 0x84, 0xDC
+AMBIENT_STATE = 0x8B
+LIGHT_KINDS = {"ambient": 0, "sun": 1, "lamp": 2}
+CARD_KINDS = {1: "lamp", 3: "sun"}  # Direct3D's numbers
+
 LIGHTING_COLOURS = {"ambient": 0, "sun": 4, "fog": 8}
 
 
@@ -226,6 +235,66 @@ def lamp_rows(exe: GameExe) -> list[list[Value]]:
     return rows
 
 
+LIST_COLUMNS = ["list", "used_by_the_card", "ambient"]
+LISTS = (
+    *((), ("sun",), ("lamp",), ("ambient",), ("sun", "lamp"), ("ambient", "sun", "ambient", "lamp")),
+    *(("lamp",) * 8, ("lamp",) * 9, ("ambient", *["lamp"] * 9, "sun"), ("ambient",) * 5),
+)
+AMBIENT_OF_ONE_LIGHT = 0.25
+
+
+def list_rows(exe: GameExe) -> list[list[Value]]:
+    """What the card is told when an object's list of lights holds these."""
+    rows: list[list[Value]] = []
+    for names in LISTS:
+        machine = Machine.from_exe(exe)
+        emu, zeroed = machine.emu, machine.zeroed
+        made: dict[int, str] = {}
+        used: list[str] = []
+        ambient: list[int] = []
+
+        def set_light(e: Emu, made: dict[int, str] = made) -> tuple[int, int]:
+            made[e.stack_arg(1)] = CARD_KINDS[e.r32(e.stack_arg(2))]
+            return 0, 3
+
+        def enable(e: Emu, made: dict[int, str] = made, used: list[str] = used) -> tuple[int, int]:
+            if e.stack_arg(2):
+                used.append(made[e.stack_arg(1)])
+            return 0, 3
+
+        def set_state(e: Emu, ambient: list[int] = ambient) -> tuple[int, int]:
+            if e.stack_arg(0) == AMBIENT_STATE:
+                ambient.append(e.stack_arg(1) & 0xFF)
+            return 0, 3
+
+        set_light_method, enable_method, state_method = (machine.method(0, 3) for _ in range(3))
+        for method, answer in ((set_light_method, set_light), (enable_method, enable), (state_method, set_state)):
+            emu.replace_function(method, answer)
+        numbers = itertools.count()
+        emu.replace_function(NUMBER_OF_NEW_LIGHT, lambda _e, numbers=numbers: (next(numbers), 0))
+        machine.answer({REMEMBER_CARD_LIGHT: 2, REMEMBER_LIGHT_IN_USE: 1})
+        user = zeroed(OBJECT_SIZE)
+        emu.write(user + LIGHTS_ON, b"\x01")
+        emu.w32(user + CARD, machine.instance(OBJECT_SIZE, {SET_LIGHT: set_light_method, ENABLE_LIGHT: enable_method}))
+        emu.w32(user + CARD_STATES, machine.instance(OBJECT_SIZE, {SET_STATE: state_method}))
+        entry = 0
+        for name in reversed(names):
+            light = machine.instance(OBJECT_SIZE, {GET_KIND: machine.method(LIGHT_KINDS[name], 0)})
+            emu.write(light + IS_ON, b"\x01")
+            emu.wf32(light + DIMMER, 1.0)
+            for channel in range(3):
+                emu.wf32(light + DIMMER + 4 + 4 * channel, AMBIENT_OF_ONE_LIGHT)
+            emu.w32(light + 0xB8, 1)
+            following, entry = entry, zeroed(0x10)
+            emu.w32(entry, following)
+            emu.w32(entry + 4, light)
+        lights = zeroed(0x20)
+        emu.w32(lights + FIRST_OF_LIST, entry)
+        emu.call(USE_LIGHTS, lights, ecx=user)
+        rows.append([" ".join(names) or "nothing", " ".join(used) or "nothing", ambient[-1]])
+    return rows
+
+
 ROOM_COLOURS = (
     ((10, 20, 30), (200, 150, 100), (0, 0, 0)),
     ((0, 0, 0), (200, 200, 200), (0, 0, 1)),
@@ -253,6 +322,7 @@ def main() -> None:
         ("object-light-passes", exe, PASS_COLUMNS, pass_rows(exe)),
         ("object-light-material", exe, MATERIAL_COLUMNS, material_rows(exe)),
         ("object-light-lamps", exe, LAMP_COLUMNS, lamp_rows(exe)),
+        ("object-light-fixed-lights", exe, LIST_COLUMNS, list_rows(exe)),
         ("object-light-room-highlight", exe, ROOM_COLUMNS, room_rows(Sun.oblivion(exe), (DIFFUSE, SPECULAR))),
         (
             "spt-fo3-room-highlight",

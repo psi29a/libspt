@@ -22,6 +22,7 @@ For docs/spec/object-lighting.md. Oblivion 1.2.0.416. Oracle code: `re/libspt_re
 
 - `0x00776880` sets the material and the colour sources, `0x007763a0` the lights from the object's list (at most 8, ambient ones
   summed), `0x00775ff0` turns one into Direct3D's. A lamp would become a point light there.
+  `list_rows` runs the last two with a made-up card.
 - A light is attached to a node in `0x00708e40` (the node's list is at +0xbc). Callers outside the engine: `0x00406360` (start of the game,
   twice, once right after the sky is made), `0x0049e610` (water), `0x004826f0`, `0x004a12e0` (next to a `FadeNode Rot`), `0x0057ed20` and
   `0x005730b0` (menus, `FaderNodeLight`). I didn't read in full which light each of them attaches, only that none is a placed lamp.

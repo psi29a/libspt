@@ -1,0 +1,14 @@
+# libspt oracle cases
+# generator: re/libspt_re/object_light.py (object-light-fixed-lights)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+list	used_by_the_card	ambient
+nothing	nothing	0
+sun	sun	0
+lamp	lamp	0
+ambient	nothing	63
+sun lamp	sun lamp	0
+ambient sun ambient lamp	sun lamp	127
+lamp lamp lamp lamp lamp lamp lamp lamp	lamp lamp lamp lamp lamp lamp lamp lamp	0
+lamp lamp lamp lamp lamp lamp lamp lamp lamp	lamp lamp lamp lamp lamp lamp lamp lamp	0
+ambient lamp lamp lamp lamp lamp lamp lamp lamp lamp sun	lamp lamp lamp lamp lamp lamp lamp lamp	63
+ambient ambient ambient ambient ambient	nothing	255
