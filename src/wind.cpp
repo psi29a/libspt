@@ -19,8 +19,8 @@ namespace Spt
         template <class Real>
         Vector2 ratesOf(float strength, const Vector2& settings)
         {
-            return { .mX = rounded(Real(strength) * Real(180) * Real(settings.mX)),
-                .mY = rounded(Real(strength) * Real(8) * Real(settings.mY)) };
+            return { .mX = withTheGamesNan(rounded(Real(strength) * Real(180) * Real(settings.mX))),
+                .mY = withTheGamesNan(rounded(Real(strength) * Real(8) * Real(settings.mY))) };
         }
 
         template <class Real>

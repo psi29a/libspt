@@ -86,6 +86,7 @@ namespace Spt
 
         void giveTheGamesNans(LeafLod& lod)
         {
+            lod.mSizeFactor = withTheGamesNan(lod.mSizeFactor);
             for (Leaf& leaf : lod.mLeaves)
             {
                 leaf.mCentre = withTheGamesNans(leaf.mCentre);
@@ -101,6 +102,7 @@ namespace Spt
         {
             if (sHasTheGamesNans)
                 return;
+            tree.mSize = withTheGamesNan(tree.mSize);
             giveTheGamesNans(tree.mBranches);
             giveTheGamesNans(tree.mFronds);
             for (LeafLod& lod : tree.mLeafLods)
