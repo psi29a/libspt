@@ -27,6 +27,7 @@ uv run --project re --group ghidra spt-ghidra import
 | `libspt_re/tree_shadows.py` | `spt-tree-shadow-oracles`: the canopy shadow (which trees cast it, its mask, texture coordinates and movement), other objects' shadows on branches, and the order in which a grown tree takes over from its billboard |
 | `libspt_re/fo3_lod.py` | Reads Fallout 3's distant tree files (`LIBSPT_FO3_LOD_DIR` for its test) |
 | `libspt_re/ghidra.py` | Headless Ghidra through PyGhidra: import, decompile, cross-references, into `work/` |
+| `plugin/` | An OBSE plugin that puts libspt's trees into Oblivion and compares them with the game's |
 | `notes/methods.md` | How we do research here: start with this |
 | `notes/` | Research notes with addresses: which function does what, and how we know |
 | `work/` | Git-ignored: the Ghidra project and decompiled output. Never leaves this machine |
