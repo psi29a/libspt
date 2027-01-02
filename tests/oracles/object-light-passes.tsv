@@ -1,0 +1,244 @@
+# libspt oracle cases
+# generator: re/libspt_re/object_light.py (object-light-passes)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+what	lamps	highlights	highlight_fade	sun_colour	sun_highlight_colour	passes
+ordinary object	0	0	1	1	1	lit
+ordinary object	1	0	1	1	1	lit by a lamp
+ordinary object	2	0	1	1	1	light of two lamps; texture; fog
+ordinary object	3	0	1	1	1	light of two lamps; more lamps; texture; fog
+ordinary object	4	0	1	1	1	light of two lamps; more lamps; texture; fog
+tree branch	0	0	1	1	1	lit
+tree branch	1	0	1	1	1	lit by a lamp
+tree branch	2	0	1	1	1	light of two lamps; texture; fog
+tree branch	3	0	1	1	1	light of two lamps; more lamps; texture; fog
+tree branch	4	0	1	1	1	light of two lamps; more lamps; texture; fog
+ordinary object	0	0	1	1	0	lit
+ordinary object	1	0	1	1	0	lit by a lamp
+ordinary object	2	0	1	1	0	light of two lamps; texture; fog
+ordinary object	3	0	1	1	0	light of two lamps; more lamps; texture; fog
+ordinary object	4	0	1	1	0	light of two lamps; more lamps; texture; fog
+tree branch	0	0	1	1	0	lit
+tree branch	1	0	1	1	0	lit by a lamp
+tree branch	2	0	1	1	0	light of two lamps; texture; fog
+tree branch	3	0	1	1	0	light of two lamps; more lamps; texture; fog
+tree branch	4	0	1	1	0	light of two lamps; more lamps; texture; fog
+ordinary object	0	0	1	0	1	lit
+ordinary object	1	0	1	0	1	lit by a lamp
+ordinary object	2	0	1	0	1	light of two lamps; texture; fog
+ordinary object	3	0	1	0	1	light of two lamps; more lamps; texture; fog
+ordinary object	4	0	1	0	1	light of two lamps; more lamps; texture; fog
+tree branch	0	0	1	0	1	lit
+tree branch	1	0	1	0	1	lit by a lamp
+tree branch	2	0	1	0	1	light of two lamps; texture; fog
+tree branch	3	0	1	0	1	light of two lamps; more lamps; texture; fog
+tree branch	4	0	1	0	1	light of two lamps; more lamps; texture; fog
+ordinary object	0	0	1	1	0.004	lit
+ordinary object	1	0	1	1	0.004	lit by a lamp
+ordinary object	2	0	1	1	0.004	light of two lamps; texture; fog
+ordinary object	3	0	1	1	0.004	light of two lamps; more lamps; texture; fog
+ordinary object	4	0	1	1	0.004	light of two lamps; more lamps; texture; fog
+tree branch	0	0	1	1	0.004	lit
+tree branch	1	0	1	1	0.004	lit by a lamp
+tree branch	2	0	1	1	0.004	light of two lamps; texture; fog
+tree branch	3	0	1	1	0.004	light of two lamps; more lamps; texture; fog
+tree branch	4	0	1	1	0.004	light of two lamps; more lamps; texture; fog
+ordinary object	0	0	0.5	1	1	lit
+ordinary object	1	0	0.5	1	1	lit by a lamp
+ordinary object	2	0	0.5	1	1	light of two lamps; texture; fog
+ordinary object	3	0	0.5	1	1	light of two lamps; more lamps; texture; fog
+ordinary object	4	0	0.5	1	1	light of two lamps; more lamps; texture; fog
+tree branch	0	0	0.5	1	1	lit
+tree branch	1	0	0.5	1	1	lit by a lamp
+tree branch	2	0	0.5	1	1	light of two lamps; texture; fog
+tree branch	3	0	0.5	1	1	light of two lamps; more lamps; texture; fog
+tree branch	4	0	0.5	1	1	light of two lamps; more lamps; texture; fog
+ordinary object	0	0	0.5	1	0	lit
+ordinary object	1	0	0.5	1	0	lit by a lamp
+ordinary object	2	0	0.5	1	0	light of two lamps; texture; fog
+ordinary object	3	0	0.5	1	0	light of two lamps; more lamps; texture; fog
+ordinary object	4	0	0.5	1	0	light of two lamps; more lamps; texture; fog
+tree branch	0	0	0.5	1	0	lit
+tree branch	1	0	0.5	1	0	lit by a lamp
+tree branch	2	0	0.5	1	0	light of two lamps; texture; fog
+tree branch	3	0	0.5	1	0	light of two lamps; more lamps; texture; fog
+tree branch	4	0	0.5	1	0	light of two lamps; more lamps; texture; fog
+ordinary object	0	0	0.5	0	1	lit
+ordinary object	1	0	0.5	0	1	lit by a lamp
+ordinary object	2	0	0.5	0	1	light of two lamps; texture; fog
+ordinary object	3	0	0.5	0	1	light of two lamps; more lamps; texture; fog
+ordinary object	4	0	0.5	0	1	light of two lamps; more lamps; texture; fog
+tree branch	0	0	0.5	0	1	lit
+tree branch	1	0	0.5	0	1	lit by a lamp
+tree branch	2	0	0.5	0	1	light of two lamps; texture; fog
+tree branch	3	0	0.5	0	1	light of two lamps; more lamps; texture; fog
+tree branch	4	0	0.5	0	1	light of two lamps; more lamps; texture; fog
+ordinary object	0	0	0.5	1	0.004	lit
+ordinary object	1	0	0.5	1	0.004	lit by a lamp
+ordinary object	2	0	0.5	1	0.004	light of two lamps; texture; fog
+ordinary object	3	0	0.5	1	0.004	light of two lamps; more lamps; texture; fog
+ordinary object	4	0	0.5	1	0.004	light of two lamps; more lamps; texture; fog
+tree branch	0	0	0.5	1	0.004	lit
+tree branch	1	0	0.5	1	0.004	lit by a lamp
+tree branch	2	0	0.5	1	0.004	light of two lamps; texture; fog
+tree branch	3	0	0.5	1	0.004	light of two lamps; more lamps; texture; fog
+tree branch	4	0	0.5	1	0.004	light of two lamps; more lamps; texture; fog
+ordinary object	0	0	0	1	1	lit
+ordinary object	1	0	0	1	1	lit by a lamp
+ordinary object	2	0	0	1	1	light of two lamps; texture; fog
+ordinary object	3	0	0	1	1	light of two lamps; more lamps; texture; fog
+ordinary object	4	0	0	1	1	light of two lamps; more lamps; texture; fog
+tree branch	0	0	0	1	1	lit
+tree branch	1	0	0	1	1	lit by a lamp
+tree branch	2	0	0	1	1	light of two lamps; texture; fog
+tree branch	3	0	0	1	1	light of two lamps; more lamps; texture; fog
+tree branch	4	0	0	1	1	light of two lamps; more lamps; texture; fog
+ordinary object	0	0	0	1	0	lit
+ordinary object	1	0	0	1	0	lit by a lamp
+ordinary object	2	0	0	1	0	light of two lamps; texture; fog
+ordinary object	3	0	0	1	0	light of two lamps; more lamps; texture; fog
+ordinary object	4	0	0	1	0	light of two lamps; more lamps; texture; fog
+tree branch	0	0	0	1	0	lit
+tree branch	1	0	0	1	0	lit by a lamp
+tree branch	2	0	0	1	0	light of two lamps; texture; fog
+tree branch	3	0	0	1	0	light of two lamps; more lamps; texture; fog
+tree branch	4	0	0	1	0	light of two lamps; more lamps; texture; fog
+ordinary object	0	0	0	0	1	lit
+ordinary object	1	0	0	0	1	lit by a lamp
+ordinary object	2	0	0	0	1	light of two lamps; texture; fog
+ordinary object	3	0	0	0	1	light of two lamps; more lamps; texture; fog
+ordinary object	4	0	0	0	1	light of two lamps; more lamps; texture; fog
+tree branch	0	0	0	0	1	lit
+tree branch	1	0	0	0	1	lit by a lamp
+tree branch	2	0	0	0	1	light of two lamps; texture; fog
+tree branch	3	0	0	0	1	light of two lamps; more lamps; texture; fog
+tree branch	4	0	0	0	1	light of two lamps; more lamps; texture; fog
+ordinary object	0	0	0	1	0.004	lit
+ordinary object	1	0	0	1	0.004	lit by a lamp
+ordinary object	2	0	0	1	0.004	light of two lamps; texture; fog
+ordinary object	3	0	0	1	0.004	light of two lamps; more lamps; texture; fog
+ordinary object	4	0	0	1	0.004	light of two lamps; more lamps; texture; fog
+tree branch	0	0	0	1	0.004	lit
+tree branch	1	0	0	1	0.004	lit by a lamp
+tree branch	2	0	0	1	0.004	light of two lamps; texture; fog
+tree branch	3	0	0	1	0.004	light of two lamps; more lamps; texture; fog
+tree branch	4	0	0	1	0.004	light of two lamps; more lamps; texture; fog
+ordinary object	0	1	1	1	1	lit with highlights
+ordinary object	1	1	1	1	1	lit by a lamp with highlights
+ordinary object	2	1	1	1	1	light of two lamps; texture; highlight of one light; highlight of one light; highlight of one light; fog
+ordinary object	3	1	1	1	1	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; highlight of one light; fog
+ordinary object	4	1	1	1	1	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; highlight of one light; highlight of one light; fog
+tree branch	0	1	1	1	1	lit with highlights
+tree branch	1	1	1	1	1	lit by a lamp with highlights
+tree branch	2	1	1	1	1	light of two lamps; texture; highlight of one light; highlight of one light; highlight of one light; fog
+tree branch	3	1	1	1	1	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; highlight of one light; fog
+tree branch	4	1	1	1	1	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; highlight of one light; highlight of one light; fog
+ordinary object	0	1	1	1	0	lit; fog
+ordinary object	1	1	1	1	0	lit by a lamp; highlight of one light; fog
+ordinary object	2	1	1	1	0	light of two lamps; texture; highlight of one light; highlight of one light; fog
+ordinary object	3	1	1	1	0	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; fog
+ordinary object	4	1	1	1	0	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; highlight of one light; fog
+tree branch	0	1	1	1	0	lit; fog
+tree branch	1	1	1	1	0	lit by a lamp; highlight of one light; fog
+tree branch	2	1	1	1	0	light of two lamps; texture; highlight of one light; highlight of one light; fog
+tree branch	3	1	1	1	0	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; fog
+tree branch	4	1	1	1	0	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; highlight of one light; fog
+ordinary object	0	1	1	0	1	lit with highlights
+ordinary object	1	1	1	0	1	lit by a lamp with highlights
+ordinary object	2	1	1	0	1	light of two lamps; texture; highlight of one light; highlight of one light; fog
+ordinary object	3	1	1	0	1	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; fog
+ordinary object	4	1	1	0	1	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; highlight of one light; fog
+tree branch	0	1	1	0	1	lit with highlights
+tree branch	1	1	1	0	1	lit by a lamp with highlights
+tree branch	2	1	1	0	1	light of two lamps; texture; highlight of one light; highlight of one light; fog
+tree branch	3	1	1	0	1	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; fog
+tree branch	4	1	1	0	1	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; highlight of one light; fog
+ordinary object	0	1	1	1	0.004	lit with highlights
+ordinary object	1	1	1	1	0.004	lit by a lamp with highlights
+ordinary object	2	1	1	1	0.004	light of two lamps; texture; highlight of one light; highlight of one light; highlight of one light; fog
+ordinary object	3	1	1	1	0.004	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; highlight of one light; fog
+ordinary object	4	1	1	1	0.004	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; highlight of one light; highlight of one light; fog
+tree branch	0	1	1	1	0.004	lit with highlights
+tree branch	1	1	1	1	0.004	lit by a lamp with highlights
+tree branch	2	1	1	1	0.004	light of two lamps; texture; highlight of one light; highlight of one light; highlight of one light; fog
+tree branch	3	1	1	1	0.004	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; highlight of one light; fog
+tree branch	4	1	1	1	0.004	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; highlight of one light; highlight of one light; fog
+ordinary object	0	1	0.5	1	1	lit; highlight of one light; fog
+ordinary object	1	1	0.5	1	1	lit by a lamp; highlight of one light; highlight of one light; fog
+ordinary object	2	1	0.5	1	1	light of two lamps; texture; highlight of one light; highlight of one light; highlight of one light; fog
+ordinary object	3	1	0.5	1	1	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; highlight of one light; fog
+ordinary object	4	1	0.5	1	1	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; highlight of one light; highlight of one light; fog
+tree branch	0	1	0.5	1	1	lit; highlight of one light; fog
+tree branch	1	1	0.5	1	1	lit by a lamp; highlight of one light; highlight of one light; fog
+tree branch	2	1	0.5	1	1	light of two lamps; texture; highlight of one light; highlight of one light; highlight of one light; fog
+tree branch	3	1	0.5	1	1	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; highlight of one light; fog
+tree branch	4	1	0.5	1	1	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; highlight of one light; highlight of one light; fog
+ordinary object	0	1	0.5	1	0	lit; fog
+ordinary object	1	1	0.5	1	0	lit by a lamp; highlight of one light; fog
+ordinary object	2	1	0.5	1	0	light of two lamps; texture; highlight of one light; highlight of one light; fog
+ordinary object	3	1	0.5	1	0	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; fog
+ordinary object	4	1	0.5	1	0	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; highlight of one light; fog
+tree branch	0	1	0.5	1	0	lit; fog
+tree branch	1	1	0.5	1	0	lit by a lamp; highlight of one light; fog
+tree branch	2	1	0.5	1	0	light of two lamps; texture; highlight of one light; highlight of one light; fog
+tree branch	3	1	0.5	1	0	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; fog
+tree branch	4	1	0.5	1	0	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; highlight of one light; fog
+ordinary object	0	1	0.5	0	1	lit; fog
+ordinary object	1	1	0.5	0	1	lit by a lamp; highlight of one light; fog
+ordinary object	2	1	0.5	0	1	light of two lamps; texture; highlight of one light; highlight of one light; fog
+ordinary object	3	1	0.5	0	1	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; fog
+ordinary object	4	1	0.5	0	1	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; highlight of one light; fog
+tree branch	0	1	0.5	0	1	lit; fog
+tree branch	1	1	0.5	0	1	lit by a lamp; highlight of one light; fog
+tree branch	2	1	0.5	0	1	light of two lamps; texture; highlight of one light; highlight of one light; fog
+tree branch	3	1	0.5	0	1	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; fog
+tree branch	4	1	0.5	0	1	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; highlight of one light; fog
+ordinary object	0	1	0.5	1	0.004	lit; highlight of one light; fog
+ordinary object	1	1	0.5	1	0.004	lit by a lamp; highlight of one light; highlight of one light; fog
+ordinary object	2	1	0.5	1	0.004	light of two lamps; texture; highlight of one light; highlight of one light; highlight of one light; fog
+ordinary object	3	1	0.5	1	0.004	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; highlight of one light; fog
+ordinary object	4	1	0.5	1	0.004	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; highlight of one light; highlight of one light; fog
+tree branch	0	1	0.5	1	0.004	lit; highlight of one light; fog
+tree branch	1	1	0.5	1	0.004	lit by a lamp; highlight of one light; highlight of one light; fog
+tree branch	2	1	0.5	1	0.004	light of two lamps; texture; highlight of one light; highlight of one light; highlight of one light; fog
+tree branch	3	1	0.5	1	0.004	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; highlight of one light; fog
+tree branch	4	1	0.5	1	0.004	light of two lamps; more lamps; texture; highlight of one light; highlight of one light; highlight of one light; highlight of one light; highlight of one light; fog
+ordinary object	0	1	0	1	1	lit
+ordinary object	1	1	0	1	1	lit by a lamp
+ordinary object	2	1	0	1	1	light of two lamps; texture; fog
+ordinary object	3	1	0	1	1	light of two lamps; more lamps; texture; fog
+ordinary object	4	1	0	1	1	light of two lamps; more lamps; texture; fog
+tree branch	0	1	0	1	1	lit
+tree branch	1	1	0	1	1	lit by a lamp
+tree branch	2	1	0	1	1	light of two lamps; texture; fog
+tree branch	3	1	0	1	1	light of two lamps; more lamps; texture; fog
+tree branch	4	1	0	1	1	light of two lamps; more lamps; texture; fog
+ordinary object	0	1	0	1	0	lit
+ordinary object	1	1	0	1	0	lit by a lamp
+ordinary object	2	1	0	1	0	light of two lamps; texture; fog
+ordinary object	3	1	0	1	0	light of two lamps; more lamps; texture; fog
+ordinary object	4	1	0	1	0	light of two lamps; more lamps; texture; fog
+tree branch	0	1	0	1	0	lit
+tree branch	1	1	0	1	0	lit by a lamp
+tree branch	2	1	0	1	0	light of two lamps; texture; fog
+tree branch	3	1	0	1	0	light of two lamps; more lamps; texture; fog
+tree branch	4	1	0	1	0	light of two lamps; more lamps; texture; fog
+ordinary object	0	1	0	0	1	lit
+ordinary object	1	1	0	0	1	lit by a lamp
+ordinary object	2	1	0	0	1	light of two lamps; texture; fog
+ordinary object	3	1	0	0	1	light of two lamps; more lamps; texture; fog
+ordinary object	4	1	0	0	1	light of two lamps; more lamps; texture; fog
+tree branch	0	1	0	0	1	lit
+tree branch	1	1	0	0	1	lit by a lamp
+tree branch	2	1	0	0	1	light of two lamps; texture; fog
+tree branch	3	1	0	0	1	light of two lamps; more lamps; texture; fog
+tree branch	4	1	0	0	1	light of two lamps; more lamps; texture; fog
+ordinary object	0	1	0	1	0.004	lit
+ordinary object	1	1	0	1	0.004	lit by a lamp
+ordinary object	2	1	0	1	0.004	light of two lamps; texture; fog
+ordinary object	3	1	0	1	0.004	light of two lamps; more lamps; texture; fog
+ordinary object	4	1	0	1	0.004	light of two lamps; more lamps; texture; fog
+tree branch	0	1	0	1	0.004	lit
+tree branch	1	1	0	1	0.004	lit by a lamp
+tree branch	2	1	0	1	0.004	light of two lamps; texture; fog
+tree branch	3	1	0	1	0.004	light of two lamps; more lamps; texture; fog
+tree branch	4	1	0	1	0.004	light of two lamps; more lamps; texture; fog

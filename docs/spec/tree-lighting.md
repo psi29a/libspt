@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 9 |
+| Specification version | 10 |
 | Games | Oblivion, Shivering Isles, Fallout 3; the shaders of New Vegas |
 
 What Oblivion and Fallout 3 compute for each pixel of a grown tree's branches
@@ -24,6 +24,7 @@ grows trees needs none of this; an engine that wants the games' look does.
 | 7 | The colour of sunlight over the day; the sun's place on the sky confirmed by running both games' code; a room's tree dimmer is that of the weather, and its light's *fade* does nothing |
 | 8 | Which lamps light a tree, in which order, and how they fade with distance |
 | 9 | The choice, order and fade of lamps seen in Oblivion |
+| 10 | Corrected: in an Oblivion room the fog's colour decides whether the sun gives highlights, not the sun's |
 
 ## Sources
 
@@ -511,8 +512,7 @@ spt-branch-pixels\] [oracle: spt-fo3-branch-pixels]
 An engine that lights a pixel in one go should use the single-pass formula
 with every light in its sums.
 
-- Specular is drawn only if the normal map has an alpha channel and the sun isn't
-  black. [decompiled] What counts is the texture's format, not its texels, and it
+- Specular is drawn only if the normal map has an alpha channel. [decompiled] What counts is the texture's format, not its texels, and it
   is the same in both games: DXT3, DXT5, and uncompressed with red, green, blue
   and alpha (A8R8G8B8, A8B8G8R8, A1R5G5B5, A4R4G4B4). **DXT1 doesn't count**, also
   when it has transparent texels, and neither do DXT2 and DXT4.
@@ -520,6 +520,11 @@ with every light in its sums.
   Environment mapping would turn highlights on with any normal map, but nothing found in
   either game gives it to a tree. [oracle: spt-environment-map-flag]
   [oracle: spt-fo3-highlight-flags] [hypothesis]
+- **The sun's specular** is also left out when the sun's highlight colour is black. In Oblivion that is a second colour
+  next to the sun's own: outdoors the same one, [decompiled] but **in a room the fog's colour**. A room with black fog
+  has no highlights from the sun, and with any other fog they are there in full, in the sun's own colour. Lamps keep theirs.
+  [oracle: object-light-passes] [oracle: object-light-room-highlight] Seen on ordinary objects, which go
+  through the same code ([object-lighting.md](object-lighting.md)). [observed] Fallout 3 wasn't checked.
 - So most shipped bark in Oblivion has no highlights: DXT1 is the format of 39 of the 46
   normal maps for bark in Oblivion with Shivering Isles, and of 4 of the 8 in
   Fallout 3. [game]
