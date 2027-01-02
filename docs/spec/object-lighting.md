@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 1 |
+| Specification version | 2 |
 | Games | Oblivion, Shivering Isles |
 
 What Oblivion computes for a mesh that isn't a tree, an actor or the ground: a static object such as a
@@ -17,6 +17,7 @@ is lit with the formulas of a tree's branches.
 | Version | Change |
 | -- | -- |
 | 1 | First version |
+| 2 | Why lamps don't reach an object without a normal map |
 
 ## Sources
 
@@ -30,6 +31,8 @@ Tags as in [README.md](README.md). In this document:
   `sun_colour` and `sun_highlight_colour` are the sun's two colours (*The sun's highlight in a room*).
 - **[oracle: object-light-material]**: what the code gives the shader from a material and
   a mesh. The two emissive factors are settings, and were set to 2 and 3 to tell them apart.
+- **[oracle: object-light-lamps]**: whether an object is given a lamp, with and without a shader and its property, for 13
+  numbers of the property's type. The game's shader properties that take lamps are numbers 1 to 10.
 - **[oracle: object-light-room-highlight]**: the sun's two colours from the colours in a room's record.
 
 ## Which objects get a shader
@@ -154,14 +157,23 @@ light = clamp(emissive + ambient light · material ambient + sun · clamp(*N* ·
 and the pixel is light · texture.
 
 - With no material on the object, it was as bright as with an ambient and diffuse colour of 0.5. [observed]
+
 - The specular colour, the glossiness and a specular property did nothing, even with a white specular colour.
   [observed]
+
 - **Lamps did nothing**, in any of the 20 plates: with and without vertex colours, and with every
   setting of the vertex colour property. The same lamp lit the plates with a normal map in the same place.
-  [observed] The code that hands lights to the graphics card can take lamps, up to eight lights for each object.
-  [decompiled] The lamps in these rooms never reached it. Most likely they are only given to objects
-  with a shader. [hypothesis]
+  [observed]
+
+  A placed lamp is only given to an object that has a shader, and the shader's property with it. An object without either
+  is never given any. [oracle: object-light-lamps] So it isn't about the distance, the number of lamps or the vertex colours.
+
+  The fixed-function lighting could use lamps, up to eight lights for each object, but takes its lights from another
+  list. [decompiled] The game puts only lights of its own there, for the world, its water and the menus, and no placed
+  lamp. [hypothesis] That was only read in the code, but the plates agree.
+
 - The ambient lights are added up, limited to 1 and given to the card as its ambient colour. [decompiled]
+
 - The material's alpha blends as usual. With apply mode 0 (replace) the texture is drawn without any light. [observed]
 
 ### Vertex colours
@@ -224,7 +236,7 @@ read and run.
 
 ## Open questions
 
-- Why lamps don't reach an object without a normal map.
+- A light inside the mesh file of an object without a normal map.
 - Environment maps, parallax and glow maps.
 - Shader model 3 (`bAllow30Shaders`), which is off by default and has its own set-up code.
 - Fallout 3.

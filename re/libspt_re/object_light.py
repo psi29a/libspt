@@ -34,11 +34,13 @@ from libspt_re.billboard_states import (
 from libspt_re.directional_light import INDOORS, Sun
 from libspt_re.emu import Emu
 from libspt_re.exe import GameExe
+from libspt_re.fo3_oracles import locate as locate_fallout3
 from libspt_re.oracle import Value, write_cases
 
 IS_NOT_THIS_COLOUR = 0x008AA390
 OBJECT_SIZE = 0x200
 LIGHT_COLOURS, DIFFUSE, SPECULAR = 0x100, 0xEC, 0xF8  # the last two in the light's colours
+FO3_DIFFUSE, FO3_SPECULAR = 0xD4, 0xE0
 HIGHLIGHTS = 1
 PROPERTY_ALPHA, PROPERTY_HIGHLIGHT_FADE = 0x20, 0x9C
 GEOMETRY_DATA, DATA_COLOURS = 0xB4, 0x24
@@ -63,6 +65,11 @@ HIGH_RANGE, IN_A_ROOM = 0x00B43070, 0x00B43074
 EMISSIVE_OUTDOORS, EMISSIVE_INDOORS = 0x00B43208, 0x00B4320C
 MATERIAL_SIZE = 0x60
 MATERIAL_EMISSIVE, MATERIAL_GLOSSINESS = 0x40, 0x4C
+
+GIVE_LAMP, ADD_TO_LAMPS_OF_OBJECT, KEEP_OBJECT_OF_LAMP = 0x007D5790, 0x007EE330, 0x00749800
+GAME_SHADER_CLASS, NAME_GAME_SHADER_CLASS = 0x00B4257C, 0x00A109F0
+OBJECT_STATE, OBJECT_SHADER, STATE_PROPERTY = 0xAC, 0xBC, 0x18
+GET_CLASS, GET_TYPE = 0x4, 0x54
 
 LIGHTING_COLOURS = {"ambient": 0, "sun": 4, "fog": 8}
 
@@ -188,6 +195,37 @@ def material_rows(exe: GameExe) -> list[list[Value]]:
     return rows
 
 
+LAMP_COLUMNS = ["has_shader", "has_shader_property", "property_type", "gets_lamp"]
+
+
+def lamp_rows(exe: GameExe) -> list[list[Value]]:
+    """Hand one lamp to objects with and without a shader."""
+    machine = Machine.from_exe(exe)
+    emu, zeroed = machine.emu, machine.zeroed
+    given: list[int] = []
+
+    def on_given(e: Emu) -> tuple[int, int]:
+        given.append(e.stack_arg(1))
+        return 0, 2
+
+    emu.replace_function(ADD_TO_LAMPS_OF_OBJECT, on_given)
+    machine.answer({KEEP_OBJECT_OF_LAMP: 1})
+    emu.call(NAME_GAME_SHADER_CLASS)
+    shader = machine.instance(OBJECT_SIZE, {GET_CLASS: machine.method(GAME_SHADER_CLASS, 0)})
+    rows: list[list[Value]] = []
+    for has_shader, has_property in itertools.product((False, True), repeat=2):
+        for kind in range(13) if has_property else (0,):
+            given.clear()
+            state, shape = zeroed(OBJECT_SIZE), zeroed(OBJECT_SIZE)
+            shader_property = machine.instance(OBJECT_SIZE, {GET_TYPE: machine.method(kind, 0)})
+            emu.w32(state + STATE_PROPERTY, shader_property * has_property)
+            emu.w32(shape + OBJECT_STATE, state)
+            emu.w32(shape + OBJECT_SHADER, shader * has_shader)
+            emu.call(GIVE_LAMP, shape, ecx=zeroed(2 * OBJECT_SIZE))
+            rows.append([has_shader, has_property, kind, len(given)])
+    return rows
+
+
 ROOM_COLOURS = (
     ((10, 20, 30), (200, 150, 100), (0, 0, 0)),
     ((0, 0, 0), (200, 200, 200), (0, 0, 1)),
@@ -201,26 +239,30 @@ ROOM_COLUMNS = [
 ]
 
 
-def room_rows(exe: GameExe) -> list[list[Value]]:
-    sun = Sun.oblivion(exe)
+def room_rows(sun: Sun, of: tuple[int, int]) -> list[list[Value]]:
     rows: list[list[Value]] = []
     for colours in ROOM_COLOURS:
-        given = sun.colours_in_room(
-            dict(zip(LIGHTING_COLOURS.values(), colours, strict=True)), INDOORS, (DIFFUSE, SPECULAR)
-        )
+        given = sun.colours_in_room(dict(zip(LIGHTING_COLOURS.values(), colours, strict=True)), INDOORS, of)
         rows.append([*(channel for colour in colours for channel in colour), *given])
     return rows
 
 
 def main() -> None:
-    exe = GameExe.locate()
-    for name, columns, rows in (
-        ("object-light-passes", PASS_COLUMNS, pass_rows(exe)),
-        ("object-light-material", MATERIAL_COLUMNS, material_rows(exe)),
-        ("object-light-room-highlight", ROOM_COLUMNS, room_rows(exe)),
+    exe, fallout3 = GameExe.locate(), locate_fallout3()
+    for name, made_from, columns, rows in (
+        ("object-light-passes", exe, PASS_COLUMNS, pass_rows(exe)),
+        ("object-light-material", exe, MATERIAL_COLUMNS, material_rows(exe)),
+        ("object-light-lamps", exe, LAMP_COLUMNS, lamp_rows(exe)),
+        ("object-light-room-highlight", exe, ROOM_COLUMNS, room_rows(Sun.oblivion(exe), (DIFFUSE, SPECULAR))),
+        (
+            "spt-fo3-room-highlight",
+            fallout3,
+            ROOM_COLUMNS,
+            room_rows(Sun.fallout3(fallout3), (FO3_DIFFUSE, FO3_SPECULAR)),
+        ),
     ):
         generator = f"re/libspt_re/object_light.py ({name})"
-        print(write_cases(name, generator=generator, exe_sha256=exe.sha256, columns=columns, rows=rows))
+        print(write_cases(name, generator=generator, exe_sha256=made_from.sha256, columns=columns, rows=rows))
 
 
 if __name__ == "__main__":
