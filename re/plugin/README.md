@@ -32,8 +32,10 @@ Open `Data/OBSE/Plugins/libspt-trees.log`. Each tree the game grew has a line:
 | `replaced, 51907 numbers, all the same bits` | you're looking at libspt's tree, and it's the same as the game's |
 | `replaced, … other bits in leaf positions: 12 of 3609` | libspt's tree, but it's not the same: please report it |
 | `another shape (…)` | the two don't have the same number of vertices or leaves. The game's own tree stays: please report it |
-| `not grown by libspt (…)` | libspt refused the file. The game's own tree stays |
+| `not grown by libspt (…)` | libspt refused the file, or the tree is too large for the game's 16-bit counts. The game's own tree stays |
 | `this isn't Oblivion 1.2.0.416, or …` | the plugin did nothing |
+
+Each line ends with the time libspt took, and the time the game took for its own tree.
 
 In a report, give the line and say which mods with trees you have.
 
