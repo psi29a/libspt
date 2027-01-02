@@ -69,10 +69,12 @@ def test_a_stand_in_without_its_flag_keeps_the_grown_tree_away() -> None:
 def test_the_flip_setting_negates_v_of_drawn_branches(game: str) -> None:
     cases = _cases(f"{game}-branch-texture-flip")
     without, flipped = ([case for case in cases if case["flip"] == flip] for flip in "01")
-    assert len(without) == len(flipped) == 24
+    assert len(without) == len(flipped) == 190
+    assert any(float(case["grown_v"]) == 0 for case in without)
     for before, after in zip(without, flipped, strict=True):
-        assert float(before["grown_v"]) != 0
         assert after["grown_u"] == before["grown_u"]
-        assert float(after["grown_v"]) == -float(before["grown_v"])
+        v, negated = float(before["grown_v"]), float(after["grown_v"])
+        assert negated == -v
+        assert math.copysign(1, negated) == -math.copysign(1, v)
         for case in (before, after):
             assert (case["drawn_u"], case["drawn_v"]) == (case["grown_u"], case["grown_v"])

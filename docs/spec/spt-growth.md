@@ -1393,8 +1393,9 @@ A tree is grown with the file's own seed unless stated.
   and first matrix.
 
 - **[oracle: spt-branch-texture-flip]**, **[oracle: spt-fo3-branch-texture-flip]**:
-  the first 24 branch vertices of the file of [oracle: spt-made-up-file], with the
-  setting (`flip`) off and on. `grown_` is what the library hands out, `drawn_` what the
+  the branch vertices of LOD 0 of the file of [oracle: spt-made-up-file], with the
+  setting (`flip`) off and on. `vertex` counts the grown vertices; those that no strip uses
+  aren't drawn and aren't listed. `grown_` is what the library hands out, `drawn_` what the
   engine's branch mesh has.
 
 - **[oracle: spt-main-thread-growth]**, **[oracle: spt-fo3-main-thread-growth]**:
@@ -1552,7 +1553,7 @@ A tree is grown with the file's own seed unless stated.
 | Direction exactly along gravity | cross product 0: normalising divides by 0; decide whether to match | [decompiled] |
 | Dot product just outside −1…1 from rounding | clamped before arccos | [decompiled] |
 | Branch vertex positions, normals, tangents, binormals and texture coordinates of every shipped tree | bit-exact | [oracle: spt-branches] |
-| The texture flip setting off and on, for 24 vertices of a made-up tree | *v* as grown, negated; drawn the same | [oracle: spt-branch-texture-flip] [oracle: spt-fo3-branch-texture-flip] |
+| The texture flip setting off and on, for the 190 drawn vertices of a made-up tree, some with *v* = 0 | *v* as grown, negated, 0 to −0; drawn the same | [oracle: spt-branch-texture-flip] [oracle: spt-fo3-branch-texture-flip] |
 | Ring of radius 0 | NaN normals (bits ffc00000) where a difference has length 0 | [oracle: spt-branches] |
 | Level with 16002 = 0 | section 0 at 0, all others at 1 | [oracle: spt-branches] |
 | Level with 16003 = 0 | no flares, no `rand` draws | [decompiled] |

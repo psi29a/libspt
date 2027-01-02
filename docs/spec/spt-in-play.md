@@ -167,7 +167,8 @@ Tags as in [README.md](README.md). In this document:
   as an extra LOD (spt-growth.md, *Choosing LODs*); the texture flip setting
   on. [decompiled] It negates *v* on every branch vertex and on leaves with a quad in
   10002 (spt-growth.md, *Vertices* and *Texture coordinates*), and in 10003
-  (spt-format.md). The library negates them, an engine uses them as they are.
+  (spt-format.md). The library does this, and an engine doesn't negate them again; for
+  leaves it may still turn the texture over (*Textures*).
 - Per tree, branch geometry (each branch LOD) and leaf geometry (each leaf
   LOD) only. Neither game asks for frond geometry or for the library's own
   billboard geometry, so fronds (which no shipped tree grows anyway) and
@@ -293,7 +294,9 @@ and `Fallout3.esm` has a branch dimming of 0.2, 0.3 or 0.5. [file]
 ## Drawing branches
 
 The engines copy the branch geometry for each branch LOD, replacing any NaN
-normal (spt-growth.md, *Vertices*) with (0, 0, 1). [decompiled] Each branch
+normal (spt-growth.md, *Vertices*) with (0, 0, 1). [decompiled] They leave out the
+vertices that the LOD's strips don't use. [oracle: spt-branch-texture-flip]
+[oracle: spt-fo3-branch-texture-flip] Each branch
 vertex is moved by wind on the GPU: with *P* the position, *w* the wind
 weight and *M* the vertex's wind matrix (spt-growth.md, *Branch wind data*):
 *P* + (*M* · *P* − *P*) · *w*. [game]

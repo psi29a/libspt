@@ -58,7 +58,7 @@ BRANCH_SHAPES, LEAF_SHAPES = 0x14, 0x18
 NORMALS, BINORMALS, TANGENTS, TEXTURE_COORDINATES = 6, 7, 8, 10  # words of the library's geometry record
 GEOMETRY_RECORD = 0x200
 VECTOR, PAIR = 12, 8
-FLIPPED_VERTICES = 24
+SURE_MATCH = 20  # vertices whose coordinates together are in the drawn mesh only once
 SPOILT_VERTEX = 5
 NOT_A_NUMBER = struct.pack("<I", 0xFFC00000)
 
@@ -341,8 +341,17 @@ def _drawn_mesh(game: Game, tree: int) -> bytes:
     raise ValueError("the game made no mesh")
 
 
+def _vertices_in_strips(emu: Emu, record: int) -> set[int]:
+    strips, lengths, indices = emu.r32(record + 4) & 0xFFFF, emu.r32(record + 8), emu.r32(record + 12)
+    vertices: set[int] = set()
+    for strip in range(strips):
+        (length,) = struct.unpack("<H", emu.read(lengths + 2 * strip, 2))
+        vertices.update(struct.unpack(f"<{length}H", emu.read(emu.r32(indices + 4 * strip), 2 * length)))
+    return vertices
+
+
 def branch_coordinates(make: Callable[[], Game]) -> list[list[object]]:
-    """The first vertices' texture coordinates as grown and as drawn, without and with the texture flip setting."""
+    """The drawn vertices' texture coordinates as grown and as drawn, without and with the texture flip setting."""
     rows: list[list[object]] = []
     for flip in (0, 1):
         game = make()
@@ -351,12 +360,15 @@ def branch_coordinates(make: Callable[[], Game]) -> list[list[object]]:
         tree = game.grow(made_up_file().data)
         record = game.zeroed(GEOMETRY_RECORD)
         emu.call(game.get_geometry, record, spt_oracles.GEOMETRY_BRANCHES, 0, -1, -1, ecx=tree)
-        grown = emu.read(emu.r32(record + 4 * TEXTURE_COORDINATES), PAIR * FLIPPED_VERTICES)
+        vertices = sorted(_vertices_in_strips(emu, record))
+        coordinates = emu.r32(record + 4 * TEXTURE_COORDINATES)
+        grown = [emu.read(coordinates + PAIR * vertex, PAIR) for vertex in vertices]
         emu.stop_at(game.code.mesh_made, "made")
         mesh = _drawn_mesh(game, tree)
-        drawn = mesh[mesh.index(grown[PAIR:]) - PAIR :][: len(grown)]
-        pairs = zip(struct.iter_unpack("<2f", grown), struct.iter_unpack("<2f", drawn), strict=True)
-        rows += [[flip, vertex, *library, *engine] for vertex, (library, engine) in enumerate(pairs)]
+        start = mesh.index(b"".join(grown[1:SURE_MATCH])) - PAIR
+        drawn = [mesh[start + PAIR * i :][:PAIR] for i in range(len(grown))]
+        for vertex, *pairs in zip(vertices, grown, drawn, strict=True):
+            rows.append([flip, vertex, *(number for pair in pairs for number in struct.unpack("<2f", pair))])
     return rows
 
 
