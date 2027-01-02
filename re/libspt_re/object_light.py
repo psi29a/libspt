@@ -66,6 +66,11 @@ EMISSIVE_OUTDOORS, EMISSIVE_INDOORS = 0x00B43208, 0x00B4320C
 MATERIAL_SIZE = 0x60
 MATERIAL_EMISSIVE, MATERIAL_GLOSSINESS = 0x40, 0x4C
 
+GIVE_LAMP, ADD_TO_LAMPS_OF_OBJECT, KEEP_OBJECT_OF_LAMP = 0x007D5790, 0x007EE330, 0x00749800
+GAME_SHADER_CLASS, NAME_GAME_SHADER_CLASS = 0x00B4257C, 0x00A109F0
+OBJECT_STATE, OBJECT_SHADER, STATE_PROPERTY = 0xAC, 0xBC, 0x18
+GET_CLASS, GET_TYPE = 0x4, 0x54
+
 LIGHTING_COLOURS = {"ambient": 0, "sun": 4, "fog": 8}
 
 
@@ -190,6 +195,37 @@ def material_rows(exe: GameExe) -> list[list[Value]]:
     return rows
 
 
+LAMP_COLUMNS = ["has_shader", "has_shader_property", "property_type", "gets_lamp"]
+
+
+def lamp_rows(exe: GameExe) -> list[list[Value]]:
+    """Hand one lamp to objects with and without a shader."""
+    machine = Machine.from_exe(exe)
+    emu, zeroed = machine.emu, machine.zeroed
+    given: list[int] = []
+
+    def on_given(e: Emu) -> tuple[int, int]:
+        given.append(e.stack_arg(1))
+        return 0, 2
+
+    emu.replace_function(ADD_TO_LAMPS_OF_OBJECT, on_given)
+    machine.answer({KEEP_OBJECT_OF_LAMP: 1})
+    emu.call(NAME_GAME_SHADER_CLASS)
+    shader = machine.instance(OBJECT_SIZE, {GET_CLASS: machine.method(GAME_SHADER_CLASS, 0)})
+    rows: list[list[Value]] = []
+    for has_shader, has_property in itertools.product((False, True), repeat=2):
+        for kind in range(13) if has_property else (0,):
+            given.clear()
+            state, shape = zeroed(OBJECT_SIZE), zeroed(OBJECT_SIZE)
+            shader_property = machine.instance(OBJECT_SIZE, {GET_TYPE: machine.method(kind, 0)})
+            emu.w32(state + STATE_PROPERTY, shader_property * has_property)
+            emu.w32(shape + OBJECT_STATE, state)
+            emu.w32(shape + OBJECT_SHADER, shader * has_shader)
+            emu.call(GIVE_LAMP, shape, ecx=zeroed(2 * OBJECT_SIZE))
+            rows.append([has_shader, has_property, kind, len(given)])
+    return rows
+
+
 ROOM_COLOURS = (
     ((10, 20, 30), (200, 150, 100), (0, 0, 0)),
     ((0, 0, 0), (200, 200, 200), (0, 0, 1)),
@@ -216,6 +252,7 @@ def main() -> None:
     for name, made_from, columns, rows in (
         ("object-light-passes", exe, PASS_COLUMNS, pass_rows(exe)),
         ("object-light-material", exe, MATERIAL_COLUMNS, material_rows(exe)),
+        ("object-light-lamps", exe, LAMP_COLUMNS, lamp_rows(exe)),
         ("object-light-room-highlight", exe, ROOM_COLUMNS, room_rows(Sun.oblivion(exe), (DIFFUSE, SPECULAR))),
         (
             "spt-fo3-room-highlight",

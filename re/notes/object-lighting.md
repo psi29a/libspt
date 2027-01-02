@@ -28,6 +28,7 @@ For docs/spec/object-lighting.md. Oblivion 1.2.0.416. Oracle code: `re/libspt_re
 - A placed lamp is made in `0x004b1600` (`%s PtLight`), added as a child of the mesh's `AttachLight` node and given to the
   scene's lamps in `0x007c6ae0`. It isn't attached to a node there.
 - `0x007d5790` gives a lamp to an object, only if the object's property is of type 1 to 10, the ones with a shader.
+  It also asks for a shader of class `0x00b4257c` at +0xbc of the object (`0x007b8150`). `lamp_rows` runs it.
 
 ## Fallout 3
 

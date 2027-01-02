@@ -74,3 +74,11 @@ def test_fallout3_drops_only_the_suns_highlight_when_its_colour_is_black():
         suns_pass, lamps_passes = sun and sun_highlight, -(-points // most_lamps_in_a_pass)
         assert int(case["has_highlight_in_one_pass"]) == in_one_pass
         assert int(case["highlight_passes"]) == (0 if in_one_pass else suns_pass + lamps_passes), case
+
+
+def test_only_an_object_with_a_shader_gets_a_lamp():
+    kinds_with_lamps = range(1, 11)
+    for case in cases("object-light-lamps"):
+        has_shader, has_property = (bool(int(case[of])) for of in ("has_shader", "has_shader_property"))
+        fits = int(case["property_type"]) in kinds_with_lamps
+        assert bool(int(case["gets_lamp"])) == (has_shader and has_property and fits), case
