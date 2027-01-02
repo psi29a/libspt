@@ -232,7 +232,7 @@ namespace
             .mSunrise = {}, .mDay = { .mX = 1, .mY = 1, .mZ = 1 }, .mSunset = {}, .mNight = {}
         };
         const auto lightAt
-            = [&](float hour) { return Spt::getSunlightColour(hour, climate, colours, Game::Oblivion, 0).mX; };
+            = [&](float hour) { return Spt::getSunlightColour(hour, climate, colours, Game::Oblivion, 0.f).mX; };
         EXPECT_EQ(lightAt(5), 0);
         EXPECT_EQ(lightAt(6), 1);
         EXPECT_EQ(lightAt(20), 1);

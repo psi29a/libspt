@@ -52,6 +52,17 @@ target_compile_options(
         $<$<AND:$<BOOL:${LIBSPT_WERROR}>,$<CXX_COMPILER_ID:MSVC>>:/WX>
 )
 
+# Growth matches the games bit for bit, which a fused multiply-add would break,
+# and so would the x87, which 32-bit builds use otherwise
+add_library(libspt_exact_arithmetic INTERFACE)
+target_compile_options(libspt_exact_arithmetic INTERFACE $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-ffp-contract=off>)
+if(CMAKE_SIZEOF_VOID_P EQUAL 4 AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(i.86|x86|x86_64|AMD64)$")
+    target_compile_options(
+        libspt_exact_arithmetic
+        INTERFACE $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-msse2 -mfpmath=sse>
+    )
+endif()
+
 configure_file(cmake/version.hpp.in ${PROJECT_BINARY_DIR}/include/spt/version.hpp @ONLY)
 
 add_library(
@@ -110,8 +121,7 @@ target_include_directories(
 )
 target_compile_features(spt PUBLIC cxx_std_20)
 libspt_target_checks(spt)
-# Growth matches the games bit for bit, which a fused multiply-add would break
-target_compile_options(spt PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-ffp-contract=off>)
+target_link_libraries(spt PRIVATE $<BUILD_INTERFACE:libspt_exact_arithmetic>)
 
 if(LIBSPT_INSTALL)
     include(CMakePackageConfigHelpers)

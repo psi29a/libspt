@@ -25,8 +25,8 @@ namespace
         SptViewer::writeFile(bark, SptViewerTest::startDds({ .mCompression = "DXT1" }).number(0).number(0).data());
 
         const SptViewer::TextureFolder textures(folder.getPath());
-        EXPECT_EQ(textures.find(R"(Textures\Trees\bark.DDS)"), bark);
-        EXPECT_EQ(textures.find("Textures/Trees/bark.dds"), bark);
+        EXPECT_TRUE(std::filesystem::equivalent(SptTest::require(textures.find(R"(Textures\Trees\bark.DDS)")), bark));
+        EXPECT_TRUE(std::filesystem::equivalent(SptTest::require(textures.find("Textures/Trees/bark.dds")), bark));
         EXPECT_FALSE(textures.find(R"(Textures\Trees)").has_value());
         EXPECT_FALSE(textures.find(R"(Textures\..\Textures\Trees\bark.dds)").has_value());
         EXPECT_FALSE(textures.find(R"(Textures\Trees\oak.dds)").has_value());

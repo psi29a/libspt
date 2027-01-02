@@ -264,7 +264,7 @@ namespace
         {
             const std::string& pass = oracle.at("pass");
             SCOPED_TRACE(pass + " " + oracle.at("position_x"));
-            const float wind = pass == "lit" || pass == "lit and specular" ? 1 : 0;
+            const float wind = pass == "lit" || pass == "lit and specular" ? 1.f : 0.f;
             const auto along = [&](const std::string& axis) {
                 return number(oracle, "position_" + axis) + wind * number(oracle, "blown_" + axis);
             };

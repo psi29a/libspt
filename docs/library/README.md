@@ -55,6 +55,13 @@ Spt::Tree growAsInFile(std::span<const std::byte> bytes)
 libspt needs C++20 and has no dependencies. GCC from 11 and clang from 18 can build it, and give the same trees. Its tests and
 examples need `<format>` as well, so GCC from 13.
 
+For Windows it builds with MSVC (tried with Visual Studio 2026) and with MinGW-w64 (tried with GCC 16), the latter for
+64-bit and 32-bit programs. MinGW-w64's trees are the same as on Linux, to the bit, for all 149 shipped files. MSVC's
+are checked with the made-up files only, since those are the ones CI has.
+
+GCC and clang have to use SSE2 in 32-bit programs for x86, as the x87 rounds differently. libspt's CMake files see to
+that; a build without them has to pass `-msse2 -mfpmath=sse` itself, or it stops with an error.
+
 Link to the CMake target `libspt::spt`,
 which is there in both ways to use libspt:
 

@@ -356,8 +356,9 @@ namespace SptViewer
                 options.mInput = argument;
                 continue;
             }
-            const auto* const option = std::ranges::find(sOptions, argument, &Option::mName);
-            if (option == sOptions.end())
+            const std::span known(sOptions);
+            const auto option = std::ranges::find(known, argument, &Option::mName);
+            if (option == known.end())
                 throw OptionError("there is no option " + std::string(argument));
             ++i;
             if (i == arguments.size() || arguments[i].empty())
