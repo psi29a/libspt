@@ -149,6 +149,17 @@ class Sun:
             self.emu.w32(cell + FO3_CELL_FROM_TEMPLATE, FO3_ROTATION_FROM_TEMPLATE)
         return self._direction(INDOORS)
 
+    def colours_in_room(self, colours: dict[int, tuple[int, int, int]], mode: int, of: tuple[int, ...]) -> list[Value]:
+        """What the light gets from a room whose record has these colours, at the given places in the light."""
+        lighting = self.zeroed(OBJECT_SIZE)
+        for offset, colour in colours.items():
+            self.emu.write(lighting + offset, bytes(colour))
+        self._enter_room(lighting)
+        self.emu.w32(self.sky + self.code.sky_mode, mode)
+        self.emu.call(self.code.mix_colours, ecx=self.sky)
+        self.emu.call(self.code.turn_light, self.sky, 0, ecx=self.sun)
+        return [self.emu.rf32(self.light + place + 4 * channel) for place in of for channel in range(3)]
+
     def fog_in_room(self, start: float, end: float) -> list[Value]:
         lighting = self.zeroed(OBJECT_SIZE)
         for i, distance in enumerate((start, end)):
