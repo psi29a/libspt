@@ -43,6 +43,11 @@ the outer tree, with 20005's floats from +0x34; `0x00787480` hands them to
 `0x007a51c0`, for the branches and then the fronds. 20003 and 20004 are kept
 at the tree's +0x6d and +0x6c.
 
+Seen in Oblivion: the tree of record `0002dbc7`, placed as `0012f737` outside Kvatch, with a
+made-up `TreeKvatchBurnt.dds` and `TreeKvatchBurnt_n.dds`. Loose textures win over the archive
+only when `ArchiveInvalidation.txt` lists them. From four sides the tree is the one with seed
+978690, and libspt's before the change differs from it only in the bark's direction.
+
 ## Fallout 3's section for a child past the end
 
 An earlier version of the specification said that Fallout 3 goes on from the
