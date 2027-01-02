@@ -54,6 +54,49 @@
                 "LIBSPT_ENGINE_EXAMPLE": "OFF",
                 "LIBSPT_WERROR": "ON"
             }
+        },
+        {
+            "name": "msvc",
+            "displayName": "MSVC, Release, warnings as errors",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/msvc",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "CMAKE_CXX_COMPILER": "cl",
+                "CMAKE_C_COMPILER": "cl",
+                "LIBSPT_VIEWER_CORE": "ON",
+                "LIBSPT_WERROR": "ON"
+            }
+        },
+        {
+            "name": "mingw",
+            "displayName": "MinGW-w64 on Linux, Release, tests under Wine, warnings as errors",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/mingw",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "CMAKE_CXX_COMPILER": "x86_64-w64-mingw32-g++",
+                "CMAKE_C_COMPILER": "x86_64-w64-mingw32-gcc",
+                "CMAKE_DISABLE_FIND_PACKAGE_GTest": "ON",
+                "CMAKE_EXE_LINKER_FLAGS": "-static",
+                "CMAKE_GTEST_DISCOVER_TESTS_DISCOVERY_MODE": "PRE_TEST",
+                "CMAKE_PROJECT_TOP_LEVEL_INCLUDES": "${sourceDir}/cmake/wine.cmake",
+                "CMAKE_SYSTEM_NAME": "Windows",
+                "CMAKE_SYSTEM_PROCESSOR": "x86_64",
+                "LIBSPT_VIEWER_CORE": "ON",
+                "LIBSPT_WERROR": "ON"
+            }
+        },
+        {
+            "name": "mingw32",
+            "inherits": "mingw",
+            "displayName": "MinGW-w64 on Linux, 32-bit, Release, tests under Wine, warnings as errors",
+            "binaryDir": "${sourceDir}/build/mingw32",
+            "cacheVariables": {
+                "CMAKE_CXX_COMPILER": "i686-w64-mingw32-g++",
+                "CMAKE_C_COMPILER": "i686-w64-mingw32-gcc",
+                "CMAKE_SYSTEM_PROCESSOR": "i686"
+            }
         }
     ],
     "buildPresets": [
@@ -72,6 +115,18 @@
         {
             "name": "threads",
             "configurePreset": "threads"
+        },
+        {
+            "name": "msvc",
+            "configurePreset": "msvc"
+        },
+        {
+            "name": "mingw",
+            "configurePreset": "mingw"
+        },
+        {
+            "name": "mingw32",
+            "configurePreset": "mingw32"
         }
     ],
     "testPresets": [
@@ -108,6 +163,36 @@
             },
             "execution": {
                 "noTestsAction": "error"
+            }
+        },
+        {
+            "name": "msvc",
+            "configurePreset": "msvc",
+            "output": {
+                "outputOnFailure": true
+            },
+            "execution": {
+                "jobs": 4
+            }
+        },
+        {
+            "name": "mingw",
+            "configurePreset": "mingw",
+            "output": {
+                "outputOnFailure": true
+            },
+            "execution": {
+                "jobs": 4
+            }
+        },
+        {
+            "name": "mingw32",
+            "configurePreset": "mingw32",
+            "output": {
+                "outputOnFailure": true
+            },
+            "execution": {
+                "jobs": 4
             }
         }
     ]
