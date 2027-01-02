@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 18 |
+| Specification version | 19 |
 | Games | Oblivion, Shivering Isles, Fallout 3 |
 
 What Oblivion and Fallout 3 do with a `.spt` tree outside the tree's own
@@ -53,6 +53,7 @@ library reads both columns.
 | 16 | Where the 0.85 in the light on a grown tree's billboard comes from, and when it doesn't apply. Corrected: the stand-in billboard gets it too |
 | 17 | Oblivion's `.cmp` files: which worldspaces have distant trees at all, and which cells have other distant objects. Who needs which section |
 | 18 | The flags for trees and distant land in a `.cmp` file, seen in the game; where the fog ends without distant land |
+| 19 | What the texture flip setting does, and that it reaches the branches |
 
 ## Sources
 
@@ -164,7 +165,9 @@ Tags as in [README.md](README.md). In this document:
 
 - At start, once for all trees: four wind matrices; the billboard counted
   as an extra LOD (spt-growth.md, *Choosing LODs*); the texture flip setting
-  on (spt-format.md, 10003). [decompiled]
+  on. [decompiled] It negates *v* on every branch vertex and on leaves with a quad in
+  10002 (spt-growth.md, *Vertices* and *Texture coordinates*), and in 10003
+  (spt-format.md). The library negates them, an engine uses them as they are.
 - Per tree, branch geometry (each branch LOD) and leaf geometry (each leaf
   LOD) only. Neither game asks for frond geometry or for the library's own
   billboard geometry, so fronds (which no shipped tree grows anyway) and

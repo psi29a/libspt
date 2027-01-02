@@ -36,7 +36,9 @@ maps, no 9011" has the hash of 64 zero bytes for its corners.
 
 The texture flip is `0x00b4297d` and `0x01324e60`, set by `0x00787690` (called
 at `0x0055ebb7` with 1) and `0x00c66d40` (`0x006c9ee9`, also 1); the billboard as a LOD
-`0x00b4297c` and `0x01324e61`. The composite map object hangs at +0x4c of
+`0x00b4297c` and `0x01324e61`. In Oblivion the flip is read through `0x00787680`: by
+`0x00796320`, which adds a vertex's texture coordinates for branches and fronds, by `0x007964f0`
+(self-shadow) and by `0x00796630` and `0x00798550` (quads). The composite map object hangs at +0x4c of
 the outer tree, with 20005's floats from +0x34; `0x00787480` hands them to
 `0x007a51c0`, for the branches and then the fronds. 20003 and 20004 are kept
 at the tree's +0x6d and +0x6c.
