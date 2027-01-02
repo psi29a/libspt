@@ -140,6 +140,8 @@ subreaper (`prctl(36, 1)`): the game then stays its descendant and Linux lets it
 - `PTRACE_GETREGSET` gives a thread's x87 control word.
 - The console command `player.placeatme <record>` grows any record's tree. The trees of the
   Shivering Isles need its archives in `SArchiveList`.
+- A few idle threads of the graphics driver are at 24 bits as well, as the main thread
+  started them. They aren't the game's.
 - Everything read stays on the machine, like the game's files.
 
 ## Turn a finding into an oracle

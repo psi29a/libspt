@@ -54,7 +54,7 @@ library reads both columns.
 | 17 | Oblivion's `.cmp` files: which worldspaces have distant trees at all, and which cells have other distant objects. Who needs which section |
 | 18 | The flags for trees and distant land in a `.cmp` file, seen in the game; where the fog ends without distant land |
 | 19 | What the texture flip setting does, and that it reaches the branches |
-| 20 | The flipped bark seen in Oblivion, and that only *v* changes; the precision of Oblivion's threads and trees, watched in the game |
+| 20 | The flipped bark seen in Oblivion, and that only *v* changes; the precision of both games' threads and trees, watched in the games |
 
 ## Sources
 
@@ -204,9 +204,9 @@ Tags as in [README.md](README.md). In this document:
   Oblivion 24 bits give 28 of the 149 files another number of vertices or
   leaves. So one record can look slightly different from one visit
   to the next. Which thread does what is read from the code, and the precisions
-  partly from public documentation. [decompiled] [docs] In the running Oblivion the
+  partly from public documentation. [decompiled] [docs] In the running games the
   precisions are these, and every tree seen was grown at 53 bits (spt-growth.md).
-  [observed] Fallout 3 wasn't watched.
+  [observed]
 - The wind of both games runs on the main thread, and in Oblivion so do the
   choice of LODs and the leaf cards. So for Oblivion the 24-bit rows of
   [oracle: spt-wind-driver] and [oracle: spt-lod-level] are the ones that apply

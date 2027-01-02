@@ -9,7 +9,7 @@ Only the program and its `--help` were used. Pictures and scripts stay local.
 - Both games ran as copies with prefixes of their own in an invisible session, as in
   [skyrim-trees.md](skyrim-trees.md). Fallout 3 needs what Steam's install script does:
   the registry value `Installed Path`, then the launcher once, which detects the graphics
-  card. Until then `Fallout3.exe` closes again without a word. It has to be told not to use
+  card. Until then `Fallout3.exe` closes again without a word. The launcher takes about 20 seconds and then waits for OK. It has to be told not to use
   image space effects and the blur shader; they change every colour.
 - A made-up plugin holds copies of tree records whose seed list has one seed, so the
   seed is known, and references without rotation. Its rooms have a plain background
