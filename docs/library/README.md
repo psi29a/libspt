@@ -47,6 +47,7 @@ Spt::Tree growAsInFile(std::span<const std::byte> bytes)
 | [distant-trees.md](distant-trees.md) | Fallout 3's and Skyrim's files, and Oblivion's `.lod` files and billboards |
 | [performance.md](performance.md) | how fast libspt is over time, and how to check that a change doesn't make it slower |
 | [viewer.md](viewer.md) | the example viewer, `sptviewer`, and its mesh format |
+| [bridge.md](bridge.md) | `spt-bridge.dll`, with which a plugin for Oblivion grows its trees with libspt |
 | [changes.md](changes.md) | what is new in each release, and what code that uses libspt has to change for it |
 | [research-todo.md](research-todo.md) | What the specification still has to answer |
 
