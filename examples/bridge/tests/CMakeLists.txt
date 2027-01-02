@@ -15,6 +15,8 @@ add_executable(
 )
 target_include_directories(sptbridge-tests PRIVATE ${PROJECT_SOURCE_DIR}/tests)
 target_compile_definitions(sptbridge-tests PRIVATE LIBSPT_ORACLE_DIR="${PROJECT_SOURCE_DIR}/tests/oracles")
+# MSVC warns about std::getenv
+target_compile_definitions(sptbridge-tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:_CRT_SECURE_NO_WARNINGS>)
 target_link_libraries(sptbridge-tests PRIVATE spt-bridge libspt::spt GTest::gtest_main)
 libspt_target_checks(sptbridge-tests)
 if(MINGW AND CMAKE_SIZEOF_VOID_P EQUAL 4)
