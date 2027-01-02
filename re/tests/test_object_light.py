@@ -57,8 +57,20 @@ def test_emissive_is_added_to_the_ambient_light():
         assert value["colours_used"] == value["has_colours"]
 
 
-def test_a_rooms_fog_is_the_colour_that_switches_the_suns_highlight():
-    for case in cases("object-light-room-highlight"):
+@pytest.mark.parametrize("name", ["object-light-room-highlight", "spt-fo3-room-highlight"])
+def test_a_rooms_fog_is_the_colour_that_switches_the_suns_highlight(name):
+    for case in cases(name):
         for channel in "rgb":
             assert float(case[f"light_{channel}"]) == pytest.approx(int(case[f"record_sun_{channel}"]) / 255)
             assert float(case[f"light_highlight_{channel}"]) == pytest.approx(int(case[f"record_fog_{channel}"]) / 255)
+
+
+def test_fallout3_drops_only_the_suns_highlight_when_its_colour_is_black():
+    for case in cases("spt-fo3-sun-highlight"):
+        sun, sun_highlight = (float(case[of]) > 0 for of in ("sun_colour", "sun_highlight_colour"))
+        points = int(case["points"])
+        in_one_pass = sun_highlight and points < 2
+        most_lamps_in_a_pass = 3
+        suns_pass, lamps_passes = sun and sun_highlight, -(-points // most_lamps_in_a_pass)
+        assert int(case["has_highlight_in_one_pass"]) == in_one_pass
+        assert int(case["highlight_passes"]) == (0 if in_one_pass else suns_pass + lamps_passes), case

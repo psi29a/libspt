@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 1 |
+| Specification version | 2 |
 | Games | Oblivion, Shivering Isles |
 
 What Oblivion computes for a mesh that isn't a tree, an actor or the ground: a static object such as a
@@ -17,6 +17,7 @@ is lit with the formulas of a tree's branches.
 | Version | Change |
 | -- | -- |
 | 1 | First version |
+| 2 | Why lamps don't reach an object without a normal map |
 
 ## Sources
 
@@ -154,14 +155,26 @@ light = clamp(emissive + ambient light · material ambient + sun · clamp(*N* ·
 and the pixel is light · texture.
 
 - With no material on the object, it was as bright as with an ambient and diffuse colour of 0.5. [observed]
+
 - The specular colour, the glossiness and a specular property did nothing, even with a white specular colour.
   [observed]
+
 - **Lamps did nothing**, in any of the 20 plates: with and without vertex colours, and with every
   setting of the vertex colour property. The same lamp lit the plates with a normal map in the same place.
   [observed] The code that hands lights to the graphics card can take lamps, up to eight lights for each object.
-  [decompiled] The lamps in these rooms never reached it. Most likely they are only given to objects
-  with a shader. [hypothesis]
+  [decompiled] But nothing gives it one:
+
+  - a placed lamp goes to the list of lamps in the scene, and from there only to objects that are lit by a shader.
+    An object without a normal map is never given any
+  - the card's lights come from another list, which an object gets from the nodes above it. The game puts
+    only lights of its own there, at a handful of places: for the world, its water and the menus. None of them adds a
+    placed lamp
+
+  [decompiled] So it isn't about the distance, the number of lamps or the vertex colours. A light that is part of the
+  mesh file itself wasn't looked at.
+
 - The ambient lights are added up, limited to 1 and given to the card as its ambient colour. [decompiled]
+
 - The material's alpha blends as usual. With apply mode 0 (replace) the texture is drawn without any light. [observed]
 
 ### Vertex colours
@@ -224,7 +237,7 @@ read and run.
 
 ## Open questions
 
-- Why lamps don't reach an object without a normal map.
+- A light inside the mesh file of an object without a normal map.
 - Environment maps, parallax and glow maps.
 - Shader model 3 (`bAllow30Shaders`), which is off by default and has its own set-up code.
 - Fallout 3.

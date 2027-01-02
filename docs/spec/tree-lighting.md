@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 10 |
+| Specification version | 11 |
 | Games | Oblivion, Shivering Isles, Fallout 3; the shaders of New Vegas |
 
 What Oblivion and Fallout 3 compute for each pixel of a grown tree's branches
@@ -25,6 +25,7 @@ grows trees needs none of this; an engine that wants the games' look does.
 | 8 | Which lamps light a tree, in which order, and how they fade with distance |
 | 9 | The choice, order and fade of lamps seen in Oblivion |
 | 10 | Corrected: in an Oblivion room the fog's colour decides whether the sun gives highlights, not the sun's |
+| 11 | The same in Fallout 3 |
 
 ## Sources
 
@@ -520,11 +521,13 @@ with every light in its sums.
   Environment mapping would turn highlights on with any normal map, but nothing found in
   either game gives it to a tree. [oracle: spt-environment-map-flag]
   [oracle: spt-fo3-highlight-flags] [hypothesis]
-- **The sun's specular** is also left out when the sun's highlight colour is black. In Oblivion that is a second colour
+- **The sun's specular** is also left out when the sun's highlight colour is black, in both games. That is a second colour
   next to the sun's own: outdoors the same one, [decompiled] but **in a room the fog's colour**. A room with black fog
   has no highlights from the sun, and with any other fog they are there in full, in the sun's own colour. Lamps keep theirs.
-  [oracle: object-light-passes] [oracle: object-light-room-highlight] Seen on ordinary objects, which go
-  through the same code ([object-lighting.md](object-lighting.md)). [observed] Fallout 3 wasn't checked.
+  [oracle: object-light-passes] [oracle: object-light-room-highlight] [oracle: spt-fo3-sun-highlight] \[oracle:
+  spt-fo3-room-highlight\] Seen on ordinary objects, which go
+  through the same code ([object-lighting.md](object-lighting.md)). [observed] In Fallout 3 it was
+  only read and run, not seen on screen.
 - So most shipped bark in Oblivion has no highlights: DXT1 is the format of 39 of the 46
   normal maps for bark in Oblivion with Shivering Isles, and of 4 of the 8 in
   Fallout 3. [game]

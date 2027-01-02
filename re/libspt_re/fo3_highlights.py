@@ -46,6 +46,8 @@ DRAWN_NOW, PASS_NUMBER = 0x0131A384, 0x0131A27C
 LIGHT_COLOURS, SUN_DIRECTIONS = 0x0131AF80, 0x0131B0A0
 ONE_PASS, SEPARATE_HIGHLIGHT_PASS = 0x9F, 0x15F
 BRANCH_PROPERTY = 9
+HIGHLIGHT_IN_ONE_PASS = (ONE_PASS, 0xB5)
+HIGHLIGHT_PASSES = (SEPARATE_HIGHLIGHT_PASS, 0x16B, 0x171, 0x177)
 HAS_HIGHLIGHTS = 1
 UNMEASURED = -1e9
 
@@ -233,6 +235,23 @@ def pass_rows(exe: GameExe) -> Rows:
     return rows
 
 
+SUN_COLUMNS = ["sun_colour", "sun_highlight_colour", "points", "highlight_passes", "has_highlight_in_one_pass"]
+
+
+def sun_rows(exe: GameExe) -> Rows:
+    """Which highlights are left when one of the sun's two colours is black."""
+    scene = ChosenPasses(exe)
+    light = scene.emu.r32(scene.sun + 0xF8)
+    rows: Rows = []
+    for colour, highlight_colour in ((1.0, 1.0), (1.0, 0.0), (1.0, 1 / 255), (0.0, 1.0)):
+        scene.emu.write(light + 0xD4, _floats(*[colour] * 3, *[highlight_colour] * 3))
+        for points in range(MOST_POINTS + 1):
+            passes = scene.at(0.0, SETTINGS[0], points, has_highlights=True)
+            apart = sum(number in HIGHLIGHT_PASSES for number in passes)
+            rows.append([colour, highlight_colour, points, apart, int(passes[0] in HIGHLIGHT_IN_ONE_PASS)])
+    return rows
+
+
 def _neighbours(value: float) -> tuple[int, ...]:
     bits: int = struct.unpack("<I", _floats(value))[0]
     return (bits - 1, bits, bits + 1) if value else (bits, bits + 1)
@@ -321,6 +340,7 @@ def main() -> None:
     for name, source, columns, rows in (
         ("spt-fo3-highlight-fade", "fade_rows", FADE_COLUMNS, fade_rows(exe)),
         ("spt-fo3-highlight-passes", "pass_rows", PASS_COLUMNS, pass_rows(exe)),
+        ("spt-fo3-sun-highlight", "sun_rows", SUN_COLUMNS, sun_rows(exe)),
         ("spt-fo3-fading-branches", "dropped_rows", DROP_COLUMNS, dropped_rows(exe)),
     ):
         generator = f"re/libspt_re/fo3_highlights.py ({source})"

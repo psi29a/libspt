@@ -1,0 +1,8 @@
+# libspt oracle cases
+# generator: re/libspt_re/object_light.py (spt-fo3-room-highlight)
+# exe-sha256: c3f97c2255fa041a851c17cf372d69aaadd8694e2dc4230ba556001bbfbd2f3e
+record_ambient_r	record_ambient_g	record_ambient_b	record_sun_r	record_sun_g	record_sun_b	record_fog_r	record_fog_g	record_fog_b	light_r	light_g	light_b	light_highlight_r	light_highlight_g	light_highlight_b
+10	20	30	200	150	100	0	0	0	0.784313738	0.588235319	0.392156869	0	0	0
+0	0	0	200	200	200	0	0	1	0.784313738	0.784313738	0.784313738	0	0	0.00392156886
+40	40	40	0	0	0	128	128	160	0	0	0	0.501960814	0.501960814	0.627451003
+255	0	0	0	255	0	0	0	255	0	1	0	0	0	1
