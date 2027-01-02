@@ -248,6 +248,12 @@ establishes it. Don't infer layout from files alone.
   uses (an ordinary one, one near 2^31 so children's seed + 3 wraps, and
   2^31 - 1) found the 32-bit seed arithmetic and Fallout 3's entry 128.
   `spt-seeds`, `spt-fo3-seeds`.
+- A rare state needn't be forced or waited for: the generator's step has an
+  inverse, so the seed that gives any state at any draw can be calculated.
+  `spt-rare-draws` does it for every draw of a small tree.
+- The emulator isn't a processor for numbers no one tests it with. With huge
+  angles its remainder and its sine were both wrong, and the game's start-up
+  flags for SSE2 were off. A comparison with the running game showed it.
 - An emulator runs only the static initialisers you call. Data that sits
   next to the code's own (a table's entry one past the end) may belong to an
   object the game builds at start: find its writers with `spt-inspect refs`,

@@ -15,15 +15,24 @@ import hashlib
 import math
 import struct
 from collections.abc import Callable
+from fractions import Fraction
 from pathlib import Path
 
-from unicorn import UC_HOOK_CODE
-from unicorn.x86_const import UC_X86_REG_EBP, UC_X86_REG_ECX, UC_X86_REG_ESP
+from unicorn import UC_HOOK_CODE, Uc
+from unicorn.x86_const import UC_X86_REG_EBP, UC_X86_REG_ECX, UC_X86_REG_ESP, UC_X86_REG_FP0, UC_X86_REG_FPSW
 
 from libspt_re.emu import Emu, StoppedAtError
 from libspt_re.exe import GameExe
 from libspt_re.oracle import write_cases
-from libspt_re.spt_models import FIELD_TYPES, Stream, float_bits, read_spt, rounded
+from libspt_re.spt_models import (
+    FIELD_TYPES,
+    PROCESSORS_PI,
+    Stream,
+    float_bits,
+    nearest_remainder,
+    read_spt,
+    rounded,
+)
 
 ALLOCATE = 0x00401F00
 FREE = 0x00401F20
@@ -71,6 +80,10 @@ BLOCK_READERS = {
 # Values the outer loop reads itself, with no reader function: their size in bytes.
 INLINE_VALUES = {16014: 4, 21000: 4, 21001: 4, 22000: 1}
 
+SSE2_FLAGS = (0x00BAABDC, 0x00BAABE0)  # C runtime: set at start-up, for its sines and its float to int
+# The C runtime's cosine and sine, for an angle of 2^63 or more: where it takes a remainder, and where the sine of that.
+LARGE_ANGLE_REMAINDERS, SINES_OF_REMAINDERS = (0x0098609A, 0x0098639A), (0x009860A4, 0x009863A4)
+
 STREAM_SIZE = 16
 TREE_SIZE = 0x400
 LOADER_SIZE = 0x200
@@ -78,21 +91,54 @@ LIGHTING_SIZE = 0x200
 FRONDS_SIZE = 0x200
 
 
+def x87_register(uc: Uc, index: int) -> Fraction:
+    top = uc.reg_read(UC_X86_REG_FPSW) >> 11
+    mantissa, exponent = uc.reg_read(UC_X86_REG_FP0 + ((top + index) & 7))
+    value = Fraction(mantissa) * Fraction(2) ** ((exponent & 0x7FFF) - 0x3FFF - 63)
+    return -value if exponent & 0x8000 else value
+
+
+def set_x87_top(uc: Uc, value: float) -> None:
+    fraction, power = math.frexp(abs(value))
+    exponent = power - 1 + 0x3FFF if value else 0
+    top = (uc.reg_read(UC_X86_REG_FPSW) >> 11) & 7
+    uc.reg_write(UC_X86_REG_FP0 + top, (int(fraction * 2**64), exponent | (0x8000 if value < 0 else 0)))
+
+
 class GameReaders:
     """The game's readers, with its allocator replaced by the emulator's heap."""
 
+    processor_has_sse2 = False  # in the running game it has; only matters for numbers that don't fit an integer
+
     def __init__(self, exe: GameExe) -> None:
         self.exe = exe
+        self.large_angle_remainder: Fraction | None = None
         self.emu = Emu.from_exe(exe)
+        if self.processor_has_sse2:
+            for flag in SSE2_FLAGS:
+                self.emu.w32(flag, 1)
         self.emu.replace_function(ALLOCATE, self._allocate)
         self.emu.replace_function(FREE, lambda _emu: (0, 0))
         self.emu.replace_function(REGISTER_AT_EXIT, lambda _emu: (0, 0))
         self._stub_windows()
+        for remainder, sine in zip(LARGE_ANGLE_REMAINDERS, SINES_OF_REMAINDERS, strict=True):
+            self.emu.uc.hook_add(UC_HOOK_CODE, self._keep_remainder, begin=remainder, end=remainder)
+            self.emu.uc.hook_add(UC_HOOK_CODE, self._reduce_like_a_processor, begin=sine, end=sine)
         self.emu.stop_at(OUT_OF_RANGE, "out of range")
         self.emu.call(INIT_CURVE_CACHE)
         thread_data = self.zeroed(THREAD_DATA_SIZE)
         self.emu.call(INIT_THREAD_DATA, thread_data, 0)
         self.emu.replace_function(GET_THREAD_DATA, lambda _emu: (thread_data, 0))
+
+    def _keep_remainder(self, uc: Uc, _address: int, _size: int, _data: object) -> None:
+        """The emulator's remainder is of two doubles; a processor's is exact. The loop runs more than once."""
+        if self.large_angle_remainder is None:
+            self.large_angle_remainder = nearest_remainder(x87_register(uc, 0), x87_register(uc, 1))
+
+    def _reduce_like_a_processor(self, uc: Uc, _address: int, _size: int, _data: object) -> None:
+        """The emulator takes sines with an exact pi; a processor first takes the remainder with its own."""
+        remainder, self.large_angle_remainder = self.large_angle_remainder, None
+        set_x87_top(uc, float(nearest_remainder(remainder, 2 * PROCESSORS_PI)))
 
     def _stub_windows(self) -> None:
         """The C runtime's locks and the few Windows calls it makes on this path: one thread, nothing to look up."""

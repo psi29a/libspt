@@ -238,6 +238,22 @@ state `0x00b42c90` (double, right after the table). Seed `0x0078ea30` (-1:
 clock), table fill `0x007a6d30`, step `0x007a6cd0`, draw `0x007a6fd0`, uniform
 `0x0078ea00`. Bit-exact model: `spt-random` oracle; index 128 case included.
 
+Sine and cosine: `0x00986300` and `0x00986000`. SSE2 when `0x00baabdc` is set
+(CPUID at start-up); from 2^63 on both versions come to the x87's fprem1 with
+pi * 2^62 (`0x0098639a`, `0x0098609a`) and then fsin or fcos. Unicorn's fprem1
+works on doubles and its fsin reduces with an exact pi, so `GameReaders` takes
+both remainders itself. Checked against the running game (one leaf of a tree
+with 14,979, all six numbers) and against fprem1 and fsin on an AMD processor
+(20,000 random angles). An infinite angle goes another way, by the C runtime's
+error handling, and comes back as the negative NaN.
+
+Float to int: `0x009828c0`, with SSE2 when `0x00baabe0` is set (`0x0099cb3c`).
+SSE2 gives -2^31 for what doesn't fit, the x87 version the low half of a
+64-bit number. The emulator has both flags at 0 unless
+`processor_has_sse2` is set. The leaf map pick (`0x00791b68`) has its own
+64-bit truncation and an unsigned division; the group (`0x00791c98`) uses the
+function and a signed one.
+
 Curves: object +0 min, +4 max, +8 variance, +0x10 points, +0x20 directions,
 +0x30 lengths, control points through `0x00784000`, table at +0x3c (500 ×
 0x18 bytes). Parse `0x00786af0`, add point `0x007860d0` (normalizes with
