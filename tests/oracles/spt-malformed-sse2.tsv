@@ -1,0 +1,6 @@
+# libspt oracle cases
+# generator: re/libspt_re/malformed.py (spt-malformed-sse2)
+# exe-sha256: a8f313845c1545e9a60e1e995961eef4c033115da9443f6d756341df3c2b7dc6
+case	edits	loading	growth
+13006 = 1 in 13000, extrusions	3310:8:cb32000001000000 3394:8:ce32000001000000 3402:5:cf32000001	ok	out of range
+14008 = -1 in 13000, extrusions	3310:8:cb32000001000000 3402:5:cf32000001 3455:8:b8360000ffffffff	ok	endless

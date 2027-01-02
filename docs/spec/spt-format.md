@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 5 |
+| Specification version | 6 |
 | File version covered | `__IdvSpt_02_` |
 | Games | Oblivion, Shivering Isles, Fallout 3, Fallout: New Vegas |
 
@@ -15,6 +15,7 @@
 | 3 | Every field has a meaning, or is said to be unused. Changed: only 8004 = 1 is static leaf lighting, any other number is dynamic; 7008 counts in static light and starts as 0; 10004 changes the fronds' texture coordinates; 10005 to 10007 are the same three values as 20002 to 20004 |
 | 4 | Changed: more quads in 10002 than leaf maps are ignored, not an error; fewer are used by the maps that have one |
 | 5 | *10003*: where the library's own billboards stand, how they fade and which views they show; Fallout 3 turns the texture flip setting on as Oblivion does |
+| 6 | *Files no game ships*, for the running Oblivion: with 14008 = −1 growth is endless, and with 13006 = 1 the game stops |
 
 A change to this document that changes what a reader must do gets a new
 version and a row here. Another file version string gets its own section.
@@ -711,10 +712,15 @@ last column says otherwise. [oracle: spt-malformed] [oracle: spt-fo3-malformed] 
 | 13009 = 0 | stops when grown | crashes when grown |  |
 | 13008 with a count of 0 or less, fronds on | stops when grown | grows | grows |
 | 14007 ≤ 0 | runs out of memory | the same |  |
-| 14008 = −1 | grows | endless |  |
+| 13006 = 1, extrusions | stops when grown | grows |  |
+| 14008 = −1, extrusions | endless | endless |  |
 
 The frond rows only hold with fronds on (13007); with fronds off the values
-aren't used.
+aren't used. The rows for 13006 = 1 and 14008 = −1 are Oblivion's on a
+processor with SSE2, where the game truncates a number that doesn't fit an
+integer in another way. [oracle: spt-malformed-sse2] Without SSE2 both grow,
+and that is what [oracle: spt-malformed] has. All its other rows are the
+same. [observed]
 
 **A file that ends early.** Oblivion stops, whatever is missing. Fallout 3
 gives its error, except that it doesn't check bytes and strings: it reads on

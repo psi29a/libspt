@@ -658,9 +658,27 @@ def _run(job: tuple[str, str, bytes, Case]) -> list[object]:
     return [name, edits_text(edits), *kept[:2], " ".join(undefined), *kept[2:]]
 
 
+# These truncate a number that doesn't fit an integer, and the C runtime does that with SSE2 where the processor has it.
+DIFFERENT_WITH_SSE2 = ("13006 = 1 in 13000, extrusions", "14008 = -1 in 13000, extrusions")
+
+
+def write_with_sse2(data: bytes, every: dict[str, Case]) -> None:
+    DirtyOblivion.processor_has_sse2 = True
+    rows = [_run(("oblivion", name, data, every[name])) for name in DIFFERENT_WITH_SSE2]
+    DirtyOblivion.processor_has_sse2 = False
+    write_cases(
+        "spt-malformed-sse2",
+        generator="re/libspt_re/malformed.py (spt-malformed-sse2)",
+        exe_sha256=GameExe.locate().sha256,
+        columns=COLUMNS[:4],
+        rows=[row[:4] for row in rows],
+    )
+
+
 def main() -> None:
     data = made_up_file().data
     every = cases()
+    write_with_sse2(data, every)
     jobs = [(game, name, data, edits) for game in ("oblivion", "fallout3") for name, edits in every.items()]
     with ProcessPoolExecutor(PROCESSES) as pool:
         rows = list(pool.map(_run, jobs, chunksize=4))

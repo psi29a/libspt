@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 8 (in progress) |
+| Specification version | 9 (in progress) |
 | Applies to | trees read from `__IdvSpt_02_` files ([spt-format.md](spt-format.md)) |
 | Games | Oblivion, Shivering Isles, Fallout 3, Fallout: New Vegas |
 
@@ -24,6 +24,7 @@ follow in later versions.
 | 6 | Oracles for the thread that chooses the LOD in Fallout 3 |
 | 7 | The texture flip setting on branches: in play their *v* is negated |
 | 8 | Both games' threads and grown trees watched in the running games: the precisions are as described, and every tree seen was grown at 53 bits |
+| 9 | Oblivion's sine and cosine of angles of 2⁶³ radians and more, which only the draws of entry 128 give, and what else those draws do to a tree |
 
 ## Arithmetic
 
@@ -234,6 +235,25 @@ then use the state itself as entry 128: [oracle: spt-random]
 
 An implementation that wants identical trees keeps the state as a double and
 does the same; it happens for 62 of the 2³¹ − 2 states, about once in 35 million draws.
+
+What such a number does to an Oblivion tree depends on what it was drawn for.
+For 18 of the 62 states it is −∞ once it's an angle, for the others it is
+finite: [oracle: spt-rare-draws]
+
+- **A finite angle** turns by what *Vectors, matrices and rotations* says about
+  large angles. The tree looks like any other, and a library can have all its
+  bits.
+- **An infinite angle** has a sine and cosine that aren't numbers, and neither
+  are the positions that follow from them. The games' LODs of such a tree
+  depend on the sign of those NaNs. A library needn't copy them. Vertex count,
+  colours, texture coordinates and branch wind weights stay as they are.
+- **The position of a child** puts *x* outside 0 to 1, where no curve has a
+  value, and Oblivion stops. A library reports an error.
+- **The leaf map** is picked with a number of 2⁶³ or more, which gives the
+  first entry of the list, see *Leaf placement*.
+- **The leaf group** is −2³¹ modulo the number of groups, with the sign of
+  the first. With the one or two groups of the games that is group 0. With
+  three it is −2, and the leaf's corners come from unrelated memory.
 
 Fallout 3 keeps *x* before the table, not after it, so its entry 128 is the
 float that follows the table: a value of another object, 106 from the game's
@@ -569,6 +589,24 @@ which the oracles ran, and SSE2 code, which it takes on any processor with
 SSE2. Grown with the SSE2 versions, every shipped file gives the same branch
 arrays and leaves, bit for bit. [decompiled] [observed]
 
+**Large angles.** Both versions give up on an angle of 2⁶³ radians or more, in
+either direction, and reduce it in two steps. Only a draw of entry 128 gives
+such an angle (see *Drawing a number*). In the order given:
+[decompiled] [oracle: spt-rare-draws]
+
+1. *r* = the angle less the nearest multiple of *P* = 14488038916154245685,
+   which is π · 2⁶² rounded to 64 bits. This is exact.
+2. *s* = *r* less the nearest multiple of 2*p*, where *p* is the processor's own
+   π: 57952155664616982739 / 2⁶⁴. This is exact too. [observed]
+3. The result is the cosine or sine of *s*, rounded to float.
+
+Both are approximations of π, so the result has little to do with the sine of
+the true angle: of the 44 finite angles that −180 to 180 gives with the 62
+states, every one comes out different. A small tree can show it in one leaf
+that points another way. An infinite angle gives a NaN (bits ffc00000).
+The running game and an AMD processor give the same numbers.
+[game] [observed]
+
 ### Branch geometry
 
 A branch's start comes from its parent: a position *P*, a frame *F*, an axis
@@ -903,7 +941,9 @@ rounded(*p* · *L*); see above): [decompiled] [oracle: spt-leaves]
    no leaf and no further draws.
 3. With two or more entries, a uniform draw between 0 and 100000 (blossoms)
    or 0 and 1000000 (leaves), truncated to an integer, modulo the list's
-   length, picks the entry; with one entry, no draw.
+   length, picks the entry; with one entry, no draw. Oblivion truncates to
+   64 bits here and takes the low 32 as an unsigned number; from 2⁶³ on that
+   is 0. [decompiled] [oracle: spt-rare-draws]
 
 **The collision test.** 3008 picks it: 0, no test; 1, against the leaves
 already accepted on *B*; 2, against every leaf already accepted in the tree.
@@ -1504,6 +1544,15 @@ A tree is grown with the file's own seed unless stated.
   with its 2005 replaced. `before`: what the same running game grew first.
   `by the clock`: the result changes with the clock.
 
+- **[oracle: spt-rare-draws]**: the made-up file with its 2005 replaced by
+  `seed`, grown by Oblivion. The seed is chosen so that draw number `draw` of
+  the trunk, or of its second child, comes from entry 128, with `state` as *x*.
+  The trunk's draws are counted from the seeding with 2005, so the first is
+  the size. The child's are counted from the seeding with 2005 + 6, so the
+  first is its position, drawn before the generator is seeded with it again. `growth`:
+  `out of range` where the game stops. The other columns are those of
+  [oracle: spt-malformed].
+
 ## Test cases
 
 | Case | Expected | Source |
@@ -1513,6 +1562,7 @@ A tree is grown with the file's own seed unless stated.
 | Seed 2³¹ − 2, the largest | no overflow in the step | [oracle: spt-random] |
 | State whose next step gives *x* = 2147483520 | *r* just below 1, index 127, normal draw | [oracle: spt-random] |
 | State whose next step gives *x* = 2147483646 | index 128: −∞, then the state's low half is overwritten; next 7 draws bit-exact | [oracle: spt-random] |
+| Trees in which entry 128 is drawn for the size, an angle, a curve, a position, a leaf map or a group | bit-exact, except where an angle is infinite; an error where the game stops | [oracle: spt-rare-draws] |
 | Fallout 3: the same seeds and states | the same numbers, except index 128: 106, then the refill is written over the float after the table and the state is kept; next 7 draws bit-exact | [oracle: spt-fo3-random] |
 | Seed 2³¹ − 1 | *x* stays 2³¹ − 1, every step gives 1; Oblivion's first draw is a NaN (the state's low half), Fallout 3's is 106 | [decompiled] [oracle: spt-seeds] [oracle: spt-fo3-seeds] |
 | Every shipped file grown with seeds 7, 2147483600 (children's seeds wrap) and 2³¹ − 1 | bit-exact branch positions and leaf centres | [oracle: spt-seeds] [oracle: spt-fo3-seeds] |

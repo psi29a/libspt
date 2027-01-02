@@ -13,6 +13,7 @@ import re
 import struct
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
+from fractions import Fraction
 
 MODULUS = 2**31 - 1
 MULTIPLIER = 16807
@@ -62,6 +63,16 @@ def _truncated(value: float) -> int:
     return int(value)
 
 
+def _low_half(value: float) -> int:
+    """Truncation to a 64-bit integer as x86 does it, and of that the low 32 bits."""
+    return int(value) & 0xFFFFFFFF if abs(value) < 2.0**63 else 0
+
+
+def _remainder(value: int, divisor: int) -> int:
+    """The remainder as x86 takes it, with the sign of `value`."""
+    return int(math.fmod(value, divisor))
+
+
 class Generator:
     """The tree generator's random numbers: Park and Miller's step with a 128-entry shuffle table."""
 
@@ -109,7 +120,9 @@ class Curve:
     def read(self, x: float, generator: Generator) -> float:
         if self.single:
             return self._read_single(x, generator)
-        index = int(x * 499.0)
+        index = _truncated(x * 499.0)
+        if not 0 <= index < CURVE_TABLE_SIZE:
+            raise SptError(f"a curve is read at {x}, where Oblivion stops")
         if index == CURVE_TABLE_SIZE - 1:
             y = self.table[index][1]
         else:
@@ -751,8 +764,28 @@ def direction(m: Matrix, *, single: bool = False) -> Vector:
     return tuple(_dot(((m[3 * k + j], UP[k]) for k in range(3)), single) for j in range(3))
 
 
+LARGE_ANGLE = 2.0**63  # where the processor's sine gives up, and the C runtime takes a remainder first
+RUNTIMES_PI = 0xC90FDAA22168C235  # pi times 2^62, rounded to 64 bits
+PROCESSORS_PI = Fraction(0x3243F6A8885A308D3, 2**64)
+
+
+def nearest_remainder(value: Fraction, divisor: Fraction | int) -> Fraction:
+    """`value` less the multiple of `divisor` nearest to it, the even one of two."""
+    return value - round(value / divisor) * divisor
+
+
+def _reduced(radians: float) -> float:
+    """The angle whose cosine and sine the game gets for `radians`."""
+    if not LARGE_ANGLE <= abs(radians) < math.inf:
+        return radians
+    remainder = nearest_remainder(Fraction(radians), RUNTIMES_PI)
+    return float(nearest_remainder(remainder, 2 * PROCESSORS_PI))
+
+
 def _cos_sin(angle: float, *, in_double: bool = False) -> tuple[float, float]:
-    radians = angle / DEGREES if in_double else rounded(angle / DEGREES)
+    radians = _reduced(angle / DEGREES if in_double else rounded(angle / DEGREES))
+    if not math.isfinite(radians):
+        return X87_NAN, X87_NAN
     return rounded(math.cos(radians)), rounded(math.sin(radians))
 
 
@@ -1627,7 +1660,7 @@ class GrowthOrder:
             choices, scale = others, LEAF_PICK
         if not choices:
             return
-        entry = choices[int(self.uniform(0.0, scale)) % len(choices) if len(choices) > 1 else 0]
+        entry = choices[_low_half(self.uniform(0.0, scale)) % len(choices) if len(choices) > 1 else 0]
         leaf_map = maps[entry // 2]
         mode = data.get(3008, 0)
         if mode in (1, 2):
@@ -1638,7 +1671,7 @@ class GrowthOrder:
             for placed in others_placed:
                 if all(near(placed.centre[i] - reach) < centre[i] < near(placed.centre[i] + reach) for i in range(3)):
                     return
-        group = int(self.uniform(0.0, ROCK_GROUP_PICK)) % self.leaf_groups
+        group = _remainder(_truncated(self.uniform(0.0, ROCK_GROUP_PICK)), self.leaf_groups)
         shade = int(self.leaf_shading(branch, x) * 255.0) & 0xFF
         variance = leaf_map.get(4002, LEAF_MAP_DEFAULTS[4002])
         normal = from_base
