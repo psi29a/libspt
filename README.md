@@ -65,6 +65,7 @@ the specification still has to answer are in
 
 Ubuntu 26.04 or newer, CMake 3.25+, Ninja, and Clang or GCC. The `dev` preset
 gets its clang-tidy through uv (below). On Windows, MSVC and Ninja.
+On macOS 26 or newer, Apple Clang and Ninja.
 
 ```sh
 cmake --preset dev && cmake --build --preset dev && ctest --preset dev   # Clang + clang-tidy
@@ -72,6 +73,7 @@ cmake --preset gcc && cmake --build --preset gcc && ctest --preset gcc   # GCC +
 cmake --preset threads && cmake --build --preset threads && ctest --preset threads   # data races, with Clang
 cmake --preset gcc-11 && cmake --build --preset gcc-11                   # only the library
 cmake --preset msvc && cmake --build --preset msvc && ctest --preset msvc   # on Windows, in a Visual Studio prompt
+cmake --preset macos && cmake --build --preset macos && ctest --preset macos   # on macOS, with Apple Clang
 cmake --preset mingw && cmake --build --preset mingw && ctest --preset mingw   # Windows from Linux: MinGW-w64, Wine
 cmake --preset mingw32 && cmake --build --preset mingw32 && ctest --preset mingw32   # the same for 32-bit
 ```
