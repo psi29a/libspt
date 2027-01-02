@@ -238,6 +238,15 @@ namespace SptViewer
             const std::optional<Part>& part = partsByLod[lod.mLod];
             return part.has_value() ? &*part : nullptr;
         }
+
+        template <class Part>
+        std::optional<std::size_t> findLod(const std::vector<std::optional<Part>>& partsByLod, std::size_t modelPart)
+        {
+            for (std::size_t lod = 0; lod < partsByLod.size(); ++lod)
+                if (const std::optional<Part>& part = partsByLod[lod]; part.has_value() && part->mPart == modelPart)
+                    return lod;
+            return std::nullopt;
+        }
     }
 
     TreeScene::TreeScene(LoadedTree tree, const TextureChoice& textures, const CanopyRecordValues& canopy)
@@ -270,6 +279,16 @@ namespace SptViewer
     std::size_t TreeScene::getLodCount() const
     {
         return std::max({ mBranchLods.size(), mFrondLods.size(), mLeafLods.size() });
+    }
+
+    std::optional<std::size_t> TreeScene::findBranchLod(std::size_t modelPart) const
+    {
+        return findLod(mBranchLods, modelPart);
+    }
+
+    std::optional<std::size_t> TreeScene::findLeafLod(std::size_t modelPart) const
+    {
+        return findLod(mLeafLods, modelPart);
     }
 
     void TreeScene::addStrips(
@@ -350,6 +369,8 @@ namespace SptViewer
     {
         Material material;
         material.mShading = Shading::PerVertex;
+        mLeafTexture
+            = Spt::getLeafTexture(textures.mLeafIcon.empty() ? textures.mTreeName + ".dds" : textures.mLeafIcon);
         if (textures.mFolder.has_value())
         {
             std::vector<std::string> icons;
@@ -366,7 +387,10 @@ namespace SptViewer
                 if (material.mColour == nullptr)
                     if (std::optional<DdsTexture> found
                         = textures.mFolder->load(Spt::getLeafTexture(icon), mTextureProblems))
+                    {
                         material.mColour = share(std::move(found->mLevels));
+                        mLeafTexture = Spt::getLeafTexture(icon);
+                    }
         }
         if (material.mColour == nullptr)
             material.mColour = share(makeStandInLeaves(mTree.mTree.mLeafTextureCoordinatesByMapEntry));
@@ -556,9 +580,10 @@ namespace SptViewer
             vertex.mPosition = movedByWind(leaf.mCentre + placeCorner(corner, motion, surroundings.mAxes),
                 leaf.mWindWeight, leaf.mWindMatrixInput, surroundings.mWindMatrices, mTree.mGame);
             vertex.mNormal = Spt::bendLeafNormal(vertex.mNormal, corner, record.mCornerBend);
-            vertex.mLight = Spt::lightLeaf(
-                { .mPosition = vertex.mPosition, .mNormal = vertex.mNormal, .mShade = cornerAndColour - cornerIndex },
-                surroundings.mLights, surroundings.mSunOnLeaves);
+            vertex.mShade = cornerAndColour - cornerIndex;
+            vertex.mLight
+                = Spt::lightLeaf({ .mPosition = vertex.mPosition, .mNormal = vertex.mNormal, .mShade = vertex.mShade },
+                    surroundings.mLights, surroundings.mSunOnLeaves);
             vertex.mPosition = surroundings.toWorld(vertex.mPosition);
             vertex.mNormal = surroundings.toWorld(vertex.mNormal);
             vertex.mFogAmount = surroundings.getFogAmount(vertex.mPosition);

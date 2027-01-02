@@ -12,7 +12,7 @@ anything for it.
 | -- | -- | -- |
 | `LIBSPT_VIEWER_OSG` | off | the viewer with the OpenSceneGraph renderer. Downloads osgos, OpenMW's fork |
 | `LIBSPT_VIEWER_VSG` | off | the viewer with the VulkanSceneGraph renderer. Downloads VSG |
-| `LIBSPT_VIEWER_CORE` | off | the viewer without a renderer, which can only save meshes, and the tests of the shared code |
+| `LIBSPT_VIEWER_CORE` | off | the viewer without a renderer, which can only save meshes and NIF files, and the tests of the shared code |
 
 ```sh
 cmake -B build/viewer -DLIBSPT_VIEWER_OSG=ON -DLIBSPT_VIEWER_VSG=ON
@@ -38,7 +38,7 @@ in the order of their names. `sptviewer --help` lists all options and keys.
 | k | show or hide the trunk's capsule |
 | r | next renderer. The tree, seed, camera and settings stay |
 | c | fit the camera to the tree |
-| s, m | save a picture or the mesh in the current folder |
+| s, m, n | save a picture, the mesh or a NIF in the current folder |
 | q, escape | quit |
 
 Drag with the left button to turn, and use the wheel to zoom.
@@ -117,9 +117,9 @@ sptviewer --hour 7.5 --ground plain extracted/Data/trees
 
 ### Without a window
 
-`--picture` and `--mesh` save files instead of opening a window. For one tree they name a
-file. For a folder they name a folder, which gets a file for each tree. `--mesh` on its own
-needs no graphics.
+`--picture`, `--mesh` and `--nif` save files instead of opening a window. For one tree they name a
+file. For a folder they name a folder, which gets a file for each tree. Without `--picture`
+it needs no graphics.
 
 ```sh
 sptviewer --picture oak.png --size 800x800 --yaw 45 --wind 0.3 --time 5 --seed 1234 oak.spt
@@ -132,6 +132,31 @@ still saved, and the exit code is 1.
 
 The files of a game belong to its makers, and so do pictures and meshes made from them.
 Keep them on your computer.
+
+### A mesh for Oblivion
+
+`--nif` saves the tree as a mesh that Oblivion draws as a static object ([nif-mesh.md](../spec/nif-mesh.md)), to place it
+next to the game's own tree.
+
+```sh
+sptviewer --nif oak.nif --lod 0 --yaw 45 --leaf-texture Oak.dds oak.spt
+```
+
+- **What it holds:** the branches and leaves that a picture with the same options shows, with the same LODs, seed and
+  rotation, but at rest. Not the billboard, the ground, the capsule or fronds, which the game never draws. When only the
+  billboard shows, there is nothing to save, and you get a message.
+- **The leaves** lie as the camera sees them, so they look right from there only. `--nif-leaves turning` turns each to the
+  game's camera instead. That takes a node for every leaf, and it isn't known how many the game can take. Their
+  light turns with them, and they can't be combined with `--rotation`.
+- **Put it in** `Data\Meshes`, and place it with no rotation and a scale of 1. `--rotation` is already in it.
+- **Textures:** it names the game's own, `textures\trees\branches\` and `textures\trees\leaves\`. Give the leaf texture
+  with `--leaf-texture`, or the viewer takes the one it finds with `--textures`, or else the name of the tree.
+- **Leaves need a flat normal map**, every texel (128, 128, 255), or lamps don't light them. Its name is the leaf
+  texture's without the extension, cut at the last underscore if there is one, then `_n` and the extension. So both
+  `Oak.dds` and `Oak_Leaf.dds` need `Oak_n.dds`. The viewer doesn't make it.
+- **Shade** of branches and leaves is in the vertex colours.
+- **Large trees** are split into parts of at most 65,535 vertices.
+- Only with Oblivion's rules. Fallout 3 has another version of the format.
 
 ### What a `.spt` file doesn't have
 

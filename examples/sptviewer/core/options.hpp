@@ -26,6 +26,12 @@ namespace SptViewer
         using std::runtime_error::runtime_error;
     };
 
+    enum class NifLeaves : std::uint8_t
+    {
+        Fixed, // as the camera sees them
+        Turning, // each in a node of its own that turns to the game's camera
+    };
+
     struct Options
     {
         bool mWantsHelp = false;
@@ -52,6 +58,8 @@ namespace SptViewer
         std::uint32_t mHeight = 720;
         std::optional<std::filesystem::path> mPicture;
         std::optional<std::filesystem::path> mMesh;
+        std::optional<std::filesystem::path> mNif;
+        NifLeaves mNifLeaves = NifLeaves::Fixed;
     };
 
     // Throws OptionError

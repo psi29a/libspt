@@ -54,7 +54,7 @@ namespace
             std::cout << SptViewer::getHelp();
             return EXIT_SUCCESS;
         }
-        if (options.mPicture.has_value() || options.mMesh.has_value())
+        if (options.mPicture.has_value() || options.mMesh.has_value() || options.mNif.has_value())
             return SptViewer::runBatch(options, listRenderers(), std::cerr) == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
         runWindow(options);
         return EXIT_SUCCESS;

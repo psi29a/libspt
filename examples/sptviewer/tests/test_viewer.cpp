@@ -156,6 +156,10 @@ namespace
         mOptions.mMesh = mFolder.getPath() / "mesh.txt";
         EXPECT_EQ(SptViewer::runBatch(mOptions, {}, mMessages), 0u);
         EXPECT_TRUE(std::filesystem::exists(mFolder.getPath() / "mesh.txt"));
+        mOptions.mNif = mFolder.getPath() / "tree.nif";
+        mOptions.mFrame.mLod = SptViewer::FixedLod{ .mLod = 0 };
+        EXPECT_EQ(SptViewer::runBatch(mOptions, {}, mMessages), 0u) << mMessages.str();
+        EXPECT_TRUE(std::filesystem::exists(mFolder.getPath() / "tree.nif"));
         mOptions.mPicture = mFolder.getPath() / "picture.png";
         EXPECT_THROW(SptViewer::runBatch(mOptions, {}, mMessages), SptViewer::OptionError);
     }
@@ -359,7 +363,9 @@ namespace
         press(viewer, SptViewer::Key::Up);
         press(viewer, SptViewer::Key::PageDown);
         press(viewer, 'm');
-        EXPECT_NE(mMessages.str().find("only a grown tree"), std::string::npos);
+        EXPECT_NE(mMessages.str().find("only a grown tree can be saved as a mesh"), std::string::npos);
+        press(viewer, 'n');
+        EXPECT_NE(mMessages.str().find("only a grown tree can be saved as a NIF"), std::string::npos);
         press(viewer, SptViewer::Key::Right);
         EXPECT_EQ(seedOf(viewer), fileSeed);
     }

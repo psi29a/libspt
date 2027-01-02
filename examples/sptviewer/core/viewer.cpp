@@ -9,6 +9,7 @@
 #include "files.hpp"
 #include "loadedtree.hpp"
 #include "meshtext.hpp"
+#include "nifwriter.hpp"
 #include "options.hpp"
 #include "orbitcamera.hpp"
 #include "pngwriter.hpp"
@@ -16,6 +17,7 @@
 #include "scene.hpp"
 #include "steadywind.hpp"
 #include "texturefolder.hpp"
+#include "treenif.hpp"
 #include "treescene.hpp"
 
 #include <spt/game.hpp>
@@ -72,6 +74,15 @@ namespace SptViewer
             if (tree == nullptr)
                 throw std::runtime_error("only a grown tree can be saved as a mesh");
             return makeMeshText(*tree);
+        }
+
+        std::vector<std::byte> makeNifFile(
+            const Scene& scene, const OrbitCamera& camera, const FrameSettings& settings, NifLeaves leaves)
+        {
+            const auto* const tree = dynamic_cast<const TreeScene*>(&scene);
+            if (tree == nullptr)
+                throw std::runtime_error("only a grown tree can be saved as a NIF");
+            return makeNif(makeNifObjects(*tree, camera, settings, leaves));
         }
 
         Surface makeSurface(const Options& options, bool isWindow)
@@ -220,15 +231,18 @@ namespace SptViewer
                 messages << scene->getTextureProblems();
                 if (options.mMesh.has_value())
                     files.write(chooseOutput(*options.mMesh, path, ".txt", hasManyTrees), makeMesh(*scene));
+                OrbitCamera camera = makeCamera(options);
+                fitCamera(camera, *scene, options);
+                if (options.mDistance.has_value())
+                    camera.setDistance(*options.mDistance);
+                const FrameSettings settings = makeFrameSettings(options, *scene, options.mSeconds);
+                if (options.mNif.has_value())
+                    files.write(chooseOutput(*options.mNif, path, ".nif", hasManyTrees),
+                        makeNifFile(*scene, camera, settings, options.mNifLeaves));
                 if (renderer != nullptr)
                 {
-                    OrbitCamera camera = makeCamera(options);
-                    fitCamera(camera, *scene, options);
-                    if (options.mDistance.has_value())
-                        camera.setDistance(*options.mDistance);
                     renderer->setModel(scene->getModel());
-                    renderer->draw(scene->makeFrame(
-                        camera, makeWind(options).get(), makeFrameSettings(options, *scene, options.mSeconds)));
+                    renderer->draw(scene->makeFrame(camera, makeWind(options).get(), settings));
                     files.write(chooseOutput(picture, path, ".png", hasManyTrees), makePng(renderer->capture()));
                 }
             }
@@ -492,6 +506,13 @@ namespace SptViewer
                 break;
             case 'm':
                 save(".txt", [&](const std::filesystem::path& path) { writeFile(path, makeMesh(*mScene)); });
+                break;
+            case 'n':
+                save(".nif", [&](const std::filesystem::path& path) {
+                    writeFile(path,
+                        makeNifFile(
+                            *mScene, mCamera, makeFrameSettings(mOptions, *mScene, mSeconds), mOptions.mNifLeaves));
+                });
                 break;
             default:
                 break;
