@@ -25,12 +25,14 @@ add_library(
     core/loadedtree.cpp
     core/meshtext.cpp
     core/mipmaps.cpp
+    core/nifwriter.cpp
     core/options.cpp
     core/orbitcamera.cpp
     core/pngwriter.cpp
     core/standintextures.cpp
     core/steadywind.cpp
     core/texturefolder.cpp
+    core/treenif.cpp
     core/treescene.cpp
     core/viewer.cpp
 )

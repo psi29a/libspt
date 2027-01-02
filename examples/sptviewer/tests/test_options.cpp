@@ -68,6 +68,9 @@ namespace
         EXPECT_EQ(options.mCanopyRadius, 640);
         EXPECT_TRUE(parse("a.spt --trunk-capsule show").mFrame.mShowsTrunkCapsule);
         EXPECT_FALSE(parse("a.spt --trunk-capsule hide").mFrame.mShowsTrunkCapsule);
+        EXPECT_EQ(parse("a.spt --nif a.nif").mNif, "a.nif");
+        EXPECT_EQ(parse("a.spt").mNifLeaves, SptViewer::NifLeaves::Fixed);
+        EXPECT_EQ(parse("a.spt --nif-leaves turning").mNifLeaves, SptViewer::NifLeaves::Turning);
         EXPECT_EQ(options.mFrame.mHourOfDay, 18.5f);
         EXPECT_FALSE(options.mSunGoesByTheHour);
         EXPECT_FALSE(parse("a.spt").mSunGoesByTheHour);
@@ -89,7 +92,7 @@ namespace
             "a.spt --time inf", "a.spt --size 640", "a.spt --size 0x5", "a.spt --size 5x6x7", "a.spt --target 1,2",
             "a.spt --sun-direction 0,0,0", "a.spt --fog 20,10", "a.spt --fog-power 2", "a.spt --game skyrim",
             "a.spt --distance 0", "a.spt --billboard-size 900", "a.spt --leaf-dimming 2", "a.spt --ground grass",
-            "a.spt --hour 25", "a.spt --canopy-radius 1.5", "a.spt --trunk-capsule 1"));
+            "a.spt --hour 25", "a.spt --canopy-radius 1.5", "a.spt --trunk-capsule 1", "a.spt --nif-leaves 1"));
 
     TEST_P(RefusedOptions, GiveAMessage)
     {

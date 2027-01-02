@@ -24,10 +24,12 @@ add_executable(
     test_distanttreescene.cpp
     test_files.cpp
     test_meshtext.cpp
+    test_nifwriter.cpp
     test_options.cpp
     test_orbitcamera.cpp
     test_pngwriter.cpp
     test_texturefolder.cpp
+    test_treenif.cpp
     test_treescene.cpp
     test_viewer.cpp
 )

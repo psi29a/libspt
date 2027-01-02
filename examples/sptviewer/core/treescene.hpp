@@ -44,6 +44,11 @@ namespace SptViewer
         std::optional<Spt::Game> getGameOfSun() const override { return mTree.mGame; }
         const LoadedTree* getGrownTree() const override { return &mTree; }
         std::size_t getLodCount() const override;
+        const std::string& getLeafTexture() const { return mLeafTexture; } // a guess without the tree record's ICON
+
+        // The LOD that a part of the model draws, or nothing for a part of another kind
+        std::optional<std::size_t> findBranchLod(std::size_t modelPart) const;
+        std::optional<std::size_t> findLeafLod(std::size_t modelPart) const;
 
         Spt::LodChoice chooseLods(const LodSetting& setting, const Spt::Vector3& camera) const;
         bool isGrownTreeDrawn(const Spt::LodChoice& choice) const;
@@ -95,6 +100,7 @@ namespace SptViewer
         std::size_t mGroundPart = 0;
         std::optional<std::size_t> mTrunkCapsulePart;
         std::string mTextureProblems;
+        std::string mLeafTexture;
         bool mNormalMapHasAlpha = false;
     };
 }

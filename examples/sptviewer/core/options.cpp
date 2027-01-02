@@ -334,6 +334,15 @@ namespace SptViewer
                 .mApply = [](Options& options, const Value& value) { options.mPicture = value.getText(); } },
             Option{ .mName = "--mesh",
                 .mApply = [](Options& options, const Value& value) { options.mMesh = value.getText(); } },
+            Option{ .mName = "--nif",
+                .mApply = [](Options& options, const Value& value) { options.mNif = value.getText(); } },
+            Option{ .mName = "--nif-leaves",
+                .mApply =
+                    [](Options& options, const Value& value) {
+                        if (value.getText() != "fixed" && value.getText() != "turning")
+                            value.refuse("fixed or turning");
+                        options.mNifLeaves = value.getText() == "fixed" ? NifLeaves::Fixed : NifLeaves::Turning;
+                    } },
         };
     }
 
@@ -380,7 +389,7 @@ namespace SptViewer
     {
         return R"(sptviewer [options] <.spt, .dtl or .btt file, or folder with them>
 
-Without --picture and --mesh it opens a window. A .dtl file is a block of Fallout 3's distant
+Without --picture, --mesh and --nif it opens a window. A .dtl file is a block of Fallout 3's distant
 trees and needs its TreeTypes.lst next to it. A .btt file is the same for Skyrim and needs its
 worldspace's .lst. The options under Tree, --lod, --lod-level, --wind, --rotation, --ground and
 --trunk-capsule do nothing to either, except --textures, and --hour nothing to Skyrim's.
@@ -421,6 +430,9 @@ View:
 Output, without a window:
   --picture PATH              a PNG file, or a folder when the input is one
   --mesh PATH                 the grown mesh as text, or a folder when the input is one
+  --nif PATH                  what the camera sees of the tree, at rest, as a mesh for Oblivion,
+                              or a folder when the input is one
+  --nif-leaves fixed|turning  as the camera sees them, or turning to the game's camera (fixed)
 
 Keys:
   left, right    previous and next tree        up, down       next and previous seed
@@ -430,6 +442,7 @@ Keys:
   r              next renderer                 c              fit the camera to the tree
   s              save a picture                m              save the mesh
   h              ground: none, plain, shade    k              show or hide the trunk's capsule
+  n              save a NIF
   mouse          drag to turn, wheel to zoom   q, escape      quit
 )";
     }

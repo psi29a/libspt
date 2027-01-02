@@ -7,6 +7,7 @@ What is new in each release, and what code that uses libspt has to change for it
 - `chooseLamps` gives the lamps that light a tree, in the games' order and with their fade
   ([lighting.md](lighting.md), *Which lamps light a tree*).
 - `spt-bridge.dll` grows trees for a plugin in the original Oblivion ([bridge.md](bridge.md)).
+- The viewer saves a tree as a mesh that Oblivion draws ([viewer.md](viewer.md), *A mesh for Oblivion*).
 - It builds for Windows, with MSVC and with MinGW-w64, and grows the same trees there
   ([README.md](README.md), *Linking*).
 - It builds for macOS 26 and newer, with Apple Clang.
