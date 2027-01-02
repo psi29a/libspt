@@ -36,6 +36,7 @@ add_executable(
     test_growthtrace.cpp
     test_growtree.cpp
     test_inplay.cpp
+    test_lamps.cpp
     test_leafmesh.cpp
     test_lodchoice.cpp
     test_lodsort.cpp

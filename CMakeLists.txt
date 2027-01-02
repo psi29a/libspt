@@ -82,6 +82,7 @@ add_library(
     src/games/distantbillboards.cpp
     src/games/distanttrees.cpp
     src/games/gamesetup.cpp
+    src/games/lamps.cpp
     src/games/leafmesh.cpp
     src/games/physicsshapes.cpp
     src/games/referencerotation.cpp

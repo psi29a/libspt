@@ -15,6 +15,7 @@ show trees as these games do, and leave it out otherwise. The facts are from
 | `spt/games/treelighting.hpp` | how branches, leaves and fronds are lit: [lighting.md](lighting.md) |
 | `spt/games/canopyshadow.hpp` | the leaf shade that trees lay over the land: [shadows.md](shadows.md) |
 | `spt/games/shading.hpp` | fog, and a colour with alpha, for all that is drawn |
+| `spt/games/lamps.hpp` | which lamps light a tree, and how they fade: [lighting.md](lighting.md) |
 | `spt/games/sunlight.hpp` | where the sun's light comes from, by the hour or in a room: [lighting.md](lighting.md). `SunLight`, for both kinds of distant trees |
 | `spt/games/referencerotation.hpp` | how a tree turns and leans with the reference that places it |
 | `spt/games/physicsshapes.hpp` | the physics shapes the games make from a file's collision objects |
