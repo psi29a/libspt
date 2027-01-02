@@ -133,3 +133,22 @@ jobs:
           cmake --preset msvc || exit /b 1
           cmake --build --preset msvc -- -k 0 || exit /b 1
           ctest --preset msvc
+
+  macos:
+    name: C++ (macos)
+    if: github.event.action != 'closed'
+    concurrency:
+      group: ci-cpp-macos-${{ github.event_name == 'push' && 'trunk' || github.run_id }}
+      cancel-in-progress: true
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Show the compiler and the processor
+        run: |
+          clang++ --version
+          uname -m
+      - run: cmake --preset macos
+      - run: cmake --build --preset macos -- -k 0
+      - run: ctest --preset macos

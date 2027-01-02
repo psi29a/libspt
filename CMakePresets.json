@@ -69,6 +69,20 @@
             }
         },
         {
+            "name": "macos",
+            "displayName": "Apple Clang, Release, warnings as errors",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/macos",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "CMAKE_CXX_COMPILER": "clang++",
+                "CMAKE_C_COMPILER": "clang",
+                "CMAKE_OSX_DEPLOYMENT_TARGET": "26.0",
+                "LIBSPT_VIEWER_CORE": "ON",
+                "LIBSPT_WERROR": "ON"
+            }
+        },
+        {
             "name": "mingw",
             "displayName": "MinGW-w64 on Linux, Release, tests under Wine, warnings as errors",
             "generator": "Ninja",
@@ -121,6 +135,10 @@
             "configurePreset": "msvc"
         },
         {
+            "name": "macos",
+            "configurePreset": "macos"
+        },
+        {
             "name": "mingw",
             "configurePreset": "mingw"
         },
@@ -168,6 +186,16 @@
         {
             "name": "msvc",
             "configurePreset": "msvc",
+            "output": {
+                "outputOnFailure": true
+            },
+            "execution": {
+                "jobs": 4
+            }
+        },
+        {
+            "name": "macos",
+            "configurePreset": "macos",
             "output": {
                 "outputOnFailure": true
             },
