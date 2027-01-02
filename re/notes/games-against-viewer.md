@@ -155,6 +155,23 @@ One lamp far away (radius 15,000), so that its direction is the same all over th
 sun with the same direction times 1 − *d*² / radius². Overlap 0.93 to 0.97; mean colours within 0.2 to 1.5 of 255
 when the lamp's light isn't multiplied by the leaf's shade, 1.9 to 7.7 off when it is. That is step 2 of *Leaves*.
 
+### Which lamp the leaves take
+
+2027-01-02, Oblivion without high dynamic range. Rooms without ambient light, `TreeEnglishOakForest01SU.spt` with seed 137303, the lamps at
+the height of the crown (850), camera 1500 away. Means over the crown's pixels (of 255):
+
+| Lamps: place, radius, brightness | Red | Green |
+| -- | -- | -- |
+| red −600, 1500, 90 | 1.82 | 0 |
+| green 1100, 1500, 255 | 0 | 4.20 |
+| both | 1.82 | 0.24 |
+| both, green added first | 1.82 | 0.25 |
+| both, colours swapped | 0.23 | 2.56 |
+| red −600, 500, 200 and green 1100, 5000, 200 | 0 | 5.77 |
+
+The small rest is the twigs in the crown, which take both. For the fade: a white lamp (−300, radius 900), divided by the same
+picture with ambient light 100, with the camera 1500, 2130, 2380 and 2600 away: 0.256, 0.123, 0, 0.
+
 ## High dynamic range
 
 - Oblivion then reports shader package 17 instead of 7.
