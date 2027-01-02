@@ -19,6 +19,7 @@ uv run --project re --group ghidra spt-ghidra import
 | `libspt_re/inspect_exe.py` | `spt-inspect`: strings, raw references, disassembly, constants, without Ghidra |
 | `libspt_re/spt_oracles.py` | `spt-oracles`: runs the game's SpeedTree code in Unicorn and writes `tests/oracles/` |
 | `libspt_re/fo3_oracles.py` | `spt-fo3-oracles`: the same for Fallout 3's build (`LIBSPT_FO3_EXE`, else the Steam path) |
+| `libspt_re/nif_mesh.py` | `spt-nif-mesh`: a small made-up tree as a NIF file that Oblivion draws, field by field |
 | `libspt_re/lamps.py` | `spt-lamp-oracles`: which lamps light an object in both games, their order, and their fade with distance |
 | `libspt_re/fo3_highlights.py` | `spt-fo3-highlight-oracles`: the fade of Fallout 3's highlights, where they stop, and what it drops of fading branches |
 | `libspt_re/fo3_tree_shadows.py` | `spt-fo3-tree-shadow-oracles`: the canopy shadow under Fallout 3's trees, the shadows of actors on a branch, and the flag that brings highlights |

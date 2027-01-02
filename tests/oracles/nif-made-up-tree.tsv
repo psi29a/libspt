@@ -1,0 +1,480 @@
+# libspt oracle cases
+# generator: libspt_re.nif_mesh (made-up data, no game involved)
+# exe-sha256: none
+block	kind	field	layout	bytes	value
+-1	header	line	39s	47616d656272796f2046696c6520466f726d61742c2056657273696f6e2032302e302e302e340a	Gamebryo File Format, Version 20.0.0.4
+-1	header	version	I	04000014	335544324
+-1	header	little-endian	B	01	1
+-1	header	user version	I	0b000000	11
+-1	header	block count	I	18000000	24
+-1	header	second user version	I	0b000000	11
+-1	header	author length	B	01	1
+-1	header	author	1s	00	
+-1	header	process script length	B	01	1
+-1	header	process script	1s	00	
+-1	header	export script length	B	01	1
+-1	header	export script	1s	00	
+-1	header	kind count	H	0a00	10
+-1	header	kind length	I	06000000	6
+-1	header	kind	6s	4e694e6f6465	NiNode
+-1	header	kind length	I	0b000000	11
+-1	header	kind	11s	4e69547269537472697073	NiTriStrips
+-1	header	kind length	I	11000000	17
+-1	header	kind	17s	4e6942696e617279457874726144617461	NiBinaryExtraData
+-1	header	kind length	I	12000000	18
+-1	header	kind	18s	4e694d6174657269616c50726f7065727479	NiMaterialProperty
+-1	header	kind length	I	13000000	19
+-1	header	kind	19s	4e69546578747572696e6750726f7065727479	NiTexturingProperty
+-1	header	kind length	I	0f000000	15
+-1	header	kind	15s	4e69536f7572636554657874757265	NiSourceTexture
+-1	header	kind length	I	0f000000	15
+-1	header	kind	15s	4e6954726953747269707344617461	NiTriStripsData
+-1	header	kind length	I	0f000000	15
+-1	header	kind	15s	4e69416c70686150726f7065727479	NiAlphaProperty
+-1	header	kind length	I	11000000	17
+-1	header	kind	17s	4e695374656e63696c50726f7065727479	NiStencilProperty
+-1	header	kind length	I	0f000000	15
+-1	header	kind	15s	4e6942696c6c626f6172644e6f6465	NiBillboardNode
+-1	header	kind of block	H	0000	0
+-1	header	kind of block	H	0100	1
+-1	header	kind of block	H	0200	2
+-1	header	kind of block	H	0300	3
+-1	header	kind of block	H	0400	4
+-1	header	kind of block	H	0500	5
+-1	header	kind of block	H	0600	6
+-1	header	kind of block	H	0100	1
+-1	header	kind of block	H	0200	2
+-1	header	kind of block	H	0300	3
+-1	header	kind of block	H	0400	4
+-1	header	kind of block	H	0500	5
+-1	header	kind of block	H	0700	7
+-1	header	kind of block	H	0800	8
+-1	header	kind of block	H	0600	6
+-1	header	kind of block	H	0900	9
+-1	header	kind of block	H	0100	1
+-1	header	kind of block	H	0200	2
+-1	header	kind of block	H	0300	3
+-1	header	kind of block	H	0400	4
+-1	header	kind of block	H	0500	5
+-1	header	kind of block	H	0700	7
+-1	header	kind of block	H	0800	8
+-1	header	kind of block	H	0600	6
+-1	header	group count	I	00000000	0
+0	NiNode	name length	I	0a000000	10
+0	NiNode	name	10s	5363656e6520526f6f74	Scene Root
+0	NiNode	extra data count	I	00000000	0
+0	NiNode	controller	i	ffffffff	-1
+0	NiNode	flags	H	1000	16
+0	NiNode	translation	3f	000000000000000000000000	0 0 0
+0	NiNode	rotation	9f	0000803f0000000000000000000000000000803f0000000000000000000000000000803f	1 0 0 0 1 0 0 0 1
+0	NiNode	scale	f	0000803f	1
+0	NiNode	properties count	I	00000000	0
+0	NiNode	collision	i	ffffffff	-1
+0	NiNode	children count	I	03000000	3
+0	NiNode	children	i	01000000	1
+0	NiNode	children	i	07000000	7
+0	NiNode	children	i	0f000000	15
+0	NiNode	effects count	I	00000000	0
+1	NiTriStrips	name length	I	08000000	8
+1	NiTriStrips	name	8s	4272616e63686573	Branches
+1	NiTriStrips	extra data count	I	01000000	1
+1	NiTriStrips	extra data	i	02000000	2
+1	NiTriStrips	controller	i	ffffffff	-1
+1	NiTriStrips	flags	H	1000	16
+1	NiTriStrips	translation	3f	000000000000000000000000	0 0 0
+1	NiTriStrips	rotation	9f	0000803f0000000000000000000000000000803f0000000000000000000000000000803f	1 0 0 0 1 0 0 0 1
+1	NiTriStrips	scale	f	0000803f	1
+1	NiTriStrips	properties count	I	02000000	2
+1	NiTriStrips	properties	i	03000000	3
+1	NiTriStrips	properties	i	04000000	4
+1	NiTriStrips	collision	i	ffffffff	-1
+1	NiTriStrips	data	i	06000000	6
+1	NiTriStrips	skin	i	ffffffff	-1
+1	NiTriStrips	has shader	B	00	0
+2	NiBinaryExtraData	name length	I	2a000000	42
+2	NiBinaryExtraData	name	42s	54616e67656e74207370616365202862696e6f726d616c20262074616e67656e7420766563746f727329	Tangent space (binormal & tangent vectors)
+2	NiBinaryExtraData	size	I	68010000	360
+2	NiBinaryExtraData	along v	3f	0000000000000000000080bf	0 0 -1
+2	NiBinaryExtraData	along v	3f	0000000000000000000080bf	0 0 -1
+2	NiBinaryExtraData	along v	3f	0000000000000000000080bf	0 0 -1
+2	NiBinaryExtraData	along v	3f	0000000000000000000080bf	0 0 -1
+2	NiBinaryExtraData	along v	3f	0000000000000000000080bf	0 0 -1
+2	NiBinaryExtraData	along v	3f	0000000000000000000080bf	0 0 -1
+2	NiBinaryExtraData	along v	3f	0000000000000000000080bf	0 0 -1
+2	NiBinaryExtraData	along v	3f	0000000000000000000080bf	0 0 -1
+2	NiBinaryExtraData	along v	3f	0000000000000000000080bf	0 0 -1
+2	NiBinaryExtraData	along v	3f	0000000000000000000080bf	0 0 -1
+2	NiBinaryExtraData	along v	3f	0000000000000000000080bf	0 0 -1
+2	NiBinaryExtraData	along v	3f	0000000000000000000080bf	0 0 -1
+2	NiBinaryExtraData	along v	3f	0000000000000000000080bf	0 0 -1
+2	NiBinaryExtraData	along v	3f	0000000000000000000080bf	0 0 -1
+2	NiBinaryExtraData	along v	3f	0000000000000000000080bf	0 0 -1
+2	NiBinaryExtraData	along u	3f	0000803f0000000000000000	1 0 0
+2	NiBinaryExtraData	along u	3f	000000000000803f00000000	0 1 0
+2	NiBinaryExtraData	along u	3f	000080bf0000000000000000	-1 0 0
+2	NiBinaryExtraData	along u	3f	00000000000080bf00000000	0 -1 0
+2	NiBinaryExtraData	along u	3f	0000803f0000000000000000	1 0 0
+2	NiBinaryExtraData	along u	3f	0000803f0000000000000000	1 0 0
+2	NiBinaryExtraData	along u	3f	000000000000803f00000000	0 1 0
+2	NiBinaryExtraData	along u	3f	000080bf0000000000000000	-1 0 0
+2	NiBinaryExtraData	along u	3f	00000000000080bf00000000	0 -1 0
+2	NiBinaryExtraData	along u	3f	0000803f0000000000000000	1 0 0
+2	NiBinaryExtraData	along u	3f	0000803f0000000000000000	1 0 0
+2	NiBinaryExtraData	along u	3f	000000000000803f00000000	0 1 0
+2	NiBinaryExtraData	along u	3f	000080bf0000000000000000	-1 0 0
+2	NiBinaryExtraData	along u	3f	00000000000080bf00000000	0 -1 0
+2	NiBinaryExtraData	along u	3f	0000803f0000000000000000	1 0 0
+3	NiMaterialProperty	name length	I	08000000	8
+3	NiMaterialProperty	name	8s	4d6174657269616c	Material
+3	NiMaterialProperty	extra data count	I	00000000	0
+3	NiMaterialProperty	controller	i	ffffffff	-1
+3	NiMaterialProperty	ambient	3f	0000803f0000803f0000803f	1 1 1
+3	NiMaterialProperty	diffuse	3f	0000803f0000803f0000803f	1 1 1
+3	NiMaterialProperty	specular	3f	000000000000000000000000	0 0 0
+3	NiMaterialProperty	emissive	3f	000000000000000000000000	0 0 0
+3	NiMaterialProperty	glossiness	f	00002041	10
+3	NiMaterialProperty	alpha	f	0000803f	1
+4	NiTexturingProperty	name length	I	00000000	0
+4	NiTexturingProperty	extra data count	I	00000000	0
+4	NiTexturingProperty	controller	i	ffffffff	-1
+4	NiTexturingProperty	apply mode	I	02000000	2
+4	NiTexturingProperty	texture count	I	07000000	7
+4	NiTexturingProperty	has base texture	B	01	1
+4	NiTexturingProperty	base texture	i	05000000	5
+4	NiTexturingProperty	clamp mode	I	03000000	3
+4	NiTexturingProperty	filter mode	I	02000000	2
+4	NiTexturingProperty	texture coordinate set	I	00000000	0
+4	NiTexturingProperty	has transform	B	00	0
+4	NiTexturingProperty	has dark texture	B	00	0
+4	NiTexturingProperty	has detail texture	B	00	0
+4	NiTexturingProperty	has gloss texture	B	00	0
+4	NiTexturingProperty	has glow texture	B	00	0
+4	NiTexturingProperty	has bump texture	B	00	0
+4	NiTexturingProperty	has decal texture	B	00	0
+4	NiTexturingProperty	shader texture count	I	00000000	0
+5	NiSourceTexture	name length	I	00000000	0
+5	NiSourceTexture	extra data count	I	00000000	0
+5	NiSourceTexture	controller	i	ffffffff	-1
+5	NiSourceTexture	external	B	01	1
+5	NiSourceTexture	file length	I	18000000	24
+5	NiSourceTexture	file	24s	74657874757265735c6c69627370745c6261726b2e646473	textures\libspt\bark.dds
+5	NiSourceTexture	pixel data	i	ffffffff	-1
+5	NiSourceTexture	format preferences	3I	060000000100000003000000	6 1 3
+5	NiSourceTexture	static	B	01	1
+5	NiSourceTexture	direct render	B	01	1
+6	NiTriStripsData	group	i	00000000	0
+6	NiTriStripsData	vertex count	H	0f00	15
+6	NiTriStripsData	keep flags	B	00	0
+6	NiTriStripsData	compress flags	B	00	0
+6	NiTriStripsData	has positions	B	01	1
+6	NiTriStripsData	position	3f	00000000000020c100004843	0 -10 200
+6	NiTriStripsData	position	3f	000020410000000000004843	10 0 200
+6	NiTriStripsData	position	3f	000000000000204100004843	0 10 200
+6	NiTriStripsData	position	3f	000020c10000000000004843	-10 0 200
+6	NiTriStripsData	position	3f	00000000000020c100004843	0 -10 200
+6	NiTriStripsData	position	3f	00000000000070c10000c842	0 -15 100
+6	NiTriStripsData	position	3f	00007041000000000000c842	15 0 100
+6	NiTriStripsData	position	3f	00000000000070410000c842	0 15 100
+6	NiTriStripsData	position	3f	000070c1000000000000c842	-15 0 100
+6	NiTriStripsData	position	3f	00000000000070c10000c842	0 -15 100
+6	NiTriStripsData	position	3f	000000000000a0c100000000	0 -20 0
+6	NiTriStripsData	position	3f	0000a0410000000000000000	20 0 0
+6	NiTriStripsData	position	3f	000000000000a04100000000	0 20 0
+6	NiTriStripsData	position	3f	0000a0c10000000000000000	-20 0 0
+6	NiTriStripsData	position	3f	000000000000a0c100000000	0 -20 0
+6	NiTriStripsData	texture coordinate sets	H	0100	1
+6	NiTriStripsData	has normals	B	01	1
+6	NiTriStripsData	normal	3f	00000000000080bf00000000	0 -1 0
+6	NiTriStripsData	normal	3f	0000803f0000000000000000	1 0 0
+6	NiTriStripsData	normal	3f	000000000000803f00000000	0 1 0
+6	NiTriStripsData	normal	3f	000080bf0000000000000000	-1 0 0
+6	NiTriStripsData	normal	3f	00000000000080bf00000000	0 -1 0
+6	NiTriStripsData	normal	3f	00000000000080bf00000000	0 -1 0
+6	NiTriStripsData	normal	3f	0000803f0000000000000000	1 0 0
+6	NiTriStripsData	normal	3f	000000000000803f00000000	0 1 0
+6	NiTriStripsData	normal	3f	000080bf0000000000000000	-1 0 0
+6	NiTriStripsData	normal	3f	00000000000080bf00000000	0 -1 0
+6	NiTriStripsData	normal	3f	00000000000080bf00000000	0 -1 0
+6	NiTriStripsData	normal	3f	0000803f0000000000000000	1 0 0
+6	NiTriStripsData	normal	3f	000000000000803f00000000	0 1 0
+6	NiTriStripsData	normal	3f	000080bf0000000000000000	-1 0 0
+6	NiTriStripsData	normal	3f	00000000000080bf00000000	0 -1 0
+6	NiTriStripsData	bounding sphere	4f	00000000000000000000c842f6f5cb42	0 0 100 101.98039
+6	NiTriStripsData	has colours	B	01	1
+6	NiTriStripsData	colour	4f	0000803f0000803f0000803f0000803f	1 1 1 1
+6	NiTriStripsData	colour	4f	0000803f0000803f0000803f0000803f	1 1 1 1
+6	NiTriStripsData	colour	4f	0000803f0000803f0000803f0000803f	1 1 1 1
+6	NiTriStripsData	colour	4f	0000803f0000803f0000803f0000803f	1 1 1 1
+6	NiTriStripsData	colour	4f	0000803f0000803f0000803f0000803f	1 1 1 1
+6	NiTriStripsData	colour	4f	0000403f0000403f0000403f0000803f	0.75 0.75 0.75 1
+6	NiTriStripsData	colour	4f	0000403f0000403f0000403f0000803f	0.75 0.75 0.75 1
+6	NiTriStripsData	colour	4f	0000403f0000403f0000403f0000803f	0.75 0.75 0.75 1
+6	NiTriStripsData	colour	4f	0000403f0000403f0000403f0000803f	0.75 0.75 0.75 1
+6	NiTriStripsData	colour	4f	0000403f0000403f0000403f0000803f	0.75 0.75 0.75 1
+6	NiTriStripsData	colour	4f	0000003f0000003f0000003f0000803f	0.5 0.5 0.5 1
+6	NiTriStripsData	colour	4f	0000003f0000003f0000003f0000803f	0.5 0.5 0.5 1
+6	NiTriStripsData	colour	4f	0000003f0000003f0000003f0000803f	0.5 0.5 0.5 1
+6	NiTriStripsData	colour	4f	0000003f0000003f0000003f0000803f	0.5 0.5 0.5 1
+6	NiTriStripsData	colour	4f	0000003f0000003f0000003f0000803f	0.5 0.5 0.5 1
+6	NiTriStripsData	texture coordinate	2f	0000000000000000	0 0
+6	NiTriStripsData	texture coordinate	2f	0000803e00000000	0.25 0
+6	NiTriStripsData	texture coordinate	2f	0000003f00000000	0.5 0
+6	NiTriStripsData	texture coordinate	2f	0000403f00000000	0.75 0
+6	NiTriStripsData	texture coordinate	2f	0000803f00000000	1 0
+6	NiTriStripsData	texture coordinate	2f	000000000000803f	0 1
+6	NiTriStripsData	texture coordinate	2f	0000803e0000803f	0.25 1
+6	NiTriStripsData	texture coordinate	2f	0000003f0000803f	0.5 1
+6	NiTriStripsData	texture coordinate	2f	0000403f0000803f	0.75 1
+6	NiTriStripsData	texture coordinate	2f	0000803f0000803f	1 1
+6	NiTriStripsData	texture coordinate	2f	0000000000000040	0 2
+6	NiTriStripsData	texture coordinate	2f	0000803e00000040	0.25 2
+6	NiTriStripsData	texture coordinate	2f	0000003f00000040	0.5 2
+6	NiTriStripsData	texture coordinate	2f	0000403f00000040	0.75 2
+6	NiTriStripsData	texture coordinate	2f	0000803f00000040	1 2
+6	NiTriStripsData	consistency	H	0000	0
+6	NiTriStripsData	additional data	i	ffffffff	-1
+6	NiTriStripsData	triangle count	H	1000	16
+6	NiTriStripsData	strip count	H	0200	2
+6	NiTriStripsData	strip length	H	0a00	10
+6	NiTriStripsData	strip length	H	0a00	10
+6	NiTriStripsData	has strips	B	01	1
+6	NiTriStripsData	strip	10H	0000050001000600020007000300080004000900	0 5 1 6 2 7 3 8 4 9
+6	NiTriStripsData	strip	10H	05000a0006000b0007000c0008000d0009000e00	5 10 6 11 7 12 8 13 9 14
+7	NiTriStrips	name length	I	12000000	18
+7	NiTriStrips	name	18s	4c6561662066726f6d206f6e652073696465	Leaf from one side
+7	NiTriStrips	extra data count	I	01000000	1
+7	NiTriStrips	extra data	i	08000000	8
+7	NiTriStrips	controller	i	ffffffff	-1
+7	NiTriStrips	flags	H	1000	16
+7	NiTriStrips	translation	3f	000000000000000000000000	0 0 0
+7	NiTriStrips	rotation	9f	0000803f0000000000000000000000000000803f0000000000000000000000000000803f	1 0 0 0 1 0 0 0 1
+7	NiTriStrips	scale	f	0000803f	1
+7	NiTriStrips	properties count	I	04000000	4
+7	NiTriStrips	properties	i	09000000	9
+7	NiTriStrips	properties	i	0a000000	10
+7	NiTriStrips	properties	i	0c000000	12
+7	NiTriStrips	properties	i	0d000000	13
+7	NiTriStrips	collision	i	ffffffff	-1
+7	NiTriStrips	data	i	0e000000	14
+7	NiTriStrips	skin	i	ffffffff	-1
+7	NiTriStrips	has shader	B	00	0
+8	NiBinaryExtraData	name length	I	2a000000	42
+8	NiBinaryExtraData	name	42s	54616e67656e74207370616365202862696e6f726d616c20262074616e67656e7420766563746f727329	Tangent space (binormal & tangent vectors)
+8	NiBinaryExtraData	size	I	60000000	96
+8	NiBinaryExtraData	along v	3f	0000000000000000000080bf	0 0 -1
+8	NiBinaryExtraData	along v	3f	0000000000000000000080bf	0 0 -1
+8	NiBinaryExtraData	along v	3f	0000000000000000000080bf	0 0 -1
+8	NiBinaryExtraData	along v	3f	0000000000000000000080bf	0 0 -1
+8	NiBinaryExtraData	along u	3f	0000803f0000000000000000	1 0 0
+8	NiBinaryExtraData	along u	3f	0000803f0000000000000000	1 0 0
+8	NiBinaryExtraData	along u	3f	0000803f0000000000000000	1 0 0
+8	NiBinaryExtraData	along u	3f	0000803f0000000000000000	1 0 0
+9	NiMaterialProperty	name length	I	08000000	8
+9	NiMaterialProperty	name	8s	4d6174657269616c	Material
+9	NiMaterialProperty	extra data count	I	00000000	0
+9	NiMaterialProperty	controller	i	ffffffff	-1
+9	NiMaterialProperty	ambient	3f	0000803f0000803f0000803f	1 1 1
+9	NiMaterialProperty	diffuse	3f	0000803f0000803f0000803f	1 1 1
+9	NiMaterialProperty	specular	3f	000000000000000000000000	0 0 0
+9	NiMaterialProperty	emissive	3f	000000000000000000000000	0 0 0
+9	NiMaterialProperty	glossiness	f	00002041	10
+9	NiMaterialProperty	alpha	f	0000803f	1
+10	NiTexturingProperty	name length	I	00000000	0
+10	NiTexturingProperty	extra data count	I	00000000	0
+10	NiTexturingProperty	controller	i	ffffffff	-1
+10	NiTexturingProperty	apply mode	I	02000000	2
+10	NiTexturingProperty	texture count	I	07000000	7
+10	NiTexturingProperty	has base texture	B	01	1
+10	NiTexturingProperty	base texture	i	0b000000	11
+10	NiTexturingProperty	clamp mode	I	03000000	3
+10	NiTexturingProperty	filter mode	I	02000000	2
+10	NiTexturingProperty	texture coordinate set	I	00000000	0
+10	NiTexturingProperty	has transform	B	00	0
+10	NiTexturingProperty	has dark texture	B	00	0
+10	NiTexturingProperty	has detail texture	B	00	0
+10	NiTexturingProperty	has gloss texture	B	00	0
+10	NiTexturingProperty	has glow texture	B	00	0
+10	NiTexturingProperty	has bump texture	B	00	0
+10	NiTexturingProperty	has decal texture	B	00	0
+10	NiTexturingProperty	shader texture count	I	00000000	0
+11	NiSourceTexture	name length	I	00000000	0
+11	NiSourceTexture	extra data count	I	00000000	0
+11	NiSourceTexture	controller	i	ffffffff	-1
+11	NiSourceTexture	external	B	01	1
+11	NiSourceTexture	file length	I	18000000	24
+11	NiSourceTexture	file	24s	74657874757265735c6c69627370745c6c6561662e646473	textures\libspt\leaf.dds
+11	NiSourceTexture	pixel data	i	ffffffff	-1
+11	NiSourceTexture	format preferences	3I	060000000100000003000000	6 1 3
+11	NiSourceTexture	static	B	01	1
+11	NiSourceTexture	direct render	B	01	1
+12	NiAlphaProperty	name length	I	00000000	0
+12	NiAlphaProperty	extra data count	I	00000000	0
+12	NiAlphaProperty	controller	i	ffffffff	-1
+12	NiAlphaProperty	flags	H	ec12	4844
+12	NiAlphaProperty	reference	B	54	84
+13	NiStencilProperty	name length	I	00000000	0
+13	NiStencilProperty	extra data count	I	00000000	0
+13	NiStencilProperty	controller	i	ffffffff	-1
+13	NiStencilProperty	enabled	B	00	0
+13	NiStencilProperty	function	I	04000000	4
+13	NiStencilProperty	reference	I	00000000	0
+13	NiStencilProperty	mask	I	ffffffff	4.2949673e+09
+13	NiStencilProperty	fail	I	00000000	0
+13	NiStencilProperty	depth fail	I	00000000	0
+13	NiStencilProperty	pass	I	03000000	3
+13	NiStencilProperty	sides	I	03000000	3
+14	NiTriStripsData	group	i	00000000	0
+14	NiTriStripsData	vertex count	H	0400	4
+14	NiTriStripsData	keep flags	B	00	0
+14	NiTriStripsData	compress flags	B	00	0
+14	NiTriStripsData	has positions	B	01	1
+14	NiTriStripsData	position	3f	0000c8c20000000000005c43	-100 0 220
+14	NiTriStripsData	position	3f	0000c8c20000000000000c43	-100 0 140
+14	NiTriStripsData	position	3f	0000a0c10000000000005c43	-20 0 220
+14	NiTriStripsData	position	3f	0000a0c10000000000000c43	-20 0 140
+14	NiTriStripsData	texture coordinate sets	H	0100	1
+14	NiTriStripsData	has normals	B	01	1
+14	NiTriStripsData	normal	3f	00000000000080bf00000000	0 -1 0
+14	NiTriStripsData	normal	3f	00000000000080bf00000000	0 -1 0
+14	NiTriStripsData	normal	3f	00000000000080bf00000000	0 -1 0
+14	NiTriStripsData	normal	3f	00000000000080bf00000000	0 -1 0
+14	NiTriStripsData	bounding sphere	4f	000070c2000000000000344330466242	-60 0 180 56.5685425
+14	NiTriStripsData	has colours	B	00	0
+14	NiTriStripsData	texture coordinate	2f	0000000000000000	0 0
+14	NiTriStripsData	texture coordinate	2f	000000000000803f	0 1
+14	NiTriStripsData	texture coordinate	2f	0000803f00000000	1 0
+14	NiTriStripsData	texture coordinate	2f	0000803f0000803f	1 1
+14	NiTriStripsData	consistency	H	0000	0
+14	NiTriStripsData	additional data	i	ffffffff	-1
+14	NiTriStripsData	triangle count	H	0200	2
+14	NiTriStripsData	strip count	H	0100	1
+14	NiTriStripsData	strip length	H	0400	4
+14	NiTriStripsData	has strips	B	01	1
+14	NiTriStripsData	strip	4H	0000010002000300	0 1 2 3
+15	NiBillboardNode	name length	I	16000000	22
+15	NiBillboardNode	name	22s	5475726e696e67206c6561662062696c6c626f617264	Turning leaf billboard
+15	NiBillboardNode	extra data count	I	00000000	0
+15	NiBillboardNode	controller	i	ffffffff	-1
+15	NiBillboardNode	flags	H	1000	16
+15	NiBillboardNode	translation	3f	000070420000000000003443	60 0 180
+15	NiBillboardNode	rotation	9f	0000803f0000000000000000000000000000803f0000000000000000000000000000803f	1 0 0 0 1 0 0 0 1
+15	NiBillboardNode	scale	f	0000803f	1
+15	NiBillboardNode	properties count	I	00000000	0
+15	NiBillboardNode	collision	i	ffffffff	-1
+15	NiBillboardNode	children count	I	01000000	1
+15	NiBillboardNode	children	i	10000000	16
+15	NiBillboardNode	effects count	I	00000000	0
+15	NiBillboardNode	mode	H	0200	2
+16	NiTriStrips	name length	I	0c000000	12
+16	NiTriStrips	name	12s	5475726e696e67206c656166	Turning leaf
+16	NiTriStrips	extra data count	I	01000000	1
+16	NiTriStrips	extra data	i	11000000	17
+16	NiTriStrips	controller	i	ffffffff	-1
+16	NiTriStrips	flags	H	1000	16
+16	NiTriStrips	translation	3f	000000000000000000000000	0 0 0
+16	NiTriStrips	rotation	9f	0000803f0000000000000000000000000000803f0000000000000000000000000000803f	1 0 0 0 1 0 0 0 1
+16	NiTriStrips	scale	f	0000803f	1
+16	NiTriStrips	properties count	I	04000000	4
+16	NiTriStrips	properties	i	12000000	18
+16	NiTriStrips	properties	i	13000000	19
+16	NiTriStrips	properties	i	15000000	21
+16	NiTriStrips	properties	i	16000000	22
+16	NiTriStrips	collision	i	ffffffff	-1
+16	NiTriStrips	data	i	17000000	23
+16	NiTriStrips	skin	i	ffffffff	-1
+16	NiTriStrips	has shader	B	00	0
+17	NiBinaryExtraData	name length	I	2a000000	42
+17	NiBinaryExtraData	name	42s	54616e67656e74207370616365202862696e6f726d616c20262074616e67656e7420766563746f727329	Tangent space (binormal & tangent vectors)
+17	NiBinaryExtraData	size	I	60000000	96
+17	NiBinaryExtraData	along v	3f	00000000000080bf00000000	0 -1 0
+17	NiBinaryExtraData	along v	3f	00000000000080bf00000000	0 -1 0
+17	NiBinaryExtraData	along v	3f	00000000000080bf00000000	0 -1 0
+17	NiBinaryExtraData	along v	3f	00000000000080bf00000000	0 -1 0
+17	NiBinaryExtraData	along u	3f	0000803f0000000000000000	1 0 0
+17	NiBinaryExtraData	along u	3f	0000803f0000000000000000	1 0 0
+17	NiBinaryExtraData	along u	3f	0000803f0000000000000000	1 0 0
+17	NiBinaryExtraData	along u	3f	0000803f0000000000000000	1 0 0
+18	NiMaterialProperty	name length	I	08000000	8
+18	NiMaterialProperty	name	8s	4d6174657269616c	Material
+18	NiMaterialProperty	extra data count	I	00000000	0
+18	NiMaterialProperty	controller	i	ffffffff	-1
+18	NiMaterialProperty	ambient	3f	0000803f0000803f0000803f	1 1 1
+18	NiMaterialProperty	diffuse	3f	0000803f0000803f0000803f	1 1 1
+18	NiMaterialProperty	specular	3f	000000000000000000000000	0 0 0
+18	NiMaterialProperty	emissive	3f	000000000000000000000000	0 0 0
+18	NiMaterialProperty	glossiness	f	00002041	10
+18	NiMaterialProperty	alpha	f	0000803f	1
+19	NiTexturingProperty	name length	I	00000000	0
+19	NiTexturingProperty	extra data count	I	00000000	0
+19	NiTexturingProperty	controller	i	ffffffff	-1
+19	NiTexturingProperty	apply mode	I	02000000	2
+19	NiTexturingProperty	texture count	I	07000000	7
+19	NiTexturingProperty	has base texture	B	01	1
+19	NiTexturingProperty	base texture	i	14000000	20
+19	NiTexturingProperty	clamp mode	I	03000000	3
+19	NiTexturingProperty	filter mode	I	02000000	2
+19	NiTexturingProperty	texture coordinate set	I	00000000	0
+19	NiTexturingProperty	has transform	B	00	0
+19	NiTexturingProperty	has dark texture	B	00	0
+19	NiTexturingProperty	has detail texture	B	00	0
+19	NiTexturingProperty	has gloss texture	B	00	0
+19	NiTexturingProperty	has glow texture	B	00	0
+19	NiTexturingProperty	has bump texture	B	00	0
+19	NiTexturingProperty	has decal texture	B	00	0
+19	NiTexturingProperty	shader texture count	I	00000000	0
+20	NiSourceTexture	name length	I	00000000	0
+20	NiSourceTexture	extra data count	I	00000000	0
+20	NiSourceTexture	controller	i	ffffffff	-1
+20	NiSourceTexture	external	B	01	1
+20	NiSourceTexture	file length	I	18000000	24
+20	NiSourceTexture	file	24s	74657874757265735c6c69627370745c6c6561662e646473	textures\libspt\leaf.dds
+20	NiSourceTexture	pixel data	i	ffffffff	-1
+20	NiSourceTexture	format preferences	3I	060000000100000003000000	6 1 3
+20	NiSourceTexture	static	B	01	1
+20	NiSourceTexture	direct render	B	01	1
+21	NiAlphaProperty	name length	I	00000000	0
+21	NiAlphaProperty	extra data count	I	00000000	0
+21	NiAlphaProperty	controller	i	ffffffff	-1
+21	NiAlphaProperty	flags	H	ec12	4844
+21	NiAlphaProperty	reference	B	54	84
+22	NiStencilProperty	name length	I	00000000	0
+22	NiStencilProperty	extra data count	I	00000000	0
+22	NiStencilProperty	controller	i	ffffffff	-1
+22	NiStencilProperty	enabled	B	00	0
+22	NiStencilProperty	function	I	04000000	4
+22	NiStencilProperty	reference	I	00000000	0
+22	NiStencilProperty	mask	I	ffffffff	4.2949673e+09
+22	NiStencilProperty	fail	I	00000000	0
+22	NiStencilProperty	depth fail	I	00000000	0
+22	NiStencilProperty	pass	I	03000000	3
+22	NiStencilProperty	sides	I	03000000	3
+23	NiTriStripsData	group	i	00000000	0
+23	NiTriStripsData	vertex count	H	0400	4
+23	NiTriStripsData	keep flags	B	00	0
+23	NiTriStripsData	compress flags	B	00	0
+23	NiTriStripsData	has positions	B	01	1
+23	NiTriStripsData	position	3f	000020c20000204200000000	-40 40 0
+23	NiTriStripsData	position	3f	000020c2000020c200000000	-40 -40 0
+23	NiTriStripsData	position	3f	000020420000204200000000	40 40 0
+23	NiTriStripsData	position	3f	00002042000020c200000000	40 -40 0
+23	NiTriStripsData	texture coordinate sets	H	0100	1
+23	NiTriStripsData	has normals	B	01	1
+23	NiTriStripsData	normal	3f	00000000000000000000803f	0 0 1
+23	NiTriStripsData	normal	3f	00000000000000000000803f	0 0 1
+23	NiTriStripsData	normal	3f	00000000000000000000803f	0 0 1
+23	NiTriStripsData	normal	3f	00000000000000000000803f	0 0 1
+23	NiTriStripsData	bounding sphere	4f	00000000000000000000000030466242	0 0 0 56.5685425
+23	NiTriStripsData	has colours	B	00	0
+23	NiTriStripsData	texture coordinate	2f	0000000000000000	0 0
+23	NiTriStripsData	texture coordinate	2f	000000000000803f	0 1
+23	NiTriStripsData	texture coordinate	2f	0000803f00000000	1 0
+23	NiTriStripsData	texture coordinate	2f	0000803f0000803f	1 1
+23	NiTriStripsData	consistency	H	0000	0
+23	NiTriStripsData	additional data	i	ffffffff	-1
+23	NiTriStripsData	triangle count	H	0200	2
+23	NiTriStripsData	strip count	H	0100	1
+23	NiTriStripsData	strip length	H	0400	4
+23	NiTriStripsData	has strips	B	01	1
+23	NiTriStripsData	strip	4H	0000010002000300	0 1 2 3
+24	footer	roots count	I	01000000	1
+24	footer	roots	i	00000000	0
