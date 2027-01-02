@@ -18,12 +18,13 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# On trunk a newer push cancels the older one's jobs, except roles: it only checks the commits of its own push
+# The C++ jobs are in cpp.yml, which only starts for files that can break them
 jobs:
-  roles:
-    name: Clean-room roles
+  checks:
+    name: Checks
     if: github.event.action != 'closed'
     runs-on: ubuntu-26.04
+    # One job, as every job waits for a runner. A step that fails doesn't stop the next ones
     steps:
       - uses: actions/checkout@v7
         with:
@@ -35,120 +36,17 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: uv run tools/role_guard.py "$BASE" "$HEAD"
-
-  format:
-    name: Formatting
-    if: github.event.action != 'closed'
-    concurrency:
-      group: ci-format-${{ github.event_name == 'push' && 'trunk' || github.run_id }}
-      cancel-in-progress: true
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@v10.4.2
       - uses: actions/cache@v6
+        if: ${{ !cancelled() }}
         with:
           path: ~/.cache/pre-commit
           key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
-      - run: uvx pre-commit run --all-files --show-diff-on-failure
-
-  python:
-    name: Python (research tools)
-    if: github.event.action != 'closed'
-    concurrency:
-      group: ci-python-${{ github.event_name == 'push' && 'trunk' || github.run_id }}
-      cancel-in-progress: true
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@v10.4.2
-      - run: uv run --project re pytest -q re/tests
-      - run: uv run --no-project --with pytest pytest -q tools
-
-  cpp:
-    name: C++ (${{ matrix.compiler }})
-    if: github.event.action != 'closed'
-    concurrency:
-      group: ci-cpp-${{ matrix.preset }}-${{ github.event_name == 'push' && 'trunk' || github.run_id }}
-      cancel-in-progress: true
-    runs-on: ubuntu-26.04
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - compiler: clang
-            preset: dev
-          - compiler: gcc
-            preset: gcc
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@v10.4.2
-        if: matrix.preset == 'dev' # for clang-tidy, which CMakeLists.txt pins
-      - name: Install the toolchain
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends cmake ninja-build clang g++ libgtest-dev
-      - run: cmake --preset ${{ matrix.preset }}
-      - run: cmake --build --preset ${{ matrix.preset }}
-      - run: ctest --preset ${{ matrix.preset }}
-      # Steps and not jobs of their own, which would wait in the queue for hours
-      - name: Growing on several threads has no data races
-        if: matrix.preset == 'dev'
-        run: |
-          sudo apt-get install -y --no-install-recommends libclang-rt-dev
-          cmake --preset threads
-          cmake --build --preset threads
-          ctest --preset threads
-      - name: GCC 11 builds the library
-        if: matrix.preset == 'gcc'
-        run: |
-          sudo apt-get install -y --no-install-recommends g++-11
-          cmake --preset gcc-11
-          cmake --build --preset gcc-11
-
-  windows:
-    name: C++ (msvc)
-    if: github.event.action != 'closed'
-    concurrency:
-      group: ci-cpp-msvc-${{ github.event_name == 'push' && 'trunk' || github.run_id }}
-      cancel-in-progress: true
-    runs-on: windows-2025
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      # One step, as the compiler's environment ends with it
-      - name: Configure, build and test
-        shell: cmd
-        run: |
-          set "PATH=%PATH%;%ProgramFiles(x86)%\Microsoft Visual Studio\Installer"
-          for /f "delims=" %%i in ('vswhere -latest -products * -property installationPath') do set "STUDIO=%%i"
-          call "%STUDIO%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
-          cmake --preset msvc || exit /b 1
-          cmake --build --preset msvc -- -k 0 || exit /b 1
-          ctest --preset msvc
-
-  macos:
-    name: C++ (macos)
-    if: github.event.action != 'closed'
-    concurrency:
-      group: ci-cpp-macos-${{ github.event_name == 'push' && 'trunk' || github.run_id }}
-      cancel-in-progress: true
-    runs-on: macos-26
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Show the compiler and the processor
-        run: |
-          clang++ --version
-          uname -m
-      - run: cmake --preset macos
-      - run: cmake --build --preset macos -- -k 0
-      - run: ctest --preset macos
+      - name: Formatting
+        if: ${{ !cancelled() }}
+        run: uvx pre-commit run --all-files --show-diff-on-failure
+      - name: Tests of the tools
+        if: ${{ !cancelled() }}
+        run: uv run --no-project --with pytest pytest -q tools
+      - name: Tests of the research tools
+        if: ${{ !cancelled() }}
+        run: uv run --project re pytest -q re/tests

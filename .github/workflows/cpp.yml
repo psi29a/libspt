@@ -1,0 +1,130 @@
+# SPDX-FileCopyrightText: 2026 The libspt contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+name: C++
+
+on:
+  push:
+    branches: [trunk]
+    # What neither CMake nor the C++ tests read. tests/oracles/, LICENSE and .gitattributes do change the tests' results
+    paths-ignore: &not-built
+      - docs/**
+      - provenance/**
+      - re/**
+      - tools/**
+      - .claude/**
+      - '*.md'
+      - examples/**.py
+      - .github/pull_request_template.md
+      - .github/actionlint.yaml
+      - .github/workflows/ci.yml
+      - .github/workflows/performance.yml
+      - .clang-format
+      - .gersemirc
+      - .gitignore
+      - .mdformat.toml
+      - .pre-commit-config.yaml
+      - .yamlfmt
+      - REUSE.toml
+      - ruff.toml
+      - taplo.toml
+  pull_request:
+    # closed only cancels the pull request's older runs: every job skips it
+    types: [opened, synchronize, reopened, closed]
+    paths-ignore: *not-built
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cpp-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# On trunk each job finishes the commit it's on, and only the newest commit waits for it: cancelling
+# would leave trunk untested while merges keep coming
+jobs:
+  cpp:
+    name: C++ (${{ matrix.compiler }})
+    if: github.event.action != 'closed'
+    concurrency:
+      group: cpp-${{ matrix.preset }}-${{ github.event_name == 'push' && 'trunk' || github.run_id }}
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - compiler: clang
+            preset: dev
+          - compiler: gcc
+            preset: gcc
+    steps:
+      - &checkout-sources
+        # Without the folders in paths-ignore, so that a test which reads them fails here
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            cmake
+            examples
+            include
+            src
+            tests
+      - uses: astral-sh/setup-uv@v10.4.2
+        if: matrix.preset == 'dev' # for clang-tidy, which CMakeLists.txt pins
+      - name: Install the toolchain
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends cmake ninja-build clang g++ libgtest-dev
+      - run: cmake --preset ${{ matrix.preset }}
+      - run: cmake --build --preset ${{ matrix.preset }}
+      - run: ctest --preset ${{ matrix.preset }}
+      # Steps and not jobs of their own, which would wait in the queue for hours
+      - name: Growing on several threads has no data races
+        if: matrix.preset == 'dev'
+        run: |
+          sudo apt-get install -y --no-install-recommends libclang-rt-dev
+          cmake --preset threads
+          cmake --build --preset threads
+          ctest --preset threads
+      - name: GCC 11 builds the library
+        if: matrix.preset == 'gcc'
+        run: |
+          sudo apt-get install -y --no-install-recommends g++-11
+          cmake --preset gcc-11
+          cmake --build --preset gcc-11
+
+  windows:
+    name: C++ (msvc)
+    if: github.event.action != 'closed'
+    concurrency:
+      group: cpp-msvc-${{ github.event_name == 'push' && 'trunk' || github.run_id }}
+    runs-on: windows-2025
+    steps:
+      - *checkout-sources
+      # One step, as the compiler's environment ends with it
+      - name: Configure, build and test
+        shell: cmd
+        run: |
+          set "PATH=%PATH%;%ProgramFiles(x86)%\Microsoft Visual Studio\Installer"
+          for /f "delims=" %%i in ('vswhere -latest -products * -property installationPath') do set "STUDIO=%%i"
+          call "%STUDIO%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          cmake --preset msvc || exit /b 1
+          cmake --build --preset msvc -- -k 0 || exit /b 1
+          ctest --preset msvc
+
+  macos:
+    name: C++ (macos)
+    if: github.event.action != 'closed'
+    concurrency:
+      group: cpp-macos-${{ github.event_name == 'push' && 'trunk' || github.run_id }}
+    runs-on: macos-26
+    steps:
+      - *checkout-sources
+      - name: Show the compiler and the processor
+        run: |
+          clang++ --version
+          uname -m
+      - run: cmake --preset macos
+      - run: cmake --build --preset macos -- -k 0
+      - run: ctest --preset macos
