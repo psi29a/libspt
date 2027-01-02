@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| Specification version | 8 |
+| Specification version | 9 |
 | Games | Oblivion, Shivering Isles, Fallout 3; the shaders of New Vegas |
 
 What Oblivion and Fallout 3 compute for each pixel of a grown tree's branches
@@ -23,6 +23,7 @@ grows trees needs none of this; an engine that wants the games' look does.
 | 6 | Corrected: with high dynamic range, Oblivion's leaves get the sunlight dimmer as well as the tree dimmer, rooms have no sunlight dimmer, and both come from the weather. Lamps close to a tree, measured in both games. An oracle for a room's fog |
 | 7 | The colour of sunlight over the day; the sun's place on the sky confirmed by running both games' code; a room's tree dimmer is that of the weather, and its light's *fade* does nothing |
 | 8 | Which lamps light a tree, in which order, and how they fade with distance |
+| 9 | The choice, order and fade of lamps seen in Oblivion |
 
 ## Sources
 
@@ -309,6 +310,15 @@ and every lamp is a sphere with its radius.
 
 Leaves take the first lamp of their list that isn't skipped (*Leaves*), branches take all of them (*Passes*).
 [decompiled] So near two lamps it's the order of step 2 that decides which one the leaves get.
+
+Seen in Oblivion, with a red and a green lamp next to an oak: [observed]
+
+- A dim lamp 600 units away lights the crown alone, next to one almost three times as bright 1100 away with the same
+  radius. That stays so with the colours swapped, and with the lamps added the other way round. The trunk and the
+  twigs are lit by both.
+- With equal brightness, a lamp 1100 away with radius 5000 wins from one 600 away with radius 500.
+- A lamp with *d* = 1251 lights the leaves 0.48 times as much as with 630, where the rule says 0.50. At 1499 and
+  1717 nothing is left of it.
 
 ## Branches
 
